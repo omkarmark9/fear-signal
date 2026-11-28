@@ -16,11 +16,13 @@ v2 built data/raw/earnings_calendar.json the same way, for 2023-11..2026-11.
      is a failed call;
    - every month must be covered by successful calls whose symbol sets together hold all
      134 tickers, otherwise nothing is written;
-   - rows are taken in month order. Within a month the newest fetch comes first, keeping the
-     first of each (symbol, report date);
-   - conflicting duplicates are listed;
-   - ``fetched_utc`` is the EARLIEST fetch among the counted calls, so "fetched after the
-     sample's end" (prospective.calendar_covers) holds for every window, not just one file;
+   - within a month, each symbol's rows come only from the newest successful call that
+     requested it, so an older or trial fetch is superseded entirely (a report date that
+     moved is not kept twice);
+   - rows are taken in month order, keeping the first of each (symbol, report date), and
+     conflicting duplicates are listed;
+   - ``fetched_utc`` is the EARLIEST of the calls actually used, so "fetched after the
+     sample's end" (prospective.calendar_covers) holds for every window;
    - the output is data/raw/earnings_calendar_prospective.json, with
      {fetched_utc, source, windows, rows}.
 3. **The read** checks the file's data as well as its windows
@@ -77,13 +79,23 @@ def merge(raw_dir: Path = RAW_DIR, out: Path = OUT, symbols: list[str] | None = 
                 covered |= set(c["symbols"])
         if not set(symbols) <= covered:
             missing.append((st, sorted(set(symbols) - covered)[:10]))
-    rows, seen, conflicts = [], {}, []
+    # per window and symbol, only the newest successful call that requested the symbol counts:
+    # an older or trial fetch is superseded, its rows included
+    rows, seen, conflicts, used = [], {}, [], []
     for st, days in exp:
         lo = dt.date.fromisoformat(st)
         hi = lo + dt.timedelta(days=days - 1)
+        owner = {}
+        for c in (c for c in calls if c["start"] == st and c["days"] == days):     # newest first
+            for sym in c["symbols"]:
+                owner.setdefault(sym, c["file"])
         for c in (c for c in calls if c["start"] == st and c["days"] == days):
+            mine = {sym for sym, f in owner.items() if f == c["file"]}
+            if not mine:
+                continue
+            used.append(c)
             for r in c["results"]:
-                if not lo <= dt.date.fromisoformat(r["report"]["date"]) <= hi or r["symbol"] not in c["symbols"]:
+                if not lo <= dt.date.fromisoformat(r["report"]["date"]) <= hi or r["symbol"] not in mine:
                     continue
                 key = (r["symbol"], r["report"]["date"])
                 if key in seen:
@@ -98,7 +110,7 @@ def merge(raw_dir: Path = RAW_DIR, out: Path = OUT, symbols: list[str] | None = 
         report["written"] = False
         return report
     if write:
-        doc = {"fetched_utc": min(c["mtime"] for c in calls).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        doc = {"fetched_utc": min(c["mtime"] for c in used).strftime("%Y-%m-%dT%H:%M:%SZ"),
                "source": "robinhood get_earnings_calendar, monthly windows",
                "windows": [st for st, _ in exp], "rows": rows}
         tmp = out.with_suffix(".tmp")

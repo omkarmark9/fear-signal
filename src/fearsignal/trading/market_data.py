@@ -74,9 +74,9 @@ def load(path=None, archive_kind: str | None = None) -> dict[str, pd.DataFrame]:
     when-issued spin-offs), exactly as data.to_panel does for the fear panel. They
     are not the security the universe holds and must not enter the benchmark basket.
 
-    ``archive_kind`` (live caches only) restores, from the per-ticker archive, any name
-    the pull lacks or whose pulled series the archive does not accept (archive.merge).
-    The result then carries the merge report under "report".
+    ``archive_kind`` (live caches only) applies the per-ticker archive (archive.merge):
+    it restores names the pull lacks or whose history was replaced, and fills sessions
+    the pull lacks. The result then carries the merge report under "report".
     """
     long = pd.read_parquet(path or PATH)
     report = None

@@ -64,4 +64,17 @@ def test_merge_prefers_the_newest_fetch_of_a_duplicate(tmp_path, two_months):
     out = tmp_path / "cal.json"
     rep = EC.merge(raw, out, SYMS)
     assert rep["written"] and json.loads(out.read_text())["rows"][0]["eps"]["estimate"] == "1.2"
-    assert len(rep["conflicting_duplicates"]) == 1
+    assert rep["conflicting_duplicates"] == []                      # the older call is superseded whole
+
+
+def test_merge_ignores_a_superseded_trial_fetch(tmp_path, two_months):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    _write(raw, "trial.json", "2027-01-01", 31, SYMS, [_row("AAA", "2027-01-20")], 1_800_000_000)   # early trial
+    _write(raw, "a.json", "2027-01-01", 31, SYMS, [_row("AAA", "2027-01-27")], 1_900_000_000)       # date moved
+    _write(raw, "b.json", "2027-02-01", 28, SYMS, [_row("BBB", "2027-02-10")], 1_900_100_000)
+    out = tmp_path / "cal.json"
+    assert EC.merge(raw, out, SYMS)["written"]
+    doc = json.loads(out.read_text())
+    assert doc["fetched_utc"].startswith("2030-03-17")              # not the trial's 2027 time
+    assert [r["report"]["date"] for r in doc["rows"]] == ["2027-01-27", "2027-02-10"]

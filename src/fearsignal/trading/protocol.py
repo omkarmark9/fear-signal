@@ -156,7 +156,7 @@ def code_state() -> dict:
         if r.returncode != 0:                       # a failed query must never read as a clean tree
             raise HoldoutLocked(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
         return r.stdout.strip()
-    dirty = git("status", "--porcelain", "--", *CODE_PATHS)
+    dirty = git("status", "--porcelain", "--untracked-files=all", "--", *CODE_PATHS)   # no config can hide one
     if dirty:
         raise HoldoutLocked("uncommitted changes under " + ", ".join(CODE_PATHS) + ":\n" + dirty)
     return {"head": git("rev-parse", "HEAD"), "src_tree": git("rev-parse", "HEAD:src/fearsignal")}

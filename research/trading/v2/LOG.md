@@ -347,3 +347,28 @@ the entry above is left as written and corrected here.
 - Finish the round-3 skeptic pass and fix anything new.
 - Lock: `config/trading_prospective.json` from
   `prospective.declaration_record(<the fix commit>)`.
+
+## 2026-11-28, round-4 verification of the R3 fixes
+
+A fourth verification checked b186bb6. A second container restart stopped
+it after three of its four finders. Their 14 findings came with
+reproductions, and most with tested patches. They reduce to 11 defects,
+R4-1..R4-11 (`REVIEW_prospective_lock.md`, round 4), all fixed here.
+
+**The serious ones.**
+- **R4-1.** An in-sample firing first logged after the sample's end was
+  counted twice, by the read and again after it. Only firings on
+  post-sample events now carry.
+- **R4-2.** A revised dividend made the archive call a name another
+  company and freeze it. "Same company" is now judged on raw closes.
+- **R4-3.** One bar served on a holiday came back on every load and made
+  the read refuse. Fills are limited to sessions, and such bars are
+  purged.
+- **R4-5.** A dividend revised inside the November overlap would have
+  stopped every live run. A single step now takes the junction's
+  constant, and is reported.
+
+Every existing panel and backtest input is byte-identical, and the full
+suite passes.
+
+**Next.** End-to-end reruns at this commit, then the lock.

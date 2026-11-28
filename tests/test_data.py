@@ -187,6 +187,42 @@ def test_live_tickets_ask_the_calendar_for_only_25_sessions():
         calendar.sessions(pd.DatetimeIndex(["2028-11-27"]), n_future=live.FUTURE_SESSIONS)
 
 
+def test_a_dividend_revised_inside_the_overlap_aligns_at_the_junction():
+    """The vendor revised a dividend that went ex inside the overlap: one step in the adjusted
+    ratio. The junction's constant is used, and the step is noted (round 4)."""
+    d = _long(pd.bdate_range("2025-11-03", "2025-12-31"), factor=0.98)
+    h = _long(pd.bdate_range("2025-12-01", "2026-01-09"), factor=0.98)
+    h.loc[pd.to_datetime(h["date"]) < "2025-12-15", "adj_close"] *= 0.995      # the revised dividend, ex 12-15
+    notes = []
+    out = data.align_adjustment_basis(d, h, notes=notes)
+    np.testing.assert_allclose(out["adj_close"], 100 * 0.98)                 # the junction's basis (1.0)
+    assert notes and notes[0]["ticker"] == "NVDA" and notes[0]["adjusted_ratio_step_at"] == "2025-12-15"
+    h.loc[pd.to_datetime(h["date"]) == "2025-12-05", "adj_close"] *= 1.01      # a second step: an error
+    with pytest.raises(ValueError, match="adjusted closes differ"):
+        data.align_adjustment_basis(d, h)
+
+
+def test_a_broken_bar_cannot_block_the_alignment():
+    d = _long(pd.bdate_range("2025-11-03", "2025-12-31"))
+    h = _long(pd.bdate_range("2025-12-01", "2026-01-09"))
+    i = d.index[d["date"] == pd.Timestamp("2025-12-15")][0]
+    d.loc[i, "close"] = 101.0                                                 # a stale close ...
+    d.loc[i, "low"] = np.nan                                                  # ... beside a missing low
+    out = data.align_adjustment_basis(d, h)
+    assert out["adj_close"].iloc[0] == pytest.approx(100.0)
+
+
+def test_no_fully_usable_overlap_row_refuses():
+    d = _long(pd.bdate_range("2025-11-03", "2025-12-31"))
+    h = _long(pd.bdate_range("2025-12-01", "2026-01-09"))
+    ov = pd.to_datetime(h["date"]) <= "2025-12-31"
+    odd = ov & (np.arange(len(h)) % 2 == 0)
+    h.loc[odd, "close"] = np.nan                                              # each row lacks a close ...
+    h.loc[ov & ~odd, "adj_close"] = np.nan                                    # ... or an adjusted close
+    with pytest.raises(ValueError, match="fewer than two usable overlap rows"):
+        data.align_adjustment_basis(d, h)
+
+
 def _rh_json(tmp_path, bars_by_symbol, name="b.json"):
     import json as _json
     doc = {"data": {"results": [

@@ -72,6 +72,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 from datetime import datetime, timezone
@@ -611,7 +612,7 @@ def _rel(p) -> str:
 
 
 def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=(),
-         calendar_reason: str | None = None) -> dict:
+         calendar_reason: str | None = None, without_calendar: str | None = None) -> dict:
     """The single prospective read (research/trading/PROSPECTIVE.md)."""
     from . import live
     closed = _closures(closed)
@@ -641,10 +642,19 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
         copies = _copy_inputs(dest, h0)
         # the firings the read uses are the ones in its byte copy; a corrupt log refuses here, before the marker
         logged = _persisted(copies.get("nd_monitor_firings.jsonl", dest / "nd_monitor_firings.jsonl"))
+        check_counts(logged, {LAST_KNOWN} | {pd.Timestamp(c) for c in counts_of_reads()})
+        # the replications' calendar is checked before the marker too: a fixable gap must not spend the read
+        cal_copy = copies.get("earnings_calendar_prospective.json", dest / "earnings_calendar_prospective.json")
+        cal_ok, cal_why = calendar_covers(cal_copy, start, end)
+        if not cal_ok and not without_calendar:
+            raise HoldoutLocked(f"the earnings calendar does not cover the sample ({cal_why}); fetch it again by the "
+                                f"declared method, or pass a logged --without-calendar REASON to read with the five "
+                                f"replications not computable")
         stamp = {"when_utc": when.isoformat(timespec="seconds"), "head": code["head"],
                  "sample": [str(start.date()), str(end.date())], "rerun_reason": rerun_reason,
                  "env_reason": env_reason, "closed": [str(d.date()) for d in closed],
-                 "calendar_reason": calendar_reason, "live_inputs_sha256": h0}
+                 "calendar_reason": calendar_reason, "without_calendar": without_calendar if not cal_ok else None,
+                 "live_inputs_sha256": h0}
         OUT.mkdir(parents=True, exist_ok=True)
         with open(MARKER, "a") as fh:                     # logged before any outcome is computed
             fh.write(json.dumps(stamp) + "\n")
@@ -663,8 +673,6 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
         status = live.family_status(apply_prospective=False)
         mon = nd_monitor(rf, prices, int(status["ND"]["tier"]), as_of=end, persist=False, logged=logged)
         last_sig = gates.last_signal_date(prices.dates, nd1_variant().H, 1, end)
-        # absent at load means not computable, even if a calendar appears later
-        cal_copy = copies.get("earnings_calendar_prospective.json", dest / "earnings_calendar_prospective.json")
         res = {"declaration_sha256": decl_sha, "window": [str(start.date()), str(end.date())],
                "last_countable_signal": str(last_sig.date()),
                "sessions": [str(d.date()) for d in sess],
@@ -755,10 +763,10 @@ def effective_tier(tier: int, suspended: bool, demotions: int) -> int:
 
 
 def _day(x, what: str) -> pd.Timestamp:
-    t = pd.Timestamp(x)
-    if not isinstance(x, str) or pd.isna(t) or t.tzinfo is not None:
-        raise ValueError(f"{what} must be a plain date string")
-    return t
+    import re
+    if not isinstance(x, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", x):
+        raise ValueError(f"{what} must be a date written YYYY-MM-DD")
+    return pd.Timestamp(x)
 
 
 def _check_firing(f) -> None:
@@ -803,6 +811,49 @@ def _count(f: dict) -> pd.Timestamp:
     return pd.Timestamp(f["after"])
 
 
+def check_counts(logged: list[dict], valid: set) -> None:
+    """Refuse a firing that belongs to no known count, which would otherwise be ignored."""
+    bad = sorted({f["after"] for f in logged if _count(f) not in valid})
+    if bad:
+        raise HoldoutLocked(f"the firings log has firings of no known count (after = {bad}); restore it from its backup")
+
+
+def counts_of_reads() -> list[str]:
+    """The post-read counts of every read made: each read's last countable signal."""
+    out = set()
+    for f in sorted(OUT.glob("read_*.json")):
+        try:
+            out.add(json.loads(f.read_text())["last_countable_signal"])
+        except Exception:
+            continue
+    return sorted(out)
+
+
+def interim_firings(logged: list[dict], pr: dict) -> list[dict]:
+    """Firings that stand on top of the read's tier: logged in the pre-read count after the
+    sample's end, on events the read did not judge.
+
+    - A firing on an in-sample event is the read's: its recomputation saw that event, so the
+      read's tier already includes it.
+    - A demotion within DEMOTE_WINDOW events of one the read counted is the same demotion."""
+    end = pd.Timestamp(pr["window"][1])
+    last = pd.Timestamp(pr["monitors_count_signals_after"])
+    n_read = int(pr.get("read_closed_events", 0))
+    counted = [int(x) for x in pr.get("read_demotions_at", [])]
+    out = []
+    for f in logged:
+        if _count(f) != LAST_KNOWN or pd.Timestamp(f["as_of"]) <= end:
+            continue
+        ev = f.get("event")
+        in_sample = pd.Timestamp(ev["signal_date"]) <= last if ev else int(f["at_event"]) <= n_read
+        if in_sample:
+            continue
+        if f["rule"] == "demotion" and any(abs(int(f["at_event"]) - p) < DEMOTE_WINDOW for p in counted):
+            continue
+        out.append(f)
+    return out
+
+
 def _event_index(trades: pd.DataFrame) -> dict:
     if not len(trades):
         return {}
@@ -828,11 +879,28 @@ def _position(f: dict, index: dict, same_count: bool = True) -> int | None:
     return int(f["at_event"]) if same_count else None
 
 
+def _key(f: dict) -> tuple:
+    ev = f.get("event") or {}
+    return (f["rule"], f["after"], ev.get("signal_date"), ev.get("ticker")) if ev else (f["rule"], f["after"], f["at_event"])
+
+
+def _unique(fs: list[dict]) -> list[dict]:
+    """Each firing once: a line repeated (a concurrent run, a log concatenated twice) is one firing."""
+    seen, out = set(), []
+    for f in fs:
+        k = _key(f)
+        if k not in seen:
+            seen.add(k)
+            out.append(f)
+    return out
+
+
 def standing_state(trades: pd.DataFrame, logged: list[dict], carried: list[dict] | None = None) -> dict:
     """The firings that stand, as monitor() takes them. ``logged``: this count's logged firings;
-    ``carried``: firings that stand from another count (see nd_monitor)."""
+    ``carried``: firings that stand from another count (see nd_monitor). Repeated lines count once."""
     index = _event_index(trades)
-    carried = carried or []
+    logged = _unique(logged)
+    carried = _unique(carried or [])
     pos = [_position(f, index) for f in logged if f["rule"] == "demotion"]
     cpos = [_position(f, index, same_count=False) for f in carried if f["rule"] == "demotion"]
     return {"guard": any(f["rule"] == "guard" for f in logged + carried),
@@ -857,7 +925,41 @@ def nd_monitor(rf, prices, tier: int, as_of=None, persist: bool = True, after: p
     after = pd.Timestamp(after)
     stamp_as_of = pd.Timestamp(as_of) if as_of is not None else prices.dates[-1]
     tr = closed_nd1_events(rf, prices, as_of, after)
-    allf = _persisted() if logged is None else logged
+    with (_log_lock() if persist else contextlib.nullcontext()):
+        return _nd_monitor(tr, prices, tier, dev_mean, after, stamp_as_of, persist,
+                           _persisted() if logged is None else logged, carried)
+
+
+@contextlib.contextmanager
+def _log_lock():
+    """Serialise the firings log's read-compute-append across trading-live runs."""
+    import fcntl
+    MONITOR_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with open(MONITOR_LOG.with_name(MONITOR_LOG.name + ".lock"), "a+") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
+def _append(lines: list[str]) -> None:
+    """One write on an O_APPEND descriptor, starting on a fresh line, then fsync."""
+    MONITOR_LOG.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(MONITOR_LOG, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        lead = ""
+        if os.fstat(fd).st_size:
+            with open(MONITOR_LOG, "rb") as fh:
+                fh.seek(-1, os.SEEK_END)
+                lead = "" if fh.read(1) == b"\n" else "\n"
+        os.write(fd, (lead + "".join(x + "\n" for x in lines)).encode())
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _nd_monitor(tr, prices, tier, dev_mean, after, stamp_as_of, persist, allf, carried):
     mine = [f for f in allf if _count(f) == after and pd.Timestamp(f["as_of"]) <= stamp_as_of]
     st = standing_state(tr, mine, carried)
     m = monitor(tr, prices.dates, dev_mean, tier, standing=st)
@@ -867,11 +969,8 @@ def nd_monitor(rf, prices, tier: int, as_of=None, persist: bool = True, after: p
     for k in m["demotions_at"]:
         new.append({"rule": "demotion", "at_event": int(k), "event": _event_id(tr, k)})
     if persist and new:
-        MONITOR_LOG.parent.mkdir(parents=True, exist_ok=True)
-        with open(MONITOR_LOG, "a") as fh:
-            for f in new:
-                fh.write(json.dumps({**f, "after": str(after.date()), "as_of": str(stamp_as_of.date()),
-                                     "logged_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}) + "\n")
+        _append([json.dumps({**f, "after": str(after.date()), "as_of": str(stamp_as_of.date()),
+                             "logged_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}) for f in new])
     return {**m, "dev_mean_event_excess": dev_mean, "counts_signals_after": str(after.date()),
             "as_of": str(stamp_as_of.date()), "logged_firings": mine, "carried_firings": carried or [],
             "new_firings": new, "demotions_counted": st["demotions"] + m["demotions_at"],

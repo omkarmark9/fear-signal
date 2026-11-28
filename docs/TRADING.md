@@ -258,17 +258,21 @@ market it adds no significant information.**
   - unless the working tree is clean and `src/fearsignal` on disk is
     HEAD's byte for byte;
   - unless the two live caches end on the same session;
+  - unless the replications' earnings calendar covers the sample, or
+    `--without-calendar REASON` is logged;
   - off Linux or macOS.
 - **Inputs.** Every live input is hashed before and after loading and
   copied byte for byte before any outcome is computed. Each read is kept
   as its own `read_<time>.json`.
 - **Purged names.** Each live pull is archived per ticker, as the union
-  of every pull; the newest pull wins wherever it has a bar.
+  of the pulls; the newest pull wins wherever it has a usable bar.
   - A name the vendor stops serving (after an acquisition or a symbol
     change) is restored from the archive, so it does not leave the read
     along with its sample events.
-  - Dates a pull lacks are filled on the pull's price basis.
-  - Another company's history under a reused symbol is never merged.
+  - Sessions a pull lacks are filled on the pull's price basis. A bar
+    once served on a holiday or a closure day is never put back.
+  - Another company's history under a reused symbol, judged on raw
+    closes, is never merged.
 - **P2-1.** Does ND1's information persist? This is the v1 gate series;
   a test checks that it reproduces the 2026 holdout read exactly.
 - **P2-2.** Does model 1 still beat EWMA as a risk forecaster?
@@ -298,7 +302,8 @@ market it adds no significant information.**
   - The read counts only firings logged up to the sample's end. After the
     read, the monitors count afresh from the sample's last countable
     signal, so in-sample firings are not applied twice. Firings logged
-    between the sample's end and the read stand on top of the read's tier.
+    between the sample's end and the read, on post-sample events, stand on
+    top of the read's tier.
   - `trading-live` runs on the current NYSE tables until about
     2028-11-20. The 2029 tables must be added by then.
   - Today there are no closed prospective events, so ND stays at Tier 1.

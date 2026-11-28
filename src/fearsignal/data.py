@@ -199,7 +199,8 @@ def load_holdout_panel(frozen_spec_sha256: str) -> Panel:
     return to_panel(long)
 
 
-def align_adjustment_basis(dev: pd.DataFrame, hold: pd.DataFrame, tol: float = 1e-4) -> pd.DataFrame:
+def align_adjustment_basis(dev: pd.DataFrame, hold: pd.DataFrame, tol: float = 1e-4,
+                           notes: list | None = None) -> pd.DataFrame:
     """Put an earlier pull (``dev``) on a later pull's (``hold``) price basis.
 
     The pulls must overlap. Between pulls the vendor rescales history by one
@@ -208,51 +209,81 @@ def align_adjustment_basis(dev: pd.DataFrame, hold: pd.DataFrame, tol: float = 1
     - a split rescales close, low and adjusted close alike.
     Both constants are estimated on the overlap, per ticker, and applied to the
     earlier pull, so the first return after the overlap carries no change of
-    basis. Each must really be a constant on the overlap (spread <= tol), or
-    it is an error. A ticker that has rows on both sides of the overlap but
-    none inside it cannot be aligned, which is also an error, not a silent
-    mix of bases. When nothing happened between pulls both constants are
-    exactly 1 and the data are returned unchanged.
+    basis. A ticker that has rows on both sides of the overlap but too few usable
+    rows inside it cannot be aligned, which is an error, not a silent mix of
+    bases. When nothing happened between pulls both constants are exactly 1 and
+    the data are returned unchanged.
 
-    Which overlap rows count:
-    - A field's constant and its check use the rows where that field is usable (finite and
-      > 0) in both pulls: closes for the split factor, adjusted closes for the dividend factor.
-    - Lows are checked only on rows that are usable in full, on both sides. That is the rule
-      ``to_panel`` applies, so a bar one pull has broken (a NaN close beside a stale low, as in
-      the frozen pull's SNDK 2026-11-23) never makes two consistent pulls look different.
-    - Each constant needs at least two such rows per ticker, so that it can be checked.
+    **Which overlap rows count.** Those usable in full in both pulls, which is
+    the rule ``to_panel`` applies: every field finite and > 0. A bar one pull has
+    broken (a NaN close beside a stale low, as in the frozen pull's SNDK
+    2026-11-23) therefore never makes two consistent pulls look different. If one
+    pull lacks a field on EVERY overlap row of a ticker (all its lows, say), that
+    field is left out of the ticker's rule instead. Each ticker needs at least two
+    usable rows, so its constants can be checked.
+
+    **What must be constant.**
+    - Raw closes and lows: one constant over the whole overlap, or it is an error.
+    - Adjusted closes: one constant too, with one exception. If the vendor revised
+      a dividend that went ex inside the overlap, the ratio has a single step at
+      that ex-date. Only the first return after the overlap must carry no change
+      of basis, so the dividend constant is then taken at the junction, from the
+      rows after the step (or the last row), and the step is recorded in
+      ``notes``. More than one step is an error.
     """
     ov = dev.merge(hold, on=["date", "ticker"], suffixes=("_d", "_h"))
     if ov.empty:
         raise ValueError("pulls do not overlap; cannot align the price basis")
-
-    def ok(col):
-        return np.all([np.isfinite(ov[f"{col}{s}"].to_numpy(float)) & (ov[f"{col}{s}"].to_numpy(float) > 0)
-                       for s in ("_d", "_h")], axis=0)
-    use = {"close": ok("close"), "adj_close": ok("adj_close")}
-    use["low"] = use["close"] & use["adj_close"] & ok("low")
+    ov = ov.assign(date=pd.to_datetime(ov["date"])).sort_values(["ticker", "date"]).reset_index(drop=True)
     tick = ov["ticker"]
-    k_raw = (ov["close_h"] / ov["close_d"])[use["close"]].groupby(tick[use["close"]]).median()      # split factor
-    k_adj = (ov["adj_close_h"] / ov["adj_close_d"])[use["adj_close"]].groupby(tick[use["adj_close"]]).median()
-    for name, col, k in (("raw closes", "close", k_raw), ("raw lows", "low", k_raw),
-                         ("adjusted closes", "adj_close", k_adj)):
-        m = use[col]
-        if not m.any():
+    good = {f"{f}{s}": np.isfinite(ov[f"{f}{s}"].to_numpy(float)) & (ov[f"{f}{s}"].to_numpy(float) > 0)
+            for f in FIELDS for s in ("_d", "_h")}
+    usable = np.ones(len(ov), bool)
+    for f in FIELDS:            # a field one pull lacks on every overlap row of a ticker is left out
+        present = (pd.Series(good[f"{f}_d"]).groupby(tick).transform("any")
+                   & pd.Series(good[f"{f}_h"]).groupby(tick).transform("any")).to_numpy(bool)
+        if f in ("close", "adj_close"):
+            present = np.ones(len(ov), bool)    # closes are never optional
+        usable &= ~present | (good[f"{f}_d"] & good[f"{f}_h"])
+    sub = ov[usable]
+    k_raw = (sub["close_h"] / sub["close_d"]).groupby(sub["ticker"]).median()      # split factor
+    for name, col in (("raw closes", "close"), ("raw lows", "low")):
+        m = good[f"{col}_d"][usable] & good[f"{col}_h"][usable]
+        x = sub[m]
+        if not len(x):
             continue
-        sub = ov[m]
-        rel = (sub[f"{col}_h"] / sub[f"{col}_d"] / sub["ticker"].map(k).astype(float) - 1).abs()
+        rel = (x[f"{col}_h"] / x[f"{col}_d"] / x["ticker"].map(k_raw).astype(float) - 1).abs()
         if rel.max() > tol:
             i = rel.idxmax()
             raise ValueError(f"{name} differ between pulls by more than a per-ticker constant "
                              f"(max rel. spread {rel.max():.2e}, at {ov.loc[i, 'ticker']} "
                              f"{pd.Timestamp(ov.loc[i, 'date']).date()})")
-    # tickers with rows on both sides of the overlap must have enough usable overlap rows
-    lo, hi = pd.to_datetime(ov["date"]).min(), pd.to_datetime(ov["date"]).max()
+    k_adj = {}
+    for t, g in sub.groupby("ticker"):
+        q = (g["adj_close_h"] / g["adj_close_d"]).to_numpy(float)
+        k = float(np.median(q))
+        if np.all(np.abs(q / k - 1) <= tol):
+            k_adj[t] = k
+            continue
+        steps = np.flatnonzero(np.abs(q[1:] / q[:-1] - 1) > tol) + 1
+        if len(steps) != 1:
+            i = g.index[int(np.argmax(np.abs(q / k - 1)))]
+            raise ValueError(f"adjusted closes differ between pulls by more than a per-ticker constant "
+                             f"(max rel. spread {float(np.max(np.abs(q / k - 1))):.2e}, at {t} "
+                             f"{pd.Timestamp(ov.loc[i, 'date']).date()})")
+        tail = q[steps[0]:]
+        k_adj[t] = float(np.median(tail))
+        if notes is not None:
+            notes.append({"ticker": str(t), "adjusted_ratio_step_at": str(pd.Timestamp(g["date"].iloc[steps[0]]).date()),
+                          "before": float(np.median(q[:steps[0]])), "after": k_adj[t],
+                          "why": "a dividend revised between the pulls; the junction's constant is used"})
+    k_adj = pd.Series(k_adj, dtype=float)
+    # tickers with rows on both sides of the overlap must have at least two usable overlap rows
+    lo, hi = ov["date"].min(), ov["date"].max()
     before = set(dev.loc[pd.to_datetime(dev["date"]) < lo, "ticker"])
     after = set(hold.loc[pd.to_datetime(hold["date"]) > hi, "ticker"])
-    n_raw = pd.Series(use["close"], index=ov.index).groupby(tick).sum()
-    n_adj = pd.Series(use["adj_close"], index=ov.index).groupby(tick).sum()
-    aligned = set(n_raw[n_raw >= 2].index) & set(n_adj[n_adj >= 2].index)
+    n_use = sub.groupby("ticker").size()
+    aligned = set(n_use[n_use >= 2].index)
     unaligned = sorted((before & after) - aligned)
     if unaligned:
         raise ValueError(f"fewer than two usable overlap rows to align {unaligned}; refusing to mix price bases")
@@ -301,7 +332,9 @@ def load_prospective_panel(frozen_v3_sha256: str) -> Panel:
                 & (pd.to_datetime(hold["date"]) <= V3_ESTIMATION_END)]
     past = align_adjustment_basis(pd.concat([dev, hold], ignore_index=True), pro)
     new = pro[pd.to_datetime(pro["date"]) >= PROSPECTIVE_START]
-    sessions = pd.DatetimeIndex(sorted(pd.to_datetime(new["date"]).unique()))
+    # count only dates on which some name has a usable bar, as to_panel keeps them
+    ok = np.all([np.isfinite(new[f].to_numpy(float)) & (new[f].to_numpy(float) > 0) for f in FIELDS], axis=0)
+    sessions = pd.DatetimeIndex(sorted(pd.to_datetime(new.loc[ok, "date"]).unique()))
     if len(sessions) < PROSPECTIVE_SESSIONS:
         raise HoldoutLocked(f"only {len(sessions)} prospective sessions; the pre-registered read needs "
                             f"{PROSPECTIVE_SESSIONS}")
@@ -356,7 +389,10 @@ def live_panel(source: str = "yahoo", live_path=None) -> tuple[Panel, dict]:
             from . import archive
             live, arch = archive.merge(live, "live")
             report["from_archive"] = arch["from_archive"]
-        past = align_adjustment_basis(past, live)
+        notes: list = []
+        past = align_adjustment_basis(past, live, notes=notes)
+        if notes:
+            report["alignment_notes"] = notes
         new = live[pd.to_datetime(live["date"]) > V3_ESTIMATION_END]
         return to_panel(pd.concat([past, new], ignore_index=True)), report
     if source != "robinhood":

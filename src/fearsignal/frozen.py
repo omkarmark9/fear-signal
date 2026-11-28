@@ -35,11 +35,15 @@ def committed_spec_hash(path: Path = FROZEN_PATH) -> str:
     )
     if tracked.returncode != 0:
         raise HoldoutLocked(f"{rel} is not committed")
-    dirty = subprocess.run(
-        ["git", "status", "--porcelain", "--", rel], cwd=ROOT, capture_output=True, text=True
-    ).stdout.strip()
-    if dirty:
+    status = subprocess.run(["git", "status", "--porcelain", "--", rel], cwd=ROOT, capture_output=True, text=True)
+    if status.returncode != 0 or status.stdout.strip():
         raise HoldoutLocked(f"{rel} has uncommitted changes")
+    # git status misses a file flagged skip-worktree or assume-unchanged: compare the bytes on
+    # disk (as git would store them) with HEAD's blob
+    disk = subprocess.run(["git", "hash-object", "--", rel], cwd=ROOT, capture_output=True, text=True)
+    head = subprocess.run(["git", "rev-parse", f"HEAD:{rel}"], cwd=ROOT, capture_output=True, text=True)
+    if disk.returncode != 0 or head.returncode != 0 or disk.stdout.strip() != head.stdout.strip():
+        raise HoldoutLocked(f"{rel} on disk is not the committed file")
     return spec_hash(path)
 
 

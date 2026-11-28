@@ -536,8 +536,9 @@ def test_cli_passes_every_declared_flag(monkeypatch):
     got = {}
     monkeypatch.setattr(P, "read", lambda *a: got.setdefault("args", a) and {})
     cli.main(["trading-prospective", "--rerun-reason", "r", "--env-reason", "e",
-              "--closed", "2027-06-08", "--closed", "2027-06-09", "--calendar-reason", "c"])
-    assert got["args"] == ("r", "e", ["2027-06-08", "2027-06-09"], "c")
+              "--closed", "2027-06-08", "--closed", "2027-06-09", "--calendar-reason", "c",
+              "--without-calendar", "w"])
+    assert got["args"] == ("r", "e", ["2027-06-08", "2027-06-09"], "c", "w")
 
 
 def test_declaration_record_refuses_an_uncommitted_input(monkeypatch):
@@ -613,3 +614,80 @@ def test_ir_post_all_with_no_prospective_events(monkeypatch):
     monkeypatch.setattr(backtest, "run_window", fake)
     out = P.ir_post_all(None, None, pd.Timestamp("2026-11-30"), pd.Timestamp("2028-07-03"))
     assert out["n_events"]["prospective"] == 0 and out["n_events"]["dev"] > 0 and np.isfinite(out["IR_post"])
+
+
+def _pr(**kw):
+    return {"window": ["2026-11-30", "2028-07-03"], "monitors_count_signals_after": "2028-06-01",
+            "read_closed_events": 100, "read_demotions_at": [], **kw}
+
+
+def test_interim_firings_on_in_sample_events_are_the_reads():
+    """A firing logged after the sample's end on an in-sample event was judged by the read (round 4)."""
+    on = lambda d, k, rule="demotion": {"rule": rule, "at_event": k, "after": "2026-11-27", "as_of": "2028-07-06",
+                                        "event": {"signal_date": d, "ticker": "NVDA"}}
+    logged = [on("2028-06-01", 100),                                 # in-sample event: the read's
+              on("2028-06-10", 104, "guard"),                        # a post-sample event: carried
+              {**on("2028-06-12", 106), "as_of": "2028-07-03"},      # logged by the end: the read's
+              {**on("2028-06-15", 108), "event": None}]              # no identity: placed by at_event > 100
+    out = P.interim_firings(logged, _pr())
+    assert [(f["rule"], f["at_event"]) for f in out] == [("guard", 104), ("demotion", 108)]
+    # a demotion within 40 events of one the read counted is the same demotion
+    assert [f["at_event"] for f in P.interim_firings([on("2028-06-10", 104)], _pr(read_demotions_at=[90]))] == []
+    assert [f["at_event"] for f in P.interim_firings([on("2028-06-10", 140)], _pr(read_demotions_at=[90]))] == [140]
+
+
+def test_a_repeated_log_line_counts_once(tmp_path, monkeypatch):
+    log = tmp_path / "firings.jsonl"
+    monkeypatch.setattr(P, "MONITOR_LOG", log)
+    _dev_mean(monkeypatch, tmp_path, -1.0)
+    tr, days = _exact([0.01] * 100)
+    line = {"rule": "demotion", "at_event": 46, "after": "2026-11-27", "as_of": "2027-06-01",
+            "event": {"signal_date": str(tr.signal_date[45].date()), "ticker": "T45"}}
+    log.write_text((json.dumps(line) + "\n") * 2)                   # two runs appended the same firing
+    _patch_events(monkeypatch, tr)
+    m = P.nd_monitor(None, _Prices(days), 2)
+    assert m["demotions"] == 1 and m["tier_effective"] == 1 and not m["pending_review"]
+
+
+def test_an_append_starts_on_a_fresh_line(tmp_path, monkeypatch):
+    log = tmp_path / "firings.jsonl"
+    monkeypatch.setattr(P, "MONITOR_LOG", log)
+    log.write_text('{"partial": 1}')                                 # no trailing newline
+    P._append(['{"a": 1}', '{"b": 2}'])
+    assert log.read_text().splitlines() == ['{"partial": 1}', '{"a": 1}', '{"b": 2}']
+
+
+def test_firings_of_no_known_count_refuse(tmp_path):
+    f = tmp_path / "firings.jsonl"
+    base = {"rule": "guard", "at_event": 25, "event": None, "after": "2026-11-27", "as_of": "2027-04-01"}
+    for bad in ("2026-11-27T09:30", "2026", "27/11/2026"):
+        f.write_text(json.dumps({**base, "after": bad}) + "\n")
+        with pytest.raises(HoldoutLocked, match="YYYY-MM-DD"):
+            P._persisted(f)
+    f.write_text(json.dumps({**base, "after": "2027-01-15"}) + "\n")
+    logged = P._persisted(f)
+    with pytest.raises(HoldoutLocked, match="no known count"):
+        P.check_counts(logged, {P.LAST_KNOWN})
+    P.check_counts(logged, {P.LAST_KNOWN, pd.Timestamp("2027-01-15")})
+
+
+def test_a_hidden_change_to_a_committed_file_is_caught(tmp_path, monkeypatch):
+    import subprocess
+    from fearsignal import frozen
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(P.ROOT), str(clone)], check=True)
+    f = clone / "config" / "frozen_v3.json"
+    monkeypatch.setattr(frozen, "ROOT", clone)
+    assert frozen.committed_spec_hash(f)                           # clean: passes
+    subprocess.run(["git", "update-index", "--skip-worktree", "config/frozen_v3.json"], cwd=clone, check=True)
+    f.write_text(f.read_text().replace("{", "{ ", 1))
+    with pytest.raises(HoldoutLocked, match="not the committed file"):
+        frozen.committed_spec_hash(f)
+    # code_state sees untracked files whatever status.showUntrackedFiles says
+    subprocess.run(["git", "update-index", "--no-skip-worktree", "config/frozen_v3.json"], cwd=clone, check=True)
+    subprocess.run(["git", "checkout", "-q", "--", "config/frozen_v3.json"], cwd=clone, check=True)
+    subprocess.run(["git", "config", "status.showUntrackedFiles", "no"], cwd=clone, check=True)
+    (clone / "src" / "sitecustomize.py").write_text("x = 1\n")
+    monkeypatch.setattr(protocol, "ROOT", clone)
+    with pytest.raises(HoldoutLocked, match="sitecustomize"):
+        protocol.code_state()

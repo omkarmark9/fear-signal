@@ -6,14 +6,15 @@ This is model 2's only clean test:
 - v2's 215 trials searched dev;
 - H_VOL used 2024–26 option prices.
 
-Everything here is fixed before the sample exists. It was revised three
+Everything here is fixed before the sample exists. It was revised four
 times the same day, every time before the code lock:
 - after an independent review
   (`research/trading/v2/REVIEW_hvol_prospective.md`, findings PR-1 to PR-11);
 - after a multi-agent adversarial verification of those fixes
   (`research/trading/v2/REVIEW_prospective_lock.md`, findings L-1 to L-17);
 - after a second such verification, of the L fixes (the same file, round 3,
-  findings R3-1 to R3-14).
+  findings R3-1 to R3-14);
+- after a third, of the R3 fixes (round 4, findings R4-1 to R4-11).
 
 The claims, their thresholds and their stated power did not change in
 any revision.
@@ -79,10 +80,15 @@ any revision.
       only. The data refreshes need yfinance; the read does not.
   - while another read is running (an exclusive lock);
   - unless `src/`, `research/trading/`, `config/` and `tests/` have no
-    uncommitted or untracked change, and every file of `src/fearsignal`
-    on disk is HEAD's byte for byte (so a file hidden from `git status`
-    by skip-worktree or assume-unchanged is caught). A failing git query
+    uncommitted or untracked change, whatever git's configuration hides.
+    Every file of `src/fearsignal`, and the declaration file itself, must
+    be HEAD's byte for byte on disk, so a file hidden from `git status` by
+    skip-worktree or assume-unchanged is caught. A failing git query
     refuses rather than reading as a clean tree;
+  - unless the replications' earnings calendar covers the sample (see
+    "R-v2 data"), or a logged `--without-calendar REASON` accepts that the
+    five replications are then not computable. So a gap that can be fixed
+    is found before the marker, not after it;
   - unless the two live caches end on the same session. Refresh both
     after the same close: `fearsignal live` and
     `fearsignal trading-data --end-exclusive <the next day>`;
@@ -111,19 +117,32 @@ any revision.
   - Model 2 uses ND1 exactly as selected in `config/trading_selected.json`.
   - **Purged names.** Every live pull is archived per ticker in
     `data/raw/archive/` (`src/fearsignal/archive.py`). The archived
-    series is the union of every pull, and the new pull wins wherever it
-    has a usable bar. So revisions and provisional bars are taken as the
-    vendor now serves them, and the archive is never frozen.
-    - A name the vendor stops serving after an acquisition, a delisting
-      or a symbol change is restored whole from the archive, so it does
-      not leave the read with its sample events.
-    - Dates a pull lacks (a truncated, dropped or blanked history) are
-      filled from the archive. The filled bars are put on the pull's price
-      basis by per-ticker constants estimated on the dates both hold.
-    - A pull whose prices are not a constant multiple of the archive's on
-      the shared dates is another company's history (a reused symbol). It
-      is never merged, and the archived series is kept. So is a pull that
-      shares no date with the archive.
+    series is the union of the pulls.
+    - **A usable bar** has every price field finite and > 0, as the
+      loaders require.
+    - **The new pull wins** wherever it has a usable bar, so revisions and
+      provisional bars are taken as the vendor now serves them, and the
+      archive is not frozen by them.
+    - **Purged names.** A name the vendor stops serving after an
+      acquisition, a delisting or a symbol change is restored from the
+      archive, so it does not leave the read with its sample events.
+    - **Dates a pull lacks** (a truncated, dropped or blanked history) are
+      filled from the archive:
+      - Only sessions are filled: dates on which some name in the same pull
+        has a usable bar, or that the archive holds for at least 90% of the
+        names. A bar the vendor once served on a holiday or a closure day,
+        and has since withdrawn, is never put back, and it is purged from
+        the archive.
+      - Filled raw prices are put on the pull's basis by the split factor
+        (volume the other way).
+      - Filled adjusted closes are put on it by the dividend factor of the
+        five shared dates nearest each one.
+    - **Same company.** It is decided on raw closes, which dividend revisions
+      never move. A pull is another company's history (a reused symbol) if
+      it shares fewer than 3 usable dates with the archive, or if fewer than
+      half of the shared dates agree within 0.1% with the common ratio of
+      raw closes. Such a pull is never merged, and the archived series is
+      kept.
     - The output lists every name taken from the archive, or filled from
       it, and why. Archive files are written atomically.
   - **Inputs.** Every live input is hashed before and after it is loaded
@@ -134,13 +153,18 @@ any revision.
     - The hashes are in the marker and the output.
   - **Overlap rule.** When the frozen history is put on a live pull's
     price basis (`data.align_adjustment_basis`), the per-ticker factors
-    come from overlap rows usable for that field in both pulls: closes
-    for the split factor, adjusted closes for the dividend factor.
-    - Lows are checked only on rows usable in full on both sides, so a
-      bar one pull has broken cannot block the alignment. The frozen
-      pull's SNDK 2026-11-23 is one such bar.
-    - Each factor needs at least two rows, so that its constancy can be
-      checked.
+    come from the overlap rows usable in full in both pulls, which is
+    `to_panel`'s rule.
+    - A bar one pull has broken (the frozen pull's SNDK 2026-11-23, say)
+      cannot block the alignment.
+    - A field one pull lacks on every overlap row of a ticker is left out
+      of that ticker's rule.
+    - Each ticker needs at least two usable rows.
+    - Raw closes and lows must be one constant over the overlap.
+    - Adjusted closes must be one constant too, unless the vendor revised a
+      dividend that went ex inside the overlap. That is a single step in
+      their ratio. The constant is then taken at the junction, and the step
+      is listed in the output's data report. More than one step refuses.
     - This changes no existing panel.
   - **The $5 price floor** (ND1's name filter) reads the vendor's
     split-adjusted close in the read's data, as on dev and 2026.
@@ -205,11 +229,13 @@ after the sample's end does not count.
   - From then on the live monitors count afresh: only ND1 events signalled
     after the sample's last countable signal, and only their own firings.
   - **The interim.** Firings logged after the sample's end and before the
-    read (the read does not count them) stand on top of the read's tier.
-    A guard firing there suspends ND, and each demotion there lowers it by
-    one.
-  - The read's tier already includes every in-sample firing, so those
-    firings are not applied a second time.
+    read, on events signalled after the sample's last countable signal,
+    stand on top of the read's tier. A guard firing there suspends ND, and
+    each demotion there lowers it by one.
+  - The read's tier already includes every in-sample firing, including
+    one first logged after the end. The read's recomputation saw its
+    event, so it is not applied a second time. Nor is an interim demotion
+    within 40 events of a demotion the read counted.
 
 ## Pre-registered replications (outside the Holm family)
 
@@ -243,13 +269,16 @@ eligible for a further, separately declared test.
     the sample's end. The month the sample ends in is not complete, and
     no countable event uses it;
   - reports from at least 90% of the universe in each full quarter;
-  - a fetch time after the sample's end. The merge records the earliest
-    of the fetches it used, so this holds for every window, not just one
-    file.
+  - a fetch time after the sample's end. For each window and symbol the
+    merge uses only the newest call that requested it, so a superseded or
+    trial fetch counts for nothing. It records the earliest call it used,
+    so the rule holds for every window.
 
-  Otherwise all five are reported as **not computable**. They are never
+  The read checks this before its marker and refuses if the calendar does
+  not cover the sample, unless a logged `--without-calendar REASON` is
+  given. Then all five are reported as **not computable**: they are never
   computed on a calendar that does not cover the sample, and a malformed
-  calendar is reported the same way.
+  calendar is treated the same way.
 - σ̃ (for E7's inverse-vol weights) comes from frozen v3.
 
 **R-HVOL2** repeats `research/trading/v2/H_VOL.md`'s procedure unchanged,
@@ -293,9 +322,14 @@ later vendor revision would not reproduce it.
 - The log is git-ignored, so the read's in-place checkout cannot remove
   it (like the read marker).
 - Back up `data/raw` with the rest of the vendor data.
-- Every field of every line is checked. A line the read cannot use makes
-  it refuse before any outcome is computed, and it uses the byte copy
-  taken at load.
+- Every field of every line is checked, with dates written YYYY-MM-DD.
+  So is the count each line belongs to: the pre-read count, or a read's
+  post-read count. A line the read or live cannot use makes it refuse,
+  the read before any outcome is computed, and the read uses the byte
+  copy taken at load.
+- Appends are serialised by a lock and written in one call, starting on
+  a fresh line. A line repeated by two runs, or by a log concatenated
+  twice, counts once.
 - **The log is the monitors' state.**
   - Every logged firing stands as it is. Logged firings are never
     re-spaced or merged with each other.

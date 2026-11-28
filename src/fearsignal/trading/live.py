@@ -103,11 +103,15 @@ def _prospective_consequence(nd: dict) -> dict:
     if not ok:
         return {**nd, "prospective": "read.json is not from the committed declaration; ignored"}
     d = rd["decision"]
+    mon = rd.get("monitor_at_end") or {}
     # the live monitors restart after the sample: the read's tier already counts every
     # in-sample firing (prospective.decide), so they must not lower it a second time
     return {**nd, "tier": int(d["ND_tier_after"]), "why": f"prospective read: {d['why']}",
             "prospective_read": {"window": rd["window"], "monitors_count_signals_after": rd["last_countable_signal"],
-                                 "tier_after_review": d.get("ND_tier_after_review")}}
+                                 "tier_after_review": d.get("ND_tier_after_review"),
+                                 "read_closed_events": int(mon.get("closed_events", 0)),
+                                 "read_demotions_at": [int(x) for x in mon.get("demotions_counted", [])],
+                                 "counts_of_reads": prospective.counts_of_reads()}}
 
 
 def model1_table(mk: pd.DataFrame, st: pd.DataFrame, rf: signals.RuleFeatures, days) -> pd.DataFrame:
@@ -206,13 +210,16 @@ def live_monitors(status: dict, rf, prices) -> dict:
     if status["ND"].get("tier", 0) <= 0:
         return status
     pr = status["ND"].get("prospective_read")
+    logged = P._persisted()
     if not pr:
-        return P.apply_monitor(status, P.nd_monitor(rf, prices, int(status["ND"]["tier"])))
-    end = pd.Timestamp(pr["window"][1])
-    interim = [f for f in P._persisted() if P._count(f) == P.LAST_KNOWN and pd.Timestamp(f["as_of"]) > end]
-    return P.apply_monitor(status, P.nd_monitor(rf, prices, int(status["ND"]["tier"]),
-                                                after=pd.Timestamp(pr["monitors_count_signals_after"]),
-                                                carried=interim))
+        P.check_counts(logged, {P.LAST_KNOWN})
+        return P.apply_monitor(status, P.nd_monitor(rf, prices, int(status["ND"]["tier"]), logged=logged))
+    after = pd.Timestamp(pr["monitors_count_signals_after"])
+    reads = {pd.Timestamp(c) for c in pr.get("counts_of_reads", [])} | {after}
+    P.check_counts(logged, {P.LAST_KNOWN} | reads)
+    carried = P.interim_firings(logged, pr) + [f for f in logged if P._count(f) in reads - {after}]
+    return P.apply_monitor(status, P.nd_monitor(rf, prices, int(status["ND"]["tier"]), after=after,
+                                                logged=logged, carried=carried))
 
 
 def main(n_days: int = 6) -> dict:

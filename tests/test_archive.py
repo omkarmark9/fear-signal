@@ -89,14 +89,15 @@ def test_a_truncated_history_is_filled_back_on_the_pulls_basis(arch):
 def test_trade_volume_moves_against_a_split(arch):
     days = pd.bdate_range("2026-11-02", "2027-01-29")
 
-    def ohlcv(scale=1.0, vol=1e6):
-        b = _series("AAA", days)
+    def ohlcv(t="AAA", scale=1.0, vol=1e6):
+        b = _series(t, days)
         return b.assign(open=b.close * scale, high=b.close * scale, close=b.close * scale, low=b.low * scale,
                         volume=vol)[["date", "open", "high", "low", "close", "adj_close", "volume", "ticker"]]
-    archive.update(ohlcv(), "trade")
-    later = ohlcv(scale=0.5, vol=2e6)                              # a 2:1 split
+    others = pd.concat([ohlcv("BBB"), ohlcv("CCC")], ignore_index=True)      # they keep every session
+    archive.update(pd.concat([ohlcv(), others], ignore_index=True), "trade")
+    later = ohlcv(scale=0.5, vol=2e6)                              # a 2:1 split, and AAA truncated
     later["adj_close"] *= 0.5
-    later = later[later.date >= pd.Timestamp("2026-12-01")]
+    later = pd.concat([later[later.date >= pd.Timestamp("2026-12-01")], others], ignore_index=True)
     archive.update(later, "trade")
     stored = pd.read_parquet(arch / "trade" / "AAA.parquet").set_index("date")
     assert stored.loc[pd.Timestamp("2026-11-10"), "volume"] == pytest.approx(2e6)
@@ -136,3 +137,56 @@ def test_merge_without_an_archive_is_the_identity(arch):
 def test_writes_are_atomic(arch):
     archive.update(_pull("2027-01-29"), "live")
     assert sorted(f.suffix for f in (arch / "live").iterdir()) == [".jsonl"] + [".parquet"] * 3
+
+
+def test_a_dividend_revision_is_the_same_company(arch):
+    """The vendor drops or revises dividend adjustments: raw closes do not move, so nothing is replaced."""
+    archive.update(_pull("2027-01-29"), "live")
+    rev = _pull("2027-02-05")
+    a = rev.ticker == "AAA"
+    rev.loc[a & (rev.date < pd.Timestamp("2026-12-15")), "adj_close"] *= 0.99   # a revised dividend, ex 12-15
+    rev.loc[rev.ticker == "BBB", "adj_close"] = rev.loc[rev.ticker == "BBB", "close"] * 1.0   # adjustment dropped
+    rep = archive.update(rev, "live")
+    assert rep["kept"] == []
+    merged, r = archive.merge(rev, "live")
+    assert r["from_archive"] == {} and merged is rev
+
+
+def test_one_or_two_shared_dates_are_not_enough(arch):
+    archive.update(_pull("2027-01-29"), "live")
+    newco = _pull("2027-06-30", start="2027-01-28", tickers=("CCC",), seed=50)    # shares 2 dates
+    later = pd.concat([_pull("2027-06-30", tickers=("AAA", "BBB")), newco], ignore_index=True)
+    assert archive.update(later, "live")["kept"] == ["CCC"]
+
+
+def test_a_partial_bar_gives_way_to_an_archived_full_one(arch):
+    days = pd.bdate_range("2026-11-02", "2027-01-29")
+
+    def ohlcv(t):
+        b = _series(t, days)
+        return b.assign(open=b.close, high=b.close, volume=1e6)[["date", "open", "high", "low", "close", "adj_close",
+                                                                 "volume", "ticker"]]
+    full = pd.concat([ohlcv(t) for t in ("AAA", "BBB", "CCC")], ignore_index=True)
+    archive.update(full, "trade")
+    part = full.copy()
+    hole = (part.ticker == "AAA") & part.date.isin(days[10:20])
+    part.loc[hole, ["open", "high", "low", "close"]] = np.nan        # adjusted close kept, the rest blank
+    merged, r = archive.merge(part, "trade")
+    assert "AAA" in r["from_archive"]
+    m = merged[(merged.ticker == "AAA") & merged.date.isin(days[10:20])]
+    assert m["open"].notna().all() and len(m) == 10
+
+
+def test_a_withdrawn_holiday_bar_is_never_put_back(arch):
+    hol = pd.Timestamp("2026-11-26")                               # Thanksgiving: no session
+    no_hol = lambda p: p[p.date != hol].reset_index(drop=True)
+    archive.update(no_hol(_pull("2026-11-25")), "live")
+    bogus = no_hol(_pull("2026-11-27"))
+    extra = bogus[bogus.ticker == "AAA"].iloc[[-1]].assign(date=hol)  # one name, one placeholder bar
+    archive.update(pd.concat([bogus, extra], ignore_index=True), "live")
+    assert hol in set(pd.read_parquet(arch / "live" / "AAA.parquet").date)
+    clean = no_hol(_pull("2026-11-30"))                            # the vendor withdrew it
+    merged, r = archive.merge(clean, "live")
+    assert hol not in set(merged.date)
+    archive.update(clean, "live")
+    assert hol not in set(pd.read_parquet(arch / "live" / "AAA.parquet").date)
