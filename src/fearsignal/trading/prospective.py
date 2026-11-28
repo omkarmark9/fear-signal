@@ -37,6 +37,12 @@ each claim needs p < 0.05.
 - Python (major.minor) and numpy, pandas, scipy and pyarrow, unless a reason is logged.
   yfinance and a digest of every installed package are recorded only.
 
+It also refuses unless:
+- src, research/trading, config and tests have no uncommitted or untracked change;
+- every file of src/fearsignal on disk equals HEAD's;
+- both live caches end on the same session;
+- it runs on a POSIX system (Linux or macOS).
+
 A second read needs a logged reason when any trace of an earlier read exists:
 - the run log;
 - a git-ignored marker that survives checkouts;
@@ -45,8 +51,10 @@ A second read needs a logged reason when any trace of an earlier read exists:
 Every live input the read loads is hashed before and after loading and copied byte for
 byte into data/raw/prospective_reads/ before any outcome is computed.
 
-**Monitors (live only).** They can lower ND's tier but never raise it. Each firing is
-appended to a git-ignored log (which survives checkouts) and stands from then on.
+**Monitors.** `trading-live` runs them daily; the read recomputes them, without logging,
+for ND's starting tier. They can lower ND's tier but never raise it. Each firing is appended
+to a git-ignored log (which survives checkouts) and stands from then on: the log is the
+monitors' state, and today's recomputation only adds firings it does not already cover.
 - **Sequential guard:** after every 25 closed events, ND is suspended if the running mean
   is below the dev mean minus 2 s.e.
 - **Demotion (rolling 40-trade):** after each closed event from the 40th on, ND drops one
@@ -55,6 +63,8 @@ appended to a git-ignored log (which survives checkouts) and stands from then on
 - Both use the per-trade s.e. of the mean (sd / sqrt(n)).
 - A logged firing is matched to today's events by the event it fired on, so a vendor
   revision that shifts the event count cannot turn one demotion into two.
+- Firings logged after the sample's end and before the read do not enter the read; after
+  the read they stand on top of its tier.
 """
 
 from __future__ import annotations
@@ -155,7 +165,12 @@ def sample_sessions(closed=()) -> pd.DatetimeIndex:
     if len(bad):
         raise HoldoutLocked(f"declared closures {[str(d.date()) for d in bad]} are not scheduled sessions "
                             f"of the sample")
-    return table.difference(closed)
+    out = table.difference(closed)
+    late = closed[closed > out[-1]]
+    if len(late):
+        raise HoldoutLocked(f"declared closures {[str(d.date()) for d in late]} fall after the sample's last "
+                            f"session ({out[-1].date()}), so they are not part of it")
+    return out
 
 
 def window(dates: pd.DatetimeIndex, counts=None, closed=()):
@@ -197,14 +212,16 @@ def window(dates: pd.DatetimeIndex, counts=None, closed=()):
 
 
 def coverage_report(sess: pd.DatetimeIndex, frames: dict) -> dict:
-    """Per dataset: names per sample session, and the names with a usable bar on fewer than 90%
-    of them (``frames``: boolean dates x tickers, True where the bar is usable)."""
+    """Per dataset: names per sample session, every universe name's share of sample sessions
+    with a usable bar, and the names below 90% (``frames``: boolean dates x tickers, True where
+    the bar is usable). A name missing from a dataset altogether has share 0."""
     out = {}
     for label, ok in frames.items():
-        x = ok.reindex(index=sess, fill_value=False).astype(bool)
+        x = ok.reindex(index=sess, columns=universe.tickers(), fill_value=False).fillna(False).astype(bool)
         per_day, share = x.sum(axis=1), x.mean(axis=0)
         low = share[share < MIN_NAME_SHARE]
         out[label] = {"names_per_session": {"min": int(per_day.min()), "median": float(per_day.median())},
+                      "share_of_sessions_by_name": {str(t): round(float(v), 4) for t, v in share.items()},
                       "names_below_90pct_of_sessions": {str(t): round(float(v), 3) for t, v in low.items()}}
     return out
 
@@ -306,42 +323,52 @@ def calendar_covers(path, start: pd.Timestamp, end: pd.Timestamp) -> tuple[bool,
 
     - Its monthly windows cover every month from EARNINGS_LOOKBACK_MONTHS before ``start``
       through ``end``'s month.
-    - Each of those months holds at least CAL_MIN_ROWS report rows (2023-11..2026-11: 10 or more).
-    - In each calendar quarter whose months are all required, at least MIN_NAME_SHARE of the
-      universe reports (every name has reported in every quarter since 2025Q2).
-    - It was fetched after ``end``, so the sample's reports are in it."""
+    - Each of those months that is complete by ``end`` holds at least CAL_MIN_ROWS report
+      rows (2023-11..2026-11: 10 or more). The month ``end`` falls in is not complete, and no
+      countable event uses it.
+    - In each calendar quarter whose months are all required and complete, at least
+      MIN_NAME_SHARE of the universe reports (every name has reported in every quarter since
+      2025Q2).
+    - It was fetched after ``end``, so the sample's reports are in it.
+
+    It never raises: anything it cannot read is "not covered", with the reason."""
     from pathlib import Path
     path = Path(path)
-    if not path.exists():
-        return False, f"{path.name} does not exist"
     try:
+        if not path.exists():
+            return False, f"{path.name} does not exist"
         doc = json.loads(path.read_text())
         wins = set(pd.to_datetime(list(doc.get("windows", []))).to_period("M"))
-        rows = pd.DataFrame([{"symbol": str(r["symbol"]), "date": pd.Timestamp(r["report"]["date"])}
-                             for r in doc.get("rows", [])], columns=["symbol", "date"])
-        fetched = pd.Timestamp(doc["fetched_utc"])
+        need = pd.period_range((start - pd.DateOffset(months=EARNINGS_LOOKBACK_MONTHS)).to_period("M"),
+                               end.to_period("M"), freq="M")
+        gap = [str(m) for m in need if m not in wins]
+        if gap:
+            return False, f"months missing: {gap[:6]}{'...' if len(gap) > 6 else ''}"
+        # the report date as written (YYYY-MM-DD); a time or zone after it does not move the day
+        dates = pd.to_datetime([str(r["report"]["date"])[:10] for r in doc.get("rows", [])], format="%Y-%m-%d")
+        syms = [str(r["symbol"]) for r in doc.get("rows", [])]
+        rows = pd.DataFrame({"symbol": syms, "date": dates})
+        complete = [m for m in need if m.end_time.normalize() <= end]
+        by_month = rows.groupby(rows["date"].dt.to_period("M")).size()
+        thin = [str(m) for m in complete if int(by_month.get(m, 0)) < CAL_MIN_ROWS]
+        if thin:
+            return False, f"months with fewer than {CAL_MIN_ROWS} report rows: {thin[:6]}{'...' if len(thin) > 6 else ''}"
+        cset = set(complete)
+        quarters = sorted({m.asfreq("Q") for m in complete
+                           if all(q in cset for q in pd.period_range(m.asfreq("Q").asfreq("M", "s"),
+                                                                    m.asfreq("Q").asfreq("M", "e"), freq="M"))})
+        names = rows.groupby(rows["date"].dt.to_period("Q"))["symbol"].nunique()
+        short = [str(q) for q in quarters if int(names.get(q, 0)) < MIN_NAME_SHARE * REF_NAMES]
+        if short:
+            return False, f"quarters where fewer than {MIN_NAME_SHARE:.0%} of the universe reports: {short}"
+        fetched = pd.to_datetime(doc["fetched_utc"], utc=True)
+        if pd.isna(fetched):
+            return False, "fetched_utc is missing"
+        if fetched.tz_convert(None).normalize() <= end:
+            return False, f"fetched {fetched.date()}, not after the sample's end {end.date()}"
+        return True, "covered"
     except Exception as exc:                       # a malformed calendar is not computable, never fatal
         return False, f"{path.name} is unreadable ({type(exc).__name__}: {exc})"
-    need = pd.period_range((start - pd.DateOffset(months=EARNINGS_LOOKBACK_MONTHS)).to_period("M"),
-                           end.to_period("M"), freq="M")
-    gap = [str(m) for m in need if m not in wins]
-    if gap:
-        return False, f"months missing: {gap[:6]}{'...' if len(gap) > 6 else ''}"
-    by_month = rows.groupby(rows["date"].dt.to_period("M")).size() if len(rows) else pd.Series(dtype=int)
-    thin = [str(m) for m in need if int(by_month.get(m, 0)) < CAL_MIN_ROWS]
-    if thin:
-        return False, f"months with fewer than {CAL_MIN_ROWS} report rows: {thin[:6]}{'...' if len(thin) > 6 else ''}"
-    quarters = sorted({m.asfreq("Q") for m in need if all(q in set(need) for q in
-                                                         pd.period_range(m.asfreq("Q").asfreq("M", "s"),
-                                                                         m.asfreq("Q").asfreq("M", "e"), freq="M"))})
-    names = rows.groupby(rows["date"].dt.to_period("Q"))["symbol"].nunique() if len(rows) else pd.Series(dtype=int)
-    short = [str(q) for q in quarters if int(names.get(q, 0)) < MIN_NAME_SHARE * REF_NAMES]
-    if short:
-        return False, f"quarters where fewer than {MIN_NAME_SHARE:.0%} of the universe reports: {short}"
-    when = fetched.tz_convert(None) if fetched.tzinfo is not None else fetched
-    if when.normalize() <= end:
-        return False, f"fetched {when.date()}, not after the sample's end {end.date()}"
-    return True, "covered"
 
 
 def survivors(rf, prices, start, end, A, s, cal_path=None) -> dict:
@@ -349,7 +376,10 @@ def survivors(rf, prices, start, end, A, s, cal_path=None) -> dict:
     from . import diagnostics as D, explore as X
     cal_path = cal_path or EARNINGS_SAMPLE
     sel = json.loads((X.REG / "selection.json").read_text())
-    ok, why = calendar_covers(cal_path, start, end)
+    try:
+        ok, why = calendar_covers(cal_path, start, end)
+    except Exception as exc:                       # calendar_covers does not raise; this is a second net
+        ok, why = False, f"unreadable ({type(exc).__name__}: {exc})"
     if not ok:
         return {"calendar": why, **{cid: {"not_computable": f"the earnings calendar does not cover the sample ({why})"}
                                     for cid in sel["stepm_rejected"]}}
@@ -435,6 +465,7 @@ def declaration_record(code_commit: str) -> dict:
     locked input on disk is the committed one, so a checkout of the declaration commit
     reproduces every hash it records."""
     code = protocol.code_state()                     # refuses dirty src, research/trading, config, tests
+    tree_on_disk_is_head()
     tree = _git("rev-parse", f"{code_commit}:src/fearsignal").strip()
     if code["src_tree"] != tree:
         raise HoldoutLocked(f"HEAD's src/fearsignal tree {code['src_tree'][:12]} is not {code_commit[:12]}'s {tree[:12]}")
@@ -454,6 +485,25 @@ def declaration_record(code_commit: str) -> dict:
             "sample": {"after": str(LAST_KNOWN.date()), "n_sessions": N_SESSIONS,
                        "first": str(sess[0].date()), "last": str(sess[-1].date()),
                        "note": "the last session moves one session later for each declared closure"}}
+
+
+def tree_on_disk_is_head() -> None:
+    """Refuse unless every file of HEAD's src/fearsignal is on disk byte for byte, and no
+    untracked file is there. git status alone misses files flagged skip-worktree or
+    assume-unchanged."""
+    paths, want = [], []
+    for line in _git("ls-tree", "-r", "HEAD", "--", "src/fearsignal").splitlines():
+        meta, path = line.split("\t", 1)
+        paths.append(path)
+        want.append(meta.split()[2])
+    r = subprocess.run(["git", "hash-object", "--stdin-paths"], cwd=ROOT, input="\n".join(paths) + "\n",
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise HoldoutLocked(f"git hash-object failed: {r.stderr.strip()[:300]}")
+    bad = [p for p, a, b in zip(paths, want, r.stdout.split()) if a != b]
+    untracked = _git("ls-files", "--others", "--exclude-standard", "--", "src/fearsignal").split()
+    if bad or untracked or len(r.stdout.split()) != len(paths):
+        raise HoldoutLocked(f"src/fearsignal on disk is not HEAD's: changed {bad[:5]}, untracked {untracked[:5]}")
 
 
 def prior_reads() -> list[str]:
@@ -496,8 +546,12 @@ def preflight(decl: dict, code: dict, rerun_reason: str | None, env_reason: str 
 
 @contextlib.contextmanager
 def _exclusive(path):
-    """One read at a time: an exclusive lock held from the once-only check to the end."""
-    import fcntl
+    """One read at a time: an exclusive lock held from the once-only check to the end.
+    The read runs on a POSIX system (Linux or macOS), which has fcntl."""
+    try:
+        import fcntl
+    except ImportError:
+        raise HoldoutLocked("the read needs a POSIX system (Linux or macOS): fcntl is not available") from None
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a+") as fh:
         try:
@@ -537,6 +591,9 @@ def _copy_inputs(dest, want: dict) -> dict:
         raise HoldoutLocked("the set of live inputs changed while the read loaded them")
     for k, f in files.items():
         if want[k] is None:
+            if f.exists():
+                raise HoldoutLocked(f"{k} appeared while the read loaded its inputs; run the read when no "
+                                    f"refresh is running")
             continue
         out = dest / k
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -563,12 +620,16 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
     decl_sha = frozen.committed_spec_hash(DECL)
     decl = json.loads(DECL.read_text())
     code = protocol.code_state()
+    tree_on_disk_is_head()
     with _exclusive(READ_LOCK):
         pre = preflight(decl, code, rerun_reason, env_reason)
         raw = protocol.check_inputs()                     # the hash-locked backtest inputs (IR_post)
-        logged = _persisted()                             # refuses on a corrupt firings log
-        h0 = live_inputs_sha256()
-        mk, st, rf, prices, report, feat = live.state(full=True)
+        h0 = live_inputs_sha256()                         # before anything live is read
+        try:
+            mk, st, rf, prices, report, feat = live.state(full=True)
+        except (RuntimeError, ValueError) as exc:         # e.g. the two caches end on different sessions
+            raise HoldoutLocked(f"the live state cannot be built ({exc}); refresh both caches after the "
+                                f"same close (fearsignal live; fearsignal trading-data)") from None
         if live_inputs_sha256() != h0:
             raise HoldoutLocked("the live inputs changed while the read loaded them; run it when no refresh is running")
         start, end, sess = window(prices.dates, {"price cache, closes": prices.adj_close.notna().sum(axis=1),
@@ -576,7 +637,10 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
         elig = pd.DataFrame(feat.obs.eligible, index=feat.obs.dates, columns=feat.obs.tickers)
         window(feat.obs.dates, {"model-1 panel, eligible names": elig.sum(axis=1)}, closed)
         when = datetime.now(timezone.utc)
-        copies = _copy_inputs(READ_INPUTS / f"{when:%Y%m%dT%H%M%SZ}", h0)
+        dest = READ_INPUTS / f"{when:%Y%m%dT%H%M%SZ}"
+        copies = _copy_inputs(dest, h0)
+        # the firings the read uses are the ones in its byte copy; a corrupt log refuses here, before the marker
+        logged = _persisted(copies.get("nd_monitor_firings.jsonl", dest / "nd_monitor_firings.jsonl"))
         stamp = {"when_utc": when.isoformat(timespec="seconds"), "head": code["head"],
                  "sample": [str(start.date()), str(end.date())], "rerun_reason": rerun_reason,
                  "env_reason": env_reason, "closed": [str(d.date()) for d in closed],
@@ -599,7 +663,8 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
         status = live.family_status(apply_prospective=False)
         mon = nd_monitor(rf, prices, int(status["ND"]["tier"]), as_of=end, persist=False, logged=logged)
         last_sig = gates.last_signal_date(prices.dates, nd1_variant().H, 1, end)
-        cal_copy = copies.get("earnings_calendar_prospective.json", EARNINGS_SAMPLE)
+        # absent at load means not computable, even if a calendar appears later
+        cal_copy = copies.get("earnings_calendar_prospective.json", dest / "earnings_calendar_prospective.json")
         res = {"declaration_sha256": decl_sha, "window": [str(start.date()), str(end.date())],
                "last_countable_signal": str(last_sig.date()),
                "sessions": [str(d.date()) for d in sess],
@@ -609,8 +674,9 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
                "decision": decide(r1, r2, mon["tier_effective"], irp["IR_post"], mon["pending_review"]),
                "reported": {"v2_survivors": survivors(rf, prices, start, end, spec3["A"], spec3["s"], cal_copy),
                             "v1_off": v1_off_families(rf, prices, start, end)},
-               "coverage": coverage_report(sess, {"price cache": prices.adj_close.notna(),
-                                                  "model-1 panel": elig}),
+               "coverage": coverage_report(sess, {"price cache, closes": prices.adj_close.notna(),
+                                                  "price cache, opens": prices.adj_open.notna(),
+                                                  "model-1 panel, eligible": elig}),
                "code": code, "environment": pre["environment"], "raw_inputs_sha256": raw,
                "live_inputs_sha256": h0, "live_inputs_copy": {k: _rel(v) for k, v in copies.items()},
                "data": {k: v for k, v in report.items() if k != "history_bars_filled"}, "stamp": stamp}
@@ -643,27 +709,41 @@ def closed_nd1_events(rf, prices, as_of: pd.Timestamp | None = None, after: pd.T
     return res.trades.sort_values(["signal_date", "ticker"]).reset_index(drop=True)
 
 
-def monitor(trades: pd.DataFrame, dates: pd.DatetimeIndex, dev_mean: float, tier: int) -> dict:
+def monitor(trades: pd.DataFrame, dates: pd.DatetimeIndex, dev_mean: float, tier: int,
+            standing: dict | None = None) -> dict:
     """The declared sequential guard and the rolling 40-trade demotion on closed events,
-    each with the per-trade s.e. of the mean."""
+    each with the per-trade s.e. of the mean.
+
+    ``standing`` holds the firings that stand already (logged ones): {"guard": bool,
+    "demotions": [positions among today's events], "extra": count}. They are counted as
+    they are and never re-spaced. Each demotion position blocks a new demotion within
+    DEMOTE_WINDOW events on either side, so the recomputation adds only firings the log does
+    not already cover. "extra" counts standing demotions with no position here (carried over
+    from another count). The returned ``suspended_at`` and ``demotions_at`` are the NEW
+    firings only."""
+    standing = standing or {"guard": False, "demotions": [], "extra": 0}
     e = trades["excess_net"].to_numpy(float) if len(trades) else np.zeros(0)
     n = len(e)
     out = {"closed_events": int(n), "tier_declared": int(tier), "suspended_at": None, "demotions_at": [],
            "se": "per-trade s.e. of the mean"}
-    for k in range(GUARD_EVERY, n + 1, GUARD_EVERY):
-        s = trade_stats(e[:k])
-        if s["se"] is not None and s["mean"] < dev_mean - 2.0 * s["se"]:
-            out["suspended_at"] = int(k)
-            break
-    next_ok = DEMOTE_WINDOW
+    if not standing["guard"]:
+        for k in range(GUARD_EVERY, n + 1, GUARD_EVERY):
+            s = trade_stats(e[:k])
+            if s["se"] is not None and s["mean"] < dev_mean - 2.0 * s["se"]:
+                out["suspended_at"] = int(k)
+                break
+    anchors = [int(a) for a in standing["demotions"]]
     for k in range(DEMOTE_WINDOW, n + 1):
-        if k < next_ok:
-            continue
+        if any(abs(k - a) < DEMOTE_WINDOW for a in anchors):
+            continue                                   # a further demotion needs 40 more events
         s = trade_stats(e[k - DEMOTE_WINDOW:k])
         if s["se"] is not None and s["mean"] < -s["se"]:
             out["demotions_at"].append(int(k))
-            next_ok = k + DEMOTE_WINDOW                # a further demotion needs 40 more events
-    out["tier_effective"] = effective_tier(tier, out["suspended_at"] is not None, len(out["demotions_at"]))
+            anchors.append(int(k))
+    suspended = bool(standing["guard"] or out["suspended_at"] is not None)
+    demotions = len(standing["demotions"]) + int(standing.get("extra", 0)) + len(out["demotions_at"])
+    out.update(suspended=suspended, demotions=int(demotions),
+               tier_effective=effective_tier(tier, suspended, demotions))
     out["running"] = {**trade_stats(e), "episode": episode_stats(trades, dates)} if n else {"n_events": 0}
     return out
 
@@ -674,9 +754,33 @@ def effective_tier(tier: int, suspended: bool, demotions: int) -> int:
     return max(0, int(tier) - int(demotions))
 
 
+def _day(x, what: str) -> pd.Timestamp:
+    t = pd.Timestamp(x)
+    if not isinstance(x, str) or pd.isna(t) or t.tzinfo is not None:
+        raise ValueError(f"{what} must be a plain date string")
+    return t
+
+
+def _check_firing(f) -> None:
+    if not isinstance(f, dict):
+        raise ValueError("not an object")
+    if f.get("rule") not in ("guard", "demotion"):
+        raise ValueError("unknown rule")
+    k = f.get("at_event")
+    if not isinstance(k, int) or isinstance(k, bool) or k < 1:
+        raise ValueError("at_event must be a positive integer")
+    ev = f.get("event")
+    if ev is not None:
+        if not isinstance(ev, dict) or not isinstance(ev.get("ticker"), str):
+            raise ValueError("event must be null or {signal_date, ticker}")
+        _day(ev.get("signal_date"), "event.signal_date")
+    _day(f.get("after"), "after")
+    _day(f.get("as_of"), "as_of")
+
+
 def _persisted(path=None) -> list[dict]:
-    """Every logged firing. Refuses on a line it cannot read: a firing that stands must not be
-    silently dropped."""
+    """Every logged firing. Refuses on any line it cannot use: a firing that stands must never
+    be silently dropped, and a bad line must stop the read before its marker, not after."""
     p = path or MONITOR_LOG
     if not p.exists():
         return []
@@ -686,14 +790,17 @@ def _persisted(path=None) -> list[dict]:
             continue
         try:
             f = json.loads(x)
-            if f["rule"] not in ("guard", "demotion") or not isinstance(f["at_event"], int):
-                raise ValueError("unknown rule or event")
-            pd.Timestamp(f["as_of"])
+            _check_firing(f)
         except Exception as exc:
             raise HoldoutLocked(f"{p.name} line {i} is not a valid firing ({type(exc).__name__}: {exc}); "
                                 f"restore the log from its backup") from None
         out.append(f)
     return out
+
+
+def _count(f: dict) -> pd.Timestamp:
+    """The count a firing belongs to: the date after which its events were signalled."""
+    return pd.Timestamp(f["after"])
 
 
 def _event_index(trades: pd.DataFrame) -> dict:
@@ -711,70 +818,64 @@ def _event_id(trades: pd.DataFrame, k: int) -> dict | None:
     return {"signal_date": str(pd.Timestamp(r["signal_date"]).date()), "ticker": str(r["ticker"])}
 
 
-def _position(f: dict, index: dict) -> int:
-    """A logged firing's position among today's events: found by its event, else its logged index."""
+def _position(f: dict, index: dict, same_count: bool = True) -> int | None:
+    """A logged firing's position among today's events: found by its event; else, within its
+    own count, its logged index; else (a firing carried from another count) none."""
     ev = f.get("event") or {}
-    return int(index.get((ev.get("signal_date"), ev.get("ticker")), f["at_event"]))
+    k = index.get((ev.get("signal_date"), ev.get("ticker")))
+    if k is not None:
+        return int(k)
+    return int(f["at_event"]) if same_count else None
 
 
-def merge_firings(m: dict, trades: pd.DataFrame, logged: list[dict]) -> dict:
-    """The standing state: today's recomputed firings plus every logged one. Demotions closer
-    than DEMOTE_WINDOW events apart are one demotion."""
+def standing_state(trades: pd.DataFrame, logged: list[dict], carried: list[dict] | None = None) -> dict:
+    """The firings that stand, as monitor() takes them. ``logged``: this count's logged firings;
+    ``carried``: firings that stand from another count (see nd_monitor)."""
     index = _event_index(trades)
-    suspended = m["suspended_at"] is not None or any(f["rule"] == "guard" for f in logged)
-    pos = sorted(set(m["demotions_at"]) | {_position(f, index) for f in logged if f["rule"] == "demotion"})
-    counted = []
-    for p in pos:
-        if not counted or p >= counted[-1] + DEMOTE_WINDOW:
-            counted.append(int(p))
-    return {"suspended": bool(suspended), "demotions": counted}
-
-
-def _new_firings(m: dict, trades: pd.DataFrame, logged: list[dict]) -> list[dict]:
-    index = _event_index(trades)
-    new = []
-    if m["suspended_at"] is not None and not any(f["rule"] == "guard" for f in logged):
-        new.append({"rule": "guard", "at_event": int(m["suspended_at"]), "event": _event_id(trades, m["suspended_at"])})
-    seen = [_position(f, index) for f in logged if f["rule"] == "demotion"]
-    for k in m["demotions_at"]:
-        if any(abs(k - p) < DEMOTE_WINDOW for p in seen):
-            continue                      # already logged, perhaps at a shifted index
-        new.append({"rule": "demotion", "at_event": int(k), "event": _event_id(trades, k)})
-        seen.append(k)
-    return new
+    carried = carried or []
+    pos = [_position(f, index) for f in logged if f["rule"] == "demotion"]
+    cpos = [_position(f, index, same_count=False) for f in carried if f["rule"] == "demotion"]
+    return {"guard": any(f["rule"] == "guard" for f in logged + carried),
+            "demotions": sorted(pos + [p for p in cpos if p is not None]),
+            "extra": sum(p is None for p in cpos)}
 
 
 def nd_monitor(rf, prices, tier: int, as_of=None, persist: bool = True, after: pd.Timestamp = LAST_KNOWN,
-               logged: list[dict] | None = None) -> dict:
-    """The monitors on the closed events signalled after ``after``, merged with every firing
-    logged before for the same count (``after``) up to ``as_of``.
+               logged: list[dict] | None = None, carried: list[dict] | None = None) -> dict:
+    """The monitors on the closed events signalled after ``after``, with the log as their state.
 
-    A logged firing stands even if a later vendor revision would no longer produce it. The
-    prospective read passes ``as_of`` = the sample's end, so a firing logged after the sample
-    does not enter its starting tier. After the read, the live monitors count afresh from the
-    sample's last countable signal."""
+    - Every firing logged for this count (``after``) up to ``as_of`` stands as it is.
+    - The recomputation on today's events adds only firings the log does not already cover,
+      and those are appended to the log (``persist``).
+    - The read and live use this one rule. The read passes ``as_of`` = the sample's end, so a
+      firing logged after the sample does not enter its starting tier.
+    - After the read, live counts afresh from the sample's last countable signal.
+      ``carried`` then holds the interim firings, logged after the sample's end and before the
+      read. They stand on top of the read's tier: they are counted, but never re-logged."""
     sel = json.loads(protocol.SELECTED.read_text())
     dev_mean = float(sel["families"]["ND"]["chosen_stats"]["mean_event_excess"])
     after = pd.Timestamp(after)
     stamp_as_of = pd.Timestamp(as_of) if as_of is not None else prices.dates[-1]
     tr = closed_nd1_events(rf, prices, as_of, after)
-    m = monitor(tr, prices.dates, dev_mean, tier)
     allf = _persisted() if logged is None else logged
-    old = [f for f in allf if f.get("after", str(LAST_KNOWN.date())) == str(after.date())
-           and pd.Timestamp(f["as_of"]) <= stamp_as_of]
-    new = _new_firings(m, tr, old)
+    mine = [f for f in allf if _count(f) == after and pd.Timestamp(f["as_of"]) <= stamp_as_of]
+    st = standing_state(tr, mine, carried)
+    m = monitor(tr, prices.dates, dev_mean, tier, standing=st)
+    new = []
+    if m["suspended_at"] is not None:
+        new.append({"rule": "guard", "at_event": int(m["suspended_at"]), "event": _event_id(tr, m["suspended_at"])})
+    for k in m["demotions_at"]:
+        new.append({"rule": "demotion", "at_event": int(k), "event": _event_id(tr, k)})
     if persist and new:
         MONITOR_LOG.parent.mkdir(parents=True, exist_ok=True)
         with open(MONITOR_LOG, "a") as fh:
             for f in new:
                 fh.write(json.dumps({**f, "after": str(after.date()), "as_of": str(stamp_as_of.date()),
                                      "logged_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}) + "\n")
-    st = merge_firings(m, tr, old)
     return {**m, "dev_mean_event_excess": dev_mean, "counts_signals_after": str(after.date()),
-            "as_of": str(stamp_as_of.date()), "logged_firings": old, "new_firings": new,
-            "suspended": st["suspended"], "demotions_counted": st["demotions"],
-            "pending_review": bool(st["suspended"] or len(st["demotions"]) >= 2),
-            "tier_effective": effective_tier(tier, st["suspended"], len(st["demotions"]))}
+            "as_of": str(stamp_as_of.date()), "logged_firings": mine, "carried_firings": carried or [],
+            "new_firings": new, "demotions_counted": st["demotions"] + m["demotions_at"],
+            "pending_review": bool(m["suspended"] or m["demotions"] >= 2)}
 
 
 def apply_monitor(status: dict, mon: dict) -> dict:

@@ -150,14 +150,16 @@ def code_state() -> dict:
     Every gate, engine, feature and rule module lives under src/fearsignal, so the tree
     hash pins exactly the code a dev run or a holdout read executes."""
     import subprocess
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", *CODE_PATHS], cwd=ROOT,
-                           capture_output=True, text=True).stdout.strip()
+
+    def git(*args):
+        r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+        if r.returncode != 0:                       # a failed query must never read as a clean tree
+            raise HoldoutLocked(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
+        return r.stdout.strip()
+    dirty = git("status", "--porcelain", "--", *CODE_PATHS)
     if dirty:
         raise HoldoutLocked("uncommitted changes under " + ", ".join(CODE_PATHS) + ":\n" + dirty)
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    tree = subprocess.run(["git", "rev-parse", "HEAD:src/fearsignal"], cwd=ROOT,
-                          capture_output=True, text=True).stdout.strip()
-    return {"head": head, "src_tree": tree}
+    return {"head": git("rev-parse", "HEAD"), "src_tree": git("rev-parse", "HEAD:src/fearsignal")}
 
 
 def check_same_code(selection: dict) -> dict:

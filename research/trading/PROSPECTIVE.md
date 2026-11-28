@@ -6,15 +6,17 @@ This is model 2's only clean test:
 - v2's 215 trials searched dev;
 - H_VOL used 2024–26 option prices.
 
-Everything here is fixed before the sample exists. It was revised twice
-the same day, both times before the code lock:
+Everything here is fixed before the sample exists. It was revised three
+times the same day, every time before the code lock:
 - after an independent review
   (`research/trading/v2/REVIEW_hvol_prospective.md`, findings PR-1 to PR-11);
 - after a multi-agent adversarial verification of those fixes
-  (`research/trading/v2/REVIEW_prospective_lock.md`, findings L-1 to L-16).
+  (`research/trading/v2/REVIEW_prospective_lock.md`, findings L-1 to L-17);
+- after a second such verification, of the L fixes (the same file, round 3,
+  findings R3-1 to R3-14).
 
 The claims, their thresholds and their stated power did not change in
-either revision.
+any revision.
 
 ## Sample and read
 
@@ -43,11 +45,17 @@ either revision.
     cache, and eligible names in model 1's panel. The floor is the
     universe, not the sample's own median, so a shortfall spread over the
     whole sample is caught.
-  - The 400 dates and per-name coverage are written into the output.
+  - **Empty rows.** A date on which no name has a usable bar is not a
+    session: both loaders drop it before anything is computed. A vendor
+    row of NaNs on a closed day therefore cannot become a 401st session.
+  - The 400 dates are written into the output, and so is every universe
+    name's share of sessions with a usable bar, for closes, opens and
+    model 1's eligibility.
 * **What counts.** An ND1 event counts only if it is signalled at a close
   inside the sample and its 20-session window ends inside it. The last
-  such signal is 2028-06-01, or one session later per declared closure.
-  The output records it as `last_countable_signal`.
+  such signal is the sample's 22nd-last session: 2028-06-01 with no
+  closure, one session later for each declared closure before it. The
+  output's `last_countable_signal` is authoritative.
 * **One read,** by `fearsignal trading-prospective`. It refuses in each of
   these cases:
   - before all 400 sessions exist;
@@ -69,11 +77,21 @@ either revision.
     - `--env-reason TEXT` logs a reason to read under other versions.
     - yfinance and a digest of every installed package are recorded
       only. The data refreshes need yfinance; the read does not.
-  - while another read is running (an exclusive lock).
-* **How to run it.** Check out the commit that added
-  `config/trading_prospective.json` **in place** (`git checkout <commit>`),
-  then run the command. A `git worktree` will not work, because
-  `data/raw` is git-ignored.
+  - while another read is running (an exclusive lock);
+  - unless `src/`, `research/trading/`, `config/` and `tests/` have no
+    uncommitted or untracked change, and every file of `src/fearsignal`
+    on disk is HEAD's byte for byte (so a file hidden from `git status`
+    by skip-worktree or assume-unchanged is caught). A failing git query
+    refuses rather than reading as a clean tree;
+  - unless the two live caches end on the same session. Refresh both
+    after the same close: `fearsignal live` and
+    `fearsignal trading-data --end-exclusive <the next day>`;
+  - unless a declared closure is a scheduled session inside the
+    resulting sample.
+* **How to run it.** On Linux or macOS (the read's lock needs `fcntl`),
+  check out the commit that added `config/trading_prospective.json`
+  **in place** (`git checkout <commit>`), then run the command. A
+  `git worktree` will not work, because `data/raw` is git-ignored.
 * **Once only.** A second read needs a logged reason (`--rerun-reason`)
   whenever any trace of an earlier one exists:
   - `outputs/trading/prospective/RUNLOG.md`;
@@ -92,14 +110,22 @@ either revision.
   - Model 1 is the hash-locked v3 spec.
   - Model 2 uses ND1 exactly as selected in `config/trading_selected.json`.
   - **Purged names.** Every live pull is archived per ticker in
-    `data/raw/archive/` (`src/fearsignal/archive.py`). The vendor stops
-    serving a name after an acquisition, a delisting or a symbol change.
-    - When it does, the name's last good series is restored from the
-      archive, so it does not leave the read with its sample events.
-    - The same happens if the vendor's series for a ticker is truncated,
-      or its daily returns disagree with the archive's (history replaced
-      under a reused symbol).
-    - The output lists every name taken from the archive and why.
+    `data/raw/archive/` (`src/fearsignal/archive.py`). The archived
+    series is the union of every pull, and the new pull wins wherever it
+    has a usable bar. So revisions and provisional bars are taken as the
+    vendor now serves them, and the archive is never frozen.
+    - A name the vendor stops serving after an acquisition, a delisting
+      or a symbol change is restored whole from the archive, so it does
+      not leave the read with its sample events.
+    - Dates a pull lacks (a truncated, dropped or blanked history) are
+      filled from the archive. The filled bars are put on the pull's price
+      basis by per-ticker constants estimated on the dates both hold.
+    - A pull whose prices are not a constant multiple of the archive's on
+      the shared dates is another company's history (a reused symbol). It
+      is never merged, and the archived series is kept. So is a pull that
+      shares no date with the archive.
+    - The output lists every name taken from the archive, or filled from
+      it, and why. Archive files are written atomically.
   - **Inputs.** Every live input is hashed before and after it is loaded
     and copied byte for byte into `data/raw/prospective_reads/<time>/`
     before any outcome is computed.
@@ -107,10 +133,15 @@ either revision.
       and the firings log.
     - The hashes are in the marker and the output.
   - **Overlap rule.** When the frozen history is put on a live pull's
-    price basis, only overlap bars usable in both pulls enter the
-    per-ticker factors (`data.align_adjustment_basis`). A bar one pull
-    has broken cannot block the alignment; the frozen pull's SNDK
-    2026-11-23 is one such bar. This changes no existing panel.
+    price basis (`data.align_adjustment_basis`), the per-ticker factors
+    come from overlap rows usable for that field in both pulls: closes
+    for the split factor, adjusted closes for the dividend factor.
+    - Lows are checked only on rows usable in full on both sides, so a
+      bar one pull has broken cannot block the alignment. The frozen
+      pull's SNDK 2026-11-23 is one such bar.
+    - Each factor needs at least two rows, so that its constancy can be
+      checked.
+    - This changes no existing panel.
   - **The $5 price floor** (ND1's name filter) reads the vendor's
     split-adjusted close in the read's data, as on dev and 2026.
     - A split after a signal can therefore move a name across the floor
@@ -173,6 +204,10 @@ after the sample's end does not count.
   tier automatically (`live.family_status`).
   - From then on the live monitors count afresh: only ND1 events signalled
     after the sample's last countable signal, and only their own firings.
+  - **The interim.** Firings logged after the sample's end and before the
+    read (the read does not count them) stand on top of the read's tier.
+    A guard firing there suspends ND, and each demotion there lowers it by
+    one.
   - The read's tier already includes every in-sample firing, so those
     firings are not applied a second time.
 
@@ -204,9 +239,13 @@ eligible for a further, separately declared test.
   its data (`prospective.calendar_covers`):
   - monthly windows from three months before the sample through its last
     month;
-  - at least 5 report rows in each of those months;
+  - at least 5 report rows in each of those months that is complete by
+    the sample's end. The month the sample ends in is not complete, and
+    no countable event uses it;
   - reports from at least 90% of the universe in each full quarter;
-  - a fetch time after the sample's end.
+  - a fetch time after the sample's end. The merge records the earliest
+    of the fetches it used, so this holds for every window, not just one
+    file.
 
   Otherwise all five are reported as **not computable**. They are never
   computed on a calendar that does not cover the sample, and a malformed
@@ -233,12 +272,20 @@ including amendment 1.
     10 bps, at 25 bps and with a two-day delay. It is not re-selected on
     the sample.
 * **The live monitors' record** at the end of the sample.
+* **`trading-live` after 2028.** Ticket dating looks 25 sessions ahead.
+  On the NYSE tables through 2028, `trading-live` runs until about
+  2028-11-20. The 2029 holiday and half-day tables must be added by then.
+  - After the read, that is an ordinary code change: the read's
+    application checks only the declaration's hash.
+  - Before the read, the read still runs from the declaration commit,
+    whose tables cover the sample.
 
 ## Live monitors during the sample (they cannot affect the claims)
 
 `fearsignal trading-live` applies the declared risk rules to closed
 prospective ND1 events (`trading/prospective.py`). Both can only lower
-ND's live tier.
+ND's live tier. The read recomputes them, without logging, for ND's
+starting tier.
 
 **The firings log.** Every firing is appended to
 `data/raw/nd_monitor_firings.jsonl` and stands from then on, even if a
@@ -246,13 +293,20 @@ later vendor revision would not reproduce it.
 - The log is git-ignored, so the read's in-place checkout cannot remove
   it (like the read marker).
 - Back up `data/raw` with the rest of the vendor data.
-- A line the read cannot parse makes it refuse before any outcome is
-  computed.
-- Each firing records the event it fired on (signal date and ticker). A
-  logged firing is matched to today's events by that identity, so a
-  revision that adds or removes an earlier event does not turn one
-  demotion into two.
-- Demotions closer than 40 events apart count once.
+- Every field of every line is checked. A line the read cannot use makes
+  it refuse before any outcome is computed, and it uses the byte copy
+  taken at load.
+- **The log is the monitors' state.**
+  - Every logged firing stands as it is. Logged firings are never
+    re-spaced or merged with each other.
+  - Each firing records the event it fired on (signal date and ticker),
+    and is placed among today's events by that identity. A revision that
+    adds or removes an earlier event therefore does not move it.
+  - Today's recomputation adds only firings the log does not already
+    cover: a new demotion must be at least 40 events from every standing
+    one, on either side. Each firing it adds is appended to the log.
+  - The read and live apply this one rule, so every demotion that counts
+    is in the log.
 
 **The standard error.** Both rules use the per-trade s.e. of the mean,
 sd/√n.

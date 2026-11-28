@@ -11,9 +11,12 @@ ratio of two prices on or before date t, so later rescalings cancel exactly.
 
 Storage layout (``data/raw`` is git-ignored)::
 
-    data/raw/dev.parquet       sessions 2023-01-03 .. 2025-12-31
-    data/raw/holdout.parquet   sessions 2026-01-01 .. (frozen run only)
-    data/manifest_<name>.json  committed: rows, tickers, date span, sha256
+    data/raw/dev.parquet          sessions 2023-01-03 .. 2025-12-31
+    data/raw/holdout.parquet      sessions 2025-12-01 .. 2026-11-23 (frozen run only;
+                                  December 2025 is the overlap that aligns the bases)
+    data/raw/live.parquet         live pulls from 2026-11-02 (`fearsignal live`)
+    data/raw/archive/<kind>/      per-ticker union of the live pulls (archive.py)
+    data/manifest_<name>.json     committed: rows, tickers, date span, sha256
 """
 
 from __future__ import annotations
@@ -159,6 +162,11 @@ def to_panel(long: pd.DataFrame) -> Panel:
     bad = ~np.all([np.isfinite(arr[f]) & (arr[f] > 0) for f in FIELDS], axis=0)
     for f in FIELDS:
         arr[f][bad] = np.nan
+    # a date on which no name has a usable bar is not a session (an empty vendor row)
+    keep = ~bad.all(axis=1)
+    if not keep.all():
+        dates = dates[keep]
+        arr = {f: arr[f][keep] for f in FIELDS}
     return Panel(dates, order, arr["adj_close"], arr["close"], arr["low"])
 
 
@@ -206,39 +214,48 @@ def align_adjustment_basis(dev: pd.DataFrame, hold: pd.DataFrame, tol: float = 1
     mix of bases. When nothing happened between pulls both constants are
     exactly 1 and the data are returned unchanged.
 
-    Only overlap rows that are usable in both pulls enter the constants and the
-    check, by the rule ``to_panel`` applies: all three fields finite and > 0. A
-    bar one pull has broken (a NaN close beside a stale low, say) is never a
-    bar the panel uses, so it cannot make two consistent pulls look different.
+    Which overlap rows count:
+    - A field's constant and its check use the rows where that field is usable (finite and
+      > 0) in both pulls: closes for the split factor, adjusted closes for the dividend factor.
+    - Lows are checked only on rows that are usable in full, on both sides. That is the rule
+      ``to_panel`` applies, so a bar one pull has broken (a NaN close beside a stale low, as in
+      the frozen pull's SNDK 2026-11-23) never makes two consistent pulls look different.
+    - Each constant needs at least two such rows per ticker, so that it can be checked.
     """
-    ov_all = dev.merge(hold, on=["date", "ticker"], suffixes=("_d", "_h"))
-    if ov_all.empty:
+    ov = dev.merge(hold, on=["date", "ticker"], suffixes=("_d", "_h"))
+    if ov.empty:
         raise ValueError("pulls do not overlap; cannot align the price basis")
-    usable = np.all([np.isfinite(ov_all[f"{f}{s}"].to_numpy(float)) & (ov_all[f"{f}{s}"].to_numpy(float) > 0)
-                     for f in FIELDS for s in ("_d", "_h")], axis=0)
-    ov = ov_all[usable]
+
+    def ok(col):
+        return np.all([np.isfinite(ov[f"{col}{s}"].to_numpy(float)) & (ov[f"{col}{s}"].to_numpy(float) > 0)
+                       for s in ("_d", "_h")], axis=0)
+    use = {"close": ok("close"), "adj_close": ok("adj_close")}
+    use["low"] = use["close"] & use["adj_close"] & ok("low")
     tick = ov["ticker"]
-    k_raw = (ov["close_h"] / ov["close_d"]).groupby(tick).median()      # split factor
-    k_adj = (ov["adj_close_h"] / ov["adj_close_d"]).groupby(tick).median()
+    k_raw = (ov["close_h"] / ov["close_d"])[use["close"]].groupby(tick[use["close"]]).median()      # split factor
+    k_adj = (ov["adj_close_h"] / ov["adj_close_d"])[use["adj_close"]].groupby(tick[use["adj_close"]]).median()
     for name, col, k in (("raw closes", "close", k_raw), ("raw lows", "low", k_raw),
                          ("adjusted closes", "adj_close", k_adj)):
-        if ov.empty:
-            break
-        rel = (ov[f"{col}_h"] / ov[f"{col}_d"] / tick.map(k).astype(float) - 1).abs()
+        m = use[col]
+        if not m.any():
+            continue
+        sub = ov[m]
+        rel = (sub[f"{col}_h"] / sub[f"{col}_d"] / sub["ticker"].map(k).astype(float) - 1).abs()
         if rel.max() > tol:
             i = rel.idxmax()
             raise ValueError(f"{name} differ between pulls by more than a per-ticker constant "
                              f"(max rel. spread {rel.max():.2e}, at {ov.loc[i, 'ticker']} "
                              f"{pd.Timestamp(ov.loc[i, 'date']).date()})")
-    # tickers with rows on both sides of the overlap must have usable overlap rows
-    lo, hi = pd.to_datetime(ov_all["date"]).min(), pd.to_datetime(ov_all["date"]).max()
+    # tickers with rows on both sides of the overlap must have enough usable overlap rows
+    lo, hi = pd.to_datetime(ov["date"]).min(), pd.to_datetime(ov["date"]).max()
     before = set(dev.loc[pd.to_datetime(dev["date"]) < lo, "ticker"])
     after = set(hold.loc[pd.to_datetime(hold["date"]) > hi, "ticker"])
-    # a factor that is NaN (e.g. every overlap close missing) does not count as aligned
-    aligned = set(k_raw.dropna().index) & set(k_adj.dropna().index)
+    n_raw = pd.Series(use["close"], index=ov.index).groupby(tick).sum()
+    n_adj = pd.Series(use["adj_close"], index=ov.index).groupby(tick).sum()
+    aligned = set(n_raw[n_raw >= 2].index) & set(n_adj[n_adj >= 2].index)
     unaligned = sorted((before & after) - aligned)
     if unaligned:
-        raise ValueError(f"no usable overlap rows to align {unaligned}; refusing to mix price bases")
+        raise ValueError(f"fewer than two usable overlap rows to align {unaligned}; refusing to mix price bases")
     dev = dev.copy()
     kr = dev["ticker"].map(k_raw).fillna(1.0)
     dev["close"] = dev["close"] * kr

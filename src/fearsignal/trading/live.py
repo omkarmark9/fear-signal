@@ -9,7 +9,9 @@ tickets are marked to the latest close:
 
 A ticket's tier comes from the dev selection and the single holdout read
 (research/trading/candidates.md, "Tiers"). Before those exist, every ticket
-is Tier 0 (display only).
+is Tier 0 (display only). Two more sources set ND's tier:
+- the prospective read, once it has run under the committed declaration;
+- the declared live monitors, which can only lower it (research/trading/PROSPECTIVE.md).
 """
 
 from __future__ import annotations
@@ -22,6 +24,9 @@ import pandas as pd
 from . import calendar, engine, families as F, protocol, registry, signals
 
 LIVE_OUT = protocol.OUT / "live"
+# ticket dating needs 1 + H future sessions (SR1 H 5, ND1 H 20), plus a margin. Asking for no
+# more keeps trading-live running until late November 2028 on the NYSE tables through 2028.
+FUTURE_SESSIONS = 25
 
 
 def state(source: str = "yahoo", full: bool = False):
@@ -167,7 +172,7 @@ def _mark(v: registry.Variant, rows: pd.DataFrame, rf, prices: engine.Prices, ca
 
 def tickets(rf, prices, status: dict, days: pd.DatetimeIndex) -> pd.DataFrame:
     byname = {v.name: v for fam in F.HOLM_FAMILIES for v in fam.variants}
-    cal = calendar.sessions(prices.dates)
+    cal = calendar.sessions(prices.dates, n_future=FUTURE_SESSIONS)
     frames = []
     for fam in ("SR", "ND"):
         v = byname[status[fam]["chosen"]]
@@ -190,16 +195,24 @@ def rf_exposure(rf, prices, status: dict, days) -> pd.Series:
 
 def live_monitors(status: dict, rf, prices) -> dict:
     """The declared live monitors (research/trading/PROSPECTIVE.md). They can lower ND's tier,
-    never raise it. Before the prospective read they count ND1 events signalled after
-    2026-11-27. Once the read applies, they count afresh from the sample's last countable
-    signal: the read's tier already includes every in-sample firing."""
-    from . import prospective
+    never raise it.
+
+    - Before the prospective read they count ND1 events signalled after 2026-11-27.
+    - Once the read applies, they count afresh from the sample's last countable signal: the
+      read's tier already includes every in-sample firing.
+    - Firings logged after the sample's end and before the read (the interim) were not part
+      of the read. They stand on top of its tier."""
+    from . import prospective as P
     if status["ND"].get("tier", 0) <= 0:
         return status
     pr = status["ND"].get("prospective_read")
-    after = pd.Timestamp(pr["monitors_count_signals_after"]) if pr else prospective.LAST_KNOWN
-    return prospective.apply_monitor(status, prospective.nd_monitor(rf, prices, int(status["ND"]["tier"]),
-                                                                    after=after))
+    if not pr:
+        return P.apply_monitor(status, P.nd_monitor(rf, prices, int(status["ND"]["tier"])))
+    end = pd.Timestamp(pr["window"][1])
+    interim = [f for f in P._persisted() if P._count(f) == P.LAST_KNOWN and pd.Timestamp(f["as_of"]) > end]
+    return P.apply_monitor(status, P.nd_monitor(rf, prices, int(status["ND"]["tier"]),
+                                                after=pd.Timestamp(pr["monitors_count_signals_after"]),
+                                                carried=interim))
 
 
 def main(n_days: int = 6) -> dict:
@@ -210,7 +223,7 @@ def main(n_days: int = 6) -> dict:
     m1 = model1_table(mk, st, rf, days)
     tk = tickets(rf, prices, status, days)
     E = rf_exposure(rf, prices, status, days)
-    cal = calendar.sessions(prices.dates)
+    cal = calendar.sessions(prices.dates, n_future=FUTURE_SESSIONS)
     nxt = calendar.offset(cal, prices.dates[-1], 1)
     pd.set_option("display.width", 220)
     print("MODEL 1 (fear, frozen v3):")

@@ -88,6 +88,10 @@ def load(path=None, archive_kind: str | None = None) -> dict[str, pd.DataFrame]:
         long = long[~((long["ticker"] == t) & (long["date"] < pd.Timestamp(d)))]
     w = {c: long.pivot(index="date", columns="ticker", values=c).reindex(columns=universe.tickers())
          for c in COLS}
+    # a date on which no name has a usable adjusted close is not a session (an empty vendor row)
+    live_day = (w["adj_close"] > 0).any(axis=1)
+    if not live_day.all():
+        w = {c: v[live_day] for c, v in w.items()}
     factor = w["adj_close"] / w["close"]
     bad = ~(np.isfinite(w["open"]) & (w["open"] > 0) & np.isfinite(factor) & (factor > 0))
     adj_open = (w["open"] * factor).mask(bad)

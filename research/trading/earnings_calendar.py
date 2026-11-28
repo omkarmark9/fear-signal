@@ -12,10 +12,15 @@ v2 built data/raw/earnings_calendar.json the same way, for 2023-11..2026-11.
    Each call's input and full result are saved as one JSON file,
    {"input": {...}, "payload": {...}}, in data/raw/earnings_prospective_windows/.
 2. **Merge** with ``merge()`` below:
+   - only calls for the declared monthly windows count, and a call whose result has no data
+     is a failed call;
    - every month must be covered by successful calls whose symbol sets together hold all
      134 tickers, otherwise nothing is written;
-   - rows are taken in month order, keeping the first of each (symbol, report date);
+   - rows are taken in month order. Within a month the newest fetch comes first, keeping the
+     first of each (symbol, report date);
    - conflicting duplicates are listed;
+   - ``fetched_utc`` is the EARLIEST fetch among the counted calls, so "fetched after the
+     sample's end" (prospective.calendar_covers) holds for every window, not just one file;
    - the output is data/raw/earnings_calendar_prospective.json, with
      {fetched_utc, source, windows, rows}.
 3. **The read** checks the file's data as well as its windows
@@ -50,16 +55,20 @@ def merge(raw_dir: Path = RAW_DIR, out: Path = OUT, symbols: list[str] | None = 
     sys.path.insert(0, str(ROOT / "src"))
     from fearsignal import universe
     symbols = symbols or universe.tickers()
-    calls = []
+    exp = expected_windows()
+    calls, failed = [], []
     for f in sorted(Path(raw_dir).glob("*.json")):
         doc = json.loads(f.read_text())
-        inp, pay = doc.get("input", {}), doc.get("payload") or {}
-        if "data" not in pay:
+        inp, pay = doc.get("input") or {}, doc.get("payload") or {}
+        if (inp.get("start_date"), inp.get("days")) not in exp:
+            continue                                   # not one of the declared windows
+        if not isinstance(pay.get("data"), dict):
+            failed.append(f.name)                      # an error, or a result with no data
             continue
         calls.append({"start": inp.get("start_date"), "days": inp.get("days"), "symbols": inp.get("symbols") or [],
-                      "results": pay["data"].get("results", []), "file": f.name,
+                      "results": pay["data"].get("results") or [], "file": f.name,
                       "mtime": dt.datetime.fromtimestamp(f.stat().st_mtime, dt.timezone.utc)})
-    exp = expected_windows()
+    calls.sort(key=lambda c: c["mtime"], reverse=True)   # within a window, the newest fetch first
     missing = []
     for st, days in exp:
         covered = set()
@@ -83,13 +92,13 @@ def merge(raw_dir: Path = RAW_DIR, out: Path = OUT, symbols: list[str] | None = 
                     continue
                 seen[key] = r
                 rows.append(r)
-    report = {"calls": len(calls), "windows_expected": len(exp), "missing": missing, "rows": len(rows),
-              "conflicting_duplicates": conflicts}
+    report = {"calls": len(calls), "failed_calls": failed, "windows_expected": len(exp), "missing": missing,
+              "rows": len(rows), "conflicting_duplicates": conflicts}
     if missing:
         report["written"] = False
         return report
     if write:
-        doc = {"fetched_utc": max(c["mtime"] for c in calls).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        doc = {"fetched_utc": min(c["mtime"] for c in calls).strftime("%Y-%m-%dT%H:%M:%SZ"),
                "source": "robinhood get_earnings_calendar, monthly windows",
                "windows": [st for st, _ in exp], "rows": rows}
         tmp = out.with_suffix(".tmp")

@@ -304,3 +304,46 @@ unchanged.
 - Seed the per-ticker archive from the current pulls (git-ignored).
 - Confirm that `fearsignal trading-prospective` refuses with "only N
   exist".
+
+## 2026-11-28, round-3 verification of the L fixes; correction to L-13
+
+**Run.** A third adversarial verification (six lenses, skeptics, a
+completeness critic) checked 2ba0ae5 before the lock. A container restart
+interrupted it, and it resumed from its journal. The six finders reported
+31 findings. They reduce to 14 defects, R3-1..R3-14 (`REVIEW_prospective_lock.md`,
+round 3).
+
+**The serious ones.**
+- **R3-1.** The archive itself was flawed. One harmless vendor revision
+  in the first weeks froze a name for good, and a reused symbol or
+  restarted history was later accepted over the old company's bars, after
+  which the live panel could not be built. The archive is now the union
+  of every pull:
+  - the new pull wins wherever it has a bar;
+  - archived bars fill only dates the pull lacks, on the pull's price
+    basis;
+  - another company's history is never merged.
+- **R3-2.** The two monitor rules disagreed: re-spacing logged demotions
+  versus deciding what to log. A logged firing could stop standing, and a
+  counted one could go unlogged. The log is now the state: logged firings
+  stand as they are, and the recomputation adds and logs only what they do
+  not cover.
+- **R3-3.** Firings logged between the sample's end and the read lapsed
+  once the read ran. They now stand on top of its tier.
+- **R3-4.** An all-NaN vendor row inside the sample could have become a
+  401st session. Both loaders drop such dates, which changes no existing
+  panel.
+- **R3-5.** A malformed earnings calendar could still crash the read after
+  its marker. The check now never raises.
+
+**Correction to L-13.** The LOG entry above says the per-trade s.e. keeps
+"the same detection when the edge is gone". At zero effect it is slightly
+lower: Tier 0 in 67% of 110-event samples against 71% under the CR1
+draft. At −1% and −2% per event it is higher (83% against 82%, 94%
+against 93%). The 44% → 24% figure at the dev effect is right. As before,
+the entry above is left as written and corrected here.
+
+**Next.**
+- Finish the round-3 skeptic pass and fix anything new.
+- Lock: `config/trading_prospective.json` from
+  `prospective.declaration_record(<the fix commit>)`.

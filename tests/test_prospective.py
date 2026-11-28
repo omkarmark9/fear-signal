@@ -71,6 +71,24 @@ def test_window_absorbs_a_declared_closure():
     assert P.window(d, counts, closed=["2027-06-08"])[1] == pd.Timestamp("2028-07-05")
 
 
+def test_a_closure_after_the_sample_is_refused():
+    with pytest.raises(HoldoutLocked, match="after the sample"):
+        P.sample_sessions(["2028-07-05"])                        # the 401st scheduled session
+    sess = P.sample_sessions(["2027-06-08", "2028-07-05"])       # a pair: the sample then ends 07-06
+    assert len(sess) == 400 and sess[-1] == pd.Timestamp("2028-07-06")
+
+
+def test_coverage_report_lists_every_universe_name():
+    from fearsignal import universe
+    sess = P.exchange_sessions(P.LAST_KNOWN, 10)
+    names = universe.tickers()
+    ok = pd.DataFrame(True, index=sess, columns=names[1:])     # the first name is missing altogether
+    ok.iloc[:5, 1] = False
+    rep = P.coverage_report(sess, {"x": ok})["x"]
+    assert len(rep["share_of_sessions_by_name"]) == 134 and rep["share_of_sessions_by_name"][names[0]] == 0.0
+    assert set(rep["names_below_90pct_of_sessions"]) == {names[0], names[2]}
+
+
 def test_read_refuses_a_closure_without_a_reason():
     with pytest.raises(HoldoutLocked, match="calendar-reason"):
         P.read(closed=["2027-06-08"])
@@ -214,14 +232,72 @@ def test_a_shifted_index_is_still_one_demotion(tmp_path, monkeypatch):
     assert len((tmp_path / "firings.jsonl").read_text().splitlines()) == 1
 
 
-def test_close_firings_count_once_and_spaced_ones_twice():
-    tr, _ = _demotion_case()
-    m = {"suspended_at": None, "demotions_at": [48]}
-    near = [{"rule": "demotion", "at_event": 46, "event": None, "as_of": "2027-01-01"}]
-    assert P.merge_firings(m, tr, near)["demotions"] == [46]
-    far = [{"rule": "demotion", "at_event": 5, "event": None, "as_of": "2027-01-01"}]
-    assert P.merge_firings(m, tr, far)["demotions"] == [5, 48]
-    assert P._new_firings(m, tr, near) == [] and len(P._new_firings(m, tr, far)) == 1
+def test_logged_firings_stand_as_they_are(tmp_path, monkeypatch):
+    """Two demotions logged 40 apart stay two after a revision drops an event between them."""
+    log = tmp_path / "firings.jsonl"
+    monkeypatch.setattr(P, "MONITOR_LOG", log)
+    _dev_mean(monkeypatch, tmp_path, -1.0)
+    tr, days = _exact([0.01] * 100)                               # nothing would fire today
+    ev = lambda k: {"signal_date": str(tr.signal_date[k - 1].date()), "ticker": f"T{k - 1}"}
+    rows = [{"rule": "demotion", "at_event": 46, "event": ev(46), "after": "2026-11-27", "as_of": "2027-06-01"},
+            {"rule": "demotion", "at_event": 86, "event": ev(86), "after": "2026-11-27", "as_of": "2027-09-01"}]
+    log.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    revised = tr.drop(index=60).reset_index(drop=True)            # one event between them is gone
+    _patch_events(monkeypatch, revised)
+    m = P.nd_monitor(None, _Prices(days), 2)
+    assert m["demotions_counted"] == [46, 85] and m["demotions"] == 2 and m["pending_review"]
+    assert m["tier_effective"] == 0 and m["new_firings"] == []
+
+
+def test_every_counted_firing_is_logged(tmp_path, monkeypatch):
+    """The recomputation adds only firings the log does not cover, and logs each one it adds."""
+    log = tmp_path / "firings.jsonl"
+    monkeypatch.setattr(P, "MONITOR_LOG", log)
+    _dev_mean(monkeypatch, tmp_path, -1.0)
+    vals = [0.0] * 41 + [-0.01] * 50
+    tr, days = _exact(vals)
+    # logged at event 44 (a revision has since moved the first firing one event earlier)
+    first = {"rule": "demotion", "at_event": 44, "after": "2026-11-27", "as_of": "2027-01-01",
+             "event": {"signal_date": str(tr.signal_date[43].date()), "ticker": "T43"}}
+    log.write_text(json.dumps(first) + "\n")
+    _patch_events(monkeypatch, tr)
+    assert P.monitor(tr, days, -1.0, 2)["demotions_at"][:2] == [43, 83]   # unaware of the log
+    m = P.nd_monitor(None, _Prices(days), 2)
+    assert m["demotions_counted"] == [44, 84] and [f["at_event"] for f in m["new_firings"]] == [84]
+    assert [json.loads(x)["at_event"] for x in log.read_text().splitlines()] == [44, 84]
+    again = P.nd_monitor(None, _Prices(days), 2)                     # idempotent: nothing new
+    assert again["new_firings"] == [] and again["demotions_counted"] == [44, 84]
+
+
+def test_interim_firings_stand_after_the_read(tmp_path, monkeypatch):
+    """A firing logged after the sample's end and before the read lowers the read's tier."""
+    from fearsignal.trading import live
+    log = tmp_path / "firings.jsonl"
+    monkeypatch.setattr(P, "MONITOR_LOG", log)
+    log.write_text(json.dumps({"rule": "demotion", "at_event": 118, "event": None, "after": "2026-11-27",
+                               "as_of": "2028-07-20"}) + "\n")
+    good, gdays = _trades([0.03] * 10, start="2028-06-02")
+    _patch_events(monkeypatch, good)
+    status = {"ND": {"tier": 2, "why": "prospective read: P2-1 claimed",
+                     "prospective_read": {"window": ["2026-11-30", "2028-07-03"],
+                                          "monitors_count_signals_after": "2028-06-01"}}, "SR": {"tier": 0}}
+    out = live.live_monitors(status, None, _Prices(gdays))
+    mon = out["ND"]["monitor"]
+    assert out["ND"]["tier"] == 1 and len(mon["carried_firings"]) == 1 and mon["new_firings"] == []
+    assert len(log.read_text().splitlines()) == 1                    # carried firings are never re-logged
+
+
+def test_the_firings_log_is_validated_field_by_field(tmp_path):
+    base = {"rule": "demotion", "at_event": 40, "event": {"signal_date": "2027-03-01", "ticker": "NVDA"},
+            "after": "2026-11-27", "as_of": "2027-04-01"}
+    f = tmp_path / "firings.jsonl"
+    f.write_text(json.dumps(base) + "\n")
+    assert len(P._persisted(f)) == 1
+    for bad in ({"event": "T039"}, {"event": {"signal_date": "2027-03-01"}}, {"as_of": "2027-04-01T00:00:00+00:00"},
+                {"after": None}, {"at_event": True}, {"at_event": 0}, {"rule": "other"}, {"as_of": "soon"}):
+        f.write_text(json.dumps({**base, **bad}) + "\n")
+        with pytest.raises(HoldoutLocked, match="line 1"):
+            P._persisted(f)
 
 
 def test_firings_after_as_of_or_from_another_count_are_not_merged(tmp_path, monkeypatch):
@@ -252,7 +328,8 @@ def test_live_after_a_read_counts_only_post_sample_events(tmp_path, monkeypatch)
     good, gdays = _trades([0.03] * 10, start="2028-06-02")
     _patch_events(monkeypatch, good, seen)
     status = {"ND": {"tier": 2, "why": "prospective read: P2-1 claimed",
-                     "prospective_read": {"monitors_count_signals_after": "2028-06-01"}}, "SR": {"tier": 0}}
+                     "prospective_read": {"window": ["2026-11-30", "2028-07-03"],
+                                          "monitors_count_signals_after": "2028-06-01"}}, "SR": {"tier": 0}}
     out = live.live_monitors(status, None, _Prices(gdays))
     assert seen == [pd.Timestamp("2028-06-01")] and out["ND"]["tier"] == 2
     seen.clear()
@@ -358,9 +435,46 @@ def test_one_read_at_a_time(tmp_path):
         pass
 
 
+def test_an_input_that_appears_mid_read_refuses(tmp_path, monkeypatch):
+    f = tmp_path / "cal.json"
+    monkeypatch.setattr(P, "live_inputs", lambda: {"cal": f})
+    f.write_text("{}")
+    with pytest.raises(HoldoutLocked, match="appeared"):
+        P._copy_inputs(tmp_path / "copy", {"cal": None})
+
+
+def test_the_read_needs_fcntl(tmp_path, monkeypatch):
+    import sys
+    monkeypatch.setitem(sys.modules, "fcntl", None)
+    with pytest.raises(HoldoutLocked, match="POSIX"):
+        with P._exclusive(tmp_path / "lock"):
+            pass
+
+
+def test_tree_on_disk_must_be_heads(tmp_path, monkeypatch):
+    import subprocess
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(P.ROOT), str(clone)], check=True)
+    monkeypatch.setattr(P, "ROOT", clone)
+    P.tree_on_disk_is_head()                                   # a fresh checkout of HEAD passes
+    f = clone / "src" / "fearsignal" / "trading" / "gates.py"
+    subprocess.run(["git", "update-index", "--assume-unchanged", "src/fearsignal/trading/gates.py"], cwd=clone, check=True)
+    f.write_text(f.read_text() + "\n# changed\n")
+    assert subprocess.run(["git", "status", "--porcelain"], cwd=clone, capture_output=True, text=True).stdout == ""
+    with pytest.raises(HoldoutLocked, match="not HEAD's"):
+        P.tree_on_disk_is_head()
+
+
+def test_code_state_refuses_when_git_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(protocol, "ROOT", tmp_path)            # not a git repository
+    with pytest.raises(HoldoutLocked, match="git"):
+        protocol.code_state()
+
+
 def test_a_corrupt_firings_log_refuses(tmp_path):
     log = tmp_path / "firings.jsonl"
-    log.write_text(json.dumps({"rule": "guard", "at_event": 25, "as_of": "2027-02-01"}) + "\n{\"rule\": \"dem")
+    log.write_text(json.dumps({"rule": "guard", "at_event": 25, "event": None, "after": "2026-11-27",
+                               "as_of": "2027-02-01"}) + "\n{\"rule\": \"dem")
     with pytest.raises(HoldoutLocked, match="line 2"):
         P._persisted(log)
 
@@ -401,6 +515,20 @@ def test_calendar_coverage(tmp_path):
         f.write_text(broken)
         ok, why = P.calendar_covers(f, a, b)
         assert not ok and "unreadable" in why
+    # it never raises: a null or empty fetch time, or a report date with a time zone
+    for fetched in (None, ""):
+        f.write_text(json.dumps(_calendar(months, fetched=fetched)))
+        ok, why = P.calendar_covers(f, a, b)
+        assert not ok
+    doc = _calendar(months)
+    doc["rows"][0]["report"]["date"] = "2026-08-10T16:00:00-04:00"
+    f.write_text(json.dumps(doc))
+    assert P.calendar_covers(f, a, b) == (True, "covered")
+    # the month the sample ends in is not complete, and no event uses it: it needs no rows
+    doc = _calendar(months)
+    doc["rows"] = [r for r in doc["rows"] if not r["report"]["date"].startswith("2028-07")]
+    f.write_text(json.dumps(doc))
+    assert P.calendar_covers(f, a, b) == (True, "covered")
 
 
 def test_cli_passes_every_declared_flag(monkeypatch):
@@ -416,6 +544,7 @@ def test_declaration_record_refuses_an_uncommitted_input(monkeypatch):
     head = P._git("rev-parse", "HEAD").strip()
     monkeypatch.setattr(protocol, "code_state", lambda: {"head": head,
                                                          "src_tree": P._git("rev-parse", "HEAD:src/fearsignal").strip()})
+    monkeypatch.setattr(P, "tree_on_disk_is_head", lambda: None)   # tested on its own above
     real = P._sha
     monkeypatch.setattr(P, "_sha", lambda f: "0" * 64 if f == P.LOCKED_FILES[0] else real(f))
     with pytest.raises(HoldoutLocked, match="differs from its content"):

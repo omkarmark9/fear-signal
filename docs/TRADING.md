@@ -243,7 +243,8 @@ market it adds no significant information.**
     name has a bar that day, and the sample then runs one session longer.
   - Both datasets must hold exactly the sample's sessions: the trading
     price cache and model 1's panel. Each session needs bars (closes and
-    opens) for at least 90% of the 134-name universe.
+    opens) for at least 90% of the 134-name universe. A date on which no
+    name has a usable bar is dropped as no session.
 - **The command refuses:**
   - until the sample is complete;
   - unless the code tree, every committed input and the hash-locked raw
@@ -253,14 +254,21 @@ market it adds no significant information.**
     installed package are recorded only;
   - if any trace of an earlier read exists, unless a reason is logged
     (`--rerun-reason`);
-  - while another read is running.
+  - while another read is running;
+  - unless the working tree is clean and `src/fearsignal` on disk is
+    HEAD's byte for byte;
+  - unless the two live caches end on the same session;
+  - off Linux or macOS.
 - **Inputs.** Every live input is hashed before and after loading and
   copied byte for byte before any outcome is computed. Each read is kept
   as its own `read_<time>.json`.
-- **Purged names.** Each live pull is archived per ticker. A name the
-  vendor stops serving (after an acquisition or a symbol change) is
-  restored from the archive, so it does not leave the read along with its
-  sample events.
+- **Purged names.** Each live pull is archived per ticker, as the union
+  of every pull; the newest pull wins wherever it has a bar.
+  - A name the vendor stops serving (after an acquisition or a symbol
+    change) is restored from the archive, so it does not leave the read
+    along with its sample events.
+  - Dates a pull lacks are filled on the pull's price basis.
+  - Another company's history under a reused symbol is never merged.
 - **P2-1.** Does ND1's information persist? This is the v1 gate series;
   a test checks that it reproduces the 2026 holdout read exactly.
 - **P2-2.** Does model 1 still beat EWMA as a risk forecaster?
@@ -283,11 +291,16 @@ market it adds no significant information.**
   - They can only lower ND's tier. Every firing is logged and stands:
     the log, `data/raw/nd_monitor_firings.jsonl`, is git-ignored, so the
     read's checkout cannot remove it.
-  - A firing is matched to the event it fired on, so a vendor revision
-    cannot turn one demotion into two.
+  - The log is the monitors' state. Logged firings stand as they are, and
+    each is matched to the event it fired on, so a vendor revision cannot
+    turn one demotion into two or undo one. The recomputation adds and
+    logs only firings the log does not cover.
   - The read counts only firings logged up to the sample's end. After the
     read, the monitors count afresh from the sample's last countable
-    signal, so in-sample firings are not applied twice.
+    signal, so in-sample firings are not applied twice. Firings logged
+    between the sample's end and the read stand on top of the read's tier.
+  - `trading-live` runs on the current NYSE tables until about
+    2028-11-20. The 2029 tables must be added by then.
   - Today there are no closed prospective events, so ND stays at Tier 1.
 
 **Net.** After v1, the 215-trial v2 search and the options test, model 2
@@ -389,7 +402,7 @@ variants in total. `candidates.md` holds every rule and threshold.
 |---|---|---|
 | 0, display | anything less than Tier 1 | none, never traded |
 | 1, pilot | adopted, and the 2026 holdout agrees | ≤ 0.25% of NAV (1-s.d. loss) |
-| 2, standard | adopted, and 2026 t ≥ 1 | ≤ 0.5% of NAV |
+| 2, standard | adopted, and 2026 t ≥ 1; or, for ND, P2-1 claimed in the prospective read | ≤ 0.5% of NAV |
 | 3, high conviction | Tier 2 plus the family's ticket conditions. SR: v in the dev bottom third (≤ −2.27), M_pct ≥ 1, no earnings in the window, not a half-day. ND: v ≤ −5.15 (the dev bottom third, which drifted least on dev), and for a put ρ ≤ 0.90, spread ≤ 5%, OI ≥ 500 | ≤ 1% of NAV |
 
 **Sizing**, declared and never a selection input:

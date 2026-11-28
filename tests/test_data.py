@@ -36,10 +36,12 @@ def test_adjusted_low_uses_adjustment_factor():
 
 
 def test_bad_bars_are_masked_on_all_fields():
-    long = _long(pd.bdate_range("2023-01-03", "2023-01-06"))
+    days = pd.bdate_range("2023-01-03", "2023-01-06")
+    long = pd.concat([_long(days), _long(days, ticker="AMD")], ignore_index=True)   # AMD keeps the date a session
     long.loc[1, "low"] = 0.0
     panel = data.to_panel(long)
-    assert np.isnan(panel.close[1, 0]) and np.isnan(panel.adj_close[1, 0])
+    j = panel.tickers.index("NVDA")
+    assert len(panel.dates) == 4 and np.isnan(panel.close[1, j]) and np.isnan(panel.adj_close[1, j])
 
 
 def test_trade_start_override_applied():
@@ -136,6 +138,53 @@ def test_align_adjustment_basis_names_the_bar_that_differs():
     h.loc[h["date"] == pd.Timestamp("2025-12-04"), "low"] *= 1.2
     with pytest.raises(ValueError, match="NVDA 2025-12-04"):
         data.align_adjustment_basis(d, h)
+
+
+def test_align_adjustment_basis_aligns_from_closes_when_one_pull_has_no_lows():
+    d = _long(pd.bdate_range("2025-11-03", "2025-12-31"), factor=0.98)
+    h = _long(pd.bdate_range("2025-12-01", "2026-01-09"), factor=0.97)
+    h.loc[pd.to_datetime(h["date"]) <= "2025-12-31", "low"] = np.nan     # every overlap low missing
+    out = data.align_adjustment_basis(d, h)
+    np.testing.assert_allclose(out["adj_close"], 100 * 0.97)
+
+
+def test_align_adjustment_basis_needs_two_usable_overlap_rows():
+    d = _long(pd.bdate_range("2025-11-03", "2025-12-31"))
+    h = _long(pd.bdate_range("2025-12-01", "2026-01-09"))
+    h.loc[(pd.to_datetime(h["date"]) <= "2025-12-31") & (pd.to_datetime(h["date"]) != "2025-12-15"), "close"] = np.nan
+    with pytest.raises(ValueError, match="fewer than two usable overlap rows"):
+        data.align_adjustment_basis(d, h)
+
+
+def test_to_panel_drops_a_date_with_no_usable_bar():
+    long = pd.concat([_long(pd.bdate_range("2024-03-01", "2024-03-08")),
+                      _long(pd.bdate_range("2024-03-01", "2024-03-08"), ticker="AMD")])
+    long.loc[pd.to_datetime(long["date"]) == "2024-03-05", ["adj_close", "close", "low"]] = np.nan
+    panel = data.to_panel(long)
+    assert pd.Timestamp("2024-03-05") not in panel.dates and len(panel.dates) == 5
+
+
+def test_market_data_load_drops_a_date_with_no_usable_close(tmp_path):
+    from fearsignal.trading import market_data
+    days = pd.bdate_range("2024-03-01", "2024-03-08")
+    rows = []
+    for t in ("NVDA", "AMD"):
+        rows.append(pd.DataFrame({"date": days, "ticker": t, "open": 10.0, "high": 11.0, "low": 9.0,
+                                  "close": 10.0, "adj_close": 10.0, "volume": 1e6}))
+    long = pd.concat(rows, ignore_index=True)
+    long.loc[long["date"] == "2024-03-05", ["open", "high", "low", "close", "adj_close"]] = np.nan  # volume only
+    f = tmp_path / "t.parquet"
+    long.to_parquet(f, index=False)
+    w = market_data.load(f)
+    assert pd.Timestamp("2024-03-05") not in w["adj_close"].index and len(w["adj_close"]) == 5
+
+
+def test_live_tickets_ask_the_calendar_for_only_25_sessions():
+    from fearsignal.trading import calendar, live
+    assert live.FUTURE_SESSIONS == 25
+    calendar.sessions(pd.DatetimeIndex(["2028-11-20"]), n_future=live.FUTURE_SESSIONS)   # still covered
+    with pytest.raises(ValueError):
+        calendar.sessions(pd.DatetimeIndex(["2028-11-27"]), n_future=live.FUTURE_SESSIONS)
 
 
 def _rh_json(tmp_path, bars_by_symbol, name="b.json"):
