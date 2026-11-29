@@ -149,3 +149,45 @@ No IB signal count, return or statistic has been seen.
 - It uses the package's engine through its public functions and adds the
   IB family to `explore.event_rule` at run time.
 - It writes only IB's own registry and outputs.
+
+## Amendment 1 (2026-11-29, after the pull, before any IB signal, return or statistic)
+
+**The pull.** 575 records for 71 names; the per-name counts are locked in
+`config/trading_ib_inputs.json`.
+
+**The check.** Each record was checked against the hash-locked trade price
+cache. The check computes no IB outcome, and it showed that many records
+are not open-market purchases of the listed security:
+- **TSM's 258 records** are mostly purchases of TSMC's Taiwan-listed
+  ordinary shares. Their median price is $76, against the ADR's $415; an
+  ADR is five ordinary shares. 15% of them fall on dates with no US
+  session. TSMC is a foreign private issuer, whose insiders do not file
+  Form 4.
+- **BABA's 3 and WRD's 1** are the same case: ordinary shares at an
+  eighth and a third of the ADR's price.
+- **ALAB's 3** are IPO allocations at the $36 offer price, on a day the
+  stock traded at $65–72.
+- **CRWV's 5** are pre-IPO placements, and CRNC's 1 is dated on a Sunday.
+
+For these records the plan's premises fail: both its timing rule (a
+Section 16 filing, public before the next open) and its hypothesis (an
+open-market purchase of the stock).
+
+**The amended rule.** A qualifying record must also be priced at a price
+the listed security traded at on its transaction date:
+- the transaction date is a session with a bar for the name in the trade
+  price cache (`data/raw/trade_ohlcv.parquet`, hash-locked in
+  `config/trading_inputs.json`);
+- the price, divided by some split ratio r ∈ {1, 1.5, 2, 3, 4, 5, 8, 10,
+  15, 20}, lies between that session's low less 1% and its high plus 1%.
+
+The cache's prices are split-adjusted as of its pull, so a purchase made
+before a split is reported at a multiple of them. An ordinary share
+priced below its depositary share cannot pass.
+
+**What it removes.** 262 of the 575 records fail the check (TSM 247,
+CRWV 5, ALAB 3, BABA 3, ICHR 1, TER 1, WRD 1, CRNC 1). Four records pass
+only through a split ratio: APH (r 4 and 2), SMCI (10) and PANW (2), each
+matching a split of that name. TSM keeps 11 records, the US-listed ADRs
+bought by its directors and officers. No other part of the plan changes,
+and no trial is added.
