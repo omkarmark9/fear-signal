@@ -245,10 +245,10 @@ market it adds no significant information.**
     session longer.
   - Both datasets must hold exactly the sample's sessions: the trading
     price cache and model 1's panel. Each session needs usable bars
-    (closes and opens; model 1's usable bars) for at least 90% of the
-    134-name universe, less the names declared to have left the market
-    before it (`--exited TICKER=DATE --exit-reason TEXT`, each checked to
-    be the name's last bar), and never fewer than 75% of it. A date on
+    (closes and opens; model 1's usable bars) for at least 90% of (the
+    134-name universe less the names declared to have left the market
+    before it: `--exited TICKER=DATE --exit-reason TEXT`, each checked to
+    be the name's last bar), and never fewer than 75% of the universe. A date on
     which no name has a usable bar is dropped as no session (a usable
     bar: the fields its loader reads, finite and > 0).
   - A sample session that neither pull serves, filled only from the
@@ -294,11 +294,15 @@ market it adds no significant information.**
   - Sessions a pull lacks are filled on the pull's price basis, never
     after the pull's last session. A placeholder for most names on an
     unscheduled closure is left out by the read when the closure is
-    declared, the read refuses it undeclared, and `fearsignal
-    archive-drop` removes it, with a logged reason.
+    declared, and the read refuses it undeclared when neither pull serves
+    a bar that day (if either still does, it reads as a session and the
+    closure cannot be declared). `fearsignal archive-drop` removes such
+    bars, with a logged reason.
   - A vendor revision inside the November 2026 overlap (corrected bars,
     a revised or moved dividend) is listed and cannot stop the read or
-    `trading-live`: only the junction's constant enters the panel.
+    `trading-live`: only the junction's constant enters the panel. Only a
+    ticker whose closes or lows disagree on at least half its overlap
+    rows refuses (another history, or a basis that shifts).
   - Another company's history under a reused symbol, judged on raw
     closes, is never merged.
 - **P2-1.** Does ND1's information persist? This is the v1 gate series;
@@ -321,13 +325,19 @@ market it adds no significant information.**
 - **Live monitors.**
   - The declared sequential guard (every 25 events) and the rolling
     40-trade demotion now run in `trading-live`, with the per-trade s.e.
-  - They can only lower ND's tier. Every firing is logged and stands:
-    the log, `data/raw/nd_monitor_firings.jsonl`, is git-ignored, so the
-    read's checkout cannot remove it.
+  - They can only lower ND's tier. Every firing `trading-live` logs
+    stands: the log, `data/raw/nd_monitor_firings.jsonl`, is git-ignored,
+    so the read's checkout cannot remove it.
   - The log is the monitors' state. Logged firings stand as they are, and
     each is matched to the event it fired on, so a vendor revision cannot
-    turn one demotion into two or undo one. The recomputation adds and
-    logs only firings the log does not cover.
+    turn one demotion into two or undo one. `trading-live` adds and logs
+    only firings the log does not cover, except a run on a cache older
+    than a logged firing of its count, which counts them for its own tier
+    and logs nothing. The read logs nothing and records its own firings
+    in its result (`monitor_at_end`), from which live takes them after
+    the read.
+  - `trading-live`, like the read, runs on Linux or macOS (its log lock
+    needs `fcntl`).
   - The read counts the firings logged up to the sample's end, and every
     firing on an in-sample event whenever it was logged. After the read,
     the monitors count afresh from the sample's last countable signal, so

@@ -43,8 +43,8 @@ pull itself, are taken as the vendor now serves them. The archive is never froze
   the archive, logging the dates. A bar on an unscheduled closure that the archive holds for
   90% of names cannot be told from a vendor-wide gap: the read leaves out the closures it
   declares (``merge(..., closed=...)``), merge reports every session it serves only from the
-  archive (``archive_only_sessions``, which the read refuses undeclared), and ``drop_dates``
-  removes such bars by hand, with a logged reason.
+  archive (``archive_only_sessions``; the read refuses, undeclared, a sample session that both
+  caches list), and ``drop_dates`` removes such bars by hand, with a logged reason.
 - Fills are put on the pull's price basis:
   - raw prices by the per-ticker split factor (volume the other way);
   - adjusted closes by the dividend factor of their regime. The ratio of adjusted closes
@@ -249,7 +249,9 @@ def _allowed(long: pd.DataFrame, old: dict, kind: str, closed=None) -> tuple[pd.
     """(store, serve): the dates an archived bar may stay on, and the dates it may be served on.
 
     - serve: the pull's calendar, plus scheduled sessions the archive holds for at least
-      VENDOR_WIDE of the universe, through the pull's last session, less ``closed``;
+      VENDOR_WIDE of the names it held on any of the ALIVE_WINDOW archived sessions before (the
+      universe's size on the first archived session), through the pull's last session, less
+      ``closed``;
     - store: serve, plus every archived scheduled session after the pull's last session,
       which the pull did not ask for and so cannot judge (it is kept, never purged by it)."""
     from .trading.calendar import scheduled

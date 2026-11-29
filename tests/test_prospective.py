@@ -979,3 +979,82 @@ def test_a_torn_write_is_completed(tmp_path, monkeypatch):
     P._append_record(f, json.dumps({"event": "read started", "x": "y" * 100}))
     P._append_record(f, json.dumps({"event": "read completed"}))
     assert [json.loads(x)["event"] for x in f.read_text().splitlines()] == ["read started", "read completed"]
+
+
+
+# ----------------------------------------------------------------------------- round 7
+
+def test_an_exit_is_judged_on_the_price_caches_usable_bars():
+    """Round 7: a last row with a close but no open is not a usable bar of the price cache."""
+    idx = P.sample_sessions()[:20]
+    ac = pd.DataFrame(1.0, index=idx, columns=["AMD"])
+    ao = ac.copy()
+    ac.loc[idx[11]:, "AMD"] = np.nan
+    ao.loc[idx[10]:, "AMD"] = np.nan                                 # idx[10]: a close, no open
+    bars = P.price_bars(type("Px", (), {"adj_close": ac, "adj_open": ao})())
+    P.check_exits({"AMD": idx[9]}, bars, bars, idx[-1])
+    with pytest.raises(HoldoutLocked):
+        P.check_exits({"AMD": idx[10]}, bars, bars, idx[-1])
+
+
+def test_the_log_lock_refuses_clearly_without_fcntl(monkeypatch):
+    import builtins
+    real = builtins.__import__
+
+    def no_fcntl(name, *a, **k):
+        if name == "fcntl":
+            raise ImportError("no fcntl here")
+        return real(name, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", no_fcntl)
+    with pytest.raises(HoldoutLocked, match="POSIX"):
+        with P._log_lock():
+            pass
+
+
+def test_an_interim_demotion_is_placed_in_the_reads_sequence():
+    """Round 7: live logged its demotion at its own index (one early event fewer than the read had);
+    placed by the event it fired on, it sits exactly 40 after the read's demotion and is carried."""
+    post, _ = _exact([0.0] * 50)
+    post["signal_date"] = pd.bdate_range("2028-06-05", periods=50)
+    ev = {"signal_date": str(post.signal_date[31].date()), "ticker": post.ticker[31]}
+    f = {"rule": "demotion", "at_event": 131, "after": "2026-11-27", "as_of": "2028-07-20", "event": ev}
+    pr = _pr(read_closed_events=100, read_demotions_at=[92])
+    assert P.interim_firings([f], pr) == []                         # by its logged index: 131 - 92 = 39
+    assert P.interim_firings([f], pr, post) == [f]                  # by its event: 100 + 32 - 92 = 40
+
+
+def test_torn_records_name_the_repair_never_a_restore(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, "MARKER", tmp_path / "marker.jsonl")
+    (tmp_path / "marker.jsonl").write_text('{"event": "read started"}\n{"event": "read compl')
+    with pytest.raises(HoldoutLocked) as e:
+        P.completed_reads()
+    msg = str(e.value)
+    assert "line 2" in msg and "cut short" in msg and "Repair that line" in msg and "never restore" in msg
+    log = tmp_path / "firings.jsonl"
+    monkeypatch.setattr(P, "MONITOR_LOG", log)
+    log.write_text('{"rule": "guard", "at_ev')
+    with pytest.raises(HoldoutLocked) as e:
+        P._persisted(log)
+    assert "delete only that line" in str(e.value) and "Never replace the log" in str(e.value)
+    with pytest.raises(HoldoutLocked) as e:
+        P.check_counts([{"rule": "guard", "at_event": 25, "event": None, "after": "2027-01-15",
+                         "as_of": "2027-04-01"}], {P.LAST_KNOWN})
+    assert "restore data/raw from" not in str(e.value) and "Never restore" in str(e.value)
+
+
+def test_the_archive_is_described_on_declared_dates(tmp_path, monkeypatch):
+    from fearsignal import archive, universe
+    monkeypatch.setattr(archive, "ARCHIVE", tmp_path / "archive")
+    monkeypatch.setattr(universe, "tickers", lambda: ["AAA", "BBB"])
+    monkeypatch.setattr(archive, "_now", lambda: pd.Timestamp("2031-01-02 12:00", tz="UTC"))
+    days = pd.bdate_range("2027-06-01", "2027-06-10")
+    rows = []
+    for t in ("AAA", "BBB"):
+        rows.append(pd.DataFrame({"date": days, "ticker": t, "open": 10.0, "high": 11.0, "low": 9.0, "close": 10.0,
+                                  "adj_close": 10.0, "volume": 1e6}))
+    trade = pd.concat(rows, ignore_index=True)
+    trade.loc[(trade.ticker == "BBB") & (trade.date == pd.Timestamp("2027-06-08")), ["high", "low", "volume"]] = [10.0, 10.0, 0.0]
+    archive.update(trade, "trade")
+    archive.update(trade[["date", "ticker", "adj_close", "close", "low"]], "live")
+    got = P.archive_bars_on(pd.DatetimeIndex(["2027-06-08"]))
+    assert got == {"2027-06-08": {"live": 2, "trade": 2, "trade_bars_that_traded": 1}}

@@ -470,3 +470,46 @@ f6b7282bece80223…, on src tree 0e060114, this commit's):
   actions as round 5.
 
 **Next.** A seventh verification of these fixes, then the lock.
+
+## 2026-11-29, round-7 verification of the R6 fixes
+
+A seventh verification checked 9d393f7 the same way (21 agents). Its 12
+confirmed findings reduce to 10 defects, R7-1..R7-10
+(`REVIEW_prospective_lock.md`, round 7), all fixed here. None changes a
+claim, a threshold, a statistic or the stated power. Most are documents
+that stated more than the code does.
+
+**The serious ones.**
+- **R7-4.** A declared closure can remove a real session if the vendor
+  dropped that session for every name, because the read cannot tell a
+  dropped session from a withdrawn placeholder. The declaration, from the
+  exchange's record, decides. The read now records, for every declared or
+  archive-only date, how many names each archive holds and how many of the
+  archived trade bars traded. These figures appear in the refusal, the
+  marker and the result: a placeholder shows 0 traded bars, a real session
+  shows nearly all.
+- **R7-7.** The refusals for a torn marker or firings-log line told the
+  operator to restore data/raw from a backup. That drops later records
+  and firings that stand. Each message now names the line-level repair and
+  forbids an older backup.
+- **R7-8.** The interim demotion spacing compared positions from two
+  event sequences. A logged demotion is now placed in the read's sequence
+  by the event it fired on.
+- **R7-6.** A declared exit is now judged on the price cache's usable bar
+  (open, close and adjusted close), not the adjusted close alone.
+
+Every existing panel and backtest input is byte-identical (18 digests),
+and the full suite passes (259 tests).
+
+**End-to-end checks** (`research/trading/e2e_prospective.py`, sha256
+f6b7282bece80223…, unchanged; on src tree e448f965, this commit's).
+Every scenario gives round 6's output. The only difference is in
+vwundecl's and vgap's undeclared refusals, which now describe the archive
+on the date:
+- vwundecl's placeholder shows 134 names held, 0 traded bars;
+- vgap's dropped session shows 134 names held, 134 traded bars.
+
+live_today gives the same eight next-session actions.
+
+**Next.** An eighth verification of this commit, including a rehearsal of
+the lock in a scratch clone, then the lock.

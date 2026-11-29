@@ -193,3 +193,28 @@ byte-identical before and after (18 digests).
 | R6-8 | **`decide()`'s docstring stated the wrong starting tier** (MINOR). | Rewritten to the read's rule: pre-read-count firings logged by the end or on in-sample events; not the interim. |
 | R6-9 | **"Every demotion that counts is in the log" was false** (MINOR): the read logs nothing, nor does a run on an older cache. | Reworded: what live logs, what the read records in its result, and what a re-read recomputes. |
 | R6-10 | **`git clean -x` or `-X` deletes data/raw**, against "no `git clean` touches it" (MINOR); and the LOG cited end-to-end results "(below)" that were not there (MINOR). | The docs qualify the clean and forbid `-x`/`-X` in the read's checkout. The LOG records the round-5 checks, and the harness is committed as `research/trading/e2e_prospective.py`. |
+
+## Round 7: verification of the R6 fixes (9d393f7)
+
+**Method.** As rounds 5 and 6, on the round-6 diff (21 agents). One finding
+was refuted: model 1's loader accepting multi-step overlap revisions is
+round 5's refuted item again (no pre-registered number of model 1 depends
+on the overlap). No finding touches the read's statistics, a claim, a
+threshold or the stated power.
+
+**Outcome.** 12 confirmed findings reduce to 10 defects (R7-1..R7-10), all
+fixed before the lock. Every existing panel and backtest input is
+byte-identical (18 digests).
+
+| id | finding | fix |
+|---|---|---|
+| R7-1 | **The undeclared-closure catch was overstated** (MINOR). Only a session that both caches serve only from the archive refuses; a closure on which either pull still serves a bar, even for one name, reads as a session and cannot be declared closed. | The docs say exactly that, and that the output's `data.archive_only_sessions` lists a one-cache date. The code stays: refusing there would leave no correct declaration. |
+| R7-2 | **The exit-adjusted floor was worded "90% of the universe, less the exits"** (MINOR); the code is 90% of (the universe less the exits). | Reworded in PROSPECTIVE.md, TRADING.md, the module docstring, name_floor, calendar_covers and the refusal message. |
+| R7-3 | **`archive._allowed`'s docstring stated the round-5 vendor-wide rule** (MINOR). | It states the names-held-before denominator. |
+| R7-4 | **"A declared closure cannot remove a real session" was false for a session only the archive serves** (two findings; one rated MAJOR by its finder, MINOR by all three skeptics). A real session the vendor dropped for every name can be declared closed. | The docs: on such a session the read cannot tell a dropped session from a withdrawn placeholder, and the declaration, from the exchange's record, decides. The read records, for every declared or archive-only date, the names each archive holds and the trade bars that traded, in the refusal, the marker and the output. |
+| R7-5 | **`trading-live` needs `fcntl` too** (MINOR): its log lock raised a bare ImportError off POSIX, and only the read was documented to need Linux or macOS. | A clear HoldoutLocked, and the docs say so. |
+| R7-6 | **`check_exits` judged the price cache's last bar by adjusted close alone** (two findings, MINOR). | It uses the price cache's usable bar (open, close and adjusted close), `prospective.price_bars`. |
+| R7-7 | **The torn-record refusals told the operator to restore data/raw from a backup** (MAJOR, MINOR, MAJOR), which the documented repair forbids: it drops later records and standing firings. | Each message names the line-level repair (the marker's: rebuild the record from `read_<time>.json` or its copy; the log's: delete an incomplete last line, else restore that one line) and forbids an older backup. The docs add the log's repair and say a backup is for a lost data/raw only. |
+| R7-8 | **The interim 40-event spacing compared positions from two event sequences** (MINOR): live's logged index against the read's positions, which differ after a revision or an undeclared placeholder. | An interim demotion is placed in the read's sequence (the read's events, then today's post-sample events) by the event it fired on; its logged index is used only for a line with no event. |
+| R7-9 | **TRADING.md said no overlap revision can stop the read** (MINOR); a ticker whose closes or lows disagree on at least half its overlap rows still refuses, by design (another history, or a basis that shifts, which would corrupt that name's model-1 features after the junction). | Stated. |
+| R7-10 | **"Every firing is logged" remained** in TRADING.md and the module docstring (MINOR). | Reworded as PROSPECTIVE.md: what live logs, what an older-cache run and the read do not. |

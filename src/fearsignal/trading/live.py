@@ -253,7 +253,7 @@ def live_monitors(status: dict, rf, prices) -> dict:
         else:
             reads = {pd.Timestamp(c) for c in pr.get("counts_of_reads", [])} | {after}
             P.check_counts(logged, {P.LAST_KNOWN} | reads)
-            carried = P.interim_firings(logged, pr) + [f for f in logged if P._count(f) in reads - {after}]
+            carried = P.interim_firings(logged, pr, tr) + [f for f in logged if P._count(f) in reads - {after}]
         mon = P.nd_monitor(rf, prices, int(status["ND"]["tier"]), after=after, logged=logged, carried=carried,
                            trades=tr, locked=True)
     return P.apply_monitor(status, mon)

@@ -37,7 +37,12 @@ any revision.
     `--closed DATE --calendar-reason TEXT`.
     - It is accepted only if neither dataset, as the vendor serves it now,
       has a bar for any name that day, so a declared closure cannot remove
-      a real session. The archive serves no bar on a declared closure.
+      a session either pull still serves. The archive serves no bar on a
+      declared closure. On a session only the archive serves, the read
+      cannot tell a session the vendor dropped from a closure's withdrawn
+      placeholder: the declaration, from the exchange's record, decides,
+      and what the archive holds that day (names, and trade bars that
+      traded) is recorded beside it.
     - The sample then runs one session longer: the 400 sessions are the
       ones the exchange actually held.
     - A closure is a correction of fact to the calendar, not a change of
@@ -49,8 +54,13 @@ any revision.
       was closed (the vendor once served a placeholder that day), or
       `--held DATE` if it was open (the vendor dropped the session for
       every name), with `--calendar-reason TEXT`. A `--held` date must be
-      such a session. So an undeclared closure cannot pass unseen as a
-      session.
+      such a session. This catches an undeclared closure only if neither
+      pull serves a bar on it. If either pull still serves one, even for
+      one name, the archive fills the other names there, the closure
+      cannot be declared (it has bars), and it is read as a session; the
+      output's `data.archive_only_sessions` then lists the date for a cache
+      that serves it only from the archive (nothing, if both pulls serve a
+      bar).
   - **Both datasets must hold exactly those sessions:** the trading price
     cache and model 1's panel. The read refuses otherwise.
   - **Coverage.** Each session must have usable bars for at least 90% of
@@ -66,10 +76,10 @@ any revision.
     - It is accepted only if DATE is the name's last usable bar: the later
       of its last bars in the two datasets, the archive's included, with
       none after it, from 2026-11-27 to the sample's end.
-    - Each session's floor is then 90% of the universe less the names that
-      exited before it, and never fewer than 75% of the universe (101
-      names). The calendar's quarter rule and each name's coverage share
-      count exits the same way.
+    - Each session's floor is then 90% of (the universe less the names
+      that exited before it), and never fewer than 75% of the universe
+      (101 names). The calendar's quarter rule and each name's coverage
+      share count exits the same way.
     - Like a closure, an exit is a correction of fact, not an amendment.
       The exits and their reason are written to the marker, the run log
       and the output. Without them, 14 departures would stop the read.
@@ -127,8 +137,8 @@ any revision.
     marker line refuses, and the read's start record is read back as soon
     as it is written (see "How to run it" for the repair);
   - unless every sample session has enough names (see "Coverage" and
-    "Exits"), no sample session comes only from the archive undeclared,
-    and every declared exit is that name's last bar;
+    "Exits"), no sample session comes only from the archive in both caches
+    undeclared, and every declared exit is that name's last bar;
   - unless the replications' earnings calendar covers the sample (see
     "R-v2 data"), or a logged `--without-calendar REASON` accepts that the
     five replications are then not computable. So a gap that can be fixed
@@ -151,7 +161,8 @@ any revision.
       the read use them;
   - unless a declared closure is a scheduled session inside the
     resulting sample.
-* **How to run it.** On Linux or macOS (the read's lock needs `fcntl`),
+* **How to run it.** On Linux or macOS (the read's lock and the live
+  monitors' log lock need `fcntl`, so `trading-live` runs there too),
   check out the commit that added `config/trading_prospective.json`
   **in place** (`git checkout <commit>`), then run the command. A
   `git worktree` will not work, because `data/raw` is git-ignored.
@@ -163,14 +174,24 @@ any revision.
     `data/raw` and `.venv`: the hash-locked inputs (without them the read
     refuses for good), the archive, the marker, the result copies and the
     firings log. Right after the read, back up `data/raw`, then commit and
-    push the outputs (below).
+    push the outputs (below). A backup is for losing `data/raw` whole; it
+    must never replace a newer marker or firings log, nor repair a torn
+    line.
   - **A torn marker line** (a full disk during a write) refuses every read
-    and every `trading-live` run. Repair it by hand, cutting only the
-    partial last line, never by restoring all of `data/raw`: rewrite a
-    torn `read completed` record from its `read_<time>.json` (file,
-    sha256, copy, window, last_countable_signal, data_through, decision),
-    and replace a torn `read started` record with a valid one, keeping
-    the file.
+    and every `trading-live` run. Repair that line by hand and keep every
+    other line; never restore `data/raw`, the marker or the log from an
+    older backup. Rebuild a torn `read completed` record (with
+    `"event": "read completed"`) from its `read_<time>.json`, or from its
+    copy `data/raw/prospective_reads/<time>/read_result.json` when the
+    checkout has no outputs (file, sha256, copy, window,
+    last_countable_signal, data_through, decision). Replace a torn
+    `read started` record with a valid one.
+  - **A torn firings-log line** (a failed append) refuses the same way. If
+    it is the incomplete last line, delete only that line: that firing was
+    never logged, and `trading-live` recomputes it. Otherwise restore that
+    one line from a backup. Never replace the log with an older copy:
+    every logged firing stands. (At the read, the refusal names the read's
+    byte copy; repair `data/raw/nd_monitor_firings.jsonl` and read again.)
   - After the read, check out the branch again (`git checkout <branch>`;
     the new outputs come along as untracked files), then commit
     `outputs/trading/prospective/` there and push. Never commit on the
@@ -235,10 +256,13 @@ any revision.
       - A placeholder the vendor served for most names on an unscheduled
         closure looks like a vendor-wide gap. The read serves no archived
         bar on a declared closure, and refuses a session only the archive
-        serves until it is declared (see "Sessions only the archive
-        serves"). For `trading-live` before the read,
+        serves in both caches until it is declared (see "Sessions only the
+        archive serves"). For `trading-live` before the read,
         `fearsignal archive-drop --date D --reason TEXT` removes such bars
-        from both archives, with the reason logged.
+        from both archives, with the reason logged. That helps only when
+        neither pull serves a bar on the date; otherwise the read refuses
+        the date either way (too few names undeclared, bars declared
+        closed) until the vendor withdraws its bar.
       - Filled raw prices are put on the pull's basis by the split factor
         (volume the other way).
       - Filled adjusted closes are put on it by the dividend factor of
@@ -383,7 +407,9 @@ it is part of the interim (below).
     there lowers it by one.
   - The read's tier already includes every firing on an in-sample event,
     whenever it was logged, so it is not applied a second time. Nor is an
-    interim demotion within 40 events of a demotion the read counted.
+    interim demotion within 40 events of a demotion the read counted,
+    both placed in the read's sequence (the read's events, then today's
+    post-sample events) by the event each fired on.
 
 ## Pre-registered replications (outside the Holm family)
 
@@ -421,9 +447,9 @@ eligible for a further, separately declared test.
   - at least 5 report rows in each of those months that is complete by
     the sample's end. The month the sample ends in is not complete, and
     no countable event uses it;
-  - reports from at least 90% of the universe in each full quarter, less
-    the names declared to have exited before the quarter's end, and never
-    fewer than 75% of it;
+  - reports from at least 90% of (the universe less the names declared to
+    have exited before the quarter's end) in each full quarter, and never
+    fewer than 75% of the universe;
   - a fetch time after the sample's end. For each window and symbol the
     merge uses only the newest call that requested it, so a superseded or
     trial fetch counts for nothing. It records the earliest call it used,
@@ -476,7 +502,9 @@ starting tier.
 later vendor revision would not reproduce it.
 - The log is git-ignored, so the read's in-place checkout cannot remove
   it (like the read marker).
-- Back up `data/raw` with the rest of the vendor data.
+- Back up `data/raw` with the rest of the vendor data. A backup is for a
+  lost `data/raw`; never replace a newer log with it (see "How to run it"
+  for a torn line).
 - Every field of every line is checked, with dates written YYYY-MM-DD.
   So is the count each line belongs to: the pre-read count, or a
   completed read's post-read count (its last countable signal, from the
@@ -497,7 +525,8 @@ later vendor revision would not reproduce it.
     adds or removes an earlier event therefore does not move it.
   - Today's recomputation adds only firings the log does not already
     cover: a new demotion must be at least 40 events from every standing
-    one, on either side. Each firing it adds is appended to the log.
+    one, on either side. Each firing `trading-live` adds is appended to
+    the log, except as below.
   - The read and live apply this one rule.
     - `trading-live` logs each firing it adds, except a run whose cache is
       older than a logged firing of its count: that run counts them for

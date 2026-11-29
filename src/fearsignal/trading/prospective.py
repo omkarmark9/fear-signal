@@ -4,15 +4,17 @@
 once at the end.
 - The sessions come from the exchange calendar, not from the vendor's dates.
 - An unscheduled closure (a day of mourning, a storm) is declared at the read with a
-  logged reason. It is accepted only if neither dataset has a bar that day, and the
-  sample then runs one session longer.
+  logged reason. It is accepted only if neither dataset, as the vendor serves it now, has
+  a bar that day, and the sample then runs one session longer.
 - Both datasets, the trading price cache and model 1's panel, must hold exactly those
-  sessions. Each session needs usable bars for at least 90% of the universe, less the
-  names declared to have left the market before it (--exited TICKER=DATE, with a logged
+  sessions. Each session needs usable bars for at least 90% of (the universe less the
+  names declared to have left the market before it: --exited TICKER=DATE, with a logged
   reason, each checked against the data), and never fewer than 75% of the universe.
 - A sample session that neither pull serves for any name, and both caches fill from the
   archive, refuses until it is declared closed (--closed) or held (--held): it may be a
   session the vendor dropped for every name, or a closure it once served a placeholder for.
+  The read cannot tell which: the declaration, from the exchange's record, decides, and what
+  the archive holds that day is recorded beside it.
 
 **Claims.** Holm over {P2-1, P2-2} at family-wise 0.10, each threshold capped at 0.05, so
 each claim needs p < 0.05.
@@ -69,9 +71,11 @@ appended to the marker. trading-live applies the result from these, so a checkou
 clean -x` or `-X` deletes data/raw itself: never run it in this checkout.)
 
 **Monitors.** `trading-live` runs them daily; the read recomputes them, without logging,
-for ND's starting tier. They can lower ND's tier but never raise it. Each firing is appended
-to a git-ignored log (which survives checkouts) and stands from then on: the log is the
-monitors' state, and today's recomputation only adds firings it does not already cover.
+for ND's starting tier. They can lower ND's tier but never raise it. Each firing trading-live
+adds is appended to a git-ignored log (which survives checkouts) and stands from then on: the
+log is the monitors' state, and today's recomputation only adds firings it does not already
+cover. (A run on a cache older than a logged firing of its count logs nothing; the read logs
+nothing and records its own firings in its result.)
 - **Sequential guard:** after every 25 closed events, ND is suspended if the running mean
   is below the dev mean minus 2 s.e.
 - **Demotion (rolling 40-trade):** after each closed event from the 40th on, ND drops one
@@ -198,8 +202,8 @@ def sample_sessions(closed=()) -> pd.DatetimeIndex:
 
 
 def name_floor(sess: pd.DatetimeIndex, exits=None) -> pd.Series:
-    """Per session, the names it needs: MIN_NAME_SHARE of the universe less the declared exits
-    before it (a name that left the market has no bar to give), never below EXIT_FLOOR of the
+    """Per session, the names it needs: MIN_NAME_SHARE of (the universe less the declared exits
+    before it: a name that left the market has no bar to give), never below EXIT_FLOOR of the
     universe."""
     ex = list((exits or {}).values())
     return pd.Series([max(EXIT_FLOOR * REF_NAMES, MIN_NAME_SHARE * (REF_NAMES - sum(d < s for d in ex)))
@@ -240,7 +244,7 @@ def window(dates: pd.DatetimeIndex, counts=None, closed=(), exits=None):
         thin = cc[cc < floor]
         if len(thin):
             need = (f"at least {floor.iloc[0]:.1f} of {REF_NAMES} needed" if not exits else
-                    f"at least {MIN_NAME_SHARE:.0%} of the {REF_NAMES} names less the declared exits, and never "
+                    f"at least {MIN_NAME_SHARE:.0%} of (the {REF_NAMES} names less the declared exits), and never "
                     f"fewer than {EXIT_FLOOR * REF_NAMES:.1f}")
             raise HoldoutLocked(f"sessions with too few names ({label}; {need}): {[str(d.date()) for d in thin.index]}")
     return sess[0], sess[-1], sess
@@ -262,6 +266,12 @@ def parse_exits(exited) -> dict:
         except ValueError as exc:
             raise HoldoutLocked(str(exc)) from None
     return out
+
+
+def price_bars(prices) -> pd.DataFrame:
+    """The price cache's usable bars: open, close and adjusted close (adj_open is masked unless
+    all three are finite and > 0)."""
+    return prices.adj_close.notna() & prices.adj_open.notna()
 
 
 def check_exits(exits: dict, price_bars: pd.DataFrame, panel_bars: pd.DataFrame, end: pd.Timestamp) -> None:
@@ -406,8 +416,8 @@ def calendar_covers(path, start: pd.Timestamp, end: pd.Timestamp, exits=None) ->
       rows (2023-11..2026-11: 10 or more). The month ``end`` falls in is not complete, and no
       countable event uses it.
     - In each calendar quarter whose months are all required and complete, at least
-      MIN_NAME_SHARE of the universe reports, less the declared exits before the quarter's end
-      and never fewer than EXIT_FLOOR of it (every name has reported in every quarter since
+      MIN_NAME_SHARE of (the universe less the declared exits before the quarter's end) reports,
+      and never fewer than EXIT_FLOOR of the universe (every name has reported in every quarter since
       2025Q2).
     - It was fetched after ``end``, so the sample's reports are in it.
 
@@ -697,6 +707,31 @@ def _rel(p) -> str:
         return str(p)
 
 
+def archive_bars_on(dates) -> dict:
+    """Per date: the names each archive holds a usable bar for, and how many of the archived trade
+    bars traded (volume > 0 and high > low). Recorded for every declared closure and held
+    session, never judged: the declaration, from the exchange's record, decides."""
+    from .. import archive
+    out = {}
+    if not len(dates):
+        return out
+    want = set(pd.DatetimeIndex(dates))
+    held = {k: archive._load(k) for k in archive.KINDS}
+    for d in sorted(want):
+        rec = {}
+        for kind, old in held.items():
+            names = [t for t, df in old.items() if d in archive._bars(df, kind).index]
+            rec[kind] = len(names)
+            if kind == "trade":
+                traded = 0
+                for t in names:
+                    row = old[t][pd.to_datetime(old[t]["date"]) == d].iloc[-1]
+                    traded += int(float(row.get("volume", 0) or 0) > 0 and float(row["high"]) > float(row["low"]))
+                rec["trade_bars_that_traded"] = traded
+        out[str(d.date())] = rec
+    return out
+
+
 def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=(),
          calendar_reason: str | None = None, without_calendar: str | None = None, held=(),
          exited=(), exit_reason: str | None = None) -> dict:
@@ -731,7 +766,7 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
         if live_inputs_sha256() != h0:
             raise HoldoutLocked("the live inputs changed while the read loaded them; run it when no refresh is running")
         panel_bars = pd.DataFrame(np.isfinite(feat.r), index=feat.obs.dates, columns=feat.obs.tickers)
-        check_exits(exits, prices.adj_close.notna(), panel_bars, sample_sessions(closed)[-1])
+        check_exits(exits, price_bars(prices), panel_bars, sample_sessions(closed)[-1])
         start, end, sess = window(prices.dates, {"price cache, closes": prices.adj_close.notna().sum(axis=1),
                                                  "price cache, opens": prices.adj_open.notna().sum(axis=1)},
                                   closed, exits)
@@ -741,14 +776,17 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
         # dropped for every name, or an unscheduled closure on which it once served a placeholder
         only = report.get("archive_only_sessions") or {}
         both = pd.DatetimeIndex(sorted(set(only.get("live", [])) & set(only.get("trade", [])))).intersection(sess)
+        on_declared = archive_bars_on(closed.union(held).union(both))      # what the archive holds there, recorded
         if len(held.difference(both)):
             raise HoldoutLocked(f"--held dates must be sample sessions that both caches serve only from the archive: "
                                 f"{[str(d.date()) for d in held.difference(both)]}")
         if len(both.difference(held)):
-            raise HoldoutLocked(f"sample sessions {[str(d.date()) for d in both.difference(held)]} have no bar in "
-                                f"either pull and come only from the archive. Declare each with --closed DATE if the "
-                                f"exchange was closed (an unscheduled closure), or --held DATE if it was open (a "
-                                f"session the vendor dropped for every name), with --calendar-reason TEXT")
+            undeclared = [str(d.date()) for d in both.difference(held)]
+            raise HoldoutLocked(f"sample sessions {undeclared} have no bar in either pull and come only from the "
+                                f"archive (archive: {{date: names held, trade bars that traded}} = "
+                                f"{ {d: on_declared[d] for d in undeclared} }). Declare each from the exchange's record: "
+                                f"--closed DATE if the exchange was closed (an unscheduled closure), or --held DATE if "
+                                f"it was open (a session the vendor dropped for every name), with --calendar-reason TEXT")
         last_sig = gates.last_signal_date(prices.dates, nd1_variant().H, 1, end)
         data_through = prices.dates[-1]
         when = datetime.now(timezone.utc)
@@ -770,6 +808,7 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
                  "rerun_reason": rerun_reason,
                  "env_reason": env_reason, "closed": [str(d.date()) for d in closed],
                  "held": [str(d.date()) for d in held], "calendar_reason": calendar_reason,
+                 "archive_on_declared_dates": on_declared,
                  "exits": {t: str(d.date()) for t, d in sorted(exits.items())}, "exit_reason": exit_reason,
                  "without_calendar": without_calendar if not cal_ok else None,
                  "live_inputs_sha256": h0}
@@ -934,8 +973,12 @@ def _persisted(path=None) -> list[dict]:
             f = json.loads(x)
             _check_firing(f)
         except Exception as exc:
-            raise HoldoutLocked(f"{p.name} line {i} is not a valid firing ({type(exc).__name__}: {exc}); "
-                                f"restore the log from its backup") from None
+            copy = "" if p == MONITOR_LOG else f" (the read's byte copy: repair {_rel(MONITOR_LOG)} and read again)"
+            raise HoldoutLocked(f"{_rel(p)} line {i} is not a valid firing ({type(exc).__name__}: {exc}){copy}. "
+                                f"If it is an incomplete last line (a failed append), delete only that line: that "
+                                f"firing was never logged, and trading-live recomputes it. Otherwise restore that "
+                                f"one line from a backup. Never replace the log with an older copy: every logged "
+                                f"firing stands") from None
         out.append(f)
     return out
 
@@ -951,8 +994,10 @@ def check_counts(logged: list[dict], valid: set) -> None:
     if bad:
         raise HoldoutLocked(f"the firings log has firings of no known count (after = {bad}). A count is "
                             f"{LAST_KNOWN.date()} or a completed read's last countable signal, recorded in "
-                            f"{_rel(MARKER)}; if that record is missing, restore data/raw from its backup. "
-                            f"The firings stand: do not remove them from the log")
+                            f"{_rel(MARKER)}. If a read's completion record is missing, rebuild it in the marker "
+                            f"from that read's read_<time>.json or its copy (research/trading/PROSPECTIVE.md, How "
+                            f"to run it). Never restore data/raw, the marker or the log from an older backup: "
+                            f"these firings stand")
 
 
 def completed_reads() -> list[dict]:
@@ -962,7 +1007,9 @@ def completed_reads() -> list[dict]:
     if not MARKER.exists():
         return []
     out = []
-    for i, x in enumerate(MARKER.read_text().splitlines(), 1):
+    text = MARKER.read_text()
+    lines = text.splitlines()
+    for i, x in enumerate(lines, 1):
         if not x.strip():
             continue
         try:
@@ -970,8 +1017,13 @@ def completed_reads() -> list[dict]:
             if not isinstance(rec, dict):
                 raise ValueError("not an object")
         except Exception as exc:
-            raise HoldoutLocked(f"{MARKER.name} line {i} is unreadable ({type(exc).__name__}: {exc}); restore "
-                                f"data/raw from its backup") from None
+            torn = " (the last line, cut short: a write that failed)" if i == len(lines) and not text.endswith("\n") else ""
+            raise HoldoutLocked(f"{_rel(MARKER)} line {i} is unreadable ({type(exc).__name__}: {exc}){torn}. Repair "
+                                f"that line by hand (research/trading/PROSPECTIVE.md, How to run it): rebuild a "
+                                f"'read completed' record, with \"event\": \"read completed\", from its "
+                                f"read_<time>.json or its copy data/raw/prospective_reads/<time>/read_result.json, or "
+                                f"replace a 'read started' record with a valid one. Keep every other line, and never "
+                                f"restore data/raw, the marker or the log from an older backup") from None
         if rec.get("event") == "read completed":
             out.append(rec)
     return out
@@ -1012,19 +1064,25 @@ def latest_result() -> tuple[dict | None, str | None]:
                         f"restore outputs/trading/prospective/ from the commit that holds it")
 
 
-def interim_firings(logged: list[dict], pr: dict) -> list[dict]:
+def interim_firings(logged: list[dict], pr: dict, post=None) -> list[dict]:
     """Firings that stand on top of the read's tier: logged in the pre-read count after the
     sample's end and before the read (on data through the read's last session at most), on
     events the read did not judge.
 
     - A firing on an in-sample event is the read's: the read counts every logged firing on an
       in-sample event, whenever it was logged, and its recomputation saw the event.
-    - A demotion within DEMOTE_WINDOW events of one the read counted is the same demotion."""
+    - A demotion within DEMOTE_WINDOW events of one the read counted is the same demotion.
+      Both are placed in the read's sequence: the read's closed events, then ``post`` (today's
+      events signalled after the sample's last countable signal), a firing by the event it fired
+      on. Its logged at_event counts another run's sequence, so it is used only for a line that
+      records no event."""
+    import bisect
     end = pd.Timestamp(pr["window"][1])
     last = pd.Timestamp(pr["monitors_count_signals_after"])
     through = pd.Timestamp(pr["data_through"]) if pr.get("data_through") else None
     n_read = int(pr.get("read_closed_events", 0))
     counted = [int(x) for x in pr.get("read_demotions_at", [])]
+    keys = sorted(_event_index(post).keys()) if post is not None and len(post) else []
     out = []
     for f in logged:
         if _count(f) != LAST_KNOWN or pd.Timestamp(f["as_of"]) <= end:
@@ -1035,8 +1093,13 @@ def interim_firings(logged: list[dict], pr: dict) -> list[dict]:
         in_sample = pd.Timestamp(ev["signal_date"]) <= last if ev else int(f["at_event"]) <= n_read
         if in_sample:
             continue
-        if f["rule"] == "demotion" and any(abs(int(f["at_event"]) - p) < DEMOTE_WINDOW for p in counted):
-            continue
+        if f["rule"] == "demotion":
+            if ev and post is not None:                # its place among today's post-sample events
+                pos = n_read + bisect.bisect_left(keys, (ev["signal_date"], ev["ticker"])) + 1
+            else:
+                pos = int(f["at_event"])
+            if any(abs(pos - p) < DEMOTE_WINDOW for p in counted):
+                continue
         out.append(f)
     return out
 
@@ -1130,8 +1193,12 @@ def nd_monitor(rf, prices, tier: int, as_of=None, persist: bool = True, after: p
 def _log_lock():
     """Serialise the firings log's read-compute-append across trading-live runs: live_monitors
     holds it from reading the log to the append. Not re-entrant (a second flock in the same
-    process blocks), so callers that hold it pass locked=True."""
-    import fcntl
+    process blocks), so callers that hold it pass locked=True. Like the read, it needs a POSIX
+    system (Linux or macOS)."""
+    try:
+        import fcntl
+    except ImportError:
+        raise HoldoutLocked("the live monitors need a POSIX system (Linux or macOS): fcntl is not available") from None
     MONITOR_LOG.parent.mkdir(parents=True, exist_ok=True)
     with open(MONITOR_LOG.with_name(MONITOR_LOG.name + ".lock"), "a+") as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
