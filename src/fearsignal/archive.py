@@ -33,7 +33,8 @@ pull itself, are taken as the vendor now serves them. The archive is never froze
 **Archived bars fill dates the pull lacks** (a dropped, blanked or truncated history):
 - Only sessions are filled: dates on which some name in the same pull has a usable bar, and
   scheduled sessions (weekdays not in the closure table) that the archive holds for at
-  least 90% of the universe (a vendor-wide gap).
+  least 90% of the names it held on any of the 10 archived sessions before (a vendor-wide
+  gap; names that left the market do not count).
 - Nothing is filled or served after the pull's last session: a later archived bar lies
   outside what the pull asked for, so the merged cache ends where the pull ends. Such bars
   stay archived until a pull covers their dates.
@@ -41,8 +42,9 @@ pull itself, are taken as the vendor now serves them. The archive is never froze
   each update purges any such bar (and any other archived bar on a date that is neither) from
   the archive, logging the dates. A bar on an unscheduled closure that the archive holds for
   90% of names cannot be told from a vendor-wide gap: the read leaves out the closures it
-  declares (``merge(..., closed=...)``), and ``drop_dates`` removes such bars by hand, with a
-  logged reason.
+  declares (``merge(..., closed=...)``), merge reports every session it serves only from the
+  archive (``archive_only_sessions``, which the read refuses undeclared), and ``drop_dates``
+  removes such bars by hand, with a logged reason.
 - Fills are put on the pull's price basis:
   - raw prices by the per-ticker split factor (volume the other way);
   - adjusted closes by the dividend factor of their regime. The ratio of adjusted closes
@@ -51,10 +53,14 @@ pull itself, are taken as the vendor now serves them. The archive is never froze
     the run of the nearest earlier shared date (the first run before any). When the step
     falls inside the gap the fill sits in, the archive's own dividend factor (adjusted close
     over close) places the fill on the later side if it equals the later shared date's. A
-    revised dividend therefore shifts only the fills on its own side of the ex-date. A
-    dividend the archive never knew cannot be placed inside a gap; its step goes at the
-    gap's end. A single shared date that differs from both its neighbours, which agree, is a
-    bar one pull corrected, not a step, and is left out.
+    revised dividend therefore shifts only the fills on its own side of the ex-date when it
+    is the last ex-date the archive holds in the gap; fills between it and a later archive
+    ex-date in the same gap take the earlier run (the pulls cannot tell which dividend was
+    revised). A dividend the archive never knew cannot be placed inside a gap; its step goes
+    at the gap's end.
+  - A shared date whose raw close the pulls disagree on is a corrected print wherever it
+    sits, the first and last included (a dividend never moves the raw close), and is left
+    out; so is a single shared date that differs from both its neighbours, which agree.
 
 **A replaced history is never merged.** "Same company" is decided on raw closes, which
 dividend revisions never move and a split moves by one constant. A pull is another
@@ -95,7 +101,8 @@ SAME_SHARE = 0.5                            # ... and a history is the same comp
 MIN_SHARED = 3                              # shared usable dates needed to call a pull the same company
 NEAREST = 5                                 # dates of its dividend run whose factor a fill takes
 STEP_TOL = 1e-4                             # the adjusted-close ratio steps where it moves by more (the alignment's tol)
-VENDOR_WIDE = 0.90                          # a scheduled session the archive holds for this share of names is a session
+VENDOR_WIDE = 0.90                          # a scheduled session the archive holds for this share of names is a session ...
+ALIVE_WINDOW = 10                           # ... of the names it held on any of the 10 archived sessions before it
 KINDS = {"live": {"price": ("adj_close", "close", "low"), "raw": ("close", "low"), "volume": ()},
          "trade": {"price": ("open", "close", "adj_close"),
                    "raw": ("open", "high", "low", "close"), "volume": ("volume",)}}
@@ -160,7 +167,10 @@ def _k_adj(c: dict) -> pd.Series:
         return pd.Series(1.0, index=fill)
     a, b = c["a"], c["b"]
     r = (a.loc[sh, "adj_close"] / b.loc[sh, "adj_close"]).to_numpy(float)
-    lab = ratio_runs(r, STEP_TOL)
+    # a shared date whose raw close the pulls disagree on is a corrected print, wherever it sits:
+    # a dividend never moves the raw close
+    qc = (a.loc[sh, "close"] / b.loc[sh, "close"]).to_numpy(float)
+    lab = ratio_runs(r, STEP_TOL, corrected=np.abs(qc / c["k_raw"] - 1) > STEP_TOL)
     keep = np.flatnonzero(lab >= 0)
     fac = b["adj_close"] / b["close"]               # the archive's own dividend factor, by date
     shv = sh.to_numpy()
@@ -220,6 +230,21 @@ def _resolve(new, old, kind: str, allowed: pd.DatetimeIndex):
     return new, None, none
 
 
+def _alive(old: dict, kind: str, held: pd.DatetimeIndex) -> dict:
+    """Per archived session: the names the archive holds on any of the ALIVE_WINDOW archived
+    sessions before it (the universe's size on the first). Names that left the market do not
+    count, so departures cannot turn a vendor-wide gap into a non-session."""
+    if not len(held):
+        return {}
+    m = pd.DataFrame(False, index=held, columns=sorted(old))
+    for t, df in old.items():
+        m.loc[m.index.intersection(_bars(df, kind).index), t] = True
+    recent = m.shift(1, fill_value=False).astype(int).rolling(ALIVE_WINDOW, min_periods=1).max().sum(axis=1)
+    out = recent.astype(float).to_dict()
+    out[held[0]] = float(len(universe.tickers()))
+    return out
+
+
 def _allowed(long: pd.DataFrame, old: dict, kind: str, closed=None) -> tuple[pd.DatetimeIndex, pd.DatetimeIndex]:
     """(store, serve): the dates an archived bar may stay on, and the dates it may be served on.
 
@@ -235,8 +260,8 @@ def _allowed(long: pd.DataFrame, old: dict, kind: str, closed=None) -> tuple[pd.
             counts[d] = counts.get(d, 0) + 1
     held = pd.DatetimeIndex(sorted(counts))
     held = held[scheduled(held)] if len(held) else held
-    need = VENDOR_WIDE * len(universe.tickers())
-    wide = pd.DatetimeIndex([d for d in held if counts[d] >= need])
+    alive = _alive(old, kind, held)
+    wide = pd.DatetimeIndex([d for d in held if counts[d] >= VENDOR_WIDE * alive[d]])
     if len(cal):
         last = cal.max()
         serve = cal.union(wide[wide <= last])
@@ -367,7 +392,11 @@ def merge(long: pd.DataFrame, kind: str, closed=None) -> tuple[pd.DataFrame, dic
     keep = long[~long["ticker"].isin(list(parts))]
     out = pd.concat([keep, *parts.values()], ignore_index=True)
     out["date"] = pd.to_datetime(out["date"])
-    return out.sort_values(["ticker", "date"]).reset_index(drop=True), {"from_archive": used}
+    rep = {"from_archive": used}
+    only = sessions(out, kind).difference(sessions(long, kind))
+    if len(only):                                  # no name in the pull has a bar there
+        rep["archive_only_sessions"] = _days(only)
+    return out.sort_values(["ticker", "date"]).reset_index(drop=True), rep
 
 
 def drop_dates(dates, reason: str, kinds=tuple(KINDS)) -> dict:

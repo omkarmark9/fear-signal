@@ -244,10 +244,16 @@ market it adds no significant information.**
     serves none on a declared closure), and the sample then runs one
     session longer.
   - Both datasets must hold exactly the sample's sessions: the trading
-    price cache and model 1's panel. Each session needs bars (closes and
-    opens) for at least 90% of the 134-name universe. A date on which no
-    name has a usable bar is dropped as no session (a usable bar: the
-    fields its loader reads, finite and > 0).
+    price cache and model 1's panel. Each session needs usable bars
+    (closes and opens; model 1's usable bars) for at least 90% of the
+    134-name universe, less the names declared to have left the market
+    before it (`--exited TICKER=DATE --exit-reason TEXT`, each checked to
+    be the name's last bar), and never fewer than 75% of it. A date on
+    which no name has a usable bar is dropped as no session (a usable
+    bar: the fields its loader reads, finite and > 0).
+  - A sample session that neither pull serves, filled only from the
+    archive in both caches, refuses until it is declared closed or held
+    (`--held DATE`).
 - **The command refuses:**
   - until the sample is complete;
   - unless the code tree, every committed input and the hash-locked raw
@@ -262,20 +268,22 @@ market it adds no significant information.**
     file, ignored or not (bytecode caches, the install's metadata and
     `.DS_Store` aside), and `src/fearsignal` on disk is HEAD's byte for
     byte, hashed with no filters;
-  - unless the firings log parses and every firing belongs to a known
-    count;
-  - unless the two live caches end on the same session (refresh both with
-    `--end-exclusive D`, D the day after the session; by default both end
-    at the latest session whose close plus 30 minutes has passed);
+  - unless the firings log and the marker parse, and every firing
+    belongs to a known count;
+  - unless the two live caches end on the same session: refresh both with
+    one end, 30 minutes or more after the close (`fearsignal refresh`, or
+    both commands with the same `--end-exclusive D`, D the day after the
+    session);
   - unless the replications' earnings calendar covers the sample, or
     `--without-calendar REASON` is logged;
   - off Linux or macOS.
 - **Inputs.** Every live input is hashed before and after loading and
   copied byte for byte before any outcome is computed. Each read is kept
   as its own `read_<time>.json`, with a git-ignored copy beside the input
-  copies and a completion record in the marker, so a checkout or a clean
-  cannot silently undo the read: `trading-live` applies the result from
-  either, or refuses.
+  copies and a completion record in the marker, so a checkout, or a
+  `git clean` without `-x` or `-X`, cannot silently undo the read:
+  `trading-live` applies the result from either, or refuses. (`git clean
+  -x` or `-X` deletes `data/raw` itself; never run it in that checkout.)
 - **Purged names.** Each live pull is archived per ticker, as the union
   of the pulls; the newest pull wins wherever it has a usable bar.
   - A name the vendor stops serving (after an acquisition or a symbol
@@ -286,10 +294,11 @@ market it adds no significant information.**
   - Sessions a pull lacks are filled on the pull's price basis, never
     after the pull's last session. A placeholder for most names on an
     unscheduled closure is left out by the read when the closure is
-    declared, and `fearsignal archive-drop` removes it, with a logged
-    reason.
-  - One bar the vendor corrected inside the November 2026 overlap is
-    listed and set aside; it cannot stop the read or `trading-live`.
+    declared, the read refuses it undeclared, and `fearsignal
+    archive-drop` removes it, with a logged reason.
+  - A vendor revision inside the November 2026 overlap (corrected bars,
+    a revised or moved dividend) is listed and cannot stop the read or
+    `trading-live`: only the junction's constant enters the panel.
   - Another company's history under a reused symbol, judged on raw
     closes, is never merged.
 - **P2-1.** Does ND1's information persist? This is the v1 gate series;
@@ -461,6 +470,8 @@ fearsignal trading-dev                     # once: writes config/trading_selecte
 fearsignal trading-holdout --sha256 <sha256 of config/trading_selected.json>   # once
 fearsignal trading-live --days 6           # both models on recent sessions, the next session, and the live monitors
 fearsignal trading-prospective             # once, from the declared code tree, after 400 sessions past 2026-11-27
-#   [--env-reason R] [--closed DATE --calendar-reason R] [--rerun-reason R] [--without-calendar R]
+#   [--env-reason R] [--closed DATE --held DATE --calendar-reason R] [--exited TICKER=DATE --exit-reason R]
+#   [--rerun-reason R] [--without-calendar R]
+fearsignal refresh                         # both live caches with one end (30 min or more after the close)
 fearsignal archive-drop --date D --reason R  # remove archived bars on a date (e.g. an unscheduled closure)
 ```

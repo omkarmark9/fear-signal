@@ -6,7 +6,7 @@ This is model 2's only clean test:
 - v2's 215 trials searched dev;
 - H_VOL used 2024–26 option prices.
 
-Everything here is fixed before the sample exists. It was revised five
+Everything here is fixed before the sample exists. It was revised six
 times over the weekend, every time before the code lock:
 - after an independent review
   (`research/trading/v2/REVIEW_hvol_prospective.md`, findings PR-1 to PR-11);
@@ -15,7 +15,8 @@ times over the weekend, every time before the code lock:
 - after a second such verification, of the L fixes (the same file, round 3,
   findings R3-1 to R3-14);
 - after a third, of the R3 fixes (round 4, findings R4-1 to R4-11);
-- after a fourth, of the R4 fixes (round 5, findings R5-1 to R5-14).
+- after a fourth, of the R4 fixes (round 5, findings R5-1 to R5-14);
+- after a fifth, of the R5 fixes (round 6, findings R6-1 to R6-10).
 
 The claims, their thresholds and their stated power did not change in
 any revision.
@@ -42,13 +43,36 @@ any revision.
     - A closure is a correction of fact to the calendar, not a change of
       rule under "Amendments". The closures and their reason are written
       to the marker, the run log and the output.
+    - **Sessions only the archive serves.** A sample session that neither
+      pull serves for any name, filled in both caches only from the
+      archive, refuses until it is declared: `--closed` if the exchange
+      was closed (the vendor once served a placeholder that day), or
+      `--held DATE` if it was open (the vendor dropped the session for
+      every name), with `--calendar-reason TEXT`. A `--held` date must be
+      such a session. So an undeclared closure cannot pass unseen as a
+      session.
   - **Both datasets must hold exactly those sessions:** the trading price
     cache and model 1's panel. The read refuses otherwise.
   - **Coverage.** Each session must have usable bars for at least 90% of
     the 134-name universe (121 names): closes and opens in the price
-    cache, and eligible names in model 1's panel. The floor is the
-    universe, not the sample's own median, so a shortfall spread over the
-    whole sample is caught.
+    cache, and names with a usable bar in model 1's panel. (A name pinned
+    by a pending cash deal keeps its bars, though model 1 sets it aside.)
+    The floor is the universe, not the sample's own median, so a shortfall
+    spread over the whole sample is caught.
+  - **Exits.** A name that leaves the market during the sample (an
+    acquisition, a delisting, a symbol change) has no bar to give after
+    its last session. It is declared at the read with
+    `--exited TICKER=DATE` (its last session) and `--exit-reason TEXT`.
+    - It is accepted only if DATE is the name's last usable bar: the later
+      of its last bars in the two datasets, the archive's included, with
+      none after it, from 2026-11-27 to the sample's end.
+    - Each session's floor is then 90% of the universe less the names that
+      exited before it, and never fewer than 75% of the universe (101
+      names). The calendar's quarter rule and each name's coverage share
+      count exits the same way.
+    - Like a closure, an exit is a correction of fact, not an amendment.
+      The exits and their reason are written to the marker, the run log
+      and the output. Without them, 14 departures would stop the read.
   - **Empty rows.** A date on which no name has a usable bar is not a
     session: both loaders drop it before anything is computed. A usable
     bar has the fields its loader reads finite and > 0: adjusted close,
@@ -56,8 +80,9 @@ any revision.
     the price cache. A vendor row of NaNs, or of closes only, on a closed
     day therefore cannot become a 401st session.
   - The 400 dates are written into the output, and so is every universe
-    name's share of sessions with a usable bar, for closes, opens and
-    model 1's eligibility.
+    name's share of sessions with a usable bar, for closes, opens, model
+    1's usable bars and its eligibility. A declared exit's share counts
+    the sessions through its last one.
 * **What counts.** An ND1 event counts only if it is signalled at a close
   inside the sample and its 20-session window ends inside it. The last
   such signal is the sample's 22nd-last session: 2028-06-01 with no
@@ -98,24 +123,54 @@ any revision.
     - These checks guard against drift and git's hiding mechanisms, not
       against deliberate tampering with the interpreter;
   - unless the firings log parses and each of its firings belongs to a
-    known count (see "Live monitors");
+    known count (see "Live monitors"), and the marker parses: a torn
+    marker line refuses, and the read's start record is read back as soon
+    as it is written (see "How to run it" for the repair);
+  - unless every sample session has enough names (see "Coverage" and
+    "Exits"), no sample session comes only from the archive undeclared,
+    and every declared exit is that name's last bar;
   - unless the replications' earnings calendar covers the sample (see
     "R-v2 data"), or a logged `--without-calendar REASON` accepts that the
     five replications are then not computable. So a gap that can be fixed
     is found before the marker, not after it;
   - unless the two live caches end on the same session, and the live
-    state can be built (see "Overlap rule"). Refresh both after the same
-    close: `fearsignal live --end-exclusive D` and
-    `fearsignal trading-data --end-exclusive D`, with D the day after that
-    session. Without `--end-exclusive` both default to the day after the
-    latest session whose close plus 30 minutes has passed, New York time,
-    so a refresh run right after the close covers that session in both;
+    state can be built (see "Overlap rule"). Refresh both with one end,
+    30 minutes or more after the close (16:30 New York; 13:30 on a half
+    day, including the sample's last session, 2028-07-03):
+    `fearsignal refresh`, or `fearsignal live --end-exclusive D` and
+    `fearsignal trading-data --end-exclusive D` with D the day after that
+    session.
+    - Without `--end-exclusive`, each command takes, when it starts, the
+      day after the latest session whose close plus 30 minutes has passed.
+      Run earlier, a pull ends on the session before. Two commands started
+      on either side of that time end on different sessions and are
+      refused until both are refreshed again; `fearsignal refresh` reads
+      the clock once for both.
+    - An explicit D used before that time pulls the session's bars before
+      they are final: the archive never stores them, but the caches and
+      the read use them;
   - unless a declared closure is a scheduled session inside the
     resulting sample.
 * **How to run it.** On Linux or macOS (the read's lock needs `fcntl`),
   check out the commit that added `config/trading_prospective.json`
   **in place** (`git checkout <commit>`), then run the command. A
   `git worktree` will not work, because `data/raw` is git-ignored.
+  - Before the read, list the NYSE's unscheduled closures and the
+    universe's exits since 2026-11-30, from the exchange and from company
+    announcements, and declare each (`--closed`, `--exited`). The read
+    refuses where it can tell; the list is the operator's.
+  - Never run `git clean -x` or `-X` in this checkout. It deletes
+    `data/raw` and `.venv`: the hash-locked inputs (without them the read
+    refuses for good), the archive, the marker, the result copies and the
+    firings log. Right after the read, back up `data/raw`, then commit and
+    push the outputs (below).
+  - **A torn marker line** (a full disk during a write) refuses every read
+    and every `trading-live` run. Repair it by hand, cutting only the
+    partial last line, never by restoring all of `data/raw`: rewrite a
+    torn `read completed` record from its `read_<time>.json` (file,
+    sha256, copy, window, last_countable_signal, data_through, decision),
+    and replace a torn `read started` record with a valid one, keeping
+    the file.
   - After the read, check out the branch again (`git checkout <branch>`;
     the new outputs come along as untracked files), then commit
     `outputs/trading/prospective/` there and push. Never commit on the
@@ -123,9 +178,10 @@ any revision.
     because its committed outputs would overwrite the new untracked ones:
     move the new files aside, check out the branch, put them back (the
     run log's new lines appended to the committed one) and commit.
-  - The result also lives in `data/raw`, which no checkout or `git clean`
-    touches: a copy beside the read's input copies, and a completion
-    record in the marker (see "How it is applied").
+  - The result also lives in `data/raw`, which no checkout, and no
+    `git clean` without `-x` or `-X`, touches: a copy beside the read's
+    input copies, and a completion record in the marker (see "How it is
+    applied").
 * **Once only.** A second read needs a logged reason (`--rerun-reason`)
   whenever any trace of an earlier one exists:
   - `outputs/trading/prospective/RUNLOG.md`;
@@ -167,7 +223,9 @@ any revision.
       filled from the archive:
       - Only sessions are filled: dates on which some name in the same pull
         has a usable bar, and scheduled sessions that the archive holds for
-        at least 90% of the names (a vendor-wide gap).
+        at least 90% of the names it held on the 10 archived sessions
+        before (a vendor-wide gap; names that left the market do not
+        count).
       - Nothing is filled or served after the pull's last session: the
         merged cache ends where the pull ends. A later archived bar stays
         archived, and a shorter pull never purges it.
@@ -176,7 +234,9 @@ any revision.
         is no session by these rules, and logs the dates.
       - A placeholder the vendor served for most names on an unscheduled
         closure looks like a vendor-wide gap. The read serves no archived
-        bar on a declared closure. For `trading-live` before the read,
+        bar on a declared closure, and refuses a session only the archive
+        serves until it is declared (see "Sessions only the archive
+        serves"). For `trading-live` before the read,
         `fearsignal archive-drop --date D --reason TEXT` removes such bars
         from both archives, with the reason logged.
       - Filled raw prices are put on the pull's basis by the split factor
@@ -190,8 +250,13 @@ any revision.
         the archive's own dividend factor places the fill on the later side
         if it matches the later shared date's. A dividend the archive never
         knew cannot be placed inside a gap, so its step goes at the gap's
-        end. One shared date that differs from both its neighbours, which
-        agree, is a corrected bar and is left out.
+        end. With two ex-dates of the archive in one gap, fills between
+        them stay on the earlier side: the pulls cannot tell which of the
+        two was revised.
+      - A shared date whose raw close the pulls disagree on is a corrected
+        print, wherever it sits (a dividend never moves the raw close), and
+        is left out; so is one shared date that differs from both its
+        neighbours, which agree.
     - **Same company.** It is decided on raw closes, which dividend revisions
       never move. A pull is another company's history (a reused symbol) if
       it shares fewer than 3 usable dates with the archive, or if fewer than
@@ -223,14 +288,20 @@ any revision.
       and changes nothing, because model 1 reads raw prices only as
       low / close and the panel takes the live pull only after the
       overlap.
-    - **The dividend factor.** Adjusted closes must be one constant, with
-      two exceptions. A single row that differs from both neighbours,
-      which agree, is a corrected print: it is listed and left out. If the
-      vendor revised a dividend that went ex inside the overlap, the ratio
-      has a single step; the constant is then taken at the junction, and
-      the step is listed. More than one step refuses.
+    - **The dividend factor.** Only the junction's constant enters the
+      panel, so it is taken from the rows after the last step of the
+      adjusted-close ratio (the last row alone, if the step is there), and
+      nothing else in the overlap can refuse.
+      - A single row that differs from both neighbours, which agree, is a
+        corrected print: it is listed and left out.
+      - Every step is listed: a dividend revised, added or dropped with its
+        ex-date inside the overlap, an ex-date the vendor moved, or prices
+        corrected on adjacent rows (the adjusted close moves with the
+        close).
+      - It refuses only when no junction constant exists: the rows after
+        the last step spread by more than 0.01%.
     - The overlap is November 2026 (2,142 rows), and every live pull
-      repeats it, so one corrected bar there must not stop the read or
+      repeats it, so a vendor revision there must not stop the read or
       every `trading-live` run.
     - This changes no existing panel.
   - **The $5 price floor** (ND1's name filter) reads the vendor's
@@ -298,9 +369,11 @@ it is part of the interim (below).
   - The result is `outputs/trading/prospective/read.json` if it is the
     latest completed read byte for byte, and otherwise that read's
     git-ignored copy in `data/raw/prospective_reads/`. If neither matches
-    the completion record, or the declaration is not in the checkout,
-    `trading-live` refuses: it never falls back silently to the tiers
-    before the read.
+    the completion record, if the declaration is not in the checkout, or
+    if the read cannot be verified against the committed declaration
+    (the message names the cause), `trading-live` refuses: it never falls
+    back silently to the tiers before the read. An unreadable marker line
+    refuses too.
   - From then on the live monitors count afresh: only ND1 events signalled
     after the sample's last countable signal, and only their own firings.
   - **The interim.** Firings logged after the sample's end and before the
@@ -348,7 +421,9 @@ eligible for a further, separately declared test.
   - at least 5 report rows in each of those months that is complete by
     the sample's end. The month the sample ends in is not complete, and
     no countable event uses it;
-  - reports from at least 90% of the universe in each full quarter;
+  - reports from at least 90% of the universe in each full quarter, less
+    the names declared to have exited before the quarter's end, and never
+    fewer than 75% of it;
   - a fetch time after the sample's end. For each window and symbol the
     merge uses only the newest call that requested it, so a superseded or
     trial fetch counts for nothing. It records the earliest call it used,
@@ -396,7 +471,7 @@ prospective ND1 events (`trading/prospective.py`). Both can only lower
 ND's live tier. The read recomputes them, without logging, for ND's
 starting tier.
 
-**The firings log.** Every firing is appended to
+**The firings log.** Every firing `trading-live` adds is appended to
 `data/raw/nd_monitor_firings.jsonl` and stands from then on, even if a
 later vendor revision would not reproduce it.
 - The log is git-ignored, so the read's in-place checkout cannot remove
@@ -411,9 +486,9 @@ later vendor revision would not reproduce it.
 - `trading-live` reads the log, checks it, recomputes and appends under
   one lock, so two runs at once cannot both log a firing the other would
   have covered. A run whose cache is older than a firing already logged
-  in its count logs nothing. Each append is one call, starting on a fresh
-  line. A line repeated by two runs, or by a log concatenated twice,
-  counts once.
+  in its count logs nothing. Each append starts on a fresh line, and
+  every byte is written or it raises. A line repeated by two runs, or by
+  a log concatenated twice, counts once.
 - **The log is the monitors' state.**
   - Every logged firing stands as it is. Logged firings are never
     re-spaced or merged with each other.
@@ -423,8 +498,16 @@ later vendor revision would not reproduce it.
   - Today's recomputation adds only firings the log does not already
     cover: a new demotion must be at least 40 events from every standing
     one, on either side. Each firing it adds is appended to the log.
-  - The read and live apply this one rule, so every demotion that counts
-    is in the log.
+  - The read and live apply this one rule.
+    - `trading-live` logs each firing it adds, except a run whose cache is
+      older than a logged firing of its count: that run counts them for
+      its own tier and logs nothing.
+    - The read logs nothing. Its own new firings count in its tier and are
+      recorded in its result (`monitor_at_end`: new_firings,
+      demotions_counted); after the read, live takes them from there
+      (`read_demotions_at`).
+    - A re-read recomputes the sample's monitors on its data and the log:
+      an earlier read's own unlogged firings do not carry over.
 
 **The standard error.** Both rules use the per-trade s.e. of the mean,
 sd/√n.
@@ -471,4 +554,5 @@ They are interim looks for risk control only.
 
 An amendment is allowed only with a logged reason, and only before the
 read. Any change to a rule is judged on sessions after the amendment's
-own commit. A declared closure is not an amendment (see "Sample and read").
+own commit. A declared closure, held session or exit is not an amendment
+(see "Sample and read").

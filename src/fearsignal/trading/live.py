@@ -29,8 +29,8 @@ LIVE_OUT = protocol.OUT / "live"
 FUTURE_SESSIONS = 25
 
 
-REFRESH = ("refresh both after the same close: fearsignal live --end-exclusive D and fearsignal trading-data "
-           "--end-exclusive D, with D the day after that session")
+REFRESH = ("refresh both with one end, at least 30 minutes after the close: fearsignal refresh (or fearsignal live "
+           "--end-exclusive D and fearsignal trading-data --end-exclusive D, with D the day after that session)")
 
 
 def state(source: str = "yahoo", full: bool = False, closed=None):
@@ -47,6 +47,10 @@ def state(source: str = "yahoo", full: bool = False, closed=None):
                            f"{feat.obs.dates[-1].date()}: {REFRESH}")
     if prices.report is not None:
         report = {**report, "trade_from_archive": prices.report.get("from_archive", {})}
+    only = {"live": report.pop("archive_only_sessions", []),
+            "trade": (prices.report or {}).get("archive_only_sessions", [])}
+    if only["live"] or only["trade"]:          # sessions served only from the archive (prospective.read)
+        report["archive_only_sessions"] = only
     inp = signals.from_live(mk, st, feat, prices)
     rf = signals.rule_features(inp, feat)
     return (mk, st, rf, prices, report, feat) if full else (mk, st, rf, prices, report)
@@ -97,9 +101,11 @@ def family_status(apply_prospective: bool = True) -> dict:
 def _prospective_consequence(nd: dict) -> dict:
     """ND after the prospective read: the read's declared consequence, from its verified result.
 
-    The result is outputs/trading/prospective/read.json or, once a checkout or a clean has removed
-    it, the read's git-ignored copy (prospective.latest_result). With a completed read on record,
-    live refuses rather than fall back to the tiers before the read."""
+    The result is outputs/trading/prospective/read.json or, once a checkout or a `git clean`
+    without -x or -X has removed it, the read's git-ignored copy (prospective.latest_result).
+    With a completed read on record, live refuses rather than fall back to the tiers before the
+    read: when neither file matches the record, when the declaration is not in the checkout,
+    or when the read cannot be verified against it. An unreadable marker line refuses too."""
     from .. import frozen
     from ..config import HoldoutLocked
     from . import prospective
@@ -114,12 +120,13 @@ def _prospective_consequence(nd: dict) -> dict:
         return nd
     try:
         ok = rd.get("declaration_sha256") == frozen.committed_spec_hash(prospective.DECL)
-    except Exception:
-        ok = False
+        why = None if ok else "its declaration_sha256 is not the committed declaration's"
+    except Exception as exc:
+        ok, why = False, f"{type(exc).__name__}: {exc}"
     if not ok:
         if recs:
-            raise HoldoutLocked("the recorded prospective read was not made under the committed declaration "
-                                "(config/trading_prospective.json); restore the declaration commit's file")
+            raise HoldoutLocked(f"the recorded prospective read cannot be verified against the committed declaration "
+                                f"({why}); restore config/trading_prospective.json as committed")
         return {**nd, "prospective": "read.json is not from the committed declaration; ignored"}
     d = rd["decision"]
     mon = rd.get("monitor_at_end") or {}

@@ -165,7 +165,8 @@ fearsignal prospective --sha256 <sha256 of config/frozen_v3.json>  # once, at 40
 fearsignal trading-placebo                         # calibrate the selection gate on placebo families
 fearsignal trading-dev                             # once: dev selection, writes config/trading_selected.json
 fearsignal trading-holdout --sha256 <sha256 of config/trading_selected.json>   # once
-fearsignal trading-data [--end-exclusive D]        # refresh live prices, same default (backtest inputs are hash-locked)
+fearsignal refresh [--end-exclusive D]             # both live caches with one end, 30 min or more after the close
+fearsignal trading-data [--end-exclusive D]        # refresh live prices only, same default (backtest inputs are hash-locked)
 fearsignal archive-drop --date D --reason R        # remove archived bars on a date, logged (an unscheduled closure)
 fearsignal trading-live --days 6                   # both models on recent sessions, and the next session
 ```

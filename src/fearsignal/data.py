@@ -211,26 +211,35 @@ def common_ratio(r: np.ndarray, tol: float) -> tuple[float, float]:
     return float(np.exp(lr[i])), float(cnt[i] / len(lr))
 
 
-def ratio_runs(r: np.ndarray, tol: float) -> np.ndarray:
+def ratio_runs(r: np.ndarray, tol: float, corrected=None) -> np.ndarray:
     """Each element's run of a ratio series (date order), or -1 for a bar one pull corrected.
 
     A run ends where two consecutive kept elements differ by more than ``tol``. An interior
     element that differs from both neighbours, which agree with each other, is a corrected
-    bar: no step, and in no run. The first and last elements are always kept."""
+    bar: no step, and in no run. ``corrected`` (a boolean mask) marks further elements as
+    corrected wherever they sit, the first and last included; the rest are judged among
+    themselves."""
     r = np.asarray(r, float)
     n = len(r)
-    out = np.zeros(n, bool)
-    for i in range(1, n - 1):
-        if (abs(r[i] / r[i - 1] - 1) > tol and abs(r[i] / r[i + 1] - 1) > tol
-                and abs(r[i - 1] / r[i + 1] - 1) <= tol):
+    lab = np.full(n, -1)
+    keep = np.ones(n, bool) if corrected is None else ~np.asarray(corrected, bool)
+    if corrected is not None and not keep.any():
+        keep = np.ones(n, bool)                 # nothing left to judge: judge them all
+    idx = np.flatnonzero(keep)
+    q = r[idx]
+    m = len(q)
+    out = np.zeros(m, bool)
+    for i in range(1, m - 1):
+        if (abs(q[i] / q[i - 1] - 1) > tol and abs(q[i] / q[i + 1] - 1) > tol
+                and abs(q[i - 1] / q[i + 1] - 1) <= tol):
             out[i] = True
-    lab, run, prev = np.full(n, -1), 0, None
-    for i in range(n):
+    run, prev = 0, None
+    for i in range(m):
         if out[i]:
             continue
-        if prev is not None and abs(r[i] / r[prev] - 1) > tol:
+        if prev is not None and abs(q[i] / q[prev] - 1) > tol:
             run += 1
-        lab[i], prev = run, i
+        lab[idx[i]], prev = run, i
     return lab
 
 
@@ -265,15 +274,17 @@ def align_adjustment_basis(dev: pd.DataFrame, hold: pd.DataFrame, tol: float = 1
     that disagrees is a bar one pull corrected: it is listed in ``notes`` and
     changes nothing, because the panel takes the later pull only after the overlap.
 
-    **The dividend factor (adjusted closes).** One constant, with two exceptions.
-    - A single row that differs from both neighbours, which agree, is a corrected
-      bar: it is listed in ``notes`` and left out.
-    - If the vendor revised a dividend that went ex inside the overlap, the ratio
-      has a single step at that ex-date. Only the first return after the overlap
-      must carry no change of basis, so the constant is then taken at the
-      junction, from the rows after the step (or the last row), and the step is
-      listed in ``notes``.
-    More than one step, or a run whose rows spread by more than ``tol``, is an error.
+    **The dividend factor (adjusted closes).** Only the junction's constant enters the
+    panel: the earlier pull is used through the overlap and the later one after it. So the
+    constant is taken from the last run of the adjusted-close ratio (the rows after its last
+    step, or the last row alone), and every other pattern is listed in ``notes``, not refused:
+    - a single row that differs from both neighbours, which agree, is a corrected print and
+      is left out;
+    - each step is listed: a dividend revised, added or dropped between the pulls with its
+      ex-date inside the overlap, an ex-date the vendor moved, or prices corrected on
+      adjacent rows (a corrected close moves the adjusted close with it).
+    It refuses only when no junction constant exists: the rows of the last run spread by
+    more than ``tol``. Another company's history refuses through the split factor.
     """
     ov = dev.merge(hold, on=["date", "ticker"], suffixes=("_d", "_h"))
     if ov.empty:
@@ -321,25 +332,26 @@ def align_adjustment_basis(dev: pd.DataFrame, hold: pd.DataFrame, tol: float = 1
             for i in np.flatnonzero(off):
                 note({"ticker": str(t), "field": field, "corrected_bar_at": day(g, i),
                       "why": "the pulls disagree on this bar only; the split factor is the other rows'"})
-        # the dividend factor: constant, or one step (taken at the junction); corrected bars set aside
+        # the dividend factor: the junction's constant; corrected prints and earlier runs are listed
         qa = (g["adj_close_h"] / g["adj_close_d"]).to_numpy(float)
         lab = ratio_runs(qa, tol)
         runs = sorted(set(lab[lab >= 0].tolist()))
-        spread = max(float(np.max(np.abs(qa[lab == r] / np.median(qa[lab == r]) - 1))) for r in runs)
-        if len(runs) > 2 or spread > tol:
-            km = float(np.median(qa))
-            i = int(np.argmax(np.abs(qa / km - 1)))
-            raise ValueError(f"adjusted closes differ between pulls by more than a per-ticker constant "
-                             f"(max rel. spread {float(np.max(np.abs(qa / km - 1))):.2e}, at {t} {day(g, i)})")
-        k_adj[t] = float(np.median(qa[lab == runs[-1]]))
+        last = qa[lab == runs[-1]]
+        k_adj[t] = float(np.median(last))
+        if float(np.max(np.abs(last / k_adj[t] - 1))) > tol:
+            i = int(np.flatnonzero(lab == runs[-1])[int(np.argmax(np.abs(last / k_adj[t] - 1)))])
+            raise ValueError(f"adjusted closes differ between pulls by more than a per-ticker constant at the "
+                             f"junction (max rel. spread {float(np.max(np.abs(last / k_adj[t] - 1))):.2e} over the "
+                             f"rows after the last step, at {t} {day(g, i)})")
         for i in np.flatnonzero(lab < 0):
             note({"ticker": str(t), "field": "adjusted close", "corrected_bar_at": day(g, i),
                   "why": "a bar one pull corrected (it differs from both neighbours); left out"})
-        if len(runs) == 2:
-            j = int(np.flatnonzero(lab == runs[1])[0])
+        for a_run, b_run in zip(runs[:-1], runs[1:]):
+            j = int(np.flatnonzero(lab == b_run)[0])
             note({"ticker": str(t), "adjusted_ratio_step_at": day(g, j),
-                  "before": float(np.median(qa[lab == runs[0]])), "after": k_adj[t],
-                  "why": "a dividend revised between the pulls; the junction's constant is used"})
+                  "before": float(np.median(qa[lab == a_run])), "after": float(np.median(qa[lab == b_run])),
+                  "why": ("the pulls' dividend records or prices differ before this date; the junction's "
+                          "constant is used")})
     k_raw = pd.Series(k_raw, dtype=float)
     k_adj = pd.Series(k_adj, dtype=float)
     # tickers with rows on both sides of the overlap must have at least two usable overlap rows
@@ -456,6 +468,8 @@ def live_panel(source: str = "yahoo", live_path=None, closed=None) -> tuple[Pane
             from . import archive
             live, arch = archive.merge(live, "live", closed=closed)
             report["from_archive"] = arch["from_archive"]
+            if arch.get("archive_only_sessions"):      # dates no name in the pull has a bar on
+                report["archive_only_sessions"] = arch["archive_only_sessions"]
         notes: list = []
         past = align_adjustment_basis(past, live, notes=notes)
         if notes:

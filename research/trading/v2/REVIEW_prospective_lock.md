@@ -169,3 +169,27 @@ backtest rule features).
 pre-registered loader: model 1's panel takes the prospective pull only
 after the junction, so no pre-registered number depends on the step, and
 the change was declared in round 4.
+
+## Round 6: verification of the R5 fixes (e36f1b6)
+
+**Method.** As round 5: three finder lenses (the round-5 code, docs and
+regressions, an end-to-end adversary), skeptics on every finding (three
+per MAJOR, one per MINOR), then a completeness critic. 29 agents. No
+finding was refuted. Several were confirmed with their severity contested.
+
+**Outcome.** 15 confirmed findings reduce to 10 defects (R6-1..R6-10), all
+fixed before the lock. Every existing panel and backtest input is
+byte-identical before and after (18 digests).
+
+| id | finding | fix |
+|---|---|---|
+| R6-1 | **Revisions spanning several November-2026 overlap rows still stopped every live run and the read** (three lenses, MAJOR). Two adjacent corrected bars, an ex-date the vendor moved by two or more sessions, or one corrected bar beside a revised dividend's step (or on an edge row with one) gave more than one step, which refused. R5-4 tolerated corrected raw closes, but a corrected close moves the adjusted close with it. | Only the junction's constant enters the panel, so it is taken from the rows after the last step of the adjusted-close ratio, and every step is listed in `alignment_notes`. The alignment refuses only when no junction constant exists (those rows spread by more than 0.01%). The split-factor majority rule stays the same-history check. A trailing block on another basis (a split applied only to the latest rows) keeps the vendor's own junction return. Model 1's own prospective loader (`data.load_prospective_panel`) shares the rule, as it did R4-5's; no existing panel changes. |
+| R6-2 | **Archive fills beyond a corrected first or last shared bar took that bar's ratio** (two findings, MINOR; a regression from R5-9). | A shared date whose raw close the pulls disagree on is a corrected print wherever it sits (`data.ratio_runs`' `corrected` mask): a dividend never moves the raw close. |
+| R6-3 | **The archive docstring overstated step placement** (MINOR): with two archive ex-dates in one gap, fills between them stay on the earlier side. | Qualified in the docstring and PROSPECTIVE.md: the pulls cannot tell which of the two dividends was revised. |
+| R6-4 | **An undeclared closure whose withdrawn placeholder the archive holds was read silently as a session** (MAJOR, rated MINOR by its three skeptics). R5-1 covered only declared closures. | `merge` reports every session it serves only from the archive. The read refuses a sample session that both caches serve only from the archive until it is declared `--closed` or `--held` (the exchange was open; the vendor dropped the session for every name), with a logged reason. |
+| R6-5 | **The coverage floor counted names that left the market** (critic, MAJOR). 14 acquisitions or delistings in the sample would have stopped the read for good; a cash-deal target pinned flat also leaves model 1's eligible count early. | Exits are declared at the read (`--exited TICKER=DATE --exit-reason`), each checked to be the name's last usable bar in both datasets. A session's floor is 90% of the universe less earlier exits, never below 75%. The calendar's quarter rule and the coverage shares count exits the same way. Model 1's floor counts names with a usable bar. The archive's vendor-wide clause counts the names it held on the 10 archived sessions before a date. |
+| R6-6 | **The refresh pair could still split** (two findings, MINOR): each command reads the clock when it starts, and the docs said a refresh right after the close covers that session. | `fearsignal refresh` pulls both caches with one end, read once. The docs, the refusal message and the test name say "30 minutes or more after the close". |
+| R6-7 | **Two refusals were undocumented** (MINOR): an unreadable marker line, and a recorded read whose declaration no longer verifies. A torn marker line had no repair procedure. | Documented, with the repair. Marker and firings-log appends write every byte or raise; the read reads its start record back. Live's refusal names the cause. |
+| R6-8 | **`decide()`'s docstring stated the wrong starting tier** (MINOR). | Rewritten to the read's rule: pre-read-count firings logged by the end or on in-sample events; not the interim. |
+| R6-9 | **"Every demotion that counts is in the log" was false** (MINOR): the read logs nothing, nor does a run on an older cache. | Reworded: what live logs, what the read records in its result, and what a re-read recomputes. |
+| R6-10 | **`git clean -x` or `-X` deletes data/raw**, against "no `git clean` touches it" (MINOR); and the LOG cited end-to-end results "(below)" that were not there (MINOR). | The docs qualify the clean and forbid `-x`/`-X` in the read's checkout. The LOG records the round-5 checks, and the harness is committed as `research/trading/e2e_prospective.py`. |

@@ -402,6 +402,71 @@ stated power.
   checks. Untracked files are now listed with no ignore rule applied.
 
 Every existing panel and backtest input is byte-identical (18 digests).
-The full suite and the end-to-end scenarios pass (below).
+The full suite and the end-to-end scenarios below pass.
+
+**End-to-end checks** (a scratch harness, sha256 3ea0b0a0d7e716bd…,
+committed in round 6 as `research/trading/e2e_prospective.py`; run on src
+tree 6b9fbc54, which differs from e36f1b6's 1926f234 only in one
+docstring of `data.live_panel`):
+- **normal:** the read completes on 2026-11-30..2028-07-03 with exactly
+  round 4's statistics; the result copy matches its record; a second read
+  is refused.
+- **closure:** 2027-06-08 declared with a reason gives 2026-11-30..2028-07-05.
+- **noreason:** refused without a reason; left undeclared, refused with
+  "missing ['2027-06-08']" and the `--closed` hint.
+- **nocal:** refused before the marker (no marker written); with
+  `--without-calendar` the five replications are not computable.
+- **vwclosure, vwholiday, holrow, corrected:** each read completes with
+  the statistics of closure or normal; the corrected bars are listed.
+- **checkout:** with the outputs removed, live applied the read from its
+  copy, and a re-read with a post-read firing completed.
+- **live_today:** strict JSON, ND Tier 1, 0 closed events, the same
+  next-session actions.
 
 **Next.** A sixth, smaller verification of these fixes, then the lock.
+
+## 2026-11-29, round-6 verification of the R5 fixes
+
+A sixth verification checked e36f1b6 the same way (29 agents). Its 15
+confirmed findings reduce to 10 defects, R6-1..R6-10
+(`REVIEW_prospective_lock.md`, round 6), all fixed here. None changes a
+claim, a threshold or the stated power.
+
+**The serious ones.**
+- **R6-1.** A vendor revision spanning several November-overlap rows (two
+  adjacent corrected bars, a moved ex-date) still stopped every live run
+  and the read. Only the junction's constant enters the panel, so the
+  alignment now takes it from the rows after the last step and lists
+  every step; it refuses only when no junction constant exists.
+- **R6-4.** An undeclared closure whose withdrawn placeholder the archive
+  held was read silently. The read now refuses a sample session that
+  neither pull serves until it is declared closed or held.
+- **R6-5.** 14 acquisitions or delistings during the sample would have
+  stopped the read for good. Exits are declared at the read and checked
+  against the data; each session's floor counts them, never below 75% of
+  the universe.
+
+Every existing panel and backtest input is byte-identical (18 digests),
+and the full suite passes.
+
+**End-to-end checks** (`research/trading/e2e_prospective.py`, sha256
+f6b7282bece80223…, on src tree 0e060114, this commit's):
+- **normal, closure:** exactly round 5's statistics; the result copy
+  matches its record; a second read is refused.
+- **vwundecl:** an undeclared closure whose placeholder the archive holds
+  is refused ("come only from the archive"); declared, it reads as closure.
+- **vgap:** a real session the vendor dropped for every name is refused
+  until `--held`, and a wrong `--held` date is refused; then the read is
+  normal's.
+- **exits:** 14 undeclared departures are refused (too few names), as is a
+  wrong exit date; declared, the read completes with at least 120 names.
+- **adj2:** two adjacent corrected bars and an ex-date moved two sessions
+  inside the overlap read as normal, with each step listed.
+- **vwclosure, vwholiday, holrow, corrected:** as closure or normal.
+- **checkout:** with the outputs removed, the counts come from the marker,
+  live applies the read from its copy, and a re-read completes.
+- **noreason, nocal:** refused as declared, before the marker.
+- **live_today:** strict JSON, ND Tier 1, the same eight next-session
+  actions as round 5.
+
+**Next.** A seventh verification of these fixes, then the lock.

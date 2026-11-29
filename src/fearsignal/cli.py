@@ -26,7 +26,9 @@
     fearsignal trading-holdout --sha256 H   the single 2026 read of the selection
     fearsignal trading-live [--days N]      both models on recent sessions, and the next session's tickets
     fearsignal trading-prospective          the single prospective read (refuses before 400 sessions after 2026-11-27)
-        [--rerun-reason R] [--env-reason R] [--closed DATE ... --calendar-reason R] [--without-calendar R]
+        [--rerun-reason R] [--env-reason R] [--closed DATE ... --held DATE ... --calendar-reason R]
+        [--exited TICKER=DATE ... --exit-reason R] [--without-calendar R]
+    fearsignal refresh [--end-exclusive D]  both live caches with one end (model 2's monitors and read)
 """
 
 from __future__ import annotations
@@ -91,6 +93,9 @@ def main(argv=None) -> None:
     td = sub.add_parser("trading-data")
     td.add_argument("--end-exclusive", default=None,
                     help="first date NOT to include (default: as for `fearsignal live`)")
+    rr = sub.add_parser("refresh")
+    rr.add_argument("--end-exclusive", default=None,
+                    help="first date NOT to include, for both caches (default: as for `fearsignal live`)")
     ad = sub.add_parser("archive-drop")
     ad.add_argument("--date", action="append", required=True, metavar="DATE",
                     help="a date whose archived bars are removed from both archives (repeatable)")
@@ -110,7 +115,13 @@ def main(argv=None) -> None:
     tq.add_argument("--env-reason", default=None, help="logged reason to read under other package versions")
     tq.add_argument("--closed", action="append", default=[], metavar="DATE",
                     help="a scheduled session the NYSE did not hold (repeatable); needs --calendar-reason")
-    tq.add_argument("--calendar-reason", default=None, help="logged reason for the declared closures")
+    tq.add_argument("--held", action="append", default=[], metavar="DATE",
+                    help="a sample session the NYSE held that both caches serve only from the archive (repeatable); "
+                         "needs --calendar-reason")
+    tq.add_argument("--calendar-reason", default=None, help="logged reason for the declared closures and held sessions")
+    tq.add_argument("--exited", action="append", default=[], metavar="TICKER=DATE",
+                    help="a name that left the market and its last session (repeatable); needs --exit-reason")
+    tq.add_argument("--exit-reason", default=None, help="logged reason for the declared exits")
     tq.add_argument("--without-calendar", default=None, metavar="REASON",
                     help="read although the earnings calendar does not cover the sample (replications not computable)")
     a = ap.parse_args(argv)
@@ -216,6 +227,15 @@ def main(argv=None) -> None:
         last = st["date"].max()
         print(mk.tail(10).to_string())
         print(st[st.date == last].sort_values("Z", ascending=False).head(a.top).to_string(index=False))
+    elif a.cmd == "refresh":
+        import pandas as pd
+        from .trading import calendar, market_data
+        end = a.end_exclusive or calendar.end_exclusive_now()     # one end, read once, for both caches
+        data.download("live", "2026-11-02", end, manifest=False)
+        market_data.download(end_exclusive=end, live=True)
+        last = {k: str(pd.to_datetime(pd.read_parquet(f, columns=["date"])["date"]).max().date())
+                for k, f in (("live.parquet", data.RAW / "live.parquet"), ("trade_ohlcv_live.parquet", market_data.LIVE_PATH))}
+        print("end-exclusive", end, "| last sessions:", last)
     elif a.cmd == "archive-drop":
         from . import archive
         print(json.dumps(archive.drop_dates(a.date, a.reason)))
@@ -291,7 +311,8 @@ def _trading(a) -> None:
     elif a.cmd == "trading-prospective":
         from .trading import prospective
         print(json.dumps(protocol.jsonable(prospective.read(a.rerun_reason, a.env_reason, a.closed,
-                                                           a.calendar_reason, a.without_calendar)), indent=1))
+                                                           a.calendar_reason, a.without_calendar, a.held,
+                                                           a.exited, a.exit_reason)), indent=1))
 
 
 if __name__ == "__main__":

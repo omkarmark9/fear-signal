@@ -537,8 +537,9 @@ def test_cli_passes_every_declared_flag(monkeypatch):
     monkeypatch.setattr(P, "read", lambda *a: got.setdefault("args", a) and {})
     cli.main(["trading-prospective", "--rerun-reason", "r", "--env-reason", "e",
               "--closed", "2027-06-08", "--closed", "2027-06-09", "--calendar-reason", "c",
-              "--without-calendar", "w"])
-    assert got["args"] == ("r", "e", ["2027-06-08", "2027-06-09"], "c", "w")
+              "--without-calendar", "w", "--held", "2027-08-02", "--exited", "SNDK=2027-05-04",
+              "--exit-reason", "x"])
+    assert got["args"] == ("r", "e", ["2027-06-08", "2027-06-09"], "c", "w", ["2027-08-02"], ["SNDK=2027-05-04"], "x")
 
 
 def test_declaration_record_refuses_an_uncommitted_input(monkeypatch):
@@ -891,9 +892,10 @@ def test_a_crlf_file_committed_as_is_is_its_own_bytes(tmp_path, monkeypatch):
     assert frozen.committed_spec_hash(repo / "config" / "x.json")
 
 
-def test_the_refresh_default_never_splits_the_caches():
+def test_the_refresh_default_ends_at_the_latest_final_session():
     """Round 5: both refreshes default to the day after the latest session whose close plus 30 minutes
-    has passed (New York time), so run right after the close they end on the same session."""
+    has passed (New York time). Two commands started on either side of that time can still end on
+    different sessions (round 6), which is why `fearsignal refresh` reads the clock once for both."""
     assert calendar.end_exclusive_now("2026-11-30T21:20Z") == "2026-11-30"   # 16:20 New York: not final yet
     assert calendar.end_exclusive_now("2026-11-30T21:31Z") == "2026-12-01"
     assert calendar.end_exclusive_now("2026-12-01T03:00Z") == "2026-12-01"   # 22:00 New York, same day
@@ -908,3 +910,72 @@ def test_the_closure_table_matches_the_vendors_history():
                                                                columns=["date"])["date"]).unique()))
     wk = pd.bdate_range(d.min(), d.max())
     assert wk[calendar.scheduled(wk)].equals(d)
+
+
+# ----------------------------------------------------------------------------- round 6
+
+def test_declared_exits_lower_the_floor_never_below_75_percent():
+    d = _dates(410)
+    sess = P.sample_sessions()
+    counts = pd.Series(134, index=d)
+    gone = {f"N{i}": sess[100 + i] for i in range(14)}
+    later = d > sess[113]
+    counts[later] = 120                                             # 14 names left the market
+    with pytest.raises(HoldoutLocked, match="too few names"):
+        P.window(d, counts)                                         # undeclared: refused
+    assert P.window(d, counts, exits=gone)[2].size == 400            # declared: 0.9 x 120 = 108
+    f = P.name_floor(sess, {f"N{i}": sess[10] for i in range(60)})
+    assert f.iloc[-1] == pytest.approx(0.75 * 134)                  # never below 75% of the universe
+
+
+def test_a_declared_exit_must_be_the_names_last_bar():
+    sess = P.sample_sessions()
+    idx = sess[:50]
+    price = pd.DataFrame(True, index=idx, columns=["NVDA", "AMD"])
+    price.loc[idx[30]:, "AMD"] = False                              # AMD's last bar: idx[29]
+    panel = price.copy()
+    P.check_exits({"AMD": idx[29]}, price, panel, sess[-1])
+    for bad in (idx[28], idx[31]):
+        with pytest.raises(HoldoutLocked, match="last usable bar"):
+            P.check_exits({"AMD": bad}, price, panel, sess[-1])
+    with pytest.raises(HoldoutLocked, match="last usable bar"):
+        P.check_exits({"NVDA": idx[29]}, price, panel, sess[-1])      # it still trades
+    assert P.parse_exits(["AMD=2027-01-05"]) == {"AMD": pd.Timestamp("2027-01-05")}
+    for bad in (["XXXX=2027-01-05"], ["AMD=2027-1-5"], ["AMD=2027-01-05", "AMD=2027-01-06"]):
+        with pytest.raises(HoldoutLocked):
+            P.parse_exits(bad)
+
+
+def test_the_calendar_quarter_rule_leaves_out_declared_exits(tmp_path):
+    f = tmp_path / "c.json"
+    months = pd.period_range("2026-08", "2028-07", freq="M")
+    rows = []
+    for m in months:
+        for i in range(120):
+            rows.append({"symbol": f"S{i}", "report": {"date": str((m.start_time + pd.Timedelta(days=10)).date())}})
+    f.write_text(json.dumps({"fetched_utc": "2028-07-10T00:00:00Z", "windows": [str(m.start_time.date()) for m in months],
+                             "rows": rows}))
+    start, end = pd.Timestamp("2026-11-30"), pd.Timestamp("2028-07-03")
+    ok, why = P.calendar_covers(f, start, end)
+    assert not ok and "quarters" in why
+    exits = {f"X{i}": pd.Timestamp("2026-12-01") for i in range(14)}
+    assert P.calendar_covers(f, start, end, exits) == (True, "covered")
+
+
+def test_coverage_counts_an_exited_name_up_to_its_exit():
+    sess = P.sample_sessions()
+    ok = pd.DataFrame(True, index=sess, columns=["NVDA", "AMD"])
+    ok.loc[sess[200]:, "AMD"] = False
+    rep = P.coverage_report(sess, {"x": ok}, exits={"AMD": sess[199]})["x"]
+    assert rep["share_of_sessions_by_name"]["AMD"] == 1.0 and "AMD" not in rep["names_below_90pct_of_sessions"]
+
+
+def test_a_torn_write_is_completed(tmp_path, monkeypatch):
+    """Round 6: a short write is retried until every byte is on disk."""
+    import os
+    f = tmp_path / "m.jsonl"
+    real = os.write
+    monkeypatch.setattr(os, "write", lambda fd, b: real(fd, bytes(b[:7])))
+    P._append_record(f, json.dumps({"event": "read started", "x": "y" * 100}))
+    P._append_record(f, json.dumps({"event": "read completed"}))
+    assert [json.loads(x)["event"] for x in f.read_text().splitlines()] == ["read started", "read completed"]

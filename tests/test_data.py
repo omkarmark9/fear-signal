@@ -258,7 +258,62 @@ def test_a_dividend_revised_inside_the_overlap_aligns_at_the_junction():
     np.testing.assert_allclose(out["adj_close"], 100 * 0.98)
     assert any(n.get("corrected_bar_at") == "2025-12-05" for n in notes)
     h.loc[pd.to_datetime(h["date"]).between("2025-12-22", "2025-12-31"), "adj_close"] *= 1.01   # a second step
-    with pytest.raises(ValueError, match="adjusted closes differ"):
+    notes = []
+    out = data.align_adjustment_basis(d, h, notes=notes)           # round 6: listed, never refused
+    np.testing.assert_allclose(out["adj_close"], 100 * 0.98 * 1.01)          # the junction's basis
+    assert [n["adjusted_ratio_step_at"] for n in notes if "adjusted_ratio_step_at" in n] == ["2025-12-15", "2025-12-22"]
+
+
+def _overlap(close=58.13):
+    d = _long(pd.bdate_range("2025-11-03", "2025-12-31"), close=close, factor=0.98)
+    h = _long(pd.bdate_range("2025-12-01", "2026-01-09"), close=close, factor=0.98)
+    return d, h
+
+
+def _bump(h, days, field_mult):
+    m = pd.to_datetime(h["date"]).isin(pd.to_datetime(days))
+    for f, k in field_mult.items():
+        h.loc[m, f] = h.loc[m, f] * k
+    return h
+
+
+def test_revisions_that_span_several_overlap_rows_align_at_the_junction():
+    """Round 6: two adjacent corrected bars, an ex-date the vendor moved, a corrected bar beside a revised
+    dividend's step, or one on the first row: none can stop the read; the junction's constant is used."""
+    price = {"close": 1.003, "adj_close": 1.003, "low": 1.003}
+    cases = {
+        "two adjacent corrected bars": lambda h: _bump(h, ["2025-12-10", "2025-12-11"], price),
+        "an ex-date moved by two sessions": lambda h: _bump(h, ["2025-12-10", "2025-12-11"], {"adj_close": 0.995}),
+        "a corrected bar beside a step": lambda h: _bump(_bump(h, pd.bdate_range("2025-12-01", "2025-12-12"),
+                                                                {"adj_close": 0.995}), ["2025-12-11"], price),
+        "a corrected first row and a step": lambda h: _bump(_bump(h, pd.bdate_range("2025-12-01", "2025-12-12"),
+                                                                  {"adj_close": 0.995}), ["2025-12-01"], price),
+    }
+    for name, f in cases.items():
+        d, h = _overlap()
+        h = f(h)
+        notes = []
+        out = data.align_adjustment_basis(d, h, notes=notes)
+        np.testing.assert_allclose(out["adj_close"], d["adj_close"], err_msg=name)    # the junction is unchanged
+        assert notes, name
+
+
+def test_a_new_basis_at_the_junction_is_the_junctions():
+    """The later pull's last overlap rows on another raw basis (a split it applied only from 12-24):
+    the junction's constant keeps the first return after the overlap the vendor's own."""
+    d, h = _overlap(close=100.0)
+    h = _bump(h, pd.bdate_range("2025-12-24", "2026-01-09"), {"close": 0.5, "adj_close": 0.5, "low": 0.5})
+    out = data.align_adjustment_basis(d, h)
+    both = pd.concat([out, h[pd.to_datetime(h["date"]) > "2025-12-31"]])
+    r = np.diff(np.log(data.to_panel(both).adj_close[:, 0]))
+    np.testing.assert_allclose(r, 0.0, atol=1e-12)
+
+
+def test_a_junction_with_no_constant_refuses():
+    d, h = _overlap()
+    m = pd.to_datetime(h["date"]).between("2025-12-17", "2025-12-31")
+    h.loc[m, "adj_close"] = h.loc[m, "adj_close"] * (1 + 4e-5 * np.arange(int(m.sum())))   # a drift, never a step
+    with pytest.raises(ValueError, match="at the junction"):
         data.align_adjustment_basis(d, h)
 
 

@@ -349,3 +349,48 @@ def test_a_corrected_shared_bar_is_not_a_dividend_step(arch):
     merged, _ = archive.merge(new, "live")
     m = merged[merged.ticker == "AAA"].set_index("date")["adj_close"]
     np.testing.assert_allclose(m.loc[truth.index].to_numpy(), truth.to_numpy(), rtol=1e-9)
+
+
+
+def test_a_corrected_edge_bar_does_not_set_the_fills_factor(arch):
+    """Round 6: the pull's last served bar for a name was corrected and its later bars are missing; the
+    corrected print moved the raw close, so it is no dividend step, and the fills keep the factor."""
+    archive.update(_pull("2027-01-29"), "live")
+    new = _pull("2027-02-26")
+    a = new.ticker == "AAA"
+    new.loc[a & (new.date < pd.Timestamp("2026-12-15")), "adj_close"] *= 0.995        # a dividend now recorded
+    truth = new[a & (new.date > pd.Timestamp("2027-01-15")) & (new.date <= pd.Timestamp("2027-01-29"))]
+    new = new[~(a & (new.date > pd.Timestamp("2027-01-15")))].reset_index(drop=True)
+    i = new.index[(new.ticker == "AAA") & (new.date == pd.Timestamp("2027-01-15"))][0]
+    new.loc[i, ["adj_close", "close", "low"]] *= 1.01                                 # its last bar, corrected
+    merged, _ = archive.merge(new, "live")
+    m = merged[merged.ticker == "AAA"].set_index("date")
+    want = truth.set_index("date")
+    np.testing.assert_allclose(m.loc[want.index, "adj_close"].to_numpy(), want["adj_close"].to_numpy(), rtol=1e-9)
+
+
+def test_departures_do_not_make_a_vendor_wide_gap_a_non_session(arch, monkeypatch):
+    """Round 6: the vendor-wide clause counts the names the archive held just before a date, so names
+    that left the market cannot keep a session the vendor dropped for everyone from being filled."""
+    names = [f"N{i:02d}" for i in range(20)]
+    monkeypatch.setattr(universe, "tickers", lambda: names)
+    for i, t in enumerate(names):
+        SEEDS.setdefault(t, 10 + i)
+    days = _sessions("2026-11-02", "2026-12-31")
+    full = pd.concat([_series(t, days if i >= 4 else days[days < pd.Timestamp("2026-12-01")])
+                      for i, t in enumerate(names)], ignore_index=True)          # 4 of 20 names left on 11-30
+    archive.update(full, "live")
+    gap = pd.Timestamp("2026-12-15")
+    p = full[full.date != gap].reset_index(drop=True)                            # the vendor drops a session for all
+    merged, r = archive.merge(p, "live")
+    assert (merged.date == gap).sum() == 16                                     # 16 of 20 = 80%, of the 16 alive = 100%
+
+
+def test_merge_reports_sessions_served_only_from_the_archive(arch):
+    archive.update(_pull("2026-12-15"), "live")
+    gap = pd.Timestamp("2026-12-09")
+    p = _pull("2026-12-31")
+    p = p[p.date != gap].reset_index(drop=True)
+    merged, r = archive.merge(p, "live")
+    assert r["archive_only_sessions"] == ["2026-12-09"]
+    assert "archive_only_sessions" not in archive.merge(_pull("2026-12-31"), "live")[1]
