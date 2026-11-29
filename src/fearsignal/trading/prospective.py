@@ -25,7 +25,8 @@ each claim needs p < 0.05.
 - The five v2 StepM survivors, each with a strict replication rule: a one-sided episode p
   below 0.01, from the CR1 t against t(G-1), and a placebo percentile of at least 0.95.
   - They read a separate earnings calendar, pinned at read time.
-  - Without coverage they are reported as not computable.
+  - Without coverage the read refuses before its marker, unless a logged --without-calendar
+    REASON is given; they are then reported as not computable.
 - SR1 and the declared RF1, by the criteria the 2026 read applied.
 
 **Locks.** `read()` refuses unless all of these match `config/trading_prospective.json`
@@ -38,10 +39,15 @@ each claim needs p < 0.05.
   yfinance and a digest of every installed package are recorded only.
 
 It also refuses unless:
-- src, research/trading, config and tests have no uncommitted or untracked change;
-- every file of src/fearsignal on disk equals HEAD's;
-- both live caches end on the same session;
+- src, research/trading, config and tests have no uncommitted change and no untracked file,
+  ignored or not, except bytecode caches, the editable install's metadata and .DS_Store;
+- every file of src/fearsignal on disk equals HEAD's byte for byte;
+- both live caches end on the same session, and the live state can be built;
+- the firings log parses, and every firing in it belongs to a known count;
+- the earnings calendar covers the sample (or --without-calendar REASON is given);
 - it runs on a POSIX system (Linux or macOS).
+These checks guard against drift and git's hiding mechanisms, not against deliberate
+tampering.
 
 A second read needs a logged reason when any trace of an earlier read exists:
 - the run log;
@@ -49,7 +55,11 @@ A second read needs a logged reason when any trace of an earlier read exists:
 - a commit on any ref.
 
 Every live input the read loads is hashed before and after loading and copied byte for
-byte into data/raw/prospective_reads/ before any outcome is computed.
+byte into data/raw/prospective_reads/ before any outcome is computed. A declared closure
+gets no archived bar. When the read completes, a copy of its result goes beside the input
+copies, and a completion record (its file, SHA-256, last countable signal and decision) is
+appended to the marker. trading-live applies the result from these, so a checkout or a
+clean that removes outputs/ cannot silently undo the read.
 
 **Monitors.** `trading-live` runs them daily; the read recomputes them, without logging,
 for ND's starting tier. They can lower ND's tier but never raise it. Each firing is appended
@@ -63,8 +73,12 @@ monitors' state, and today's recomputation only adds firings it does not already
 - Both use the per-trade s.e. of the mean (sd / sqrt(n)).
 - A logged firing is matched to today's events by the event it fired on, so a vendor
   revision that shifts the event count cannot turn one demotion into two.
-- Firings logged after the sample's end and before the read do not enter the read; after
-  the read they stand on top of its tier.
+- The read counts every firing logged by the sample's end, and every firing on an in-sample
+  event whenever it was logged.
+- Firings logged after the sample's end and before the read on post-sample events (the
+  interim) do not enter the read; after it they stand on top of its tier, except a
+  demotion within 40 events of one the read counted.
+- trading-live reads, checks, recomputes and appends the log under one lock.
 """
 
 from __future__ import annotations
@@ -103,6 +117,7 @@ RUNLOG = OUT / "RUNLOG.md"
 MARKER = protocol.RAW / "prospective_read_marker.jsonl"          # git-ignored: survives checkouts
 READ_LOCK = protocol.RAW / "prospective_read.lock"
 READ_INPUTS = protocol.RAW / "prospective_reads"                 # byte copies of each read's live inputs
+RESULT_COPY = "read_result.json"                                  # ... and of its result, beside them
 EARNINGS_SAMPLE = protocol.RAW / "earnings_calendar_prospective.json"
 MONITOR_LOG = protocol.RAW / "nd_monitor_firings.jsonl"          # git-ignored: survives checkouts; firings stand
 DECL = ROOT / "config" / "trading_prospective.json"
@@ -490,21 +505,23 @@ def declaration_record(code_commit: str) -> dict:
 
 def tree_on_disk_is_head() -> None:
     """Refuse unless every file of HEAD's src/fearsignal is on disk byte for byte, and no
-    untracked file is there. git status alone misses files flagged skip-worktree or
-    assume-unchanged."""
+    untracked file is under src (ignored or not; protocol.untracked).
+    - git status alone misses files flagged skip-worktree or assume-unchanged.
+    - The bytes are hashed with no filters (--no-filters), so no clean filter or end-of-line
+      setting can make other bytes look like HEAD's."""
     paths, want = [], []
     for line in _git("ls-tree", "-r", "HEAD", "--", "src/fearsignal").splitlines():
         meta, path = line.split("\t", 1)
         paths.append(path)
         want.append(meta.split()[2])
-    r = subprocess.run(["git", "hash-object", "--stdin-paths"], cwd=ROOT, input="\n".join(paths) + "\n",
-                       capture_output=True, text=True)
+    r = subprocess.run(["git", "hash-object", "--no-filters", "--stdin-paths"], cwd=ROOT,
+                       input="\n".join(paths) + "\n", capture_output=True, text=True)
     if r.returncode != 0:
         raise HoldoutLocked(f"git hash-object failed: {r.stderr.strip()[:300]}")
     bad = [p for p, a, b in zip(paths, want, r.stdout.split()) if a != b]
-    untracked = _git("ls-files", "--others", "--exclude-standard", "--", "src/fearsignal").split()
-    if bad or untracked or len(r.stdout.split()) != len(paths):
-        raise HoldoutLocked(f"src/fearsignal on disk is not HEAD's: changed {bad[:5]}, untracked {untracked[:5]}")
+    extra = protocol.untracked(("src",), git=_git)
+    if bad or extra or len(r.stdout.split()) != len(paths):
+        raise HoldoutLocked(f"src/fearsignal on disk is not HEAD's: changed {bad[:5]}, untracked {extra[:5]}")
 
 
 def prior_reads() -> list[str]:
@@ -626,17 +643,18 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
         pre = preflight(decl, code, rerun_reason, env_reason)
         raw = protocol.check_inputs()                     # the hash-locked backtest inputs (IR_post)
         h0 = live_inputs_sha256()                         # before anything live is read
-        try:
-            mk, st, rf, prices, report, feat = live.state(full=True)
-        except (RuntimeError, ValueError) as exc:         # e.g. the two caches end on different sessions
-            raise HoldoutLocked(f"the live state cannot be built ({exc}); refresh both caches after the "
-                                f"same close (fearsignal live; fearsignal trading-data)") from None
+        try:                                              # no archived bar is served on a declared closure
+            mk, st, rf, prices, report, feat = live.state(full=True, closed=closed)
+        except (RuntimeError, ValueError) as exc:         # the caches end on different sessions, a data error
+            raise HoldoutLocked(f"the live state cannot be built ({exc})") from None
         if live_inputs_sha256() != h0:
             raise HoldoutLocked("the live inputs changed while the read loaded them; run it when no refresh is running")
         start, end, sess = window(prices.dates, {"price cache, closes": prices.adj_close.notna().sum(axis=1),
                                                  "price cache, opens": prices.adj_open.notna().sum(axis=1)}, closed)
         elig = pd.DataFrame(feat.obs.eligible, index=feat.obs.dates, columns=feat.obs.tickers)
         window(feat.obs.dates, {"model-1 panel, eligible names": elig.sum(axis=1)}, closed)
+        last_sig = gates.last_signal_date(prices.dates, nd1_variant().H, 1, end)
+        data_through = prices.dates[-1]
         when = datetime.now(timezone.utc)
         dest = READ_INPUTS / f"{when:%Y%m%dT%H%M%SZ}"
         copies = _copy_inputs(dest, h0)
@@ -650,8 +668,10 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
             raise HoldoutLocked(f"the earnings calendar does not cover the sample ({cal_why}); fetch it again by the "
                                 f"declared method, or pass a logged --without-calendar REASON to read with the five "
                                 f"replications not computable")
-        stamp = {"when_utc": when.isoformat(timespec="seconds"), "head": code["head"],
-                 "sample": [str(start.date()), str(end.date())], "rerun_reason": rerun_reason,
+        stamp = {"event": "read started", "when_utc": when.isoformat(timespec="seconds"), "head": code["head"],
+                 "sample": [str(start.date()), str(end.date())],
+                 "last_countable_signal": str(last_sig.date()), "data_through": str(data_through.date()),
+                 "rerun_reason": rerun_reason,
                  "env_reason": env_reason, "closed": [str(d.date()) for d in closed],
                  "calendar_reason": calendar_reason, "without_calendar": without_calendar if not cal_ok else None,
                  "live_inputs_sha256": h0}
@@ -671,10 +691,10 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
         r2 = p22(rf, spec3["A"], spec3["s"], cal["kappa"], cal["kappa_ewma"], start, end)
         irp = ir_post_all(rf, prices, start, end)
         status = live.family_status(apply_prospective=False)
-        mon = nd_monitor(rf, prices, int(status["ND"]["tier"]), as_of=end, persist=False, logged=logged)
-        last_sig = gates.last_signal_date(prices.dates, nd1_variant().H, 1, end)
+        mon = nd_monitor(rf, prices, int(status["ND"]["tier"]), as_of=end, persist=False, logged=logged,
+                         insample_through=last_sig)
         res = {"declaration_sha256": decl_sha, "window": [str(start.date()), str(end.date())],
-               "last_countable_signal": str(last_sig.date()),
+               "last_countable_signal": str(last_sig.date()), "data_through": str(data_through.date()),
                "sessions": [str(d.date()) for d in sess],
                "closed": stamp["closed"], "calendar_reason": calendar_reason,
                "P2_1_ND1": r1, "P2_2_risk": r2, "ND_IR_post": irp,
@@ -691,9 +711,19 @@ def read(rerun_reason: str | None = None, env_reason: str | None = None, closed=
         name = f"read_{when:%Y%m%dT%H%M%SZ}.json"
         protocol.write_json(OUT / name, res)              # every read is kept; read.json is the latest
         protocol.write_json(OUT / "read.json", res)
+        sha = _sha(OUT / name)
+        # a git-ignored copy and a completion record, which no checkout or `git clean` removes
+        shutil.copyfile(OUT / name, dest / RESULT_COPY)
+        if _sha(dest / RESULT_COPY) != sha:
+            raise HoldoutLocked("the read's result copy does not match its output file")
+        with open(MARKER, "a") as fh:
+            fh.write(json.dumps({"event": "read completed", "when_utc": stamp["when_utc"], "file": name,
+                                 "sha256": sha, "copy": _rel(dest / RESULT_COPY),
+                                 "window": res["window"], "last_countable_signal": res["last_countable_signal"],
+                                 "data_through": res["data_through"], "decision": res["decision"]}) + "\n")
         with open(RUNLOG, "a") as fh:
             fh.write(f"| {datetime.now(timezone.utc).isoformat(timespec='seconds')} | read completed | "
-                     f"{end.date()} | {name} | sha256 {_sha(OUT / name)[:16]} | |\n")
+                     f"{end.date()} | {name} | sha256 {sha[:16]} | |\n")
     return res
 
 
@@ -815,12 +845,38 @@ def check_counts(logged: list[dict], valid: set) -> None:
     """Refuse a firing that belongs to no known count, which would otherwise be ignored."""
     bad = sorted({f["after"] for f in logged if _count(f) not in valid})
     if bad:
-        raise HoldoutLocked(f"the firings log has firings of no known count (after = {bad}); restore it from its backup")
+        raise HoldoutLocked(f"the firings log has firings of no known count (after = {bad}). A count is "
+                            f"{LAST_KNOWN.date()} or a completed read's last countable signal, recorded in "
+                            f"{_rel(MARKER)}; if that record is missing, restore data/raw from its backup. "
+                            f"The firings stand: do not remove them from the log")
+
+
+def completed_reads() -> list[dict]:
+    """The completion records of every read made (the git-ignored marker), oldest first.
+
+    Refuses on a marker line it cannot parse: a lost record would let live run as before the read."""
+    if not MARKER.exists():
+        return []
+    out = []
+    for i, x in enumerate(MARKER.read_text().splitlines(), 1):
+        if not x.strip():
+            continue
+        try:
+            rec = json.loads(x)
+            if not isinstance(rec, dict):
+                raise ValueError("not an object")
+        except Exception as exc:
+            raise HoldoutLocked(f"{MARKER.name} line {i} is unreadable ({type(exc).__name__}: {exc}); restore "
+                                f"data/raw from its backup") from None
+        if rec.get("event") == "read completed":
+            out.append(rec)
+    return out
 
 
 def counts_of_reads() -> list[str]:
-    """The post-read counts of every read made: each read's last countable signal."""
-    out = set()
+    """The post-read counts of every read made: each completed read's last countable signal, from the
+    marker's completion records and from the read files in outputs/."""
+    out = {r["last_countable_signal"] for r in completed_reads() if r.get("last_countable_signal")}
     for f in sorted(OUT.glob("read_*.json")):
         try:
             out.add(json.loads(f.read_text())["last_countable_signal"])
@@ -829,21 +885,48 @@ def counts_of_reads() -> list[str]:
     return sorted(out)
 
 
+def latest_result() -> tuple[dict | None, str | None]:
+    """The latest completed read's result and a note on where it came from.
+
+    - With no completion record: outputs/trading/prospective/read.json if it exists.
+    - Otherwise the latest record decides: read.json if it is that read's file byte for byte,
+      else the read's git-ignored copy in data/raw/prospective_reads/. If neither matches the
+      record, it refuses: live must never fall back silently to the tiers before the read."""
+    path = OUT / "read.json"
+    recs = completed_reads()
+    if not recs:
+        return (json.loads(path.read_text()), None) if path.exists() else (None, None)
+    rec = recs[-1]
+    if path.exists() and _sha(path) == rec.get("sha256"):
+        return json.loads(path.read_text()), None
+    copy = ROOT / str(rec.get("copy", ""))
+    if rec.get("copy") and copy.is_file() and _sha(copy) == rec.get("sha256"):
+        return json.loads(copy.read_text()), (f"{_rel(path)} is missing or is not the latest read; "
+                                              f"used its copy {rec['copy']}")
+    raise HoldoutLocked(f"a completed prospective read is recorded ({rec.get('file')}, sha256 "
+                        f"{str(rec.get('sha256'))[:16]}), but neither {_rel(path)} nor its copy matches it; "
+                        f"restore outputs/trading/prospective/ from the commit that holds it")
+
+
 def interim_firings(logged: list[dict], pr: dict) -> list[dict]:
     """Firings that stand on top of the read's tier: logged in the pre-read count after the
-    sample's end, on events the read did not judge.
+    sample's end and before the read (on data through the read's last session at most), on
+    events the read did not judge.
 
-    - A firing on an in-sample event is the read's: its recomputation saw that event, so the
-      read's tier already includes it.
+    - A firing on an in-sample event is the read's: the read counts every logged firing on an
+      in-sample event, whenever it was logged, and its recomputation saw the event.
     - A demotion within DEMOTE_WINDOW events of one the read counted is the same demotion."""
     end = pd.Timestamp(pr["window"][1])
     last = pd.Timestamp(pr["monitors_count_signals_after"])
+    through = pd.Timestamp(pr["data_through"]) if pr.get("data_through") else None
     n_read = int(pr.get("read_closed_events", 0))
     counted = [int(x) for x in pr.get("read_demotions_at", [])]
     out = []
     for f in logged:
         if _count(f) != LAST_KNOWN or pd.Timestamp(f["as_of"]) <= end:
             continue
+        if through is not None and pd.Timestamp(f["as_of"]) > through:
+            continue                                   # computed on data the read never had
         ev = f.get("event")
         in_sample = pd.Timestamp(ev["signal_date"]) <= last if ev else int(f["at_event"]) <= n_read
         if in_sample:
@@ -909,30 +992,41 @@ def standing_state(trades: pd.DataFrame, logged: list[dict], carried: list[dict]
 
 
 def nd_monitor(rf, prices, tier: int, as_of=None, persist: bool = True, after: pd.Timestamp = LAST_KNOWN,
-               logged: list[dict] | None = None, carried: list[dict] | None = None) -> dict:
+               logged: list[dict] | None = None, carried: list[dict] | None = None, trades=None,
+               locked: bool = False, insample_through=None) -> dict:
     """The monitors on the closed events signalled after ``after``, with the log as their state.
 
-    - Every firing logged for this count (``after``) up to ``as_of`` stands as it is.
-    - The recomputation on today's events adds only firings the log does not already cover,
-      and those are appended to the log (``persist``).
-    - The read and live use this one rule. The read passes ``as_of`` = the sample's end, so a
-      firing logged after the sample does not enter its starting tier.
+    - Every firing logged for this count (``after``) stands as it is. The recomputation on
+      today's events adds only firings the log does not already cover, and those are appended
+      to the log (``persist``), unless the log already holds a firing of this count from a
+      newer cache (this run's data are older; it logs nothing).
+    - The read and live use this one rule. The read passes ``as_of`` = the sample's end and
+      ``insample_through`` = its last countable signal: it counts the firings logged by the
+      sample's end, and every firing on an in-sample event whenever it was logged.
     - After the read, live counts afresh from the sample's last countable signal.
-      ``carried`` then holds the interim firings, logged after the sample's end and before the
-      read. They stand on top of the read's tier: they are counted, but never re-logged."""
+      ``carried`` then holds the interim firings (logged after the sample's end and before
+      the read, on post-sample events) and earlier reads' post-read firings. They stand on
+      top of the read's tier: they are counted, but never re-logged.
+    - ``trades``: the closed events, if the caller computed them. ``locked``: the caller holds
+      the log lock and read ``logged`` under it (live does, from the read to the append)."""
     sel = json.loads(protocol.SELECTED.read_text())
     dev_mean = float(sel["families"]["ND"]["chosen_stats"]["mean_event_excess"])
     after = pd.Timestamp(after)
     stamp_as_of = pd.Timestamp(as_of) if as_of is not None else prices.dates[-1]
-    tr = closed_nd1_events(rf, prices, as_of, after)
-    with (_log_lock() if persist else contextlib.nullcontext()):
+    tr = trades if trades is not None else closed_nd1_events(rf, prices, as_of, after)
+    if not persist or locked:
         return _nd_monitor(tr, prices, tier, dev_mean, after, stamp_as_of, persist,
-                           _persisted() if logged is None else logged, carried)
+                           _persisted() if logged is None else logged, carried, insample_through)
+    with _log_lock():                                  # the caller's list is stale: read the log under the lock
+        return _nd_monitor(tr, prices, tier, dev_mean, after, stamp_as_of, persist, _persisted(), carried,
+                           insample_through)
 
 
 @contextlib.contextmanager
 def _log_lock():
-    """Serialise the firings log's read-compute-append across trading-live runs."""
+    """Serialise the firings log's read-compute-append across trading-live runs: live_monitors
+    holds it from reading the log to the append. Not re-entrant (a second flock in the same
+    process blocks), so callers that hold it pass locked=True."""
     import fcntl
     MONITOR_LOG.parent.mkdir(parents=True, exist_ok=True)
     with open(MONITOR_LOG.with_name(MONITOR_LOG.name + ".lock"), "a+") as fh:
@@ -959,8 +1053,19 @@ def _append(lines: list[str]) -> None:
         os.close(fd)
 
 
-def _nd_monitor(tr, prices, tier, dev_mean, after, stamp_as_of, persist, allf, carried):
-    mine = [f for f in allf if _count(f) == after and pd.Timestamp(f["as_of"]) <= stamp_as_of]
+def _in_sample(f: dict, through, n_events: int) -> bool:
+    ev = f.get("event")
+    return pd.Timestamp(ev["signal_date"]) <= pd.Timestamp(through) if ev else int(f["at_event"]) <= n_events
+
+
+def _nd_monitor(tr, prices, tier, dev_mean, after, stamp_as_of, persist, allf, carried, insample_through=None):
+    own = [f for f in allf if _count(f) == after]
+    if persist:                                        # live: every logged firing of this count stands
+        mine, newer = own, sorted({f["as_of"] for f in own if pd.Timestamp(f["as_of"]) > stamp_as_of})
+    else:                                              # the read: logged by the sample's end, or in-sample
+        mine = [f for f in own if pd.Timestamp(f["as_of"]) <= stamp_as_of
+                or (insample_through is not None and _in_sample(f, insample_through, len(tr)))]
+        newer = []
     st = standing_state(tr, mine, carried)
     m = monitor(tr, prices.dates, dev_mean, tier, standing=st)
     new = []
@@ -968,13 +1073,16 @@ def _nd_monitor(tr, prices, tier, dev_mean, after, stamp_as_of, persist, allf, c
         new.append({"rule": "guard", "at_event": int(m["suspended_at"]), "event": _event_id(tr, m["suspended_at"])})
     for k in m["demotions_at"]:
         new.append({"rule": "demotion", "at_event": int(k), "event": _event_id(tr, k)})
-    if persist and new:
+    if persist and new and not newer:
         _append([json.dumps({**f, "after": str(after.date()), "as_of": str(stamp_as_of.date()),
                              "logged_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}) for f in new])
-    return {**m, "dev_mean_event_excess": dev_mean, "counts_signals_after": str(after.date()),
-            "as_of": str(stamp_as_of.date()), "logged_firings": mine, "carried_firings": carried or [],
-            "new_firings": new, "demotions_counted": st["demotions"] + m["demotions_at"],
-            "pending_review": bool(m["suspended"] or m["demotions"] >= 2)}
+    out = {**m, "dev_mean_event_excess": dev_mean, "counts_signals_after": str(after.date()),
+           "as_of": str(stamp_as_of.date()), "logged_firings": mine, "carried_firings": carried or [],
+           "new_firings": new, "demotions_counted": st["demotions"] + m["demotions_at"],
+           "pending_review": bool(m["suspended"] or m["demotions"] >= 2)}
+    if persist and new and newer:
+        out["not_logged"] = f"the log holds firings of this count from a newer cache (as_of {newer}); this run's data are older"
+    return out
 
 
 def apply_monitor(status: dict, mon: dict) -> dict:

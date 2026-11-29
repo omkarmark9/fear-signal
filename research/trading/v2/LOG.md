@@ -372,3 +372,36 @@ Every existing panel and backtest input is byte-identical, and the full
 suite passes.
 
 **Next.** End-to-end reruns at this commit, then the lock.
+
+## 2026-11-29, round-5 verification of the R4 fixes
+
+A fifth verification checked 3c869db with three finder lenses, skeptics
+on every finding and a completeness critic (49 agents). Its 26 confirmed
+findings reduce to 14 defects, R5-1..R5-14 (`REVIEW_prospective_lock.md`,
+round 5), all fixed here. None changes a claim, a threshold or the
+stated power.
+
+**The serious ones.**
+- **R5-1.** R4-3's vendor-wide clause could not tell a placeholder served
+  for most names on a holiday or a closure from a real session the vendor
+  dropped. Only final bars of scheduled sessions are archived now; the
+  read serves no archived bar on a declared closure; `archive-drop`
+  removes such bars, logged.
+- **R5-2.** A shorter pull was filled past its own end from provisional
+  archived bars, which hid the caches-on-different-sessions refusal.
+  Nothing is served after a pull's last session, and bars pulled before
+  their session's close plus 30 minutes are never archived.
+- **R5-4.** One corrected close or low in the November overlap would have
+  stopped every live run and the read for good. The split factor is now
+  the ratio most rows agree with; corrected bars are listed.
+- **R5-5.** The read's result lived only in outputs/, which the declared
+  checkout deletes. The marker now records each read's completion, with a
+  git-ignored copy of its result; live applies it or refuses, never
+  falls back silently.
+- **R5-6.** Ignored untracked files were invisible to the clean-tree
+  checks. Untracked files are now listed with no ignore rule applied.
+
+Every existing panel and backtest input is byte-identical (18 digests).
+The full suite and the end-to-end scenarios pass (below).
+
+**Next.** A sixth, smaller verification of these fixes, then the lock.

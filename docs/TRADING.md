@@ -240,11 +240,14 @@ market it adds no significant information.**
   once by `fearsignal trading-prospective`.
   - An unscheduled closure is declared at the read
     (`--closed DATE --calendar-reason TEXT`). It is accepted only if no
-    name has a bar that day, and the sample then runs one session longer.
+    name has a bar that day as the vendor serves it now (the archive
+    serves none on a declared closure), and the sample then runs one
+    session longer.
   - Both datasets must hold exactly the sample's sessions: the trading
     price cache and model 1's panel. Each session needs bars (closes and
     opens) for at least 90% of the 134-name universe. A date on which no
-    name has a usable bar is dropped as no session.
+    name has a usable bar is dropped as no session (a usable bar: the
+    fields its loader reads, finite and > 0).
 - **The command refuses:**
   - until the sample is complete;
   - unless the code tree, every committed input and the hash-locked raw
@@ -255,22 +258,38 @@ market it adds no significant information.**
   - if any trace of an earlier read exists, unless a reason is logged
     (`--rerun-reason`);
   - while another read is running;
-  - unless the working tree is clean and `src/fearsignal` on disk is
-    HEAD's byte for byte;
-  - unless the two live caches end on the same session;
+  - unless the code paths have no uncommitted change and no untracked
+    file, ignored or not (bytecode caches, the install's metadata and
+    `.DS_Store` aside), and `src/fearsignal` on disk is HEAD's byte for
+    byte, hashed with no filters;
+  - unless the firings log parses and every firing belongs to a known
+    count;
+  - unless the two live caches end on the same session (refresh both with
+    `--end-exclusive D`, D the day after the session; by default both end
+    at the latest session whose close plus 30 minutes has passed);
   - unless the replications' earnings calendar covers the sample, or
     `--without-calendar REASON` is logged;
   - off Linux or macOS.
 - **Inputs.** Every live input is hashed before and after loading and
   copied byte for byte before any outcome is computed. Each read is kept
-  as its own `read_<time>.json`.
+  as its own `read_<time>.json`, with a git-ignored copy beside the input
+  copies and a completion record in the marker, so a checkout or a clean
+  cannot silently undo the read: `trading-live` applies the result from
+  either, or refuses.
 - **Purged names.** Each live pull is archived per ticker, as the union
   of the pulls; the newest pull wins wherever it has a usable bar.
   - A name the vendor stops serving (after an acquisition or a symbol
     change) is restored from the archive, so it does not leave the read
     along with its sample events.
-  - Sessions a pull lacks are filled on the pull's price basis. A bar
-    once served on a holiday or a closure day is never put back.
+  - Only final bars of sessions are archived: never a weekend or holiday
+    bar, never a bar pulled before its session's close plus 30 minutes.
+  - Sessions a pull lacks are filled on the pull's price basis, never
+    after the pull's last session. A placeholder for most names on an
+    unscheduled closure is left out by the read when the closure is
+    declared, and `fearsignal archive-drop` removes it, with a logged
+    reason.
+  - One bar the vendor corrected inside the November 2026 overlap is
+    listed and set aside; it cannot stop the read or `trading-live`.
   - Another company's history under a reused symbol, judged on raw
     closes, is never merged.
 - **P2-1.** Does ND1's information persist? This is the v1 gate series;
@@ -286,8 +305,9 @@ market it adds no significant information.**
     against t(G−1)) and a placebo percentile ≥ 0.95.
   - They use an earnings calendar fetched at read time by the declared
     method (`research/trading/earnings_calendar.py`). If the calendar's
-    windows or data do not cover the sample, they are reported as not
-    computable.
+    windows or data do not cover the sample, the read refuses before its
+    marker, unless `--without-calendar REASON` is logged; they are then
+    reported as not computable.
   - **H_VOL2** is repeated on the 2027-01..2028-06 expiries.
 - **Live monitors.**
   - The declared sequential guard (every 25 events) and the rolling
@@ -299,11 +319,14 @@ market it adds no significant information.**
     each is matched to the event it fired on, so a vendor revision cannot
     turn one demotion into two or undo one. The recomputation adds and
     logs only firings the log does not cover.
-  - The read counts only firings logged up to the sample's end. After the
-    read, the monitors count afresh from the sample's last countable
-    signal, so in-sample firings are not applied twice. Firings logged
-    between the sample's end and the read, on post-sample events, stand on
-    top of the read's tier.
+  - The read counts the firings logged up to the sample's end, and every
+    firing on an in-sample event whenever it was logged. After the read,
+    the monitors count afresh from the sample's last countable signal, so
+    in-sample firings are not applied twice. Firings logged between the
+    sample's end and the read, on post-sample events, stand on top of the
+    read's tier.
+  - `trading-live` reads, checks, recomputes and appends the log under one
+    lock, so concurrent runs cannot double a demotion.
   - `trading-live` runs on the current NYSE tables until about
     2028-11-20. The 2029 tables must be added by then.
   - Today there are no closed prospective events, so ND stays at Tier 1.
@@ -438,5 +461,6 @@ fearsignal trading-dev                     # once: writes config/trading_selecte
 fearsignal trading-holdout --sha256 <sha256 of config/trading_selected.json>   # once
 fearsignal trading-live --days 6           # both models on recent sessions, the next session, and the live monitors
 fearsignal trading-prospective             # once, from the declared code tree, after 400 sessions past 2026-11-27
-#   [--env-reason R] [--closed DATE --calendar-reason R] [--rerun-reason R]
+#   [--env-reason R] [--closed DATE --calendar-reason R] [--rerun-reason R] [--without-calendar R]
+fearsignal archive-drop --date D --reason R  # remove archived bars on a date (e.g. an unscheduled closure)
 ```

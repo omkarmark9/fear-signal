@@ -70,6 +70,7 @@ def download(name: str, start: str, end_exclusive: str, tickers: list[str] | Non
     import yfinance as yf  # optional dependency
 
     tickers = tickers or universe.tickers()
+    pulled = pd.Timestamp.now(tz="UTC")        # bars not final at this time are never archived
 
     def fetch(batch: list[str]) -> dict[str, pd.DataFrame]:
         raw = yf.download(
@@ -107,7 +108,7 @@ def download(name: str, start: str, end_exclusive: str, tickers: list[str] | Non
         write_manifest(name, long)
     if name == "live":          # live pulls are archived per ticker (archive.py)
         from . import archive
-        archive.update(long, "live")
+        archive.update(long, "live", pulled_utc=pulled)
     return path
 
 
@@ -199,6 +200,40 @@ def load_holdout_panel(frozen_spec_sha256: str) -> Panel:
     return to_panel(long)
 
 
+def common_ratio(r: np.ndarray, tol: float) -> tuple[float, float]:
+    """The ratio most others agree with (within ``tol``) and the share that agrees with it."""
+    lr = np.sort(np.log(np.asarray(r, float)))
+    w = np.log1p(tol)
+    hi = np.searchsorted(lr, lr + w, side="right")
+    lo = np.searchsorted(lr, lr - w, side="left")
+    cnt = hi - lo
+    i = int(np.argmax(cnt))
+    return float(np.exp(lr[i])), float(cnt[i] / len(lr))
+
+
+def ratio_runs(r: np.ndarray, tol: float) -> np.ndarray:
+    """Each element's run of a ratio series (date order), or -1 for a bar one pull corrected.
+
+    A run ends where two consecutive kept elements differ by more than ``tol``. An interior
+    element that differs from both neighbours, which agree with each other, is a corrected
+    bar: no step, and in no run. The first and last elements are always kept."""
+    r = np.asarray(r, float)
+    n = len(r)
+    out = np.zeros(n, bool)
+    for i in range(1, n - 1):
+        if (abs(r[i] / r[i - 1] - 1) > tol and abs(r[i] / r[i + 1] - 1) > tol
+                and abs(r[i - 1] / r[i + 1] - 1) <= tol):
+            out[i] = True
+    lab, run, prev = np.full(n, -1), 0, None
+    for i in range(n):
+        if out[i]:
+            continue
+        if prev is not None and abs(r[i] / r[prev] - 1) > tol:
+            run += 1
+        lab[i], prev = run, i
+    return lab
+
+
 def align_adjustment_basis(dev: pd.DataFrame, hold: pd.DataFrame, tol: float = 1e-4,
                            notes: list | None = None) -> pd.DataFrame:
     """Put an earlier pull (``dev``) on a later pull's (``hold``) price basis.
@@ -218,18 +253,27 @@ def align_adjustment_basis(dev: pd.DataFrame, hold: pd.DataFrame, tol: float = 1
     the rule ``to_panel`` applies: every field finite and > 0. A bar one pull has
     broken (a NaN close beside a stale low, as in the frozen pull's SNDK
     2026-11-23) therefore never makes two consistent pulls look different. If one
-    pull lacks a field on EVERY overlap row of a ticker (all its lows, say), that
-    field is left out of the ticker's rule instead. Each ticker needs at least two
-    usable rows, so its constants can be checked.
+    pull lacks lows on EVERY overlap row of a ticker, lows are left out of the
+    ticker's rule instead; closes and adjusted closes never are. Each ticker needs
+    at least two usable rows, so its constants can be checked.
 
-    **What must be constant.**
-    - Raw closes and lows: one constant over the whole overlap, or it is an error.
-    - Adjusted closes: one constant too, with one exception. If the vendor revised
-      a dividend that went ex inside the overlap, the ratio has a single step at
-      that ex-date. Only the first return after the overlap must carry no change
-      of basis, so the dividend constant is then taken at the junction, from the
-      rows after the step (or the last row), and the step is recorded in
-      ``notes``. More than one step is an error.
+    **The split factor (raw closes and lows).** It is the ratio of raw closes that
+    most overlap rows agree with, within ``tol``. Model 1 reads raw prices only as
+    low / close, so the factor cancels; it is a same-history check. It refuses
+    unless at least half of the rows agree with it, on closes and on lows alike
+    (another company's history under the symbol, or a basis that shifts). A row
+    that disagrees is a bar one pull corrected: it is listed in ``notes`` and
+    changes nothing, because the panel takes the later pull only after the overlap.
+
+    **The dividend factor (adjusted closes).** One constant, with two exceptions.
+    - A single row that differs from both neighbours, which agree, is a corrected
+      bar: it is listed in ``notes`` and left out.
+    - If the vendor revised a dividend that went ex inside the overlap, the ratio
+      has a single step at that ex-date. Only the first return after the overlap
+      must carry no change of basis, so the constant is then taken at the
+      junction, from the rows after the step (or the last row), and the step is
+      listed in ``notes``.
+    More than one step, or a run whose rows spread by more than ``tol``, is an error.
     """
     ov = dev.merge(hold, on=["date", "ticker"], suffixes=("_d", "_h"))
     if ov.empty:
@@ -239,44 +283,64 @@ def align_adjustment_basis(dev: pd.DataFrame, hold: pd.DataFrame, tol: float = 1
     good = {f"{f}{s}": np.isfinite(ov[f"{f}{s}"].to_numpy(float)) & (ov[f"{f}{s}"].to_numpy(float) > 0)
             for f in FIELDS for s in ("_d", "_h")}
     usable = np.ones(len(ov), bool)
-    for f in FIELDS:            # a field one pull lacks on every overlap row of a ticker is left out
+    for f in FIELDS:            # lows that one pull lacks on every overlap row of a ticker are left out
         present = (pd.Series(good[f"{f}_d"]).groupby(tick).transform("any")
                    & pd.Series(good[f"{f}_h"]).groupby(tick).transform("any")).to_numpy(bool)
         if f in ("close", "adj_close"):
             present = np.ones(len(ov), bool)    # closes are never optional
         usable &= ~present | (good[f"{f}_d"] & good[f"{f}_h"])
     sub = ov[usable]
-    k_raw = (sub["close_h"] / sub["close_d"]).groupby(sub["ticker"]).median()      # split factor
-    for name, col in (("raw closes", "close"), ("raw lows", "low")):
-        m = good[f"{col}_d"][usable] & good[f"{col}_h"][usable]
-        x = sub[m]
-        if not len(x):
-            continue
-        rel = (x[f"{col}_h"] / x[f"{col}_d"] / x["ticker"].map(k_raw).astype(float) - 1).abs()
-        if rel.max() > tol:
-            i = rel.idxmax()
-            raise ValueError(f"{name} differ between pulls by more than a per-ticker constant "
-                             f"(max rel. spread {rel.max():.2e}, at {ov.loc[i, 'ticker']} "
-                             f"{pd.Timestamp(ov.loc[i, 'date']).date()})")
-    k_adj = {}
-    for t, g in sub.groupby("ticker"):
-        q = (g["adj_close_h"] / g["adj_close_d"]).to_numpy(float)
-        k = float(np.median(q))
-        if np.all(np.abs(q / k - 1) <= tol):
-            k_adj[t] = k
-            continue
-        steps = np.flatnonzero(np.abs(q[1:] / q[:-1] - 1) > tol) + 1
-        if len(steps) != 1:
-            i = g.index[int(np.argmax(np.abs(q / k - 1)))]
-            raise ValueError(f"adjusted closes differ between pulls by more than a per-ticker constant "
-                             f"(max rel. spread {float(np.max(np.abs(q / k - 1))):.2e}, at {t} "
-                             f"{pd.Timestamp(ov.loc[i, 'date']).date()})")
-        tail = q[steps[0]:]
-        k_adj[t] = float(np.median(tail))
+    low_ok = (good["low_d"] & good["low_h"])[usable]
+
+    def day(g, i):
+        return str(pd.Timestamp(g["date"].iloc[int(i)]).date())
+
+    def note(rec):
         if notes is not None:
-            notes.append({"ticker": str(t), "adjusted_ratio_step_at": str(pd.Timestamp(g["date"].iloc[steps[0]]).date()),
-                          "before": float(np.median(q[:steps[0]])), "after": k_adj[t],
-                          "why": "a dividend revised between the pulls; the junction's constant is used"})
+            notes.append(rec)
+
+    k_raw, k_adj = {}, {}
+    for t, g in sub.groupby("ticker"):
+        lows = low_ok[sub.index.get_indexer(g.index)]
+        # the split factor: the raw-close ratio most rows agree with; lows must sit on it too
+        qc = (g["close_h"] / g["close_d"]).to_numpy(float)
+        k, share = common_ratio(qc, tol)
+        off_c = np.abs(qc / k - 1) > tol
+        k = float(np.median(qc[~off_c]))
+        ql = (g["low_h"] / g["low_d"]).to_numpy(float)
+        off_l = lows & (np.abs(ql / k - 1) > tol)
+        for name, off, n in (("raw closes", off_c, len(qc)), ("raw lows", off_l, int(lows.sum()))):
+            if n and off.sum() * 2 > n:
+                q = qc if name == "raw closes" else ql
+                i = int(np.argmax(np.where(off, np.abs(q / k - 1), -1)))
+                raise ValueError(f"{name} differ between pulls by more than a per-ticker constant on "
+                                 f"{int(off.sum())} of {n} overlap rows (max rel. spread "
+                                 f"{float(np.max(np.abs(q[off] / k - 1))):.2e}, at {t} {day(g, i)})")
+        k_raw[t] = k
+        for field, off in (("close", off_c), ("low", off_l)):
+            for i in np.flatnonzero(off):
+                note({"ticker": str(t), "field": field, "corrected_bar_at": day(g, i),
+                      "why": "the pulls disagree on this bar only; the split factor is the other rows'"})
+        # the dividend factor: constant, or one step (taken at the junction); corrected bars set aside
+        qa = (g["adj_close_h"] / g["adj_close_d"]).to_numpy(float)
+        lab = ratio_runs(qa, tol)
+        runs = sorted(set(lab[lab >= 0].tolist()))
+        spread = max(float(np.max(np.abs(qa[lab == r] / np.median(qa[lab == r]) - 1))) for r in runs)
+        if len(runs) > 2 or spread > tol:
+            km = float(np.median(qa))
+            i = int(np.argmax(np.abs(qa / km - 1)))
+            raise ValueError(f"adjusted closes differ between pulls by more than a per-ticker constant "
+                             f"(max rel. spread {float(np.max(np.abs(qa / km - 1))):.2e}, at {t} {day(g, i)})")
+        k_adj[t] = float(np.median(qa[lab == runs[-1]]))
+        for i in np.flatnonzero(lab < 0):
+            note({"ticker": str(t), "field": "adjusted close", "corrected_bar_at": day(g, i),
+                  "why": "a bar one pull corrected (it differs from both neighbours); left out"})
+        if len(runs) == 2:
+            j = int(np.flatnonzero(lab == runs[1])[0])
+            note({"ticker": str(t), "adjusted_ratio_step_at": day(g, j),
+                  "before": float(np.median(qa[lab == runs[0]])), "after": k_adj[t],
+                  "why": "a dividend revised between the pulls; the junction's constant is used"})
+    k_raw = pd.Series(k_raw, dtype=float)
     k_adj = pd.Series(k_adj, dtype=float)
     # tickers with rows on both sides of the overlap must have at least two usable overlap rows
     lo, hi = ov["date"].min(), ov["date"].max()
@@ -359,17 +423,20 @@ def _frozen_history() -> pd.DataFrame:
 
 
 def load_live_panel(source: str = "yahoo", live_path=None) -> Panel:
-    """History through 2026-11-23 plus newer bars, for display (see live_panel)."""
+    """History through 2026-11-23 plus newer bars (see live_panel)."""
     return live_panel(source, live_path)[0]
 
 
-def live_panel(source: str = "yahoo", live_path=None) -> tuple[Panel, dict]:
-    """History through 2026-11-23 plus newer bars, for display, with a data report.
+def live_panel(source: str = "yahoo", live_path=None, closed=None) -> tuple[Panel, dict]:
+    """History through 2026-11-23 plus newer bars, with a data report.
 
-    Live monitoring applies the frozen v3 spec to sessions after the freeze.
-    It is not the prospective test: its bars live in their own git-ignored
-    cache, it computes no pre-registered statistic, and it cannot alter the
-    hash-locked spec.
+    For model 1 this is live monitoring: the frozen v3 spec on sessions after
+    the freeze. It is not model 1's prospective test, which reads its own
+    pull (load_prospective_panel); it computes no pre-registered statistic of
+    model 1's and cannot alter the hash-locked spec. For model 2 these bars
+    are the model-1 panel of the live monitors and of the prospective read
+    (research/trading/PROSPECTIVE.md), so they are a hashed input of that read.
+    ``closed``: the read's declared closures, on which the archive serves no bar.
 
     source="yahoo": newer bars from data/raw/live.parquet. The earlier pulls
     are put on its price basis through their November 2026 overlap.
@@ -387,7 +454,7 @@ def live_panel(source: str = "yahoo", live_path=None) -> tuple[Panel, dict]:
         report = {"source": "yahoo"}
         if live_path is None:   # the live cache, not a frozen copy: restore purged names (archive.py)
             from . import archive
-            live, arch = archive.merge(live, "live")
+            live, arch = archive.merge(live, "live", closed=closed)
             report["from_archive"] = arch["from_archive"]
         notes: list = []
         past = align_adjustment_basis(past, live, notes=notes)

@@ -625,13 +625,13 @@ def live(n_days: int = 7, source: str = "yahoo", with_report: bool = False):
     return out + (report,) if with_report else out
 
 
-def _live_state(source: str):
+def _live_state(source: str, closed=None):
     from .config import PREREGISTERED_SHA256 as PRE
 
     if frozen.committed_spec_hash(frozen.FROZEN_V3_PATH) != PRE["frozen_v3.json"]:
         raise data.HoldoutLocked("v3 spec is not the committed, pre-registered one")
     spec3 = json.loads(frozen.FROZEN_V3_PATH.read_text())
-    panel, report = data.live_panel(source)
+    panel, report = data.live_panel(source, closed=closed)
     feat = features.compute(panel)
     ap = apply(spec3, feat)
     mk, st = signal_frames(ap.sig, ap.M_band, ap.Z_band, feat.obs, spec3["state_names"], ap.Mpct_band)

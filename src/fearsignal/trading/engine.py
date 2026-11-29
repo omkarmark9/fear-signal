@@ -61,12 +61,13 @@ class Prices:
         return med >= MIN_DOLLAR_VOLUME
 
     @classmethod
-    def load(cls, live: bool = False) -> "Prices":
+    def load(cls, live: bool = False, closed=None) -> "Prices":
         """The declared backtest prices; ``live=True`` reads the live refresh if one exists,
-        with names the vendor no longer serves restored from the archive (archive.py)."""
+        with names the vendor no longer serves restored from the archive (archive.py).
+        ``closed``: declared closures, on which the archive fills nothing."""
         from .market_data import LIVE_PATH, load
         use_live = live and LIVE_PATH.exists()
-        f = load(LIVE_PATH, archive_kind="trade") if use_live else load(None)
+        f = load(LIVE_PATH, archive_kind="trade", closed=closed) if use_live else load(None)
         return cls(f["adj_open"], f["adj_close"], f["dollar_volume"], f["close"], f["volume"], f.get("report"))
 
 

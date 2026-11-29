@@ -65,10 +65,41 @@ def test_align_adjustment_basis_rescales_by_overlap_constant():
 
 
 def test_align_adjustment_basis_rejects_inconsistent_pulls():
+    """Raw closes that disagree on more than half the overlap rows are another history."""
     d = _long(pd.bdate_range("2025-12-01", "2025-12-31"))
     h = _long(pd.bdate_range("2025-12-01", "2026-01-09"))
-    h.loc[3, "close"] *= 1.01
-    with pytest.raises(ValueError):
+    ov = pd.to_datetime(h["date"]) <= "2025-12-31"
+    rng = np.random.default_rng(3)
+    h.loc[ov, "close"] *= np.exp(0.02 * rng.standard_normal(int(ov.sum())))
+    with pytest.raises(ValueError, match="raw closes differ"):
+        data.align_adjustment_basis(d, h)
+
+
+def test_a_corrected_raw_bar_in_the_overlap_aligns_and_is_noted():
+    """Round 5: one corrected close or low (a cent, in a middle row or on the last row) must not stop
+    every live run; the split factor is the other rows', and the bar is listed."""
+    d = _long(pd.bdate_range("2025-11-03", "2025-12-31"), close=58.13)
+    for day, field in (("2025-12-10", "close"), ("2025-12-31", "close"), ("2025-12-12", "low"), ("2025-12-31", "low")):
+        h = _long(pd.bdate_range("2025-12-01", "2026-01-09"), close=58.13)
+        m = pd.to_datetime(h["date"]) == day
+        h.loc[m, field] += 0.01
+        if field == "close":
+            h.loc[m, "adj_close"] += 0.01
+        notes = []
+        out = data.align_adjustment_basis(d, h, notes=notes)
+        np.testing.assert_allclose(out["close"], d["close"])
+        assert any(n.get("corrected_bar_at") == day and n["field"] == field for n in notes), (day, field, notes)
+        if field == "close" and day != "2025-12-31":               # an interior adjusted print is a corrected bar
+            np.testing.assert_allclose(out["adj_close"], d["adj_close"])
+
+
+def test_a_different_companys_history_still_refuses():
+    d = _long(pd.bdate_range("2025-11-03", "2025-12-31"))
+    h = _long(pd.bdate_range("2025-12-01", "2026-01-09"))
+    ov = pd.to_datetime(h["date"]) <= "2025-12-31"
+    h.loc[ov, ["close", "adj_close", "low"]] = (h.loc[ov, ["close", "adj_close", "low"]].to_numpy()
+                                                 * np.linspace(0.7, 1.3, int(ov.sum()))[:, None])
+    with pytest.raises(ValueError, match="differ between pulls"):
         data.align_adjustment_basis(d, h)
 
 
@@ -136,7 +167,12 @@ def test_align_adjustment_basis_names_the_bar_that_differs():
     d = _long(pd.bdate_range("2025-12-01", "2025-12-31"))
     h = _long(pd.bdate_range("2025-12-01", "2026-01-09"))
     h.loc[h["date"] == pd.Timestamp("2025-12-04"), "low"] *= 1.2
-    with pytest.raises(ValueError, match="NVDA 2025-12-04"):
+    notes = []
+    data.align_adjustment_basis(d, h, notes=notes)                 # one low: a corrected bar, listed
+    assert notes == [{"ticker": "NVDA", "field": "low", "corrected_bar_at": "2025-12-04",
+                      "why": "the pulls disagree on this bar only; the split factor is the other rows'"}]
+    h.loc[pd.to_datetime(h["date"]) <= "2025-12-17", "low"] *= 1.2  # most lows off the factor: refused, named
+    with pytest.raises(ValueError, match="raw lows differ .* at NVDA 2025-12-04"):
         data.align_adjustment_basis(d, h)
 
 
@@ -179,6 +215,24 @@ def test_market_data_load_drops_a_date_with_no_usable_close(tmp_path):
     assert pd.Timestamp("2024-03-05") not in w["adj_close"].index and len(w["adj_close"]) == 5
 
 
+def test_market_data_load_drops_a_closes_only_row_and_keeps_a_bar_without_high_or_low(tmp_path):
+    """Round 5: the price cache drops a date on which no name has open, close and adjusted close (a
+    holiday row with closes only); a date whose bars lack only high and low is a session."""
+    from fearsignal.trading import market_data
+    days = pd.bdate_range("2024-03-01", "2024-03-08")
+    rows = [pd.DataFrame({"date": days, "ticker": t, "open": 10.0, "high": 11.0, "low": 9.0,
+                          "close": 10.0, "adj_close": 10.0, "volume": 1e6}) for t in ("NVDA", "AMD")]
+    long = pd.concat(rows, ignore_index=True)
+    long.loc[long["date"] == "2024-03-05", ["open", "high", "low"]] = np.nan       # closes only
+    long.loc[long["date"] == "2024-03-06", ["high", "low"]] = np.nan               # no high or low
+    f = tmp_path / "t.parquet"
+    long.to_parquet(f, index=False)
+    w = market_data.load(f)
+    assert pd.Timestamp("2024-03-05") not in w["adj_close"].index
+    assert pd.Timestamp("2024-03-06") in w["adj_close"].index
+    assert w["adj_open"].loc["2024-03-06", ["NVDA", "AMD"]].notna().all()
+
+
 def test_live_tickets_ask_the_calendar_for_only_25_sessions():
     from fearsignal.trading import calendar, live
     assert live.FUTURE_SESSIONS == 25
@@ -197,7 +251,13 @@ def test_a_dividend_revised_inside_the_overlap_aligns_at_the_junction():
     out = data.align_adjustment_basis(d, h, notes=notes)
     np.testing.assert_allclose(out["adj_close"], 100 * 0.98)                 # the junction's basis (1.0)
     assert notes and notes[0]["ticker"] == "NVDA" and notes[0]["adjusted_ratio_step_at"] == "2025-12-15"
-    h.loc[pd.to_datetime(h["date"]) == "2025-12-05", "adj_close"] *= 1.01      # a second step: an error
+    notes = []
+    h2 = h.copy()
+    h2.loc[pd.to_datetime(h2["date"]) == "2025-12-05", "adj_close"] *= 1.01    # one corrected print: no step
+    out = data.align_adjustment_basis(d, h2, notes=notes)
+    np.testing.assert_allclose(out["adj_close"], 100 * 0.98)
+    assert any(n.get("corrected_bar_at") == "2025-12-05" for n in notes)
+    h.loc[pd.to_datetime(h["date"]).between("2025-12-22", "2025-12-31"), "adj_close"] *= 1.01   # a second step
     with pytest.raises(ValueError, match="adjusted closes differ"):
         data.align_adjustment_basis(d, h)
 

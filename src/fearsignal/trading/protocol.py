@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 
 import numpy as np
@@ -142,23 +143,44 @@ def check_inputs() -> dict:
 
 
 CODE_PATHS = ("src", "research/trading", "config", "tests")
+# untracked files tolerated under CODE_PATHS: Python's bytecode cache (never imported without its
+# source), the editable install's metadata, and macOS folder metadata. Anything else refuses.
+TOLERATED_UNTRACKED = re.compile(r"(^|/)__pycache__/[^/]+\.pyc$|^src/[^/]+\.egg-info/[^/]+$|(^|/)\.DS_Store$")
+
+
+def untracked(paths, git=None) -> list[str]:
+    """Untracked files under ``paths`` that are not tolerated, whatever the ignore rules say:
+    ``git ls-files --others`` with no --exclude option applies no .gitignore, info/exclude or
+    core.excludesFile."""
+    out = (git or _git_text)("ls-files", "--others", "-z", "--", *paths)
+    return [x for x in out.split("\0") if x and not TOLERATED_UNTRACKED.search(x)]
+
+
+def _git_text(*args) -> str:
+    import subprocess
+    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:                           # a failed query must never read as a clean tree
+        raise HoldoutLocked(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
+    return r.stdout
 
 
 def code_state() -> dict:
     """HEAD and the src/fearsignal tree hash; refuses if any protocol-relevant path is dirty.
 
     Every gate, engine, feature and rule module lives under src/fearsignal, so the tree
-    hash pins exactly the code a dev run or a holdout read executes."""
-    import subprocess
-
+    hash pins exactly the code a dev run or a holdout read executes. "Dirty" is any
+    uncommitted change, and any untracked file except TOLERATED_UNTRACKED, ignored or not.
+    These checks guard against drift and git's hiding mechanisms, not against deliberate
+    tampering with the interpreter or its bytecode cache."""
     def git(*args):
-        r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
-        if r.returncode != 0:                       # a failed query must never read as a clean tree
-            raise HoldoutLocked(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
-        return r.stdout.strip()
-    dirty = git("status", "--porcelain", "--untracked-files=all", "--", *CODE_PATHS)   # no config can hide one
+        return _git_text(*args).strip()
+    dirty = git("status", "--porcelain", "--untracked-files=all", "--", *CODE_PATHS)
     if dirty:
         raise HoldoutLocked("uncommitted changes under " + ", ".join(CODE_PATHS) + ":\n" + dirty)
+    extra = untracked(CODE_PATHS)
+    if extra:
+        raise HoldoutLocked("untracked files under " + ", ".join(CODE_PATHS) + " (ignored or not): "
+                            + ", ".join(extra[:10]) + ("..." if len(extra) > 10 else ""))
     return {"head": git("rev-parse", "HEAD"), "src_tree": git("rev-parse", "HEAD:src/fearsignal")}
 
 

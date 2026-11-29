@@ -12,13 +12,15 @@
     fearsignal v3-reference                 in-sample v3 metrics, signal history and F5 diagnostic
     fearsignal download-prospective --end-exclusive D   bars + VXN after 2026-11-23
     fearsignal prospective --sha256 HASH    the single pre-registered v3 read (400 sessions)
-    fearsignal live [--days N]              frozen v3 on the latest bars (display only)
+    fearsignal live [--days N]              frozen v3 on the latest bars (model 1: display only;
+                                            model 2's monitors and read use these bars)
     fearsignal forecast --target D          next-session forecasts, saved before the session
     fearsignal score-forecast --target D    score a saved forecast; append to the scoreboard
     fearsignal latest [--top N]             latest market and stock readings
 
     trading model (model 2; docs/TRADING.md)
-    fearsignal trading-data --end-exclusive D   refresh LIVE OHLCV (backtest inputs are hash-locked)
+    fearsignal trading-data [--end-exclusive D]  refresh LIVE OHLCV (backtest inputs are hash-locked)
+    fearsignal archive-drop --date D ... --reason R  remove archived bars on dates (e.g. a closure)
     fearsignal trading-placebo [--reps N]   placebo calibration of the selection gate
     fearsignal trading-dev                  dev selection 2024-2025 (once; writes config/trading_selected.json)
     fearsignal trading-holdout --sha256 H   the single 2026 read of the selection
@@ -73,7 +75,8 @@ def main(argv=None) -> None:
     lv.add_argument("--days", type=int, default=7)
     lv.add_argument("--top", type=int, default=10)
     lv.add_argument("--end-exclusive", default=None,
-                    help="first session NOT to include (default: today's UTC date)")
+                    help="first date NOT to include (default: the day after the latest session whose "
+                         "close plus 30 minutes has passed, New York time)")
     lv.add_argument("--source", choices=["yahoo", "robinhood"], default="yahoo",
                     help="robinhood: completed sessions from connector bars saved in "
                          "data/raw/robinhood/*.json (no download here)")
@@ -86,7 +89,12 @@ def main(argv=None) -> None:
     lt = sub.add_parser("latest")
     lt.add_argument("--top", type=int, default=15)
     td = sub.add_parser("trading-data")
-    td.add_argument("--end-exclusive", required=True)
+    td.add_argument("--end-exclusive", default=None,
+                    help="first date NOT to include (default: as for `fearsignal live`)")
+    ad = sub.add_parser("archive-drop")
+    ad.add_argument("--date", action="append", required=True, metavar="DATE",
+                    help="a date whose archived bars are removed from both archives (repeatable)")
+    ad.add_argument("--reason", required=True, help="logged in data/raw/archive/<kind>/log.jsonl")
     tp = sub.add_parser("trading-placebo")
     tp.add_argument("--reps", type=int, default=300)
     tp.add_argument("--workers", type=int, default=4)
@@ -165,9 +173,9 @@ def main(argv=None) -> None:
     elif a.cmd == "prospective":
         pipeline.prospective(a.sha256, rerun_reason=a.rerun_reason)
     elif a.cmd == "live":
-        import pandas as pd
+        from .trading import calendar
         if a.source == "yahoo" or a.end_exclusive:
-            end = a.end_exclusive or pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d")
+            end = a.end_exclusive or calendar.end_exclusive_now()
             data.download("live", "2026-11-02", end, manifest=False)
         mk, st, rep = pipeline.live(a.days, source=a.source, with_report=True)
         print("data:", {k: v for k, v in rep.items() if k != "history_bars_filled"},
@@ -208,6 +216,9 @@ def main(argv=None) -> None:
         last = st["date"].max()
         print(mk.tail(10).to_string())
         print(st[st.date == last].sort_values("Z", ascending=False).head(a.top).to_string(index=False))
+    elif a.cmd == "archive-drop":
+        from . import archive
+        print(json.dumps(archive.drop_dates(a.date, a.reason)))
     elif a.cmd.startswith("trading-"):
         _trading(a)
 
@@ -218,7 +229,8 @@ def _trading(a) -> None:
     out = protocol.OUT
     if a.cmd == "trading-data":
         # live refresh only: the declared backtest inputs are hash-locked and never rewritten here
-        market_data.download(end_exclusive=a.end_exclusive, live=True)
+        from .trading import calendar
+        market_data.download(end_exclusive=a.end_exclusive or calendar.end_exclusive_now(), live=True)
         print("wrote", market_data.LIVE_PATH)
     elif a.cmd == "trading-placebo":
         commit = protocol.declaration_commit()

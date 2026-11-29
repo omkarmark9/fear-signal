@@ -29,17 +29,22 @@ LIVE_OUT = protocol.OUT / "live"
 FUTURE_SESSIONS = 25
 
 
-def state(source: str = "yahoo", full: bool = False):
+REFRESH = ("refresh both after the same close: fearsignal live --end-exclusive D and fearsignal trading-data "
+           "--end-exclusive D, with D the day after that session")
+
+
+def state(source: str = "yahoo", full: bool = False, closed=None):
     """Model 1 on the live panel and the rule features on the live price cache.
 
     Returns (mk, st, rf, prices, report), plus model 1's features when ``full``. The
-    report records the names either cache restored from the archive (archive.py)."""
+    report records the names either cache restored from the archive (archive.py).
+    ``closed``: the read's declared closures, on which the archive serves no bar."""
     from .. import pipeline
-    mk, st, sig, feat, report = pipeline._live_state(source)
-    prices = engine.Prices.load(live=True)
+    mk, st, sig, feat, report = pipeline._live_state(source, closed=closed)
+    prices = engine.Prices.load(live=True, closed=closed)
     if prices.dates[-1] != feat.obs.dates[-1]:
         raise RuntimeError(f"price cache ends {prices.dates[-1].date()} but the fear panel ends "
-                           f"{feat.obs.dates[-1].date()}: refresh both (fearsignal live; fearsignal trading-data)")
+                           f"{feat.obs.dates[-1].date()}: {REFRESH}")
     if prices.report is not None:
         report = {**report, "trade_from_archive": prices.report.get("from_archive", {})}
     inp = signals.from_live(mk, st, feat, prices)
@@ -90,28 +95,46 @@ def family_status(apply_prospective: bool = True) -> dict:
 
 
 def _prospective_consequence(nd: dict) -> dict:
+    """ND after the prospective read: the read's declared consequence, from its verified result.
+
+    The result is outputs/trading/prospective/read.json or, once a checkout or a clean has removed
+    it, the read's git-ignored copy (prospective.latest_result). With a completed read on record,
+    live refuses rather than fall back to the tiers before the read."""
     from .. import frozen
+    from ..config import HoldoutLocked
     from . import prospective
-    path = prospective.OUT / "read.json"
-    if not (path.exists() and prospective.DECL.exists()):
+    recs = prospective.completed_reads()
+    if not prospective.DECL.exists():
+        if recs:
+            raise HoldoutLocked("a completed prospective read is recorded, but config/trading_prospective.json is "
+                                "not in this checkout; run trading-live from a commit that has the declaration")
         return nd
-    rd = json.loads(path.read_text())
+    rd, note = prospective.latest_result()
+    if rd is None:
+        return nd
     try:
         ok = rd.get("declaration_sha256") == frozen.committed_spec_hash(prospective.DECL)
     except Exception:
         ok = False
     if not ok:
+        if recs:
+            raise HoldoutLocked("the recorded prospective read was not made under the committed declaration "
+                                "(config/trading_prospective.json); restore the declaration commit's file")
         return {**nd, "prospective": "read.json is not from the committed declaration; ignored"}
     d = rd["decision"]
     mon = rd.get("monitor_at_end") or {}
     # the live monitors restart after the sample: the read's tier already counts every
     # in-sample firing (prospective.decide), so they must not lower it a second time
-    return {**nd, "tier": int(d["ND_tier_after"]), "why": f"prospective read: {d['why']}",
-            "prospective_read": {"window": rd["window"], "monitors_count_signals_after": rd["last_countable_signal"],
-                                 "tier_after_review": d.get("ND_tier_after_review"),
-                                 "read_closed_events": int(mon.get("closed_events", 0)),
-                                 "read_demotions_at": [int(x) for x in mon.get("demotions_counted", [])],
-                                 "counts_of_reads": prospective.counts_of_reads()}}
+    out = {**nd, "tier": int(d["ND_tier_after"]), "why": f"prospective read: {d['why']}",
+           "prospective_read": {"window": rd["window"], "monitors_count_signals_after": rd["last_countable_signal"],
+                                "data_through": rd.get("data_through"),
+                                "tier_after_review": d.get("ND_tier_after_review"),
+                                "read_closed_events": int(mon.get("closed_events", 0)),
+                                "read_demotions_at": [int(x) for x in mon.get("demotions_counted", [])],
+                                "counts_of_reads": prospective.counts_of_reads()}}
+    if note:
+        out["prospective_read"]["source"] = note
+    return out
 
 
 def model1_table(mk: pd.DataFrame, st: pd.DataFrame, rf: signals.RuleFeatures, days) -> pd.DataFrame:
@@ -203,23 +226,30 @@ def live_monitors(status: dict, rf, prices) -> dict:
 
     - Before the prospective read they count ND1 events signalled after 2026-11-27.
     - Once the read applies, they count afresh from the sample's last countable signal: the
-      read's tier already includes every in-sample firing.
-    - Firings logged after the sample's end and before the read (the interim) were not part
-      of the read. They stand on top of its tier."""
+      read's tier already includes every firing on an in-sample event.
+    - On top of the read's tier stand the interim firings (logged in the pre-read count after
+      the sample's end and before the read, on post-sample events, minus demotions within 40
+      events of one the read counted) and earlier reads' post-read firings.
+    - The log is read, checked, recomputed and appended under one lock, so two concurrent runs
+      cannot both log a firing the other would have covered."""
     from . import prospective as P
     if status["ND"].get("tier", 0) <= 0:
         return status
     pr = status["ND"].get("prospective_read")
-    logged = P._persisted()
-    if not pr:
-        P.check_counts(logged, {P.LAST_KNOWN})
-        return P.apply_monitor(status, P.nd_monitor(rf, prices, int(status["ND"]["tier"]), logged=logged))
-    after = pd.Timestamp(pr["monitors_count_signals_after"])
-    reads = {pd.Timestamp(c) for c in pr.get("counts_of_reads", [])} | {after}
-    P.check_counts(logged, {P.LAST_KNOWN} | reads)
-    carried = P.interim_firings(logged, pr) + [f for f in logged if P._count(f) in reads - {after}]
-    return P.apply_monitor(status, P.nd_monitor(rf, prices, int(status["ND"]["tier"]), after=after,
-                                                logged=logged, carried=carried))
+    after = pd.Timestamp(pr["monitors_count_signals_after"]) if pr else P.LAST_KNOWN
+    tr = P.closed_nd1_events(rf, prices, None, after)       # the engine run, outside the lock
+    with P._log_lock():
+        logged = P._persisted()
+        if not pr:
+            P.check_counts(logged, {P.LAST_KNOWN})
+            carried = None
+        else:
+            reads = {pd.Timestamp(c) for c in pr.get("counts_of_reads", [])} | {after}
+            P.check_counts(logged, {P.LAST_KNOWN} | reads)
+            carried = P.interim_firings(logged, pr) + [f for f in logged if P._count(f) in reads - {after}]
+        mon = P.nd_monitor(rf, prices, int(status["ND"]["tier"]), after=after, logged=logged, carried=carried,
+                           trades=tr, locked=True)
+    return P.apply_monitor(status, mon)
 
 
 def main(n_days: int = 6) -> dict:

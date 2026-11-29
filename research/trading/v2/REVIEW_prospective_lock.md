@@ -133,3 +133,39 @@ before and after.
 The docs-and-regressions lens and the critic did not run before the
 restart. Their work is covered by the full suite and by end-to-end reruns
 at the lock commit (see the LOG).
+
+## Round 5: verification of the R4 fixes (3c869db)
+
+**Method.** Three finder lenses (the round-4 code, docs and regressions,
+an end-to-end adversary), then skeptics (three per MAJOR finding, one per
+MINOR) told to refute each finding, then a completeness critic. 49 agents
+in all. No finding was refuted by its skeptics. One of the critic's
+findings was refuted, and another was confirmed with its severity
+contested (MAJOR, MINOR, MAJOR).
+
+**Outcome.** 26 confirmed findings reduce to 14 defects (R5-1..R5-14), all
+fixed before the lock. Every existing panel and backtest input is
+byte-identical before and after (18 digests, from the dev panel to the
+backtest rule features).
+
+| id | finding | fix |
+|---|---|---|
+| R5-1 | **A placeholder served for 90% of names on a closed day was put back forever** (four finders and the critic, MAJOR). R4-3's vendor-wide clause never consulted the exchange calendar: a weekend, holiday or closure placeholder held for 121+ names was refilled by every merge and never purged, so the read refused ("extra" date), or a declared closure refused and an undeclared one ran on a wrong sample. | Only final bars of scheduled sessions are archived (weekdays not in the closure table, which now also lists 2023–2025 and matches the vendor's history day for day), and the vendor-wide clause counts only scheduled sessions. The read passes its declared closures to both merges, so no archived bar is served on them; `fearsignal archive-drop` removes such bars for trading-live, with a logged reason. |
+| R5-2 | **Archived bars after a shorter pull's end were served** (critic, MAJOR). A mid-session pull archived provisional bars for day D; the documented after-close refresh ended at D−1, and the archive filled D back for every name, masking the caches-on-different-sessions refusal with 15:00 prices. The same rule could purge a delisted name's last bar. | Nothing is filled or served after the pull's last session, and a shorter pull never purges later archived bars. Bars of a session not closed plus 30 minutes when the pull started are never archived. |
+| R5-3 | **The price-cache loader judged dates by adjusted close only** (MAJOR). The docs said both loaders drop a date with no usable bar; a closes-only holiday row made the read refuse, and before the sample it changed every statistic silently. | The loader keeps a date only if some name has a usable bar by the archive's rule. The price cache's usable bar is the fields the trading model reads (open, close, adjusted close), so a final bar lacking only high or low is the pull's. With R5-2, an archived provisional bar can no longer replace a final one. |
+| R5-4 | **One corrected raw close or low in the November 2026 overlap stopped every live run and the read for good** (MAJOR). R4-5 kept raw prices strict; every live pull repeats the 2,142 overlap rows. | The split factor is the raw-close ratio most rows agree with; at least half must agree, on closes and on lows (another history refuses). Disagreeing rows are listed as corrected bars; model 1 reads raw prices only as low / close, so they change nothing. An isolated corrected adjusted print is listed and left out. |
+| R5-5 | **The read's result and post-read counts lived only in the tracked outputs folder** (three finders and the critic, MAJOR). The declared in-place checkout deletes committed outputs: the re-read refused valid post-read firings and told the user to restore the log; trading-live crashed, or silently applied the pre-read tiers and logged firings in the wrong count. | The marker records each read's start (with its last countable signal and last data date) and its completion (file, SHA-256, a git-ignored copy beside the input copies, decision). Counts come from the marker as well as the read files. trading-live applies the latest completed read from `read.json` or its copy, and refuses if neither matches or the declaration is missing. The interim stops at the read's last data date. The how-to says where to commit the outputs. |
+| R5-6 | **ignored untracked files were invisible to the clean-tree checks** (MAJOR). `.git/info/exclude`, `core.excludesFile`, a self-hiding `.gitignore` or the committed `*.py[cod]` rule could hide a shadow module the read would import. | `git ls-files --others` with no exclude option under all code paths; only bytecode caches, the install's metadata and `.DS_Store` are tolerated. The docs say the checks guard against drift and git's hiding, not deliberate tampering. |
+| R5-7 | **R4-8's lock did not cover the log read** (three finders, MINOR). trading-live read the log before the lock, so two runs on caches a revision apart could both log a demotion. | live reads, checks, recomputes and appends under one lock (the engine run stays outside). A run whose cache is older than a logged firing of its count logs nothing. A two-thread test logs one line; the round-4 order logs two. |
+| R5-8 | **An in-sample firing first logged after the end could count nowhere** (two finders, MINOR). If a revision kept the read's recomputation from reproducing it, it stood in neither the read nor the interim. | The read counts every logged firing on an in-sample event, whatever its `as_of`. The interim rule is unchanged, so nothing is applied twice. |
+| R5-9 | **Archive fills took one dividend window per gap** (three findings, MINOR): fills on the far side of a revised ex-date inside a gap got the wrong factor, and fills at a pull's start clamped onto a window across a step, which the alignment then saw as two steps. | Fills take the median of their own dividend run (split at 0.01%, isolated corrected dates left out); inside a gap the archive's own factor places a fill on the later side when it can. Interior fills without a step are unchanged. |
+| R5-10 | **The earnings merge ranked calls by file mtime** (MINOR). A restore that resets mtimes let a trial fetch supersede the real one and stamped the restore time. | Each saved call records its own `fetched_utc`; the merge orders by it, stops on an untimed call or a tie on a common symbol, and lists the calls used with their SHA-256. |
+| R5-11 | **Hashes went through git's filters** (MINOR): a committed CRLF file was refused, and a clean filter could make an edit pass. | `git hash-object --no-filters` in both checks. |
+| R5-12 | **The documented refresh pair split the caches right after the close** (two findings, MINOR). `fearsignal live` defaulted to today's UTC date, exclusive. | Both refreshes default to the day after the latest session whose close plus 30 minutes has passed (New York time, half days included); the docs and both error messages give `--end-exclusive D` for both. |
+| R5-13 | **Docstrings and docs stated superseded behaviour** (MINOR): the calendar refusal, the interim rule, "display only" for bars model 2's read uses, the usage line, the overlap rule's optional fields. | Rewritten to match the code. L-11's spacing sentence is a historical record (R3-2 superseded it). |
+| R5-14 | **The archive did not log purges of a served name's bars** (MINOR). | Every purge is logged with its dates and returned in `purged`. |
+
+**Refuted.** The critic's claim that R4-5 silently relaxed model 1's
+pre-registered loader: model 1's panel takes the prospective pull only
+after the junction, so no pre-registered number depends on the step, and
+the change was declared in round 4.

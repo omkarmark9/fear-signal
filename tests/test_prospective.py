@@ -691,3 +691,220 @@ def test_a_hidden_change_to_a_committed_file_is_caught(tmp_path, monkeypatch):
     monkeypatch.setattr(protocol, "ROOT", clone)
     with pytest.raises(HoldoutLocked, match="sitecustomize"):
         protocol.code_state()
+
+
+# ----------------------------------------------------------------------------- round 5
+
+def _recorded_read(tmp_path, monkeypatch, decision=None, last="2028-06-01", through="2028-07-07"):
+    """A completed read as read() records it: outputs, a git-ignored copy, and the marker's records."""
+    from fearsignal import frozen
+    out, raw = tmp_path / "out", tmp_path / "raw"
+    out.mkdir()
+    (raw / "prospective_reads" / "20280710T120000Z").mkdir(parents=True)
+    monkeypatch.setattr(P, "OUT", out)
+    monkeypatch.setattr(P, "MARKER", raw / "prospective_read_marker.jsonl")
+    monkeypatch.setattr(P, "ROOT", tmp_path)
+    monkeypatch.setattr(P, "DECL", tmp_path / "decl.json")
+    (tmp_path / "decl.json").write_text("{}")
+    monkeypatch.setattr(frozen, "committed_spec_hash", lambda path=None: "abc")
+    res = {"declaration_sha256": "abc", "window": ["2026-11-30", "2028-07-03"], "last_countable_signal": last,
+           "data_through": through,
+           "decision": decision or {"ND_tier_after": 2, "ND_tier_after_review": None, "why": "P2-1 claimed"},
+           "monitor_at_end": {"closed_events": 120, "demotions_counted": [60]}}
+    name = "read_20280710T120000Z.json"
+    protocol.write_json(out / name, res)
+    protocol.write_json(out / "read.json", res)
+    copy = raw / "prospective_reads" / "20280710T120000Z" / P.RESULT_COPY
+    copy.write_bytes((out / name).read_bytes())
+    sha = P._sha(out / name)
+    P.MARKER.write_text(json.dumps({"event": "read started", "when_utc": "2028-07-10T12:00:00+00:00",
+                                    "last_countable_signal": last}) + "\n"
+                        + json.dumps({"event": "read completed", "file": name, "sha256": sha,
+                                      "copy": str(copy.relative_to(tmp_path)), "last_countable_signal": last,
+                                      "data_through": through, "decision": res["decision"]}) + "\n")
+    return out, copy
+
+
+def test_the_read_record_survives_a_checkout_that_removes_outputs(tmp_path, monkeypatch):
+    """Round 5: after the declared in-place checkout deletes the committed read files, the post-read
+    count is still known and live applies the read from its git-ignored copy."""
+    from fearsignal.trading import live
+    out, copy = _recorded_read(tmp_path, monkeypatch)
+    for f in out.iterdir():
+        f.unlink()                                                 # git checkout <declaration commit>
+    assert P.counts_of_reads() == ["2028-06-01"]
+    P.check_counts([{"rule": "guard", "at_event": 25, "event": None, "after": "2028-06-01",
+                     "as_of": "2028-11-01"}], {P.LAST_KNOWN} | {pd.Timestamp(c) for c in P.counts_of_reads()})
+    nd = live._prospective_consequence({"tier": 1, "why": "adopted"})
+    assert nd["tier"] == 2 and nd["why"] == "prospective read: P2-1 claimed"
+    assert "copy" in nd["prospective_read"]["source"] and nd["prospective_read"]["data_through"] == "2028-07-07"
+    copy.unlink()                                                 # and the copy is gone too: refuse, never fall back
+    with pytest.raises(HoldoutLocked, match="completed prospective read is recorded"):
+        live._prospective_consequence({"tier": 1, "why": "adopted"})
+
+
+def test_a_stale_read_json_never_hides_a_later_read(tmp_path, monkeypatch):
+    from fearsignal.trading import live
+    out, _ = _recorded_read(tmp_path, monkeypatch)
+    older = json.loads((out / "read.json").read_text())
+    older["decision"] = {"ND_tier_after": 0, "ND_tier_after_review": None, "why": "IR_post <= 0"}
+    (out / "read.json").write_text(json.dumps(older))             # an older commit's read.json
+    nd = live._prospective_consequence({"tier": 1, "why": "adopted"})
+    assert nd["tier"] == 2 and "copy" in nd["prospective_read"]["source"]
+
+
+def test_live_refuses_without_the_declaration_once_a_read_is_recorded(tmp_path, monkeypatch):
+    from fearsignal.trading import live
+    _recorded_read(tmp_path, monkeypatch)
+    (tmp_path / "decl.json").unlink()
+    with pytest.raises(HoldoutLocked, match="not in this checkout"):
+        live._prospective_consequence({"tier": 1, "why": "adopted"})
+
+
+def test_a_corrupt_marker_refuses(tmp_path, monkeypatch):
+    _recorded_read(tmp_path, monkeypatch)
+    with open(P.MARKER, "a") as fh:
+        fh.write("{not json\n")
+    with pytest.raises(HoldoutLocked, match="line 3"):
+        P.completed_reads()
+
+
+def test_interim_firings_stop_at_the_reads_data():
+    """Round 5: a pre-read-count firing computed on data the read never had is no interim firing."""
+    f = {"rule": "guard", "at_event": 104, "after": "2026-11-27", "event": {"signal_date": "2028-06-10", "ticker": "AMD"}}
+    assert len(P.interim_firings([{**f, "as_of": "2028-07-07"}], _pr(data_through="2028-07-07"))) == 1
+    assert P.interim_firings([{**f, "as_of": "2028-09-01"}], _pr(data_through="2028-07-07")) == []
+
+
+def test_the_read_counts_an_in_sample_firing_logged_after_the_end(tmp_path, monkeypatch):
+    """Round 5: live skipped the sample's last sessions and logged an in-sample demotion afterwards; a
+    revision then removed the crossing. The firing stands: the read counts it."""
+    _dev_mean(monkeypatch, tmp_path, -1.0)
+    tr, days = _exact([0.01] * 100)                                # nothing fires on the read's data
+    f = {"rule": "demotion", "at_event": 95, "after": "2026-11-27", "as_of": "2028-07-06",
+         "event": {"signal_date": str(tr.signal_date[94].date()), "ticker": "T94"}}
+    _patch_events(monkeypatch, tr)
+    end = pd.Timestamp("2028-07-03")
+    last = pd.Timestamp(tr.signal_date.iloc[-1])
+    m = P.nd_monitor(None, _Prices(days), 2, as_of=end, persist=False, logged=[f], insample_through=last)
+    assert m["demotions_counted"] == [95] and m["tier_effective"] == 1
+    m = P.nd_monitor(None, _Prices(days), 2, as_of=end, persist=False, logged=[f])     # without the rule
+    assert m["demotions_counted"] == [] and m["tier_effective"] == 2
+
+
+def test_concurrent_live_runs_log_one_demotion(tmp_path, monkeypatch):
+    """Round 5: the log is read, checked, recomputed and appended under one lock. Two runs on caches one
+    revision apart would otherwise both log a demotion, one event apart."""
+    import threading
+    import time
+    from fearsignal.trading import live
+    log = tmp_path / "firings.jsonl"
+    monkeypatch.setattr(P, "MONITOR_LOG", log)
+    _dev_mean(monkeypatch, tmp_path, -1.0)
+    vals = [0.0] * 39 + [-0.01] * 21
+    a, days = _exact(vals)
+    b = a.copy()
+    b.loc[30, "excess_net"] = -0.03                               # one revised event: B demotes one event earlier
+    assert P.monitor(a, days, -1.0, 2)["demotions_at"][0] != P.monitor(b, days, -1.0, 2)["demotions_at"][0]
+    monkeypatch.setattr(P, "closed_nd1_events", lambda rf, prices, as_of=None, after=P.LAST_KNOWN: rf)
+    real_append = P._append
+
+    def slow_append(lines):
+        time.sleep(0.4)                                            # the other run reads the log meanwhile
+        real_append(lines)
+    monkeypatch.setattr(P, "_append", slow_append)
+    status = lambda: {"ND": {"tier": 2, "why": "adopted"}, "SR": {"tier": 0}}
+    outs = {}
+    ts = [threading.Thread(target=lambda k=k, ev=ev: outs.__setitem__(k, live.live_monitors(status(), ev, _Prices(days))))
+          for k, ev in (("A", a), ("B", b))]
+    for t in ts:
+        t.start()
+        time.sleep(0.1)
+    for t in ts:
+        t.join()
+    lines = log.read_text().splitlines()
+    assert len(lines) == 1, lines
+
+
+def test_a_run_on_an_older_cache_logs_nothing(tmp_path, monkeypatch):
+    log = tmp_path / "firings.jsonl"
+    monkeypatch.setattr(P, "MONITOR_LOG", log)
+    _dev_mean(monkeypatch, tmp_path, -1.0)
+    tr, days = _exact([0.0] * 39 + [-0.01] * 21)
+    newer = {"rule": "guard", "at_event": 25, "event": None, "after": "2026-11-27",
+             "as_of": str((days[-1] + pd.Timedelta(days=7)).date())}
+    log.write_text(json.dumps(newer) + "\n")
+    _patch_events(monkeypatch, tr)
+    m = P.nd_monitor(None, _Prices(days), 2)
+    assert m["suspended"] and m["new_firings"] and "newer cache" in m["not_logged"]
+    assert len(log.read_text().splitlines()) == 1
+
+
+def test_an_ignored_untracked_file_under_src_refuses(tmp_path, monkeypatch):
+    """Round 5: ignore rules (info/exclude, a nested .gitignore, core.excludesFile) cannot hide a file
+    Python would import ahead of a tracked module."""
+    import subprocess
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(P.ROOT), str(clone)], check=True)
+    monkeypatch.setattr(protocol, "ROOT", clone)
+    monkeypatch.setattr(P, "ROOT", clone)
+    protocol.code_state()
+    P.tree_on_disk_is_head()
+    shadow = clone / "src" / "fearsignal" / "trading" / "calendar"
+    shadow.mkdir()
+    (shadow / "__init__.py").write_text("NYSE_HOLIDAYS = []\n")
+    with open(clone / ".git" / "info" / "exclude", "a") as fh:
+        fh.write("src/fearsignal/trading/calendar/\n")
+    assert subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=clone, capture_output=True,
+                          text=True).stdout == ""                 # git status sees nothing
+    with pytest.raises(HoldoutLocked, match="untracked"):
+        protocol.code_state()
+    with pytest.raises(HoldoutLocked, match="untracked"):
+        P.tree_on_disk_is_head()
+    (shadow / "__init__.py").unlink()
+    (shadow / ".gitignore").write_text("*\n")                       # hides itself
+    with pytest.raises(HoldoutLocked, match="untracked"):
+        protocol.code_state()
+    (shadow / ".gitignore").unlink()
+    pyc = clone / "src" / "fearsignal" / "__pycache__"
+    pyc.mkdir(exist_ok=True)
+    (pyc / "x.cpython-313.pyc").write_bytes(b"\0")                  # a bytecode cache entry is tolerated
+    protocol.code_state()
+
+
+def test_a_crlf_file_committed_as_is_is_its_own_bytes(tmp_path, monkeypatch):
+    """Round 5: the disk-vs-HEAD comparison hashes raw bytes (--no-filters), so an end-of-line setting
+    neither refuses a committed CRLF file nor lets converted bytes pass."""
+    import subprocess
+    from fearsignal import frozen
+    repo = tmp_path / "r"
+    (repo / "config").mkdir(parents=True)
+    run = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True)
+    run("init", "-q")
+    run("config", "user.email", "t@example.com")
+    run("config", "user.name", "t")
+    (repo / "config" / "x.json").write_bytes(b'{"a": 1}\r\n')
+    run("add", ".")
+    run("commit", "-qm", "x")
+    run("config", "core.autocrlf", "input")
+    monkeypatch.setattr(frozen, "ROOT", repo)
+    assert frozen.committed_spec_hash(repo / "config" / "x.json")
+
+
+def test_the_refresh_default_never_splits_the_caches():
+    """Round 5: both refreshes default to the day after the latest session whose close plus 30 minutes
+    has passed (New York time), so run right after the close they end on the same session."""
+    assert calendar.end_exclusive_now("2026-11-30T21:20Z") == "2026-11-30"   # 16:20 New York: not final yet
+    assert calendar.end_exclusive_now("2026-11-30T21:31Z") == "2026-12-01"
+    assert calendar.end_exclusive_now("2026-12-01T03:00Z") == "2026-12-01"   # 22:00 New York, same day
+    assert calendar.end_exclusive_now("2026-11-27T18:31Z") == "2026-11-28"   # a half day closes at 13:00
+    assert calendar.end_exclusive_now("2026-11-26T22:00Z") == "2026-11-26"   # Thanksgiving: no session
+
+
+def test_the_closure_table_matches_the_vendors_history():
+    if not (protocol.RAW / "trade_ohlcv.parquet").exists():
+        pytest.skip("needs the locked inputs")
+    d = pd.DatetimeIndex(sorted(pd.to_datetime(pd.read_parquet(protocol.RAW / "trade_ohlcv.parquet",
+                                                               columns=["date"])["date"]).unique()))
+    wk = pd.bdate_range(d.min(), d.max())
+    assert wk[calendar.scheduled(wk)].equals(d)

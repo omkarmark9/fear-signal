@@ -31,6 +31,7 @@ def download(start: str = "2023-01-03", end_exclusive: str = "2026-11-28", live:
     import yfinance as yf
 
     tickers = universe.tickers()
+    pulled = pd.Timestamp.now(tz="UTC")        # bars not final at this time are never archived
 
     def fetch(batch: list[str]) -> dict[str, pd.DataFrame]:
         raw = yf.download(batch, start=start, end=end_exclusive, auto_adjust=False, actions=False,
@@ -63,33 +64,37 @@ def download(start: str = "2023-01-03", end_exclusive: str = "2026-11-28", live:
     long.to_parquet(LIVE_PATH if live else PATH, index=False)
     if live:
         from .. import archive
-        archive.update(long, "trade")
+        archive.update(long, "trade", pulled_utc=pulled)
     return long
 
 
-def load(path=None, archive_kind: str | None = None) -> dict[str, pd.DataFrame]:
+def load(path=None, archive_kind: str | None = None, closed=None) -> dict[str, pd.DataFrame]:
     """Wide frames (dates x tickers): adj_open, adj_close, close, volume, dollar_volume.
 
     Rows before a ticker's universe trade_start are dropped (OTC prints, SPAC shells,
     when-issued spin-offs), exactly as data.to_panel does for the fear panel. They
     are not the security the universe holds and must not enter the benchmark basket.
 
+    A date on which no name has a usable bar (open, close and adjusted close finite and
+    > 0, archive.KINDS["trade"]) is not a session and is dropped: an empty or partial
+    vendor row.
+
     ``archive_kind`` (live caches only) applies the per-ticker archive (archive.merge):
     it restores names the pull lacks or whose history was replaced, and fills sessions
-    the pull lacks. The result then carries the merge report under "report".
+    the pull lacks. ``closed`` (declared closures) are never filled. The result then
+    carries the merge report under "report".
     """
+    from .. import archive
     long = pd.read_parquet(path or PATH)
     report = None
     if archive_kind is not None:
-        from .. import archive
-        long, report = archive.merge(long, archive_kind)
+        long, report = archive.merge(long, archive_kind, closed=closed)
     long["date"] = pd.to_datetime(long["date"])
     for t, d in universe.table()["trade_start"].dropna().items():
         long = long[~((long["ticker"] == t) & (long["date"] < pd.Timestamp(d)))]
     w = {c: long.pivot(index="date", columns="ticker", values=c).reindex(columns=universe.tickers())
          for c in COLS}
-    # a date on which no name has a usable adjusted close is not a session (an empty vendor row)
-    live_day = (w["adj_close"] > 0).any(axis=1)
+    live_day = w["adj_close"].index.isin(archive.sessions(long, "trade"))
     if not live_day.all():
         w = {c: v[live_day] for c, v in w.items()}
     factor = w["adj_close"] / w["close"]
