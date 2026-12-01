@@ -118,10 +118,13 @@ handful of episodes). A null result there is not evidence of no effect.
 
 ## Addenda (2026-12-01, before the read; no hypothesis, statistic or threshold changes)
 
-These were made after five sessions of the sample had traded, and nothing
-here touches them: the live layers and guards that came from the same
-review (docs/LAYERS.md, docs/LIVE.md) are separate versions judged on
-sessions after their own commit.
+These were made after four sessions of the sample had traded (11-24,
+11-25, 11-27 and 11-30). A1's reported-only lines cover the whole sample,
+these four sessions included: its motivating gap, SNDK on 2026-11-27, is one
+of them. No verdict uses them, and nothing else here touches them. The live
+layers and guards that came from the same review (docs/LAYERS.md,
+docs/LIVE.md) are separate versions judged on sessions after their own
+commit.
 
 **A1. A sensitivity check for multi-session drawdowns (reported only).**
 - **Why.** x is the drawdown to the low from a stock's last valid close.
@@ -133,19 +136,86 @@ sessions after their own commit.
     session.
   - The live cache already had one such stock-day: SNDK on 2026-11-27,
     five sessions.
-- **What is added.** Beside every statistic above, the read reports the
-  same statistic recomputed with each such stock-day of the prospective
-  pull set to MISSING before the frozen filter runs. These are stock-days
-  whose previous valid bar is not the previous NYSE session (`gap_mask` in
-  `research/live/guard.py`). The read lists the masked stock-days.
+- **What is added.** Beside every statistic above, the same statistic
+  recomputed with each such stock-day of the prospective pull set to
+  MISSING before the frozen filter runs. These are stock-days whose
+  previous valid bar is not the previous NYSE session. The rule is the live
+  path's `gap_mask` and `masked` (`research/live/guard.py` as committed in
+  509f702), held verbatim in `research/trading/read_sensitivity.py` and
+  pinned with it. The masked stock-days are listed.
+- **How it is computed.** The read itself does not compute these lines.
+  They are computed after the read, from the branch checkout, by
+  `research/trading/read_sensitivity.py v3`, on the read's own pull, into
+  `outputs/prospective/sensitivity_gap.json`:
+  - it refuses before the read (`outputs/prospective/prospective_results.json`),
+    and unless `data/raw/dev.parquet`, `holdout.parquet` and
+    `prospective.parquet` match their manifests, which must be the ones the
+    read recorded (`data_manifest_sha256`), and the three specs are the
+    pre-registered ones;
+  - it first recomputes every statistic on the unmasked pull, with
+    `data/raw/vxn_prospective.csv`, and refuses unless each equals the
+    read's (`prospective_results.json`, after the same JSON round trip,
+    within 1e-12, relative above 1). This checks the VXN file, whose
+    SHA-256 the output records, and the code;
+  - rows of the prospective panel after 2026-11-23 on a date that is no
+    NYSE session (a weekend, a scheduled holiday) are dropped before the
+    mask and listed. They are never refused, and no declaration applies to
+    them;
+  - **closures** are declared from the exchange's record. A scheduled
+    session with no bar at all refuses until it is declared: `--closed DATE`
+    if the exchange was closed (no session: nothing is masked across it,
+    and any rows on it are dropped), or `--held DATE` if it was open and the
+    vendor dropped it (the mask applies to the next bars). One
+    `--reason TEXT` gives the exchange's record for every declared date and
+    names each (YYYY-MM-DD); a repeated `--reason`, or one that leaves a
+    declared date unnamed, refuses;
+  - every statistic above is recomputed on ONE masked Features object that
+    v3, frozen v2, v1 as published and the F5 challenger all read;
+  - the code is pinned in `config/read_sensitivity_pins.json`, as for model
+    2's read (research/trading/PROSPECTIVE.md, Amendment 2). A pinned file
+    committed after the read started (its start row in
+    `outputs/prospective/RUNLOG.md`) needs `--repin-reason TEXT`, which the
+    output records;
+  - the first output stands: a rerun needs `--rerun-reason TEXT` and writes
+    `sensitivity_gap_r2.json` (then `_r3`, ...), which records the earlier
+    files' SHA-256 and declarations.
 - **What does not change.** The verdicts use the primaries as registered.
 
 **A2. P-F5's verdict mapping, read narrowly.**
 - **What P-F5 tests.** P-F5 tests the one-step log score of the whole x
   density. On the event q_next forecasts (x ≥ 3), the dev-fitted F5 showed
   no out-of-sample gain in 2026, while its x log score was positive (review
-  of 2026-12-01, LOG.md).
+  of 2026-12-01; scripts and printed outputs in
+  `research/trading/v2/evidence/f5_qnext_2026/`):
+  - in 2026 (2026-01-02..11-23, against v2's frozen S1, 225 days), the x
+    log score gained +0.0027 per observation (t 1.18), of which the part
+    that is about the event's status was +0.00005 (t 0.06). q_next's Brier
+    score was 0.05% worse (daily t −0.25);
+  - on the dev walk-forward that decided F5, the x log score gained
+    +0.0024 (t 2.16), the event part +0.0006 (t 1.25), and the Brier score
+    0.22% (daily t 0.99).
 - **The narrow reading.** A P-F5 claim therefore adopts F5 for the x
   density and the stock state, not for q_next. F5 would enter q_next only
   after its own declared test on q's event.
 - This narrows what a claim implies. It changes no statistic or threshold.
+
+**Revision (2026-12-01, before first use).**
+- "five sessions" is corrected to four. At the commit (10:02 UTC on 12-01)
+  the sessions of 11-24, 11-25, 11-27 and 11-30 had traded.
+- A1 said "the read reports" the masked statistics and "the read lists" the
+  stock-days, but the read computes neither. It now names the script, the
+  pull, the closures and the file.
+- A2 cited LOG.md, which holds only the conclusion. The evidence is now
+  committed and cited.
+
+**Second revision (2026-12-01, before first use).**
+- The addenda said nothing here touches the four sessions already traded,
+  but A1's lines cover them, and its motivating gap is one of them. It now
+  says so.
+- A1 said closures are declared "each with `--reason TEXT`", but the script
+  takes one reason, and a repeated flag silently kept only the last. One
+  reason now names every declared date, and a repeated flag refuses.
+- The procedure checked only the prospective pull. It now checks the dev and
+  holdout caches too, and reproduces the read's statistics before it masks.
+- The pins could be rewritten after the read, and a rerun overwrote the
+  first output. The rule moved into the pinned script, as for model 2.

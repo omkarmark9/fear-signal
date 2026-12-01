@@ -1,0 +1,61 @@
+== dev walk-forward, out of fold: P-F5-type statistic and its exact split (F5 minus S1 refit) ==
+n_days: 378
+n_obs: 48862
+x_logscore (P-F5 statistic):
+  gain_per_obs: 0.0024054
+  nw10_se: 0.00111134
+  t: 2.16441
+  tail-status part:
+  gain_per_obs: 0.00057814
+  nw10_se: 0.000464269
+  t: 1.24527
+  conditional part:
+  gain_per_obs: 0.00182726
+  nw10_se: 0.000765224
+  t: 2.38787
+corr_daily(tail part, conditional part): 0.349893
+corr_daily(tail part, x_logscore): 0.819868
+var_share_tail_part: 0.367258
+family_F5.json: gain_per_obs 0.0024053973257418576 se 0.0011113388637948522
+
+== tail event, out-of-fold dev 2024-07..2025-12 (published q_next) ==
+n: 48851
+days: 378
+event_rate: 0.0398968
+S1:
+  mean_q: 0.0291359
+  brier: 0.0378356
+  BSS_vs_clim: 0.0181586
+  logloss: 0.162913
+  slope: 0.983816
+  slope_se: 0.187895
+  within_slope: 0.499188
+  between_slope: 1.42559
+  within_day_auc: 0.579509
+F5:
+  mean_q: 0.0294939
+  brier: 0.0377514
+  BSS_vs_clim: 0.0203427
+  logloss: 0.162335
+  slope: 0.948291
+  slope_se: 0.183116
+  within_slope: 0.559918
+  between_slope: 1.13982
+  within_day_auc: 0.582122
+daily_brier_gain:
+  mean: 8.38414e-05
+  t_nw5: 0.990079
+  t_nw10: 1.12245
+daily_tail_logloss_gain:
+  mean: 0.000568165
+  t_nw5: 1.07616
+  t_nw10: 1.24
+pooled_brier_gain_rel: 0.00222458
+family_F5.json tail_secondary brier: inc 0.037835613261673146 cand 0.03775144501956164
+fold 0 (fit to 2024-06-28): n 15970: Brier gain rel -0.0103%, daily Brier t(NW5) -0.35, tail-logloss t +0.55, AUC-within 0.5335->0.5342, within slope 0.31->0.33; x-LS gain +0.00031 (t +0.79), tail part +0.00012 (t +0.53)
+fold 1 (fit to 2024-12-31): n 15833: Brier gain rel +0.4595%, daily Brier t(NW5) +0.96, tail-logloss t +0.61, AUC-within 0.6209->0.6230, within slope 0.74->0.79; x-LS gain +0.00284 (t +1.76), tail part +0.00081 (t +0.79)
+fold 2 (fit to 2025-06-30): n 17048: Brier gain rel +0.1052%, daily Brier t(NW5) +0.33, tail-logloss t +0.91, AUC-within 0.5735->0.5786, within slope 0.43->0.46; x-LS gain +0.00397 (t +1.49), tail part +0.00079 (t +0.89)
+
+real	0m8.104s
+user	0m7.866s
+sys	0m0.198s

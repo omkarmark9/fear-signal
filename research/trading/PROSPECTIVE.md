@@ -57,11 +57,14 @@ any revision.
       such a session. This catches an undeclared closure only if neither
       pull serves a bar on it. If either pull still serves one, even for
       one name, the closure cannot be declared (it has bars). *(Corrected
-      2026-12-01, Amendment 3: such a day is read as a session only when
-      the archive holds an earlier placeholder for the other names. Without
-      one, the read refuses the date under every declaration: too few names
-      undeclared, bars when declared closed. Amendment 3 gives the
-      procedure for both cases.)* The output's
+      2026-12-01, Amendment 3, and revised the same day: such a day is read
+      as a session whenever the pulls, with any archive fill, give it
+      usable bars for the name floor, whether the vendor still serves
+      placeholders for most names or the archive holds earlier ones for
+      the others. The read cannot tell; only the operator's list of
+      closures catches it. Below the floor, the read refuses the date under
+      every declaration: too few names undeclared, bars when declared
+      closed. Amendment 3 gives the procedure.)* The output's
       `data.archive_only_sessions` lists the date for a cache that serves it
       only from the archive (nothing, if both pulls serve a bar).
   - **Both datasets must hold exactly those sessions:** the trading price
@@ -202,6 +205,10 @@ any revision.
     because its committed outputs would overwrite the new untracked ones:
     move the new files aside, check out the branch, put them back (the
     run log's new lines appended to the committed one) and commit.
+  - Then, on the branch, compute the reported-only lines of Amendments 1
+    and 2 with `research/trading/read_sensitivity.py model2 --read <time>`
+    and commit its output (added 2026-12-01; Amendment 2, "How they are
+    computed"). They decide nothing.
   - The result also lives in `data/raw`, which no checkout, and no
     `git clean` without `-x` or `-X`, touches: a copy beside the read's
     input copies, and a completion record in the marker (see "How it is
@@ -582,6 +589,14 @@ Live reports show these monitors and the running per-event statistics.
 They are interim looks for risk control only.
 - They do not compute the P2-1 gate statistic or the P2-2 statistic.
 - Nothing seen in them can change this declaration.
+- *(Disclosed 2026-12-01.)* One live output carries one arm of P2-2. At
+  h = 20, docs/LAYERS.md's V1 volatility scores
+  (`outputs/live/layer_scores/vol_h20_*.json`, field `qlike_yardstick`)
+  are P2-2's σ̃ arm on the live data: each origin's mean QLIKE of frozen
+  v3's σ̃ at κ_20 = 0.9516 against the realized 20-session variance. No
+  live output computes the EWMA arm or the P2-2 differential. Any change
+  to a rule is judged only on sessions after its commit ("Amendments"), so
+  nothing seen there can change P2-2.
 
 ## Amendments
 
@@ -590,7 +605,7 @@ read. Any change to a rule is judged on sessions after the amendment's
 own commit. A declared closure, held session or exit is not an amendment
 (see "Sample and read").
 
-### Amendment 1 (2026-12-01): reported-only companions of P2-2
+### Amendment 1 (2026-12-01, revised the same day): reported-only companions of P2-2
 
 **Reason.** The model-improvement review of 2026-12-01
 (research/trading/v2/LOG.md) confirmed three limits of what a P2-2 claim
@@ -600,40 +615,100 @@ shows:
   SB(20) s.e. understates the long-run variance. Under dev-like dependence
   the declared test's size is about 9%: the median of 20 null models, 18 of
   which are oversized, against a nominal 5%.
-- **The level rule favours σ̃.** Both forecasters are leveled by the ratio
-  of sums. That is the optimal level for Patton's b = −1 loss, not for
-  QLIKE. It leaves EWMA's variance 22–29% too low on the QLIKE scale. In
-  2026 about 70% of the differential was EWMA's level.
+- **The level rule favours σ̃.** Each forecaster is leveled by a ratio of
+  sums from the PIT dev calibration: EWMA by its own, frozen v3's σ̃ by the
+  PIT σ̃'s (κ_20 = 0.9516) rather than its own (0.9066). A ratio of sums is
+  the optimal level for Patton's b = −1 loss, not for QLIKE. It leaves
+  EWMA's variance 22–29% too low on the QLIKE scale. In 2026 about 70% of
+  the differential was EWMA's level.
 - **The edge is mostly the base scale.** Most of the yardstick's edge comes
-  from its robust 126-session scale, not from the regime layer, although
-  the layer's share was larger in 2026 (31%) than on dev.
+  from its robust 126-session scale, not from the regime layer. For frozen
+  v3's σ̃, the layer line below was 18% of the declared differential on dev
+  and 38% in 2026 (v3's in-sample state, 2026-01-02..11-23). On the read's
+  kind of state through 2026-11-27 it was 33% (below).
+
+**Where the forecasters sit** (dev, h = 20).
+- Frozen v3's σ̃ is at the PIT-committed κ_20 = 0.9516, which is the ratio
+  of sums of the PIT σ̃ (`sizing.calibrate`). Frozen σ̃'s own dev ratio of
+  sums is 0.9066. So its variance is about 10% above its own rule, and
+  about 4% below its dev QLIKE optimum (k² = 0.9457).
+- The regime-free null σ√20 at κ_b = 1.3168, its own dev ratio of sums, is
+  about 15% below its own dev QLIKE optimum (k² = 2.0338).
+- So the layer line leans towards σ̃. On dev it is −0.0254, against −0.0128
+  with both forecasters at their QLIKE optima: about half of it is the
+  level tilt. That is why line 4 is added.
 
 **What changes.**
 - No claim rule, threshold, statistic or input changes.
-- Beside the declared statistic, the read's report adds three lines,
-  computed by `research/trading/p22_companions.py` on the read's own state
-  and window. Each is reported with the SB(20) t and with an EWC long-run
-  s.e. (ν = 8) against Student t(8):
+- Beside the declared statistic, four reported-only lines are computed by
+  `research/trading/p22_companions.py` on the read's own state and window
+  (see "How they are computed"). Each is reported with the SB(20) t and
+  with an EWC long-run s.e. (ν = 8) against Student t(8):
   1. **Robustness:** P2-2's own daily differential with the EWC(8) s.e.
-  2. **Layer line:** frozen v3's σ̃ (committed level) against the
-     regime-free null κ_b σ √20, with κ_b = 1.3168 from the same ratio-of-sums
-     rule on dev.
+  2. **Layer line:** frozen v3's σ̃ at the committed κ_20 = 0.9516 against
+     the regime-free null κ_b σ √20, with κ_b = 1.3168, the null's own dev
+     ratio of sums. Because of the levels above, it leans towards σ̃.
   3. **Fair-level line:** σ̃ and EWMA each at its own dev QLIKE-optimal
      level k² = mean(RV/F): 0.9457 for frozen v3's σ̃ and 1.3793 for EWMA.
-- The dev levels are frozen in `config/p22_companions.json`. The script
-  checks that its "declared" line reproduces P2-2's statistic to machine
-  precision.
-  - On 2026 (before the sample, for illustration), the declared t is −1.31
-    with SB(20) and −0.94 with EWC(8).
-  - The layer line there is −0.020 (t −1.67 / −1.47), and the fair-level
-    line −0.013 (t −0.83 / −0.52).
+  4. **Fair-level layer line:** σ̃ at its k² = 0.9457 against the null at
+     its own dev QLIKE-optimal k² = 2.0338 (`k2_null`).
+- The dev levels are frozen in `config/p22_companions.json`: 61,154 dev
+  stock-days, with v3's in-sample state probabilities. `read_sensitivity.py`
+  pins that file, re-fits the levels on dev before it uses them, and refuses
+  unless the re-fit equals the file.
+- **The check.** `companions()` runs `prospective.p22`, the read's own call,
+  on the same state, levels and window. It raises `DeclaredLineMismatch`
+  unless its declared line has the same number of days and the same
+  diff_mean, diff_se and t within 1e-12 (tests/test_p22_companions.py).
+  After the read, `read_sensitivity.py` also requires the declared line to
+  equal the read's recorded `P2_2_risk` (diff_mean, diff_se, t) within
+  1e-12.
+- **On dev** (482 days): declared −0.1407 (t −6.48 with SB(20), −5.18 with
+  EWC(8)); layer line −0.0254 (t −1.99 / −1.61); fair-level line −0.0889
+  (t −6.87 / −8.52); fair-level layer line −0.0128 (t −2.00 / −1.70).
+- **On 2026, before the sample, for illustration** (`p22_companions.py run`).
+  Each state uses frozen v3's A and s; they differ in the state
+  probabilities.
+  - **The read's kind of state** (`--state live`): model 1 as frozen and the
+    rule features by `signals.from_live`, built as `live.state` builds them,
+    on the hash-locked snapshot `live_frozen_20261127.parquet` and the
+    backtest's price cache. This is `prospective.p22` on the frozen filter's
+    state, the computation the read makes. `gates.HOLDOUT` through
+    2026-11-27, 208 days: P2-2 −0.0623 (t −1.38 with SB(20), −0.99 with
+    EWC(8)); layer line −0.0206 (t −1.73 / −1.53); fair-level line −0.0172
+    (t −0.98 / −0.62); fair-level layer line −0.0117 (t −2.27 / −1.80). The
+    layer line is 33% of P2-2, and both layer lines are negative.
+  - On v3's in-sample state probabilities (`--state insample`),
+    2026-01-02..11-23 (205 days), the state and window of the first text's
+    figures: declared −0.0522 (t −1.31 with SB(20), −0.94 with EWC(8));
+    layer line −0.0198 (t −1.67 / −1.47); fair-level line −0.0126
+    (t −0.82 / −0.52); fair-level layer line −0.0117 (t −2.24 / −1.79). The
+    read's kind of state gives the same figures to four decimals on this
+    window.
+  - On the backtest's point-in-time state probabilities (`--state pit`: the
+    quarterly refits, `backtest.load_inputs`, as
+    tests/test_prospective.py::test_p22_itself_on_the_frozen_v3_branch runs
+    p22; the read does not use them), through 2026-11-27, 208 days: P2-2
+    −0.0597 (t −1.35 / −0.96); layer line −0.0180 (t −1.60 / −1.42);
+    fair-level line −0.0154 (t −0.90 / −0.55); fair-level layer line
+    −0.0099 (t −2.14 / −1.63); the layer line is 30% of P2-2.
+  - The body's "2026's out-of-sample effect (−0.060)" is a third
+    computation: the PIT yardstick with its own refits, not frozen v3's σ̃
+    (`outputs/trading/sizing_qlike_2026.json`: −0.0602, t −1.35).
+
+**How they are computed.** After the read, from the branch checkout, by
+`research/trading/read_sensitivity.py model2 --read <time>`, on the read's
+byte-copied inputs and with the read's declared closures, into
+`outputs/trading/prospective/sensitivity_<time>.json` (never `read.json`).
+The procedure and its pins are Amendment 2's.
 
 **Write-up rules,** fixed before any P2-2 window has closed (the first
 closes on 2026-12-29):
 - a claim that fails EWC(8) at one-sided 0.05 is written up as "claimed by
   the declared rule; not robust to the 20-day overlap";
-- a claim whose layer line is not negative is written up as "the edge comes
-  from the robust 126-session scale, not from the regime layer";
+- the regime layer is credited only when both layer lines (2 and 4) are
+  negative. Otherwise a claim is written up as "the edge comes from the
+  robust 126-session scale, not from the regime layer";
 - a claim whose fair-level line is not negative is written up as "the edge
   depends on the level rule".
 
@@ -641,7 +716,41 @@ closes on 2026-12-29):
 the SB(20) s.e. is right. It is therefore optimistic; no corrected figure
 is declared.
 
-### Amendment 2 (2026-12-01): a sensitivity check for multi-session drawdowns
+**Revision (2026-12-01, before any P2-2 window closed and before any line
+was computed on a sample session).** The review of the amendment found:
+- It said both forecasters "are leveled by the ratio of sums" and called
+  the layer line's levels the same rule, but σ̃ is at the PIT σ̃'s level,
+  not its own. The levels are now stated, line 4 and `k2_null` (fitted on
+  dev only) are added, and the regime layer needs both layer lines.
+- The 2026 layer share it quoted, 31%, is the PIT yardstick's (dev −8%).
+  Frozen v3's σ̃ has 38% (dev 18%).
+- It said the script checks the declared line against P2-2 "to machine
+  precision", and no such check existed. The check above now does.
+- Its 2026 figures named no state or window, and the fair-level t rounds to
+  −0.82, not −0.83. A 2026 path through 11-27 is added (relabelled in the
+  second revision).
+- It said "the read's report adds" these lines, which the locked read
+  cannot do ("How they are computed").
+
+**Second revision (2026-12-01, before any P2-2 window closed and before any
+line was computed on a sample session).** The review of the first revision
+found:
+- The path it called "P2-2's own 2026 path" (−0.0597) uses the backtest's
+  point-in-time refit state probabilities, which the read never uses. The
+  read's state is model 1 as frozen. Its figures through 11-27 (−0.0623,
+  layer share 33%) are now given, the −0.0597 path is labelled, and the three
+  2026 figures (−0.0623, −0.0597 and the body's −0.060) are told apart. The
+  in-sample illustration is the read's kind of state to four decimals.
+- `p22_companions.py` still said "the read reports" the lines and that they
+  run "at read time"; it now says they are computed after the read.
+- Nothing checked the frozen levels when the lines are computed: an edited
+  `config/p22_companions.json` would have been used. It is now pinned and
+  re-fitted on dev before use (Amendment 2, "Pins").
+- No test exercised the case where the regime layer is credited: a flag that
+  was always false passed them all. Tests now cover each sign case with the
+  expected flag written out, and both 2026 runs to 11-27 above credit it.
+
+### Amendment 2 (2026-12-01, revised the same day): a sensitivity check for multi-session drawdowns
 
 **Reason.**
 - x is the drawdown to the low from a stock's last VALID close. When a
@@ -655,24 +764,142 @@ is declared.
 
 **What changes.**
 - The primaries stay exactly as locked.
-- Beside P2-1 and P2-2, the read's report adds the same two statistics
+- Beside P2-1 and P2-2, two reported-only lines: the same two statistics
   recomputed with every such stock-day after 2026-11-23 set to MISSING in
   model 1's panel before the frozen filter runs. These are stock-days whose
   previous valid bar is not the previous NYSE session.
-- The rule is `gap_mask` in `research/live/guard.py`, which the live path
-  has applied since 2026-12-02. The report lists the masked stock-days.
+- The rule is the live path's: `gap_mask`, `drop_non_sessions` and `masked`
+  of `research/live/guard.py` as committed in 509f702, which the live path
+  applies from 2026-12-02. They are held verbatim in
+  `research/trading/read_sensitivity.py`, so they are pinned with it, and a
+  later change to the live path does not move them. Sessions are the
+  scheduled NYSE sessions less the declared closures. The masked stock-days
+  are listed.
 - This is reported only. It decides nothing.
 
-### Amendment 3 (2026-12-01): stray bars on an unscheduled closure or a non-session date (procedure only)
+**How they are computed.** The locked read cannot compute these lines. It
+runs at the commit that added `config/trading_prospective.json`, which has
+none of this code, and the marker records its result's SHA-256, so nothing
+may be added to `read.json`.
+- **When and where.** After the read, from the branch checkout, by
+  `research/trading/read_sensitivity.py model2 --read <time>`, into
+  `outputs/trading/prospective/sensitivity_<time>.json`. It never writes
+  `read.json`.
+- **The read.** The result is the one the marker's completion record names
+  (`read_<time>.json` or its copy, with the recorded SHA-256).
+- **The read's byte-copied inputs.** data/raw is used only if its live
+  inputs hash to the read's `live_inputs_sha256`. Otherwise the copies in
+  `data/raw/prospective_reads/<time>/` are checked against those hashes and
+  placed where the read loaded them, in a scratch clone of HEAD beside the
+  hash-locked raw inputs, and the lines are computed there. Otherwise the
+  script refuses.
+- **The read's state first.** The unmasked state is rebuilt as the read
+  built it. P2-1, P2-2 and Amendment 1's declared line must reproduce the
+  read's numbers within 1e-12, or the script refuses.
+- **Closures.** The read's declared closures (`closed` in its result),
+  nothing else: the state is built with them, and
+  `gap_mask(panel, closed=...)` counts none of them as a session. Held
+  sessions and exits are not passed: a held date is a session.
+- **Stray rows.** Rows of model 1's panel after 2026-11-23 on a date that is
+  no NYSE session (a weekend, a scheduled holiday) or that the read declared
+  closed are dropped before the mask and listed, as the live path drops them.
+  Such a row is no session: no span is counted across it, and none of its
+  bars is a session's bar. Left in, the two versions of guard.py's
+  `gap_mask` would treat it differently (before 509f702 a stray bar counted
+  as a session and masked every name without one after it; since then the
+  stray bar itself is masked). Dropped first, both give the same mask.
+- The price cache is the read's, and both lines use the read's window.
+- **Pins.** `config/read_sensitivity_pins.json` holds the SHA-256 of
+  `research/trading/read_sensitivity.py` (the rule included),
+  `research/trading/p22_companions.py` and `config/p22_companions.json`
+  (Amendment 1's frozen dev levels). The script refuses unless:
+  - the files match it, and the levels file was written by the pinned
+    `p22_companions.py` (its `fit_script_sha256`);
+  - the levels re-fitted on dev equal the file;
+  - src/fearsignal is the locked tree, and no tracked file under
+    research/trading, research/live or config has an uncommitted change;
+  - no pinned file, and not the pins file, was last committed after the read
+    started (its completion record's `when_utc`). Otherwise it needs
+    `--repin-reason TEXT`, which the output records with those commits.
+
+  A change to the pinned code is re-pinned (`read_sensitivity.py pin`) in the
+  same commit, before the read.
+- **Reruns.** The first output stands. A second run needs
+  `--rerun-reason TEXT` and writes `sensitivity_<time>_r2.json` (then
+  `_r3`, ...), which records the earlier files' SHA-256 and reasons.
+
+**Checked.** Rehearsed again on 2026-12-01 at the second revision, on this
+tree and on it merged with 509f702 (a clean merge, on which the full test
+suite passes), with a stand-in read over the pre-sample window
+2026-01-02..11-27. Its live inputs end on 11-27: the hash-locked snapshot
+`live_frozen_20261127.parquet` as the live cache, the backtest's price
+cache as the trade cache, and no archive. Its marker, result and byte
+copies were in a temporary folder, and no sample session entered any
+statistic.
+- On both trees it ran from data/raw and from the byte copies in a scratch
+  clone, and the lines of the two outputs were identical. Each reproduced
+  the stand-in's P2-1 and P2-2 and the declared line (largest gap
+  6.9e-18), and the levels re-fitted on dev equalled the file.
+- The companions were Amendment 1's figures for the read's kind of state
+  (P2-2 −0.0623, layer line −0.0206, fair-level line −0.0172, fair-level
+  layer line −0.0117), with the regime layer credited.
+- The mask set one stock-day MISSING: SNDK on 2026-11-27, five sessions. On
+  this window the masked P2-1 and P2-2 equal the unmasked ones, since no
+  window that closes by 11-27 uses that stock-day. The synthetic end-to-end
+  test, in which a vendor gap does move P2-2, checks that path.
+- The second run, a rerun, wrote `sensitivity_<time>_r2.json` and left the
+  first file unchanged. With the stand-in's start moved before the pins'
+  commit, the script refused without `--repin-reason`.
+
+**Revision (2026-12-01, before first use).** The first text said "the
+read's report adds" these lines, but no code produced them and the locked
+read cannot. It named no closures: with none passed, `gap_mask` masks every
+name's first bar after an unscheduled closure, and (with guard.py as of
+4c76ae5) one stray bar on a holiday masked every other name after it. And
+it left the rule unpinned. The procedure above,
+`research/trading/read_sensitivity.py`, its pins and its tests
+(tests/test_read_sensitivity.py) were added.
+
+**Second revision (2026-12-01, before first use).** The review of the first
+revision found:
+- The pins named guard.py's functions as of 4c76ae5. 509f702, committed the
+  same day on the main line, rewrote `gap_mask`: a bar on a non-session date
+  is masked itself and no longer counts as a session, and thin sessions are
+  reported. Merged with it, the pins would have refused, and the stray-row
+  reason given then held only for the older version. The rule is now
+  509f702's, held verbatim in `read_sensitivity.py` and pinned with it. The
+  stray-row reason above holds for both versions, which give the same mask
+  once the rows are dropped.
+- The pins were checked only against the pins file, which could be
+  rewritten at any time, after the read included. A pinned file committed
+  after the read now needs a recorded reason.
+- The pins covered the two functions' text but not the names they look up
+  in guard.py. The rule now sits in the pinned file.
+- The frozen levels were not pinned. They are now pinned, and re-fitted on
+  dev before use.
+- No test computed the lines. Two changes that broke both amendments passed
+  every test: no closures passed to the mask, and the masked P2-2 computed
+  on the unmasked state. A synthetic end-to-end test now catches both.
+- A rerun overwrote the first output. Reruns now write new files.
+
+### Amendment 3 (2026-12-01, revised the same day): stray bars on an unscheduled closure or a non-session date (procedure only)
 
 **Reason.** Round 8 of the lock's verification reported this, and the
 review of 2026-12-01 reproduced it three times. Take a scheduled session
 D on which the NYSE did not open, where a final pull still serves usable
 bars for some names:
-- with no archived placeholder for the others, the read refuses D under
-  every declaration;
-- with an earlier placeholder in the archive, the closure cannot be
-  declared, and the read reads D as a session made of placeholder bars.
+- if the pulls, with any archive fill, give D usable bars for the name
+  floor, the read reads D as a session made of placeholder bars. That
+  happens when the pull still serves a placeholder for most names (a flat
+  placeholder like the one round 7 built for its scenario `vwundecl`, 134
+  names and none traded, but still served by the pull), or when the archive
+  holds earlier placeholders for the others. Nothing in the data refuses
+  it, and the closure cannot be declared (it has bars): only the operator's
+  list of closures catches it. (In `vwundecl` itself the pulls had
+  withdrawn the placeholder and only the archive held it, so the read
+  refused the date: see "Sessions only the archive serves".)
+- below the floor, the read refuses D under every declaration: too few
+  names undeclared, bars when declared closed.
 
 A stray bar on a weekend or a scheduled holiday likewise refuses the read,
 and no declaration exists for it. Unscheduled closures are not rare:
@@ -688,8 +915,14 @@ before any closure.
    - no row of the trade pull on D traded, that is, none has volume > 0
      and high > low.
 
-   This holds whatever the number of names. If any row on D traded, D is a
-   session and nothing is removed.
+   This holds whatever the number of names. If any row on D traded,
+   nothing is removed. When the exchange's record shows D open, D is a
+   session. When it shows D closed, the traded rows are misdated and this
+   procedure has no outcome: undeclared, the read takes D as a session if
+   the bars reach the name floor and refuses it otherwise, and declared
+   closed it refuses. The read then waits: refresh again (step 1) until
+   the vendor withdraws or re-dates the rows, and log the rows and the
+   exchange's record in research/trading/v2/LOG.md.
 3. **Steps, immediately before the read:**
    - keep byte copies of `data/raw/live.parquet` and
      `data/raw/trade_ohlcv_live.parquet` in a new git-ignored folder,
@@ -702,8 +935,12 @@ before any closure.
      count per file, and each file's own columns), and both files' SHA-256
      before and after the deletion.
 
-   The read writes that text to its marker, its run log and its output
-   before any outcome is computed.
+   The read writes TEXT to its marker before any outcome is computed, and
+   to its output when it completes. With `--closed`, TEXT also goes to the
+   run log's start row before any outcome is computed. For a non-session
+   date there is no `--closed` (or `--held`), and the run log does not get
+   TEXT: it is then in the marker and the output only, and the row list
+   reaches RUNLOG.md after the read (step 4).
 4. **Logging.** Nothing is written to `outputs/trading/prospective/RUNLOG.md`
    before the read: the file's existence makes the read treat itself as a
    second read (`prior_reads`). The full row list goes to RUNLOG.md and to
@@ -712,3 +949,20 @@ before any closure.
 **Checked.** A skeptic ran this procedure on the round-7 synthetic future.
 The read completed as a first read, with the same numbers as the clean
 closure: window to 2028-07-05, P2-1 t −0.5422, P2-2 t −3.2705.
+
+**Revision (2026-12-01, before first use).** Corrections, and one case
+added; the procedure is otherwise unchanged:
+- the Reason had two cases, but a closure whose placeholders reach the
+  name floor is read as a session with no archive involved, and only the
+  operator's list catches it (and the corrected passage in "Sample and
+  read" said the same);
+- step 2 now says what happens when the exchange's record shows D closed
+  but some trade rows on D traded;
+- the text said TEXT reaches the run log, and the output before any
+  outcome, in every case. The read writes the output only when it
+  completes, and the run log gets TEXT only with `--closed` or `--held`.
+
+**Second revision (2026-12-01, before first use).** The Reason cited round
+7's `vwundecl` as a placeholder the read takes as a session, but there only
+the archive held the placeholder and the read refused the date. The example
+now says so; the procedure is unchanged.

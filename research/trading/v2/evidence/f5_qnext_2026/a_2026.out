@@ -1,0 +1,99 @@
+panel 2023-01-03 .. 2026-11-23 (977, 134)
+
+== P-F5 statistic on 2026 and its exact split (challenger F5-dev minus v2 S1) ==
+n_days: 225
+n_obs: 30148
+x_logscore (P-F5 statistic):
+  gain_per_obs: 0.00273781
+  nw10_se: 0.00232727
+  t: 1.1764
+  tail-status part:
+  gain_per_obs: 4.83018e-05
+  nw10_se: 0.000861954
+  t: 0.0560375
+  conditional part:
+  gain_per_obs: 0.00268951
+  nw10_se: 0.00173147
+  t: 1.5533
+corr_daily(tail part, conditional part): 0.556643
+corr_daily(tail part, x_logscore): 0.765339
+var_share_tail_part: 0.111608
+posthoc json: {'gain_per_obs': 0.0027378100776675684, 'nw10_se_per_obs': 0.002327274700186681, 't': 1.1764017704691054, 'p_one_sided': 0.11971718229892792, 'n_days': 225, 'n_obs': 30148}
+
+max |published q - scoring-filter q| on scored 2026 cells: S1 1.50e-04, F5 9.10e-05
+
+== tail event (x>=3), 2026-01-02..2026-11-23, published q_next (compute_signal) ==
+n: 30148
+days: 225
+event_rate: 0.0364535
+S1:
+  mean_q: 0.0380098
+  brier: 0.034887
+  BSS_vs_clim: 0.00715058
+  logloss: 0.153092
+  slope: 0.801422
+  slope_se: 0.117902
+  within_slope: 0.731475
+  between_slope: 0.951685
+  within_day_auc: 0.615837
+F5:
+  mean_q: 0.0398204
+  brier: 0.0349053
+  BSS_vs_clim: 0.00662766
+  logloss: 0.153044
+  slope: 0.807197
+  slope_se: 0.142175
+  within_slope: 0.77954
+  between_slope: 0.834195
+  within_day_auc: 0.605272
+daily_brier_gain:
+  mean: -1.82733e-05
+  t_nw5: -0.247578
+  t_nw10: -0.262026
+daily_tail_logloss_gain:
+  mean: 4.97722e-05
+  t_nw5: 0.0556402
+  t_nw10: 0.0577606
+pooled_brier_gain_rel: -0.000526686
+
+== tail event (x>=3), 2026-01-02..2026-11-23, scoring-filter q (same cells as P-F5) ==
+n: 30148
+days: 225
+event_rate: 0.0364535
+S1:
+  mean_q: 0.0379901
+  brier: 0.0348869
+  BSS_vs_clim: 0.0071507
+  logloss: 0.153092
+  slope: 0.801084
+  slope_se: 0.117859
+  within_slope: 0.73128
+  between_slope: 0.950998
+  within_day_auc: 0.615829
+F5:
+  mean_q: 0.0398095
+  brier: 0.0349053
+  BSS_vs_clim: 0.00662765
+  logloss: 0.153044
+  slope: 0.806926
+  slope_se: 0.142151
+  within_slope: 0.779414
+  between_slope: 0.833777
+  within_day_auc: 0.605281
+daily_brier_gain:
+  mean: -1.82778e-05
+  t_nw5: -0.24748
+  t_nw10: -0.261981
+daily_tail_logloss_gain:
+  mean: 4.98827e-05
+  t_nw5: 0.0557129
+  t_nw10: 0.0578476
+pooled_brier_gain_rel: -0.000526818
+
+[2026-01-01..2026-06-30] n 16482 days 123: Brier gain rel -0.2584%, daily Brier t(NW5) -1.12, tail-logloss t -0.70; AUC-within S1 0.6070 F5 0.5951; P-F5 gain +0.00264 (t +0.84), tail part -0.00082 (t -0.78)
+
+[2026-07-01..2026-11-23] n 13666 days 102: Brier gain rel +0.3012%, daily Brier t(NW5) +0.75, tail-logloss t +0.83; AUC-within S1 0.6334 F5 0.6254; P-F5 gain +0.00286 (t +0.84), tail part +0.00110 (t +0.82)
+
+real	0m10.039s
+user	0m9.872s
+sys	0m0.133s

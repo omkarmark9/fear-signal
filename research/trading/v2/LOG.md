@@ -810,3 +810,55 @@ first target and V1's first origin (both 12-02) are still ahead.
   (outputs/live/CORRECTIONS.md).
 - **T6.** H's full-day zero rate is disclosed.
 - **C1.** The overlap of V1's h = 20 yardstick arm with P2-2 is disclosed.
+
+**Fixed on model 2's side** (research/trading and docs). A separate workflow
+made the fixes, and a second adversarial review of those fixes found 1 MEDIUM
+and 16 minor issues, all fixed the same day. Nothing in the locked tree
+(src/fearsignal), its inputs or v3's frozen files changed, and no line was
+computed on a sample session.
+- **P22-1 (levels).** Amendment 1 said both forecasters were leveled by the
+  same rule. In fact frozen v3's σ̃ sits at the PIT σ̃'s κ_20 = 0.9516: 10%
+  above its own ratio of sums (0.9066) and 4% below its dev QLIKE optimum.
+  That tilts the layer line towards σ̃, and about half of its dev value
+  (−0.0254 against −0.0128) is that tilt. Now:
+  - the levels are stated;
+  - a fourth line is added: σ̃ against the regime-free null, each at its own
+    dev QLIKE optimum (`k2_null` = 2.0338, fitted on dev only; the old levels
+    were re-fitted byte-identical);
+  - the regime layer is credited only when both layer lines are negative.
+- **P22-2, P-6 (the check).** The amendment promised a check that the
+  declared line reproduces P2-2 "to machine precision", and none existed.
+  `companions()` now runs `prospective.p22` on the same inputs and refuses on
+  any difference above 1e-12.
+- **P-2 (how the lines are computed).** Both amendments said "the read's
+  report adds" their lines, but the locked read cannot.
+  `research/trading/read_sensitivity.py` now computes them after each read,
+  on the read's byte-copied inputs, into separate files:
+  - it refuses unless it reproduces the read's numbers within 1e-12;
+  - the gap-mask rule is 509f702's, held verbatim in the script;
+  - the script, the companions and their dev levels are pinned
+    (`config/read_sensitivity_pins.json`), and a pin committed after a read
+    needs a recorded reason;
+  - reruns write new files.
+
+  A rehearsal on a stand-in read over 2026-01-02..11-27 reproduced it to
+  6.9e-18. The mask set one stock-day missing: SNDK on 11-27.
+- **P22-3 and the 2026 figures.** The 2026 layer share quoted, 31%, was the
+  PIT yardstick's. Frozen σ̃'s share is 18% on dev and 38% on v3's in-sample
+  state. On the read's kind of state through 11-27 it is 33%, and there both
+  layer lines are negative. The three different "P2-2 on 2026" figures
+  (−0.0623, −0.0597 and the body's −0.060) are now told apart.
+- **P-3, P-4 (Amendment 3's text).** Three corrections:
+  - a closure whose placeholder bars reach the name floor is read as a
+    session with no archive involved;
+  - step 2 now covers a day the exchange's record shows closed but some rows
+    traded;
+  - the text now says where the declaration's text is written in each case.
+
+  The procedure is otherwise unchanged.
+- **P-7 (PREREGISTRATION_v3).** The addenda were made after four sample
+  sessions had traded, not five, and A1's procedure is written out. A2's
+  evidence is committed under `research/trading/v2/evidence/f5_qnext_2026/`:
+  the F5 q_next scripts and their printed outputs, which reproduce the logged
+  numbers exactly.
+- **C1.** The P2-2 overlap is also disclosed in PROSPECTIVE.md.

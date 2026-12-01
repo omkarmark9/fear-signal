@@ -1,0 +1,90 @@
+== frozen pair, in-sample 2023-07..2026-11-23: P-F5 statistic and its exact split ==
+n_days: 850
+n_obs: 109216
+x_logscore (P-F5 statistic):
+  gain_per_obs: 0.00339751
+  nw10_se: 0.00136881
+  t: 2.48208
+  tail-status part:
+  gain_per_obs: 0.000723422
+  nw10_se: 0.000573301
+  t: 1.26185
+  conditional part:
+  gain_per_obs: 0.00267408
+  nw10_se: 0.000953888
+  t: 2.80335
+corr_daily(tail part, conditional part): 0.498137
+corr_daily(tail part, x_logscore): 0.754099
+var_share_tail_part: 0.141977
+
+== tail event, frozen pair, in-sample 2023-07-01..2026-11-23 ==
+n: 109082
+days: 849
+event_rate: 0.0338278
+S1:
+  mean_q: 0.0340304
+  brier: 0.0322193
+  BSS_vs_clim: 0.0142004
+  logloss: 0.142324
+  slope: 0.970245
+  slope_se: 0.122608
+  within_slope: 0.585957
+  between_slope: 1.57156
+  within_day_auc: 0.594037
+F5:
+  mean_q: 0.0339266
+  brier: 0.0321372
+  BSS_vs_clim: 0.0167146
+  logloss: 0.141623
+  slope: 0.980174
+  slope_se: 0.135976
+  within_slope: 0.650866
+  between_slope: 1.19739
+  within_day_auc: 0.589749
+daily_brier_gain:
+  mean: 8.0939e-05
+  t_nw5: 1.31225
+  t_nw10: 1.24806
+daily_tail_logloss_gain:
+  mean: 0.000680597
+  t_nw5: 1.25561
+  t_nw10: 1.1873
+pooled_brier_gain_rel: 0.00255042
+
+== tail event, frozen pair, in-sample 2026-01-01..2026-11-23 ==
+n: 30148
+days: 225
+event_rate: 0.0364535
+S1:
+  mean_q: 0.0378321
+  brier: 0.0348721
+  BSS_vs_clim: 0.00739172
+  logloss: 0.152831
+  slope: 0.857036
+  slope_se: 0.116778
+  within_slope: 0.762546
+  between_slope: 1.0671
+  within_day_auc: 0.619612
+F5:
+  mean_q: 0.0392494
+  brier: 0.0348681
+  BSS_vs_clim: 0.00750364
+  logloss: 0.152684
+  slope: 0.877003
+  slope_se: 0.154101
+  within_slope: 0.848408
+  between_slope: 0.902888
+  within_day_auc: 0.612177
+daily_brier_gain:
+  mean: 4.02447e-06
+  t_nw5: 0.0656345
+  t_nw10: 0.0693166
+daily_tail_logloss_gain:
+  mean: 0.000147705
+  t_nw5: 0.179638
+  t_nw10: 0.187639
+pooled_brier_gain_rel: 0.00011275
+
+real	0m10.321s
+user	0m10.081s
+sys	0m0.176s

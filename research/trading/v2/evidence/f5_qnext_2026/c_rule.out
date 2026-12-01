@@ -1,0 +1,24 @@
+
+[2026 (dev-fit F5 vs v2 S1); tail part as observed] population: P-F5 gain +0.00274/obs, tail-status part +0.00005/obs, daily Brier gain -1.83e-05
+  P(P-F5 passes at N=400) = 0.425
+  given a pass: P(tail log-loss gain > 0) 0.805; P(Brier gain > 0) 0.584; P(both > 0: reviewer's condition) 0.582; P(tail part one-sided p<0.05) 0.072; P(Brier gain one-sided p<0.05) 0.013
+  unconditional: P(pass and reviewer's condition) 0.247; P(pass and tail part p<0.05) 0.031
+
+[2026 (dev-fit F5 vs v2 S1); tail part recentred to 0] population: P-F5 gain +0.00274/obs, tail-status part +0.00000/obs, daily Brier gain +7.71e-21
+  P(P-F5 passes at N=400) = 0.440
+  given a pass: P(tail log-loss gain > 0) 0.784; P(Brier gain > 0) 0.743; P(both > 0: reviewer's condition) 0.717; P(tail part one-sided p<0.05) 0.061; P(Brier gain one-sided p<0.05) 0.035
+  unconditional: P(pass and reviewer's condition) 0.316; P(pass and tail part p<0.05) 0.027
+
+[dev walk-forward (out of fold); tail part as observed] population: P-F5 gain +0.00241/obs, tail-status part +0.00058/obs, daily Brier gain +8.38e-05
+  P(P-F5 passes at N=400) = 0.773
+  given a pass: P(tail log-loss gain > 0) 0.986; P(Brier gain > 0) 0.944; P(both > 0: reviewer's condition) 0.941; P(tail part one-sided p<0.05) 0.376; P(Brier gain one-sided p<0.05) 0.159
+  unconditional: P(pass and reviewer's condition) 0.728; P(pass and tail part p<0.05) 0.291
+
+[dev walk-forward (out of fold); tail part recentred to 0] population: P-F5 gain +0.00241/obs, tail-status part +0.00000/obs, daily Brier gain +9.18e-21
+  P(P-F5 passes at N=400) = 0.776
+  given a pass: P(tail log-loss gain > 0) 0.625; P(Brier gain > 0) 0.540; P(both > 0: reviewer's condition) 0.470; P(tail part one-sided p<0.05) 0.032; P(Brier gain one-sided p<0.05) 0.005
+  unconditional: P(pass and reviewer's condition) 0.364; P(pass and tail part p<0.05) 0.025
+
+real	0m5.539s
+user	0m5.476s
+sys	0m0.052s

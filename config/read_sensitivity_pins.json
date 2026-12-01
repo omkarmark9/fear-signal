@@ -1,0 +1,9 @@
+{
+ "sha256": {
+  "research/trading/read_sensitivity.py": "591d808714b22edd82968a49651baa607751274ce6b6d342b32b0623e0861519",
+  "research/trading/p22_companions.py": "403cc8d903b69545cdc8981a13677bbdbef481c9bdd8c2259d2cd82e6acfea50",
+  "config/p22_companions.json": "f4bdddcd2486009ced89f77be31a4284c60efa0c399830087a4f8c09847918e7"
+ },
+ "what": "the code and levels research/trading/read_sensitivity.py runs for the reported-only sensitivity lines: this script (the gap mask included), p22_companions.py and its frozen dev levels",
+ "rewrite": "python research/trading/read_sensitivity.py pin, committed with the code it pins, before the read (a pinned file committed after the read needs --repin-reason, which the output records)"
+}
