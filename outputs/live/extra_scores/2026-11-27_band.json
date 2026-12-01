@@ -1,0 +1,12 @@
+{
+ "target_session": "2026-11-27",
+ "outcome": "band",
+ "source": "robinhood",
+ "carried_over": "first published in extra_scores.json at commit 32a889e on 2026-12-01, computed on that day's state (outputs/live/CORRECTIONS.md, 2026-12-01 afternoon)",
+ "target_bars": {
+  "bars": "Robinhood history through 11-25 plus Yahoo's raw 11-27 rows (not archive-restored); labelled 'robinhood' when published (CORRECTIONS.md, 2026-12-01 afternoon, item 1)"
+ },
+ "realized": "stressed",
+ "rps": 0.05034722222222221,
+ "p_realized_band": 0.5833333333333334
+}

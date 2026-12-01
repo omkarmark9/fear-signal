@@ -1,0 +1,12 @@
+{
+ "target_session": "2026-12-01",
+ "outcome": "band",
+ "source": "yahoo",
+ "target_bars": {
+  "bars": "yahoo"
+ },
+ "scored_at_utc": "2026-12-01T21:47:29Z",
+ "realized": "uneasy",
+ "rps": 0.07124291115311909,
+ "p_realized_band": 0.4782608695652174
+}
