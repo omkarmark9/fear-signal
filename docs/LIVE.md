@@ -27,10 +27,34 @@ model has no return skill.
 * **One session never changes the model.** A single day is roughly one
   independent observation, because every stock trades through the same
   market.
-* **Alarm:** 5 or more flagged sessions within any 20. With correct ranges
-  that has a probability of about 0.04 (binomial(20, 0.1) ≥ 5). An alarm
-  starts a dev-only investigation under the v3 protocol (`docs/V3.md`):
-  declared candidates, selection on 2023–2025 walk-forward, and the SPA gate.
+* **Alarm (corrected 2026-12-01, after two scored sessions, neither flagged):**
+  9 or more flagged sessions within any 20. An alarm starts a dev-only
+  investigation under the v3 protocol (`docs/V3.md`): declared candidates,
+  selection on 2023–2025 walk-forward, and the SPA gate.
+  `research/live/alarm.py` computes it from the guarded score files.
+  - **Why it changed.** The rule first read "5 or more within any 20, with
+    probability about 0.04". That 0.04 is P(Binomial(20, 0.1) ≥ 5) for ONE
+    fixed window.
+  - The rule scans every window of the 400-session run, and a session's null
+    flag rate is the union of two correlated flags, about 0.12–0.14 out of
+    sample.
+  - Under correct ranges, "5 in any 20" would therefore fire with
+    probability 0.89–1.00 over the run (simulation, independent flags at a
+    10–14% rate).
+  - "9 in any 20" fires with probability 0.007 / 0.026 / 0.078 at a 10% /
+    12% / 14% null rate. It detects a true flag rate of 25% / 30% within 100
+    sessions with probability 0.43 / 0.74.
+  - The 5-in-20 value written into each forecast's JSON (`forecast.ALARM`,
+    in the locked tree) is kept as a historical field.
+* **Guarded scoring (2026-12-01).** `forecast.score` counts x ≥ 3 on the
+  target session, but x is the drawdown from the stock's last VALID close. A
+  stock with missing bars before the target was therefore scored on a
+  multi-session drawdown: SNDK's 2026-11-27 "hit" was a 5-session drawdown,
+  and the true count was 0.
+  - `research/live/score_guarded.py` counts a stock-day only if the stock
+    has a valid bar on the forecast's origin session, and only for stocks
+    that have a forecast.
+  - From 2026-12-01 the scoreboard uses the guarded scores.
 * **v3 itself cannot change.** It is hash-locked for its 400-session
   prospective read. Any fix becomes a new version, frozen with its own
   hash and judged on sessions after its own freeze.

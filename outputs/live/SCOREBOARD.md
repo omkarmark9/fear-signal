@@ -4,3 +4,11 @@
 |---|---|---|---|---|
 | 2026-11-27 | 1 (0-37) | 1.93 (1.60-3.19) | 0.0104 / 0.0081 | no |
 | 2026-11-30 | 0 (0-32) | 1.72 (1.32-2.55) | 0.0030 / 0.0011 | no |
+
+**Correction (2026-12-01).** The 2026-11-27 row counted SNDK as a hit. SNDK
+had no bars on 11-20..11-25 in that pull, so its x was a 5-session
+drawdown, not a one-session one. The guarded score
+(`research/live/score_guarded.py`, `score_2026-11-27_guarded.json`) gives a
+count of 0 (0-37), a Brier score of 0.0039 / 0.0011, and the row is still
+not flagged. 2026-11-30 is unchanged under the guard. From now on, rows are
+the guarded scores.
