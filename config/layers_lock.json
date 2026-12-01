@@ -1,0 +1,24 @@
+{
+ "what": "The declared versions of the code that defines the live layers' prospective tests (docs/LAYERS.md, What counts). Append-only.",
+ "rule": "A layers, tail or vol file (and the guarded score a tail score uses) counts in a read only if its specs are the ones below and the code it records is a version that took effect before the file was written: declared here, and this file committed, before it. A new version is declared with `layers.py lock --reason TEXT` from committed code, and this file is committed right after.",
+ "specs_sha256": {
+  "config/layer_earnings_f2.json": "004da931c855a8bbcd6ccbd93895101b628d09996199c723e695eba0052ed46e",
+  "config/layer_halfday_h.json": "74a1224591f03a3209cf03e582974283c5270d03a2d0c19266c7d2b4f2f12b57",
+  "config/layer_vol_v1.json": "1ae3c6dd6d226b6a420570da26f4687a5405cc8c098bb54aad6f1a7dfc93a7e1"
+ },
+ "versions": [
+  {
+   "number": 1,
+   "declared_utc": "2026-12-01T21:59:24Z",
+   "reason": "First declared version: the code of the layers' tests (research/live/layers.py, earnings_pit.py, guard.py, livecal.py, fit_layers.py) as committed at 27168c5 (HEAD 4967fb2 adds only outputs), after the verification rounds of 2026-12-01 (509f702, b723854, fc3344a, d9d813c, d0d8267, 27168c5), before the first layers file (target 2026-12-02).",
+   "code_sha256": {
+    "research/live/layers.py": "8444565c423dd0b09738be0a805c7b0e512d869adf1b568544936cef9e61f6bd",
+    "research/live/earnings_pit.py": "cdce1f7f884692b2dd30021f988da4e051c885382cb8446d2c950a7afc4bd684",
+    "research/live/guard.py": "28312aabffa43239cfece4e741df388881b0eff2ce596bdf93dae921f848a395",
+    "research/live/livecal.py": "d3ae78201f9e4d63e69e5e479f5cee978f2cbbd915b4e1e859bcbc01dca7a45b",
+    "research/live/fit_layers.py": "9fa8c6e86adec87eb5c0fe01267773772b76343227826702389b312300e2eb71"
+   },
+   "git_head": "4967fb2c94ca1fcb8f5095a90b7282c0fca61037"
+  }
+ ]
+}
