@@ -107,6 +107,8 @@ def ewc(d) -> dict:
     Reference distribution: Student t with nu degrees of freedom."""
     d = np.asarray(d, float)
     T = len(d)
+    if T == 0:                                    # nothing counted: the read is impaired, not a crash
+        return {"mean": float("nan"), "se": float("nan"), "t": float("nan"), "n": 0, "nu": EWC_NU}
     e = d - d.mean()
     u = (np.arange(1, T + 1) - 0.5) / T
     lam = np.array([np.sqrt(2.0 / T) * np.sum(np.cos(np.pi * j * u) * e) for j in range(1, EWC_NU + 1)])
@@ -287,6 +289,8 @@ def vol_counts(d, h: int, lockd: dict | None) -> tuple[dict | None, str | None]:
         return None, "no layers file"
     if pd.Timestamp(tgt) in livecal.closures():
         return None, "its layers file's target is a declared closure (void)"
+    if livecal.next_session(d) != pd.Timestamp(tgt):
+        return None, "its origin is no longer the live session before its target (a closure was retracted)"
     why = _late(lb, tgt) or _counts(lb, doc.get("code"), doc.get("scored_at_utc"), lockd)
     return (None, why) if why else (doc, None)
 
@@ -410,6 +414,7 @@ def _v1_part(s, q, t0, fl, o) -> dict:
 def make(target: str, written_utc=None) -> dict:
     """The layers for ``target`` from its stored guarded forecast. Refuses at or after the target's open
     (wall clock). ``written_utc`` (tests only) may not be later than the clock."""
+    target = livecal.canon(target)
     wall = livecal.now_utc()
     opens = livecal.open_utc(target)
     if wall >= opens:
@@ -421,6 +426,8 @@ def make(target: str, written_utc=None) -> dict:
     if pd.Timestamp(target) in livecal.closures():
         raise SystemExit(f"{target} is a declared closure (config/live_closures.json); it is no target")
     fc = json.loads((OUT / f"forecast_{target}.json").read_text())
+    if target >= livecal.GUARDED_FROM and not ("made_at_utc" in fc and "guards" in fc):
+        raise SystemExit(f"the forecast for {target} was not written by guard.py forecast; no layers file")
     origin = fc["made_from_close_of"]
     s = guard.live_state(fc["data"]["source"])
     bad = guard.broken(s.guard)
@@ -463,11 +470,17 @@ def make(target: str, written_utc=None) -> dict:
 
 
 def write_layers(target: str) -> Path:
+    target = livecal.canon(target)
     path = OUT / f"layers_{target}.json"
     if path.exists():
         raise SystemExit(f"{path} exists; layers are written once, before the target session")
     _refuse_unless_writable()
     doc = make(target)
+    done = livecal.now_utc()                     # the state took time: the write time counts
+    if done >= livecal.open_utc(target):
+        raise SystemExit(f"{target} opened at {doc['target_open_utc']} before the layers file was written; "
+                         f"nothing written")
+    doc["started_utc"], doc["written_utc"] = doc["written_utc"], livecal.iso(done)
     path.write_text(json.dumps(doc, indent=1, default=float) + "\n")
     return path
 
@@ -524,6 +537,7 @@ def score_tail(target: str) -> dict | None:
 
 
 def write_tail_score(target: str) -> Path | None:
+    target = livecal.canon(target)
     SCORES.mkdir(parents=True, exist_ok=True)
     path = SCORES / f"tail_{target}.json"
     if path.exists():
@@ -637,13 +651,14 @@ def lock(reason: str) -> dict:
     The code and the specs must be committed; the specs never change once declared."""
     if not reason or not reason.strip():
         raise SystemExit("a code version is declared with a reason")
-    files = [*livecal.LOCKED_CODE, *(str(p.relative_to(ROOT)) for p in SPEC.values()), "research/live", "config"]
-    st = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", *files], cwd=ROOT,
+    files = [*livecal.LOCKED_CODE, *(str(p.relative_to(ROOT)) for p in SPEC.values()), *livecal.DIRTY_SCOPE]
+    st = subprocess.run(["git", "status", "--porcelain", "--", *files], cwd=ROOT,
                         capture_output=True, text=True, check=True).stdout.strip()
     if st:
-        raise SystemExit(f"commit the code, the specs and the lock first (research/live and config must be clean):\n{st}")
+        raise SystemExit(f"commit the code, the specs and the lock first ({', '.join(livecal.DIRTY_SCOPE)} must be "
+                         f"clean, untracked files included):\n{st}")
     if livecal.code_info()["dirty"] is not False:
-        raise SystemExit("git cannot tell whether research/live and config are committed")
+        raise SystemExit("git cannot tell whether research/live, config and src/fearsignal are committed")
     view = livecal.lock_view()
     if view is not None and view["problems"]:
         raise SystemExit("config/layers_lock.json: " + "; ".join(view["problems"]))

@@ -98,10 +98,20 @@ the first forecast the guarded path writes (12-02).
    - **A wrong declaration is caught.** The forecast, the score and the
      check refuse a panel in which a declared closure has traded bars: more
      than 10% of the names listed closed away from their previous close.
-     Placeholder bars repeat the previous close (in v3's window at most one
-     name per session has an unchanged close). A declaration made in error
-     is withdrawn by an entry under `retractions` in the same file (same
-     keys); the date is then a session again.
+     Placeholder bars repeat the previous close; in v3's window at most 4
+     names of a session (3%) have an unchanged close, and 0 or 1 on 90% of
+     sessions. A declaration made in error is withdrawn by an entry under
+     `retractions` in the same file (same keys); the date is then a session
+     again.
+   - **A void score waits for the bars.** The void first score of a declared
+     closure is written only once the next live session's bars are final
+     and in the panel, and only if the declared date shows no traded bars
+     (otherwise the score refuses, so a wrong declaration never deletes a
+     session). After a retraction, a forecast made across the date is no
+     longer a one-session forecast: it is unscoreable, and the restored
+     session, which has no forecast, counts as missing. A void score already
+     written under a declaration that is later retracted stands; that
+     session counts as missing too.
    - **Rows on non-session dates.** After 2026-11-23, rows on a date that
      is no live session (a vendor's placeholder on a holiday or weekend, or
      any row on a declared closure) are dropped before anything is computed,
@@ -121,9 +131,12 @@ the first forecast the guarded path writes (12-02).
        stray bar in a Robinhood re-fetch.
 
      The fix is to refetch the bars, or to declare the closure if the
-     exchange was closed. The 90% rule does not catch a gradual loss of
-     names, since the names listed are those of the last 6 sessions; the
-     5% rule of the score (item 5) does.
+     exchange was closed. Neither the 90% rule (the names listed are those
+     of the last 6 sessions) nor the score's 5% rule (a name without a bar
+     at the origin has no forecast, so it is left out of one score only)
+     catches a slow loss of names, such as a delisting or a long halt. Each
+     forecast lists the universe's names it has no forecast for
+     (`guards.gap_mask.no_forecast_for`); the routine reads that list.
    - `guard.py check` lists every stock whose latest bar follows a missing
      session, the dropped rows and, for Robinhood, how far its saved bars
      are final. It exits non-zero on a broken panel. It is a routine step
@@ -156,12 +169,17 @@ the first forecast the guarded path writes (12-02).
      once the target has closed. A late forecast's score and scoreboard row
      say so, and the alarm counts the session as written and lists it.
    - A Robinhood-source forecast needs Robinhood's own saved bars through
-     its close for every name; otherwise use `--source yahoo`. A saved call
-     counts only through the latest bar it holds: a call made after
-     midnight UTC but before Robinhood published the session serves none of
-     it, and the forecast refuses rather than use Yahoo's provisional row.
+     its close for every name; otherwise use `--source yahoo`. Robinhood
+     publishes a session's daily bars name by name, for hours after the
+     close: on 2026-12-01 a call at 02:30 UTC still returned gap-fill bars
+     for most names of 11-30, and every name was real by 10:05 UTC. So a
+     saved call serves each name only through its own latest real bar (an
+     earlier session counts as complete once any name in the call has a
+     later one, which also covers a halted name), and the forecast refuses,
+     rather than use Yahoo's provisional row, until every name is served.
      `rh_bars.py` saves a later call for the same window under a name that
-     sorts after the earlier file, so the routine can simply call again.
+     sorts after the earlier file, so the routine simply calls again later
+     (before the open).
 5. **Scoring.**
    - **What a score counts.** It uses the forecast's own data source and the
      masked state. It counts only stocks that have a forecast and a
@@ -190,6 +208,19 @@ the first forecast the guarded path writes (12-02).
    - **Declared code.** A score of a target that has a layers file
      (docs/LAYERS.md) is written only from committed, declared code, since
      it feeds F2's declared test.
+   - **Bar revisions.** Each forecast records its origin's close and low per
+     name (`origin_bars`), and its score lists the names whose bars changed
+     since (`guard.origin_bar_revisions`). The newest bar of a save may be
+     revised: Robinhood's guide says the close on its most recent bar is not
+     the official settled close, and Yahoo's newest bar is provisional. The
+     forecast for D+1 starts from D's close, so the score of D+1 shows
+     whether the bars that scored D moved. A revision that would change D's
+     flag is written as a revision of D's score, with the reason, and in
+     `outputs/live/CORRECTIONS.md`.
+   - **Only guarded forecasts.** From 2026-12-02 a score, and a layers file,
+     refuse a forecast that `guard.py forecast` did not write (one without
+     `made_at_utc` and `guards`). Every target is written YYYY-MM-DD, and the
+     alarm refuses a score file whose name is not a session's.
 
 ## Course-correction rule, fixed before any outcome is seen
 

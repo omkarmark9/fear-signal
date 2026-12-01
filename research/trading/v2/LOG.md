@@ -963,3 +963,63 @@ layers file existed.
   calendar's last verified report. The tentative-date residuals are
   documented as conservative and left as declared.
 
+**The review's completeness critic** added four minor findings, fixed in
+the same round:
+- **Spelling and provenance.** A target spelled "2026-12-2" made a second
+  forecast and a second first score for one session, lost F2's reaction
+  flags, and could hide a flag from the alarm. An old-format forecast
+  passed every check. Now every target must be written YYYY-MM-DD, the alarm
+  refuses a score file whose name is not a session's, and from 12-02 a
+  score or layers file refuses a forecast that `guard.py forecast` did not
+  write.
+- **Bar revisions.** Robinhood's guide says the close on its most recent
+  bar is not the official settled close, and both the forecast's origin bar
+  and the score's target bar are always the newest bar of the night's save.
+  No saved bar has been revised so far: 1,206 bars served by two or more
+  files, none changed. Each forecast now records its origin bars, and its
+  score lists any that a later save revised (docs/LIVE.md, guard 5).
+- **A test of F2's statistic.** The per-session log-loss gain written by
+  `layers.py score` is now checked against an independent computation, with
+  a left-out name and an uncertain one.
+- Model 2's six untouched items were fixed in d6f3a73 (above).
+
+**The review of these fixes (b723854)** found, before anything was used:
+- **Robinhood publishes name by name (MAJOR).** This session's own call at
+  02:30 UTC on 12-01 returned real 11-30 bars for some names and gap-fill
+  bars for most; every name was real by 10:05 UTC. Counting a whole call
+  through its latest bar would have marked unpublished names as final: a
+  Robinhood forecast missing up to 10% of its names, or a first score
+  leaving up to 5% out for good. A saved call now serves each name only
+  through its own latest real bar. An earlier session counts as complete
+  once any name in the call has a later one, which covers a halted name.
+  The forecast refuses until every name is served, and the routine calls
+  again later. `rh_bars.py` writes a newer call that covers a later date
+  even when its data are identical, skips an older one, and lists failed
+  calls.
+- **A wrong declaration's own score (MEDIUM).** The target of a closure
+  declared in error got a void first score at once, before the traded-bars
+  check could run. A void score is now written only once the next
+  session's bars are final and show no trading on the date; otherwise the
+  score refuses. A forecast made across a closure that is later retracted is
+  unscoreable (it is no longer a one-session forecast). A void score already
+  written under such a declaration stands, and the restored session counts
+  as missing (documented).
+- In v3's window up to 4 names of a session (3%) have an unchanged close,
+  not 1; the placeholder (50%) and traded (10%) rules keep a wide margin.
+- **The lock's time (MEDIUM, twice).** A version took effect at the commit
+  time of the lock's first commit. A rebase, amend or cherry-pick resets
+  that time (as the integration of 799bd22 did), so a rejected push
+  resolved by `git pull --rebase` tonight would have voided F2's first
+  session, unnoticed. A shallow clone made its boundary look like the
+  lock's first commit. Now the author time counts (kept by all three), a
+  shallow history refuses, the routine pushes the lock before any file is
+  written, and a commit holding the lock is never rewritten. A read in
+  which nothing counts is written as impaired instead of crashing.
+- **Minor, also fixed.**
+  - The layers file's write time is checked against the open, as the
+    forecast's is.
+  - "Uncommitted" now covers untracked files in research/live and edits in
+    src/fearsignal.
+  - The refusals say what to do: commit or revert; declare a new version
+    only for a pinned file; wait when the lock commit is in the future.
+

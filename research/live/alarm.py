@@ -12,6 +12,8 @@ import re
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import livecal  # noqa: E402
 from fearsignal import pipeline  # noqa: E402
@@ -24,11 +26,20 @@ GUARDED_FROM = "2026-12-02"      # from here a first score must be guard.py's (i
 RULE_MARK = "(gap mask)"
 
 
+NAME = re.compile(r"score_(\d{4}-\d{2}-\d{2})(_guarded(_r\d+)?)?\.json")
+
+
 def _chosen() -> dict:
+    """The score file that counts for each session: the first guarded score where one exists. A file
+    named score_*.json that is no score of a YYYY-MM-DD session (or a revision of one) is refused."""
     chosen = {}
     for f in sorted(OUT.glob("score_*.json")):
-        m = re.fullmatch(r"score_(\d{4}-\d{2}-\d{2})(_guarded)?\.json", f.name)
-        if m and (m.group(2) or m.group(1) not in chosen):
+        m = NAME.fullmatch(f.name)
+        if not m or str(pd.Timestamp(m.group(1)).date()) != m.group(1):
+            raise SystemExit(f"{f.name}: not a score file of a YYYY-MM-DD session; rename or remove it")
+        if m.group(3):
+            continue                                       # a revision never replaces the first score
+        if m.group(2) or m.group(1) not in chosen:
             chosen[m.group(1)] = f
     return chosen
 

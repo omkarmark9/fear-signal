@@ -450,7 +450,8 @@ def test_make_writes_provenance_and_isolates_a_failing_layer(tmp_path, monkeypat
     monkeypatch.setattr(L, "_insample_f2", lambda: _insample())
     s = SY.state(monkeypatch, G, SY.panel(end="2026-12-01"))
     monkeypatch.setattr(G, "live_state", lambda source, closed=None: s)
-    (tmp_path / "forecast_2026-12-02.json").write_text(json.dumps(G.make(s, "2026-12-02"), default=float))
+    (tmp_path / "forecast_2026-12-02.json").write_text(json.dumps({**G.make(s, "2026-12-02"),
+                                                                    "made_at_utc": "2026-12-02T00:20:00Z"}, default=float))
     tr = tmp_path / "t.jsonl"
     _calls(tr, [({"symbols": universe.tickers(), "start_date": "2026-12-01", "days": 14}, PAY, "2026-12-01T22:00:00Z", "list")])
     EP.collect([tr])

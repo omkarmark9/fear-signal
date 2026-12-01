@@ -212,15 +212,23 @@ def test_open_times_and_robinhoods_final_bars(tmp_path):
     f2 = tmp_path / "b.json"            # no input recorded: through its latest bar
     f2.write_text(json.dumps({"data": {"results": [{"symbol": "B", "bars": [bar("2026-11-24"), bar("2026-11-25")]}]}}))
     assert LC.rh_served_through([f1, f2]) == {"A": pd.Timestamp("2026-11-25"), "B": pd.Timestamp("2026-11-25")}
-    f3 = tmp_path / "c.json"            # after 00:00 UTC of 12-02, end_time 12-02, with 12-01's bar: through 12-01,
-    rec(f3, [{"symbol": "A", "bars": [bar("2026-11-30"), bar("2026-12-01")]},          # also for a halted name
-             {"symbol": "H", "bars": []}], "2026-12-02", "2026-12-02T00:25:00Z")
+    gap = lambda d: {**bar(d), "interpolated": True}
+    f3 = tmp_path / "c.json"            # after 00:00 UTC of 12-02, end_time 12-02: A's 12-01 bar is published,
+    rec(f3, [{"symbol": "A", "bars": [bar("2026-11-30"), bar("2026-12-01")]},          # G's is still a gap-fill bar
+             {"symbol": "G", "bars": [bar("2026-11-30"), gap("2026-12-01")]},
+             {"symbol": "H", "bars": []}], "2026-12-02", "2026-12-02T00:25:00Z")       # and H (halted) has none
     assert LC.rh_served_through([f1, f2, f3]) == {"A": pd.Timestamp("2026-12-01"), "B": pd.Timestamp("2026-11-25"),
-                                                  "H": pd.Timestamp("2026-12-01")}
+                                                  "G": pd.Timestamp("2026-11-30"), "H": pd.Timestamp("2026-11-30")}
+    f3b = tmp_path / "c2.json"          # the next night: 12-02 is published, so 12-01 is complete for every name
+    rec(f3b, [{"symbol": "A", "bars": [bar("2026-12-01"), bar("2026-12-02")]},
+              {"symbol": "G", "bars": [bar("2026-12-01"), gap("2026-12-02")]},
+              {"symbol": "H", "bars": []}], "2026-12-03", "2026-12-03T00:25:00Z")
+    assert LC.rh_served_through([f3, f3b]) == {"A": pd.Timestamp("2026-12-02"), "G": pd.Timestamp("2026-12-01"),
+                                               "H": pd.Timestamp("2026-12-01")}
     f4 = tmp_path / "d.json"            # the same call made before Robinhood published 12-01: nothing of 12-01
     rec(f4, [{"symbol": "A", "bars": [bar("2026-11-30")]}, {"symbol": "H", "bars": []}], "2026-12-02",
         "2026-12-02T00:05:00Z")
-    assert LC.rh_served_through([f4]) == {"A": pd.Timestamp("2026-11-30"), "H": pd.Timestamp("2026-11-30")}
+    assert LC.rh_served_through([f4]) == {"A": pd.Timestamp("2026-11-30"), "H": pd.Timestamp("2026-11-27")}
     f5 = tmp_path / "e.json"            # a recorded call with no bar at all serves nothing
     rec(f5, [{"symbol": "A", "bars": []}], "2026-12-02", "2026-12-02T00:25:00Z")
     assert LC.rh_served_through([f5]) == {}
@@ -266,7 +274,8 @@ def test_a_declared_closure_is_skipped_by_the_mask_the_forecast_and_the_score(tm
 def test_score_on_a_real_state_five_percent_rule_errored_sections_and_a_broken_panel(tmp_path, monkeypatch, no_closures):
     import dataclasses
     p = SY.panel(end="2026-12-08", holes=[("2026-12-03", t) for t in SY.UNIVERSE[:6]])
-    fc = G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03")
+    fc = {**G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03"),
+          "made_at_utc": "2026-12-02T23:00:00Z"}
     assert "error" not in fc["count_ge_3sigma"] and "error" not in fc["market"]
     s = SY.state(monkeypatch, G, p)
     with pytest.raises(SystemExit, match="waits: 2026-12-03's bars are final from 2026-12-03T21:30:00Z"):
@@ -292,7 +301,8 @@ def test_score_on_a_real_state_five_percent_rule_errored_sections_and_a_broken_p
 
 def test_a_robinhood_score_waits_for_robinhoods_bars_and_records_its_bars(tmp_path, monkeypatch, no_closures):
     p = SY.panel(end="2026-12-04")
-    fc = G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03")
+    fc = {**G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03"),
+          "made_at_utc": "2026-12-02T23:00:00Z"}
     fc["data"] = {"source": "robinhood"}
     s = SY.state(monkeypatch, G, p, source="robinhood")
     s2 = SY.state(monkeypatch, G, p, source="robinhood", rh_last="2026-12-02")     # its own bars end before the target

@@ -9,12 +9,14 @@ data/raw/robinhood/bars_batch<k>_<start>_<end>.json, where k is the batch (the u
 Only the two standard batches from the fixed start 2026-11-13 count: data.robinhood_long lets the
 last file by name win, so every window must share the start for the newest to sort last. The
 symbols must be the universe's first 75 names, or its other 59, in the universe's order
-(universe.tickers()[:75], [75:]). Any other call of the tool is listed under "skipped" with the
-reason. A file is never overwritten: when a window's newest call differs from the window's latest
-file (for example a call made before Robinhood published the session, then a later one), it is
-written as bars_batch<k>_<start>_<end>_r<fetch time>.json, which sorts after the earlier file and
-before the next window's. Interpolated (gap-fill) bars are kept in the file and dropped by
-data.robinhood_long.
+(universe.tickers()[:75], [75:]). Any other call of the tool, and any call that failed or whose
+result cannot be read, is listed under "skipped" with the reason. A file is never overwritten: when a
+window's newest call is newer than the window's latest file and either differs from it or covers a
+later date (its fetch date is later; livecal.rh_served_through), it is written as
+bars_batch<k>_<start>_<end>_r<fetch time>.json, which sorts after the earlier file and before the next
+window's. Robinhood publishes a session name by name for hours after the close, so the routine calls
+again until every name has a real bar. Interpolated (gap-fill) bars are kept in the file and dropped
+by data.robinhood_long.
 
 Usage: python research/live/rh_bars.py TRANSCRIPT.jsonl [...]
 """
@@ -57,12 +59,16 @@ def _calls(path: Path) -> list[dict]:
                     continue
                 if b.get("type") == "tool_use" and b.get("name") == TOOL:
                     uses[b["id"]] = b.get("input") or {}
-                elif b.get("type") == "tool_result" and b.get("tool_use_id") in uses and not b.get("is_error"):
-                    pay, why = _results(b.get("content"))
-                    if pay is not None:
-                        out.append({"id": b["tool_use_id"], "input": uses[b["tool_use_id"]],
-                                    "fetched_utc": rec.get("timestamp"), "payload": pay})
+                elif b.get("type") == "tool_result" and b.get("tool_use_id") in uses:
+                    pay, why = (None, "the call failed") if b.get("is_error") else _results(b.get("content"))
+                    out.append({"id": b["tool_use_id"], "input": uses[b["tool_use_id"]],
+                                "fetched_utc": rec.get("timestamp"), "payload": pay, "failed": why})
     return out
+
+
+def _utc(t) -> pd.Timestamp:
+    t = pd.Timestamp(t)
+    return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
 
 
 def _why_not(inp: dict) -> str | None:
@@ -86,7 +92,7 @@ def save(transcripts: list[Path]) -> dict:
     skipped = []
     for c in sorted((c for p in transcripts for c in _calls(Path(p))), key=lambda c: c["fetched_utc"] or ""):
         inp = c["input"]
-        why = _why_not(inp)
+        why = c.get("failed") if c["payload"] is None else _why_not(inp)
         if why:
             skipped.append({"id": c["id"], "fetched_utc": c["fetched_utc"], "why": why})
             continue
@@ -103,15 +109,24 @@ def save(transcripts: list[Path]) -> dict:
         doc = {"data": c["payload"]["data"], "guide": c["payload"].get("guide"), "input": c["input"],
                "fetched_utc": c["fetched_utc"], "tool_use_id": c["id"]}
         have = sorted([*DIR.glob(f"{base}.json"), *DIR.glob(f"{base}_r*.json")], key=lambda q: q.name)
-        if have and json.loads(have[-1].read_text()).get("data") == doc["data"]:
-            out["kept_existing_identical"].append(have[-1].name)
-            continue
+        if have:
+            last = json.loads(have[-1].read_text())
+            t_old = last.get("fetched_utc")
+            if last.get("tool_use_id") == c["id"]:
+                out["kept_existing_identical"].append(have[-1].name)     # this very call is saved already
+                continue
+            if t_old and _utc(c["fetched_utc"]) <= _utc(t_old):
+                skipped.append({"id": c["id"], "fetched_utc": c["fetched_utc"],
+                                "why": f"not newer than {have[-1].name} (fetched {t_old})"})
+                continue
+            later_date = t_old is None or _utc(c["fetched_utc"]).date() > _utc(t_old).date()
+            if last.get("data") == doc["data"] and not later_date:
+                out["kept_existing_identical"].append(have[-1].name)
+                continue
         if not have:
             path = DIR / f"{base}.json"
         else:
-            t = pd.Timestamp(c["fetched_utc"]).tz_convert("UTC") if pd.Timestamp(c["fetched_utc"]).tzinfo \
-                else pd.Timestamp(c["fetched_utc"]).tz_localize("UTC")
-            path = DIR / f"{base}_r{t:%Y%m%dT%H%M%SZ}.json"
+            path = DIR / f"{base}_r{_utc(c['fetched_utc']):%Y%m%dT%H%M%SZ}.json"
             if path.exists():
                 raise SystemExit(f"{path.name} exists with other data; nothing is overwritten")
         path.write_text(json.dumps(doc) + "\n")

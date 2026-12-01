@@ -60,6 +60,15 @@ verification review, before the first forecast written by this module):
    - A forecast whose target became a declared closure gets a void first score.
    - A forecast with an errored count or market section, or with no stock that has a one-session x
      on the target, is unscoreable.
+   - Bar revisions. A forecast records its origin's close and low per name (origin_bars). Its score
+     compares them with the same bars in the scoring state and lists any that changed
+     (guard.origin_bar_revisions): Robinhood's newest bar may not be the official settled close (its
+     guide says so), and Yahoo's newest bar is provisional, so a later save may revise it. The origin
+     of the forecast for D+1 is D, so the score of D+1 shows whether the bars that scored D moved; a
+     change that would alter D's flag is written as a revision of D's score, with the reason, and in
+     outputs/live/CORRECTIONS.md.
+   - From 2026-12-02 a score refuses a forecast not written by guard.py forecast (one without
+     made_at_utc and guards), and every target is written YYYY-MM-DD.
    A rerun needs a logged reason and is written as a revision; the first score stands.
 
 Usage:
@@ -260,6 +269,29 @@ class State:
     report: dict
     guard: dict
     spec: dict = field(repr=False, default_factory=dict)
+    panel: object = field(repr=False, default=None)
+
+
+REVISED = 1e-6                # |new / old - 1| above this: a bar was revised
+
+
+def bars_on(panel, d) -> dict:
+    """{ticker: [close, low]} of the usable bars on ``d`` (the panel's own basis)."""
+    if panel is None or pd.Timestamp(d) not in panel.dates:
+        return {}
+    i = pd.DatetimeIndex(panel.dates).get_loc(pd.Timestamp(d))
+    ok = np.isfinite(panel.adj_close[i]) & np.isfinite(panel.adj_low[i])
+    return {tk: [float(panel.close[i, j]), float(panel.low[i, j])] for j, tk in enumerate(panel.tickers) if ok[j]}
+
+
+def bar_revisions(old: dict, new: dict) -> list[dict]:
+    """The names whose close or low differs between two bars_on records (or that one of them lacks)."""
+    out = []
+    for tk in sorted(set(old) | set(new)):
+        a, b = old.get(tk), new.get(tk)
+        if a is None or b is None or any(abs(y / x - 1) > REVISED for x, y in zip(a, b) if x):
+            out.append({"ticker": tk, "before": a, "now": b})
+    return out
 
 
 def live_state(source: str, closed=None) -> State:
@@ -280,7 +312,7 @@ def live_state(source: str, closed=None) -> State:
     feat = masked(features.compute(panel), mask)
     ap = pipeline.apply(spec3, feat)
     mk, st = pipeline.signal_frames(ap.sig, ap.M_band, ap.Z_band, feat.obs, spec3["state_names"], ap.Mpct_band)
-    return State(mk, st, ap.sig, feat, report, info, spec3)
+    return State(mk, st, ap.sig, feat, report, info, spec3, panel)
 
 
 # --------------------------------------------------------------------------- 3. range guards
@@ -380,6 +412,7 @@ def make(s: State, target: str) -> dict:
         "market": _section(lambda: market_forecast(m_pct, history()[1])),
         "stocks_q_next": {r.ticker: round(float(r.q_next), 4)
                           for r in t.sort_values("q_next", ascending=False).itertuples()},
+        "origin_bars": bars_on(s.panel, asof),
         "volatility_5_sessions": _section(lambda: forecast.vol_forecast(s.sig, R)),
         "flag_rule": {"level": forecast.FLAG_LEVEL, "alarm": {"flags": ALARM[0], "within_sessions": ALARM[1]}},
         "guards": {"gap_mask": {"masked": g["masked"], "in_sample_gaps": g["in_sample_gaps"],
@@ -394,6 +427,7 @@ def make(s: State, target: str) -> dict:
 
 
 def write_forecast(target: str, source: str = "robinhood", late_reason: str | None = None) -> Path:
+    target = livecal.canon(target)
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"forecast_{target}.json"
     if path.exists():
@@ -423,9 +457,9 @@ def write_forecast(target: str, source: str = "robinhood", late_reason: str | No
         last_rh = pd.Timestamp(s.report.get("last_robinhood_session") or "1900-01-01")
         if short or last_rh < asof:
             raise SystemExit(f"Robinhood's saved bars are not final through the forecast's close {asof.date()} "
-                             f"(its own bars end {last_rh.date()}; {len(short)} name(s) short, e.g. {short[:5]}): save "
-                             f"a later call with rh_bars.py (a call made before Robinhood published the session "
-                             f"serves none of it), or use --source yahoo")
+                             f"(its own bars end {last_rh.date()}; {len(short)} name(s) without a real bar yet, e.g. "
+                             f"{short[:5]}): Robinhood publishes name by name for hours after the close, so call "
+                             f"again later and save it with rh_bars.py, or use --source yahoo")
     fc = make(s, target)
     done = livecal.now_utc()
     timing(done)                                          # the state took time: the write time counts
@@ -461,16 +495,33 @@ def _errored(fc: dict) -> dict:
 def score(target: str, state: State | None = None, fc: dict | None = None, now=None) -> dict:
     """Score a stored forecast on its own source and the masked state (nothing is written here).
     Raises SystemExit, writing nothing, while the score has to wait."""
-    fc = fc if fc is not None else json.loads((OUT / f"forecast_{target}.json").read_text())
+    fc = fc if fc is not None else json.loads((OUT / f"forecast_{livecal.canon(target)}.json").read_text())
     tgt = pd.Timestamp(fc["target_session"])
     source = fc["data"]["source"]
+    if str(tgt.date()) >= livecal.GUARDED_FROM and not ("made_at_utc" in fc and "guards" in fc):
+        raise SystemExit(f"the forecast for {tgt.date()} was not written by guard.py forecast (no made_at_utc or "
+                         f"guards); from {livecal.GUARDED_FROM} only those are scored")
     clock = livecal.now_utc() if now is None else livecal.utc(now)
     when = livecal.iso(clock)
     closures = livecal.closures_info()
     extra = {"late": fc["late"]} if fc.get("late") else {}
     if tgt in livecal.closures():
+        # void, but only once the bars confirm it: a wrong declaration must not delete a traded session
+        nxt = livecal.next_session(tgt)
+        if not livecal.final(nxt, clock):
+            raise SystemExit(f"waits: {tgt.date()} is a declared closure; its void score is written once the bars "
+                             f"of the next session ({nxt.date()}) are final and show it did not trade. Nothing written")
+        s = state if state is not None else live_state(source)
+        if s.st["date"].max() < nxt:
+            raise SystemExit(f"waits: the {source} panel does not reach {nxt.date()} yet (refresh); nothing written")
+        row = next((r for r in s.guard.get("dropped_rows_on_non_sessions", []) if r["date"] == str(tgt.date())), None)
+        if row and row["names_moved"] > TRADED_SHARE * max(row["names_listed"], 1):
+            raise SystemExit(f"not scored, nothing written: {tgt.date()} is declared closed but {row['names_moved']} of "
+                             f"{row['names_listed']} names traded on it in the {source} source. Check the exchange's "
+                             f"record; a declaration made in error is withdrawn under 'retractions'")
         res = _not_scored(fc, source, "the target is a declared closure (config/live_closures.json)", void=True, **extra)
-        res["guard"] = {"origin": fc["made_from_close_of"], "rule": RULE, "closures": closures}
+        res["guard"] = {"origin": fc["made_from_close_of"], "rule": RULE, "closures": closures,
+                        "closure_checked": {"through": str(nxt.date()), "source": source, "rows_on_the_date": row}}
         res["scored_at_utc"] = when
         res["code"] = livecal.code_info()
         return res
@@ -496,9 +547,19 @@ def score(target: str, state: State | None = None, fc: dict | None = None, now=N
     t = s.st[s.st["date"] == tgt]
     keep = set(names) & set(t["ticker"])
     lacking = sorted(set(names) - keep)
+    origin = pd.Timestamp(fc["made_from_close_of"])
+    if livecal.next_session(origin) != tgt:                # a closure between them was retracted since
+        res = _not_scored(fc, source, f"its origin {origin.date()} is no longer the live session before {tgt.date()} "
+                                      f"(a declared closure between them was retracted): not a one-session forecast",
+                          **extra)
+        res["guard"] = {"origin": str(origin.date()), "rule": RULE, "closures": closures}
+        res.update({"target_bars": bars, "data": s.report, "scored_at_utc": when, "code": livecal.code_info()})
+        return res
     gd = {"origin": fc["made_from_close_of"], "stocks_forecast": len(names), "stocks_scored": len(keep),
           "left_out": lacking, "masked_on_target": [m for m in s.guard["masked"] if m["date"] == str(tgt.date())],
           "rule": RULE, "closures": closures}
+    if fc.get("origin_bars") is not None and s.panel is not None:
+        gd["origin_bar_revisions"] = bar_revisions(fc["origin_bars"], bars_on(s.panel, fc["made_from_close_of"]))
     errs = _errored(fc)
     over = len(lacking) > UNSCOREABLE_SHARE * len(names)
     deadline = livecal.sessions_after(tgt, livecal.FALLBACK_SESSIONS)[-1]
@@ -561,6 +622,7 @@ def append_board(res: dict) -> None:
 
 
 def write_score(target: str, reason: str | None = None) -> Path:
+    target = livecal.canon(target)
     first = OUT / f"score_{target}_guarded.json"
     if first.exists() and not (reason and reason.strip()):
         raise SystemExit(f"{first} exists; the first score stands. A rerun needs --reason and is written as a revision")

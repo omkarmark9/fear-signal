@@ -54,7 +54,8 @@ def test_extra_scores_are_written_once_per_outcome_and_carried_over(tmp_path, mo
     XS = _load("extra_scores", "research/live/extra_scores.py")
     SY.declare(monkeypatch, G.livecal, tmp_path, [])
     p = SY.panel(end="2026-12-11")
-    fc = G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03")
+    fc = {**G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03"),
+          "made_at_utc": "2026-12-02T23:00:00Z"}
     s = SY.state(monkeypatch, G, p)
     monkeypatch.setattr(XS.guard, "live_state", lambda source, closed=None: s)
     monkeypatch.setattr(XS, "OUT", tmp_path)

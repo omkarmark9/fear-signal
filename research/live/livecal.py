@@ -18,8 +18,11 @@ which a declared closure has traded bars (more than 10% of the names listed clos
 previous close), so a wrong date cannot silently delete a session.
 
 Times: a session opens at 09:30 New York, also on an early-close day; it closes at 16:00 (13:00 on
-an early-close day). Robinhood's daily bars are saved after 00:00 UTC of the next calendar day
-(docs/LAYERS.md, daily routine), and a saved call counts only through the latest bar it holds.
+an early-close day). Robinhood publishes a session's daily bars name by name, for hours after the
+close (on 2026-12-01 a call at 02:30 UTC still had gap-fill bars for most names of 11-30, and all
+were real by 10:05 UTC). Its bars are saved after 00:00 UTC of the next calendar day (docs/LAYERS.md,
+daily routine), and a saved call serves each name only through its own latest real bar
+(rh_served_through).
 
 The layers lock (config/layers_lock.json, docs/LAYERS.md "What counts") is read here, so that every
 writer of a file that feeds the layers' declared tests (layers.py, and guard.py's score of a target
@@ -173,6 +176,17 @@ def open_utc(d) -> pd.Timestamp:
     return pd.Timestamp(f"{pd.Timestamp(d).date()} 09:30").tz_localize(NY).tz_convert("UTC")
 
 
+GUARDED_FROM = "2026-12-02"    # from this target on, every forecast is written by guard.py forecast
+
+
+def canon(target) -> str:
+    """``target`` as YYYY-MM-DD; refuses any other spelling (file names and F2's flags key on it)."""
+    s = str(pd.Timestamp(target).date())
+    if str(target) != s:
+        raise SystemExit(f"a target is written YYYY-MM-DD ({s}), not {target!r}")
+    return s
+
+
 def close_utc(d) -> pd.Timestamp:
     """The NYSE close on ``d`` in UTC (16:00 New York, 13:00 on an early-close day)."""
     return calendar.close_utc([pd.Timestamp(d)])[0]
@@ -185,15 +199,22 @@ def final(d, now=None) -> bool:
 
 # --------------------------------------------------------------------------- Robinhood coverage
 
+def _session_before(d: pd.Timestamp) -> pd.Timestamp:
+    return sessions_between(d - pd.Timedelta(days=14), d - pd.Timedelta(days=1))[-1]
+
+
 def rh_served_through(paths=None) -> dict[str, pd.Timestamp]:
     """Per ticker, the last date through which Robinhood's saved daily bars are final.
 
-    A file saved by rh_bars.py records its call's input and fetch time. Its bars are final through
-    min(end_time - 1 day, the fetch's UTC date - 1 day, the latest non-interpolated bar any symbol in
-    it holds) for every symbol it requested, whether or not a symbol has a bar on each session (a
-    halted name has none). So a call made before Robinhood published a session serves nothing of
-    that session. A file without that record counts only through each symbol's latest
-    non-interpolated bar in it."""
+    Robinhood publishes a session's bars name by name; until a name's bar is published the call
+    returns a gap-fill ('interpolated') bar or none. A file saved by rh_bars.py records its call's
+    input and fetch time, and serves each symbol it requested through the later of
+    - the symbol's own latest real (non-interpolated) bar, and
+    - the live session before the latest real bar any symbol in the call holds (once a later session
+      is published, every earlier one is complete; a name without a bar there did not trade, e.g. a
+      halt),
+    capped by end_time - 1 day and the fetch's UTC date - 1 day. A file without that record counts
+    only through each symbol's own latest real bar."""
     out: dict[str, pd.Timestamp] = {}
     for path in sorted(RH_DIR.glob("*.json")) if paths is None else paths:
         doc = json.loads(Path(path).read_text())
@@ -203,15 +224,19 @@ def rh_served_through(paths=None) -> dict[str, pd.Timestamp]:
             ds = [pd.Timestamp(b["begins_at"][:10]) for b in res.get("bars", []) if not b.get("interpolated")]
             own[res.get("symbol")] = max(ds) if ds else None
         held = [d for d in own.values() if d is not None]
-        cap = None
-        if inp.get("end_time") and fetched:
-            if not held:
-                continue                                  # a recorded call with no bar at all serves nothing
+        recorded = bool(inp.get("end_time") and fetched)
+        if recorded and not held:
+            continue                                      # a recorded call with no real bar at all serves nothing
+        if recorded:
             end = pd.Timestamp(str(inp["end_time"])[:10]) - pd.Timedelta(days=1)
-            cap = min(end, pd.Timestamp(utc(fetched).date()) - pd.Timedelta(days=1), max(held))
+            cap = min(end, pd.Timestamp(utc(fetched).date()) - pd.Timedelta(days=1))
+            floor = _session_before(max(held))
         for tk, last in own.items():
-            served = cap if cap is not None else last
-            if served is None:
+            if recorded:
+                served = min(max(d for d in (last, floor) if d is not None), cap)
+            elif last is not None:
+                served = last
+            else:
                 continue
             if tk not in out or served > out[tk]:
                 out[tk] = served
@@ -255,12 +280,16 @@ def _git(*args: str) -> str | None:
         return None
 
 
+DIRTY_SCOPE = ("research/live", "config", "src/fearsignal")   # uncommitted or untracked files here: dirty
+
+
 def code_info() -> dict:
-    """SHA-256 of the code that defines the layers' tests, git HEAD, and whether research/live or
-    config has uncommitted changes to tracked files (None when git cannot tell)."""
+    """SHA-256 of the code that defines the layers' tests, git HEAD, and whether research/live, config
+    or src/fearsignal has uncommitted changes or untracked files that git does not ignore (None when
+    git cannot tell)."""
     shas = {f: sha256(ROOT / f) for f in LOCKED_CODE}
     head = _git("rev-parse", "HEAD")
-    st = _git("status", "--porcelain", "--untracked-files=no", "--", "research/live", "config")
+    st = _git("status", "--porcelain", "--", *DIRTY_SCOPE)
     return {"sha256": shas, "git_head": head.strip() if head is not None else None,
             "dirty": None if st is None or head is None else bool(st.strip())}
 
@@ -281,16 +310,20 @@ def _key(code_sha: dict) -> str:
 
 
 def lock_history() -> tuple[dict[str, pd.Timestamp], list[str]]:
-    """From git: for each declared code version, the commit time of the first commit of
-    config/layers_lock.json that holds it; and the problems: the file untracked or with uncommitted
-    changes, or a committed revision that does not extend the one before it (append-only)."""
+    """From git: for each declared code version, the author time of the first commit of
+    config/layers_lock.json that holds it (kept by rebase, amend and cherry-pick, unlike the commit
+    time); and the problems: a shallow history, the file untracked or with uncommitted changes, or a
+    committed revision that does not extend the one before it (append-only)."""
     r = rel(LAYERS_LOCK)
     problems: list[str] = []
+    shallow = _git("rev-parse", "--is-shallow-repository")
     tracked = _git("ls-files", "--", r)
     status = _git("status", "--porcelain", "--", r)
-    log = _git("log", "--reverse", "--format=%H %cI", "--", r)
-    if tracked is None or status is None or log is None:
+    log = _git("log", "--reverse", "--format=%H %aI", "--", r)
+    if shallow is None or tracked is None or status is None or log is None:
         return {}, ["git cannot tell whether config/layers_lock.json is committed"]
+    if shallow.strip() == "true":
+        return {}, ["the git history is shallow, so the lock's commits cannot be read (git fetch --unshallow)"]
     if not tracked.strip():
         problems.append("config/layers_lock.json is not committed")
     elif status.strip():
@@ -321,7 +354,7 @@ def lock_history() -> tuple[dict[str, pd.Timestamp], list[str]]:
 
 def lock_view() -> dict | None:
     """config/layers_lock.json as the declared tests use it. Each version's ``effective_utc`` is the
-    later of its declared_utc and the commit time of the first commit that holds it (None if no
+    later of its declared_utc and the author time of the first commit that holds it (None if no
     commit does); ``problems`` lists what makes the lock unusable (lock_history)."""
     doc = lock_doc()
     if doc is None:
@@ -360,8 +393,18 @@ def write_problems(now=None) -> list[str]:
     out = list(lockd["problems"])
     if lockd.get("specs_sha256") != spec_sha():
         out.append("the layer specs are not the declared ones")
-    why = declared(code_info(), now_utc() if now is None else now, lockd)
-    if why:
-        out.append(why.replace("its code version", "the running code").replace("the file was written", "now")
-                   + " (commit the code, declare it with layers.py lock --reason TEXT, commit the lock, rerun)")
+    code, t = code_info(), utc(now_utc() if now is None else now)
+    if code["dirty"] is not False:
+        out.append("research/live, config or src/fearsignal has uncommitted changes or untracked files (commit or "
+                   "revert them, then rerun; declare a new version only if a pinned file changed)"
+                   if code["dirty"] else "git cannot tell whether the code is committed")
+    else:
+        mine = [v for v in lockd["versions"] if v["code_sha256"] == code["sha256"]]
+        if not mine:
+            out.append("the running code is not a declared version (commit it, run layers.py lock --reason TEXT, "
+                       "commit and push the lock, rerun)")
+        elif not any(v.get("effective_utc") and utc(v["effective_utc"]) <= t for v in mine):
+            eff = [v.get("effective_utc") for v in mine]
+            out.append(f"the running code is declared but takes effect only at {eff} (its lock commit): wait, then "
+                       f"rerun" if any(eff) else "the running code's declaration is not committed (commit the lock)")
     return out

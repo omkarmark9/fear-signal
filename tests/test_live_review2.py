@@ -155,6 +155,50 @@ def test_the_lock_takes_effect_when_committed_and_is_append_only(tmp_path, monke
     assert any("rewrote earlier entries" in x for x in LC.lock_history()[1])
 
 
+def test_the_lock_keeps_its_time_through_an_amend_and_refuses_a_shallow_history(tmp_path, monkeypatch):
+    repo = tmp_path / "r"
+    (repo / "config").mkdir(parents=True)
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "t@example.invalid")
+    _git(repo, "config", "user.name", "t")
+    (repo / "README").write_text("x")
+    _git(repo, "add", "README")
+    _git(repo, "commit", "-qm", "start", when="2026-12-01T12:00:00+00:00")
+    lock = repo / "config" / "layers_lock.json"
+    monkeypatch.setattr(LC, "ROOT", repo)
+    monkeypatch.setattr(LC, "LAYERS_LOCK", lock)
+    lock.write_text(json.dumps({"specs_sha256": {}, "versions": [
+        {"number": 1, "code_sha256": {"f": "A"}, "declared_utc": "2026-12-01T23:00:00Z"}]}))
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "lock", when="2026-12-01T23:01:00+00:00")
+    env = {**os.environ, "GIT_COMMITTER_DATE": "2026-12-02T03:00:00+00:00"}           # amended hours later
+    subprocess.run(["git", "commit", "-q", "--amend", "-m", "lock (amended)"], cwd=repo, check=True,
+                   capture_output=True, env=env)
+    assert LC.lock_view()["versions"][0]["effective_utc"] == "2026-12-01T23:01:00Z"     # the author time stands
+    for k in range(2):
+        (repo / f"n{k}").write_text(str(k))
+        _git(repo, "add", ".")
+        _git(repo, "commit", "-qm", f"night {k}", when=f"2026-12-0{2 + k}T01:00:00+00:00")
+    shallow = tmp_path / "s"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{repo}", str(shallow)], check=True, capture_output=True)
+    monkeypatch.setattr(LC, "ROOT", shallow)
+    monkeypatch.setattr(LC, "LAYERS_LOCK", shallow / "config" / "layers_lock.json")
+    assert any("shallow" in x for x in LC.lock_history()[1])
+
+
+def test_a_layers_file_finished_after_the_open_is_not_written(tmp_path, monkeypatch, no_closures):
+    monkeypatch.setattr(L, "OUT", tmp_path)
+    monkeypatch.setattr(LC, "write_problems", lambda now=None: [])
+    clock = iter([pd.Timestamp("2026-12-02 14:29:59", tz="UTC"), pd.Timestamp("2026-12-02 14:30:35", tz="UTC")])
+    monkeypatch.setattr(LC, "now_utc", lambda: next(clock))
+    monkeypatch.setattr(L, "make", lambda target: {"target_open_utc": "2026-12-02T14:30:00Z",
+                                                   "written_utc": LC.iso(LC.now_utc())})
+    with pytest.raises(SystemExit, match="before the layers file was written"):
+        L.write_layers("2026-12-02")
+    assert not (tmp_path / "layers_2026-12-02.json").exists()
+    assert L.ewc([])["n"] == 0 and np.isnan(L.ewc([])["t"])
+
+
 def test_writers_refuse_code_that_is_not_declared(tmp_path, monkeypatch, no_closures):
     monkeypatch.setattr(L, "OUT", tmp_path)
     monkeypatch.setattr(L, "SCORES", tmp_path / "ls")
@@ -364,3 +408,144 @@ def test_a_failing_monitor_keeps_f2_computed_and_hides_it(tmp_path, monkeypatch,
     out = L._f2_part(q, fl, None, "2026-12-02", pd.Timestamp("2026-12-01"))
     assert out["computed"] and out["displayed"] is False and "OSError" in out["monitor_error"]
     assert out["stocks"]["MRVL"]["q_F2"] == pytest.approx(L.spec("F2")["params"]["p_E"], abs=1e-5)
+
+
+# --------------------------------------------------------------------------- the critic of 509f702's review
+
+def test_targets_are_canonical_and_only_guarded_forecasts_are_scored_from_12_02(tmp_path, monkeypatch, no_closures):
+    with pytest.raises(SystemExit, match="YYYY-MM-DD"):
+        LC.canon("2026-12-2")
+    assert LC.canon("2026-12-02") == "2026-12-02"
+    monkeypatch.setattr(G, "OUT", tmp_path)
+    with pytest.raises(SystemExit, match="YYYY-MM-DD"):
+        G.write_forecast("2026-12-2", "yahoo")
+    with pytest.raises(SystemExit, match="YYYY-MM-DD"):
+        G.write_score("2026-12-02T00:00")
+    p = SY.panel(end="2026-12-04")
+    s = SY.state(monkeypatch, G, p)
+    fc = G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03")
+    old = {k: v for k, v in fc.items() if k not in ("guards", "made_at_utc")}       # the old CLI's shape
+    with pytest.raises(SystemExit, match="not written by guard.py forecast"):
+        G.score("2026-12-03", state=s, fc=old, now="2026-12-04T00:00:00Z")
+    early = {**old, "target_session": "2026-12-01", "made_from_close_of": "2026-11-30"}
+    assert G.score("2026-12-01", state=s, fc=early, now="2026-12-04T00:00:00Z")["scoreable"]   # before 12-02: allowed
+    monkeypatch.setattr(L, "OUT", tmp_path)
+    monkeypatch.setattr(LC, "now_utc", lambda: pd.Timestamp("2026-12-03 00:30", tz="UTC"))
+    (tmp_path / "forecast_2026-12-03.json").write_text(json.dumps(old, default=float))
+    with pytest.raises(SystemExit, match="not written by guard.py forecast"):
+        L.make("2026-12-03")
+    AL = _load("alarm", "research/live/alarm.py")
+    monkeypatch.setattr(AL, "OUT", tmp_path)
+    (tmp_path / "score_2026-12-3_guarded.json").write_text(json.dumps({"flagged": True}))
+    with pytest.raises(SystemExit, match="not a score file of a YYYY-MM-DD session"):
+        AL.flags()
+
+
+def test_a_forecast_records_its_origin_bars_and_its_score_lists_their_revisions(tmp_path, monkeypatch, no_closures):
+    p = SY.panel(end="2026-12-04")
+    fc = {**G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03"),
+          "made_at_utc": "2026-12-02T23:00:00Z"}
+    i = p.dates.get_loc(pd.Timestamp("2026-12-02"))
+    assert fc["origin_bars"]["NVDA"] == [float(p.close[i, SY.UNIVERSE.index("NVDA")]),
+                                         float(p.low[i, SY.UNIVERSE.index("NVDA")])]
+    same = G.score("2026-12-03", state=SY.state(monkeypatch, G, p), fc=fc, now="2026-12-04T00:00:00Z")
+    assert same["guard"]["origin_bar_revisions"] == []
+    ac, c, lo = p.adj_close.copy(), p.close.copy(), p.low.copy()
+    j = SY.UNIVERSE.index("NVDA")
+    ac[i, j] *= 1.002
+    c[i, j] *= 1.002                                                    # the settled close differs by 20 bp
+    moved = data.Panel(p.dates, list(p.tickers), ac, c, lo)
+    res = G.score("2026-12-03", state=SY.state(monkeypatch, G, moved), fc=fc, now="2026-12-04T00:00:00Z")
+    rev = res["guard"]["origin_bar_revisions"]
+    assert [r["ticker"] for r in rev] == ["NVDA"] and rev[0]["now"][0] == pytest.approx(rev[0]["before"][0] * 1.002)
+
+
+def test_f2s_tail_statistic_matches_an_independent_computation(tmp_path, monkeypatch):
+    monkeypatch.setattr(L, "OUT", tmp_path)
+    monkeypatch.setattr(L, "SCORES", tmp_path / "ls")
+    names = ["A", "B", "C", "D", "E"]
+    q0 = {"A": 0.05, "B": 0.02, "C": 0.10, "D": 0.03, "E": 0.04}
+    q2 = {"A": 0.3352, "B": 0.018, "C": 0.10, "D": 0.026, "E": 0.035}          # A reacts; C is uncertain (raw q)
+    stocks = {k: {"q_v3": q0[k], "q_F2": q2[k], "reaction": k == "A", "uncertain": k == "C"} for k in names}
+    (tmp_path / "layers_2026-12-02.json").write_text(json.dumps({
+        "written_utc": "2026-12-02T00:30:00Z", "target_open_utc": "2026-12-02T14:30:00Z",
+        "F2": {"computed": True, "displayed": True, "stocks": stocks}, "H": {"computed": False}}))
+    (tmp_path / "forecast_2026-12-02.json").write_text(json.dumps({"stocks_q_next": q0}))
+    (tmp_path / "score_2026-12-02_guarded.json").write_text(json.dumps({
+        "scoreable": True, "realized_count_ge_3sigma": 2, "stocks_hit": ["A", "E"],
+        "guard": {"rule": G.RULE, "left_out": ["D"]}, "code": {"sha256": {}}, "scored_at_utc": "2026-12-03T00:40:00Z"}))
+    res = L.score_tail("2026-12-02")
+    kept = ["A", "B", "C", "E"]                                         # D is left out of the guarded score
+    y = np.array([1.0, 0.0, 0.0, 1.0])
+    p0, p2 = np.array([q0[k] for k in kept]), np.array([q2[k] for k in kept])
+    ll = lambda p: y * np.log(p) + (1 - y) * np.log(1 - p)
+    assert res["stocks"] == 4 and res["hits"] == 2
+    assert res["F2"]["log_loss_gain"] == pytest.approx(np.mean(ll(p2) - ll(p0)), rel=1e-12)
+    assert res["F2"]["brier_gain"] == pytest.approx(np.mean((p0 - y) ** 2 - (p2 - y) ** 2), rel=1e-12)
+    assert res["F2"]["reaction_rows"] == 1 and res["F2"]["reaction_hits"] == 1 and res["F2"]["log_loss_gain"] > 0
+    assert res["guarded_score"]["scored_at_utc"] == "2026-12-03T00:40:00Z"
+
+
+# --------------------------------------------------------------------------- the review of b723854
+
+def test_a_void_score_waits_for_the_bars_and_a_wrong_declaration_is_refused(tmp_path, monkeypatch):
+    SY.declare(monkeypatch, LC, tmp_path, [])
+    p = SY.panel(end="2026-12-04")                                     # 12-02 traded
+    fc = {**G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-01")), "2026-12-02"),
+          "made_at_utc": "2026-12-01T23:00:00Z"}
+    SY.declare(monkeypatch, LC, tmp_path, ["2026-12-02"])               # declared by mistake, after the forecast
+    s = SY.state(monkeypatch, G, p)
+    with pytest.raises(SystemExit, match="waits: 2026-12-02 is a declared closure"):
+        G.score("2026-12-02", state=s, fc=fc, now="2026-12-02T22:00:00Z")
+    with pytest.raises(SystemExit, match="traded on it"):
+        G.score("2026-12-02", state=s, fc=fc, now="2026-12-04T00:00:00Z")
+    i = p.dates.get_loc(pd.Timestamp("2026-12-02"))
+    flat = _without_row(p, i)                                          # a real closure: no rows on the date
+    void = G.score("2026-12-02", state=SY.state(monkeypatch, G, flat), fc=fc, now="2026-12-04T00:00:00Z")
+    assert void["void"] and void["guard"]["closure_checked"]["through"] == "2026-12-03"
+
+
+def test_a_forecast_across_a_retracted_closure_is_unscoreable(tmp_path, monkeypatch):
+    SY.declare(monkeypatch, LC, tmp_path, ["2026-12-02"])
+    p = SY.panel(end="2026-12-04")
+    i = p.dates.get_loc(pd.Timestamp("2026-12-02"))
+    fc = {**G.make(SY.state(monkeypatch, G, SY.truncate(_without_row(p, i), "2026-12-01")), "2026-12-03"),
+          "made_at_utc": "2026-12-02T23:00:00Z"}                        # from 12-01's close, over the closure
+    assert fc["made_from_close_of"] == "2026-12-01"
+    SY.declare(monkeypatch, LC, tmp_path, [])                           # the closure is withdrawn: 12-02 traded
+    res = G.score("2026-12-03", state=SY.state(monkeypatch, G, p), fc=fc, now="2026-12-04T00:00:00Z")
+    assert res["scoreable"] is False and "no longer the live session before" in res["why_not_scored"]
+
+
+def test_rh_bars_compares_fetch_times_and_lists_failed_calls(tmp_path, monkeypatch):
+    RB = _load("rh_bars", "research/live/rh_bars.py")
+    monkeypatch.setattr(RB, "DIR", tmp_path / "rh")
+    U = universe.tickers()
+    pay = {"data": {"results": [{"symbol": s, "bars": [{"begins_at": "2026-12-01T00:00:00Z", "close_price": "1",
+                                                         "low_price": "1"}]} for s in U[:75]]}}
+    base = {"interval": "day", "adjustment_type": "all", "bounds": "regular", "end_time": "2026-12-02",
+            "start_time": "2026-11-13", "symbols": U[:75]}
+
+    def transcript(name, calls):
+        lines = []
+        for k, (ts, res) in enumerate(calls):
+            lines.append({"timestamp": ts, "message": {"content": [
+                {"type": "tool_use", "id": f"toolu_{name}{k}", "name": RB.TOOL, "input": base}]}})
+            lines.append({"timestamp": ts, "message": {"content": [{"type": "tool_result", "tool_use_id": f"toolu_{name}{k}",
+                                                                    **res}]}})
+        p = tmp_path / f"{name}.jsonl"
+        p.write_text("".join(json.dumps(x) + "\n" for x in lines))
+        return p
+    ok = {"content": [{"type": "text", "text": json.dumps(pay)}]}
+    first = transcript("a", [("2026-12-01T23:50:00Z", ok), ("2026-12-02T00:20:00Z", {"is_error": True, "content": "boom"})])
+    out = RB.save([first])
+    assert out["written"] == ["bars_batch1_20261113_20261201.json"] and out["skipped"][0]["why"] == "the call failed"
+    monkeypatch.setattr(LC, "RH_DIR", tmp_path / "rh")
+    assert set(LC.rh_served_through().values()) == {pd.Timestamp("2026-11-30")}      # fetched before midnight
+    later = transcript("b", [("2026-12-02T00:40:00Z", ok)])                         # identical data, a later date
+    assert RB.save([first, later])["written_as_later_call"] == ["bars_batch1_20261113_20261201_r20261202T004000Z.json"]
+    assert set(LC.rh_served_through().values()) == {pd.Timestamp("2026-12-01")}
+    older = transcript("c", [("2026-12-01T22:00:00Z", {"content": [{"type": "text", "text": json.dumps(
+        {"data": {"results": [{"symbol": s, "bars": []} for s in U[:75]]}})}]})])
+    res = RB.save([older])
+    assert res["written"] == [] and res["written_as_later_call"] == [] and "not newer" in res["skipped"][0]["why"]

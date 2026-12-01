@@ -44,8 +44,9 @@ it is missing, and more than 5% missing marks the read as impaired.
 
 - **Timing.** Its layers file was written before the target session opened
   (09:30 New York), from an earnings snapshot fetched before that open.
-  `layers.py forecast` refuses at or after the open (wall clock), and a
-  snapshot fetched at or after it is never chosen.
+  `layers.py forecast` refuses at or after the open (wall clock, checked at
+  the start and again when the file is written; the file records both
+  times), and a snapshot fetched at or after it is never chosen.
 - **Specs.** The specs recorded in its layers file are the ones pinned in
   `config/layers_lock.json`. The specs never change inside the samples;
   `fit_layers.py --write` refuses once any layers file exists.
@@ -61,12 +62,18 @@ it is missing, and more than 5% missing marks the read as impaired.
     `python research/live/layers.py lock --reason TEXT`, from committed
     code, and takes effect when `config/layers_lock.json` is committed
     right after: its effective time is the later of its declared time and
-    the commit time of the first commit of the lock that holds it, read
-    from git.
+    the author time of the first commit of the lock that holds it, read
+    from git. The author time survives a rebase, an amend or a
+    cherry-pick, but a commit that holds the lock is still never rebased,
+    amended, squashed or cherry-picked: it is committed on the branch
+    itself and pushed before the next layers file is written.
   - The lock is append-only: the read and every writer refuse a lock that
     is uncommitted, has uncommitted changes, or whose committed history
-    rewrote an earlier entry. A file whose code was uncommitted, or where
-    git could not tell, never counts.
+    rewrote an earlier entry, and they refuse a shallow git history, in
+    which the lock's first commit cannot be read (`git fetch
+    --unshallow`). A file whose code was uncommitted, or where git could
+    not tell, never counts. "Uncommitted" covers research/live, config and
+    src/fearsignal, untracked files included.
   - `layers.py forecast`, `score` and `score-vol`, and `guard.py score` for
     a target that has a layers file, refuse (writing nothing) unless the
     lock is committed, the specs are the declared ones and the running code
@@ -328,9 +335,12 @@ uncommitted code (What counts), and the writers refuse it.
 0. **Code.** Before the first layers file, and after any change to
    `layers.py`, `earnings_pit.py`, `guard.py`, `livecal.py` or
    `fit_layers.py`: commit the code, run
-   `python research/live/layers.py lock --reason TEXT`, and commit
-   `config/layers_lock.json` right after. A version takes effect only when
-   the lock is committed.
+   `python research/live/layers.py lock --reason TEXT`, commit
+   `config/layers_lock.json` right after on the branch itself, and push it
+   before any layers, tail or vol file is written. A version takes effect
+   only when the lock is committed. Never rebase, amend, squash or
+   cherry-pick a commit that holds the lock, and run the routine from a
+   clone with the full history.
 1. **Closures.** If the exchange announced an unscheduled full-day closure,
    append it to `config/live_closures.json` and commit it before anything
    else runs. A declaration made in error is withdrawn under `retractions`.
@@ -350,9 +360,12 @@ uncommitted code (What counts), and the writers refuse it.
      any call it skipped and why;
    - `python research/live/guard.py check --source robinhood` exits
      non-zero on a broken panel and shows how far Robinhood's bars are
-     final (`robinhoods_own_bars_end`). If Robinhood had not yet published
-     the session, the bars are not final: call again later, and `rh_bars.py`
-     saves the new call under a name that sorts last.
+     final (`robinhoods_own_bars_end`, and `names_short_of_latest_session`).
+     Robinhood publishes a session name by name for hours after the close,
+     so until every name has a real bar, call again later (every name was
+     real by 10:05 UTC on 12-01) and save it; `rh_bars.py` saves the new
+     call under a name that sorts last. If that cannot happen before the
+     open, forecast with `--source yahoo`.
 4. **Score:**
    - `python research/live/guard.py score --pending` (every target not
      scored yet, the session just closed included; each one waits, writing
