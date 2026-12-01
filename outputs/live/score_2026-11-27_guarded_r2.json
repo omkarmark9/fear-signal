@@ -1,0 +1,38 @@
+{
+  "target_session": "2026-11-27",
+  "realized_count_ge_3sigma": 0,
+  "count_range_90": [
+    0.0,
+    37.25
+  ],
+  "model_mean": 8.07054600514887,
+  "realized_m_pct": 1.928590335998528,
+  "m_pct_range_90": [
+    1.599855,
+    3.19025
+  ],
+  "realized_band": "stressed",
+  "stocks_hit": [],
+  "brier_model": 0.0038521755223880597,
+  "brier_climatology": 0.0011424399999999996,
+  "flags": {
+    "count_outside_90": false,
+    "market_outside_90": false
+  },
+  "flagged": false,
+  "source": "robinhood",
+  "scoreable": true,
+  "guard": {
+    "origin": "2026-11-25",
+    "stocks_forecast": 134,
+    "stocks_scored": 134,
+    "left_out": [],
+    "masked_on_target": [],
+    "rule": "a stock-day counts only if the stock has a forecast and a one-session x on the target (gap mask); more than 5% of the forecast's stocks left out = unscoreable"
+  },
+  "revision": {
+    "number": 2,
+    "reason": "gap mask (research/live/guard.py) applied, scored on the forecast's own source (robinhood); the first guarded score was computed before the mask existed",
+    "first_score": "score_2026-11-27_guarded.json"
+  }
+}

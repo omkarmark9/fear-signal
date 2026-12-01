@@ -278,11 +278,34 @@ def score(target: str, state: State | None = None, fc: dict | None = None) -> di
     return res
 
 
+BOARD_HEAD = ("\n## Guarded scores (research/live/guard.py; from 2026-12-01)\n\n"
+              "| session | count (90% range) | M_pct (90% range) | Brier model / clim | flagged | source |\n"
+              "|---|---|---|---|---|---|\n")
+
+
+def board_row(res: dict) -> str:
+    fl = "unscoreable" if not res.get("scoreable", True) else ("yes" if res["flagged"] else "no")
+    lo, hi = res["count_range_90"]
+    a, b = res["m_pct_range_90"]
+    return (f"| {res['target_session']} | {res['realized_count_ge_3sigma']} ({lo:.1f}-{hi:.1f}) | "
+            f"{res['realized_m_pct']:.2f} ({a:.2f}-{b:.2f}) | {res['brier_model']:.4f} / "
+            f"{res['brier_climatology']:.4f} | {fl} | {res.get('source', '')} |\n")
+
+
+def append_board(res: dict) -> None:
+    board = OUT / "SCOREBOARD.md"
+    text = board.read_text() if board.exists() else "# Live forecast scoreboard\n"
+    if "## Guarded scores" not in text:
+        text = text.rstrip("\n") + "\n" + BOARD_HEAD
+    board.write_text(text + board_row(res))
+
+
 def write_score(target: str, reason: str | None = None) -> Path:
     first = OUT / f"score_{target}_guarded.json"
     res = score(target)
     if not first.exists():
         path = first
+        append_board(res)                  # the first score of a session is its scoreboard row
     else:
         if not reason:
             raise SystemExit(f"{first} exists; the first score stands. A rerun needs --reason and is written as a revision")
@@ -327,5 +350,8 @@ if __name__ == "__main__":
                                                   "m_pct_range_90", "brier_model", "brier_climatology",
                                                   "scoreable", "flagged")})
     else:
-        print(json.dumps(check(a.source), indent=1, default=str))
+        res = check(a.source)
+        print(json.dumps(res, indent=1, default=str))
+        if res["sessions_without_any_bar"] or res["unscheduled_panel_dates"]:
+            sys.exit("the panel is broken (see sessions_without_any_bar / unscheduled_panel_dates); fix the data")
     sys.exit(0)

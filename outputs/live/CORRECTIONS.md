@@ -37,3 +37,18 @@ under the mask. SNDK has no forecast there either, because its 11-30 Yahoo
 close is missing. The 5-session volatility point moves from 56.94% to
 56.97%, because SNDK's five-session return no longer enters the basket's
 11-27 return.
+
+**With Robinhood's complete history** (daily bars for all 134 names,
+2026-11-13..11-30, fetched 2026-12-01 10:05 UTC and saved from the session
+transcript by `research/live/rh_bars.py`), SNDK has every bar. The gap mask
+changes nothing there.
+
+| output | published | Robinhood history |
+|---|---|---|
+| SNDK on 11-27 | x 3.25 (a five-session drawdown), Z 1.85, P(panic) 0.201 | x = 0 (its low, 77.10, stayed above the 11-25 close, 73.61), Z 1.45, P(panic) 0.074 |
+| SNDK's q_next for 11-30 | 7.6% (rank 2) | 6.07% (rank 28) |
+| model 1 on 11-27: M_pct | 1.932 | 1.929 |
+| model 1 on 11-27: stocks with x ≥ 3 | 1 (SNDK) | 0 |
+
+From 2026-12-02 the live forecasts use the Robinhood source when its bars
+cover the forecast's close (docs/LAYERS.md, daily routine).

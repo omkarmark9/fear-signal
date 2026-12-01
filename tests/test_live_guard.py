@@ -120,7 +120,10 @@ def _write(d, name, obj):
 
 def test_scores_are_written_once_and_a_rerun_is_a_revision(tmp_path, monkeypatch):
     monkeypatch.setattr(G, "OUT", tmp_path)
-    monkeypatch.setattr(G, "score", lambda target: {"target_session": target, "flagged": False})
+    fake = lambda target: {"target_session": target, "flagged": False, "scoreable": True, "source": "robinhood",
+                           "realized_count_ge_3sigma": 2, "count_range_90": [0.0, 21.0], "realized_m_pct": 1.5,
+                           "m_pct_range_90": [1.1, 2.4], "brier_model": 0.01, "brier_climatology": 0.02}
+    monkeypatch.setattr(G, "score", fake)
     p = G.write_score("2026-12-01")
     assert p.name == "score_2026-12-01_guarded.json"
     with pytest.raises(SystemExit, match="first score stands"):
@@ -128,6 +131,8 @@ def test_scores_are_written_once_and_a_rerun_is_a_revision(tmp_path, monkeypatch
     r = G.write_score("2026-12-01", reason="Robinhood published the final bar")
     assert r.name == "score_2026-12-01_guarded_r2.json"
     assert json.loads(r.read_text())["revision"]["reason"] == "Robinhood published the final bar"
+    rows = [x for x in (tmp_path / "SCOREBOARD.md").read_text().splitlines() if x.startswith("| 2026-12-01")]
+    assert rows == ["| 2026-12-01 | 2 (0.0-21.0) | 1.50 (1.10-2.40) | 0.0100 / 0.0200 | no | robinhood |"]
 
 
 def test_the_alarm_skips_unscoreable_sessions(tmp_path, monkeypatch):

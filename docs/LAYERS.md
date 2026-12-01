@@ -178,10 +178,18 @@ point-in-time calendar). Tests: `tests/test_live_layers.py`.
    above, then runs:
    `python research/live/earnings_pit.py collect <session transcript>`
 2. **Bars.** Refresh, then check for gaps:
-   - `fearsignal refresh`;
-   - save Robinhood daily bars as before;
+   - `fearsignal refresh` (Yahoo, both live caches);
+   - after 00:00 UTC, when Robinhood's daily bar for the session is
+     complete, the agent fetches it with `get_equity_historicals`. It
+     makes one call for the universe's first 75 names and one for the
+     other 59, each with start 2026-11-13, end the day after the
+     session, interval day, adjustment all and bounds regular. Then:
+     `python research/live/rh_bars.py <session transcript>`;
    - `python research/live/guard.py check` lists every stock whose latest
-     bar follows a missing session.
+     bar follows a missing session. It exits non-zero on a broken panel.
+   - The forecast uses the Robinhood source when its bars cover the
+     forecast's close, and Yahoo otherwise. The source is recorded in the
+     forecast.
 3. **Score the session that just closed:**
    - `python research/live/guard.py score --target <session just closed>`;
    - `python research/live/layers.py score --target <same>`;

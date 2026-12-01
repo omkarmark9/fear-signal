@@ -50,12 +50,15 @@ def _results(content) -> tuple[dict | None, str | None]:
     else:
         text = str(content or "")
         m = SAVED.search(text)
-        if m:
+        if m:                     # too large to show inline: the harness saved it verbatim
             path = Path(m.group(1))
             if not path.exists():
                 return None, f"saved result {path} is missing"
             doc = json.loads(path.read_text())
-            text = "".join(p.get("text", "") for p in doc if isinstance(p, dict))
+            if isinstance(doc, dict):          # the payload itself
+                text = json.dumps(doc)
+            else:                              # a list of content parts
+                text = "".join(p.get("text", "") for p in doc if isinstance(p, dict))
     try:
         pay = json.loads(text)
     except json.JSONDecodeError:

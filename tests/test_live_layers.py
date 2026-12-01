@@ -154,3 +154,40 @@ def test_snapshots_are_collected_verbatim_once_and_chosen_point_in_time(tmp_path
     f.write_text(f.read_text().replace("MRVL", "MRVX"))
     with pytest.raises(SystemExit, match="SHA-256"):
         EP.snapshot_for("2026-12-01", "2026-12-01T22:00:00Z")
+
+
+def test_a_result_the_harness_saved_to_a_file_is_read_in_both_formats(tmp_path):
+    pay = {"data": {"results": [{"symbol": "NVDA", "bars": []}]}, "guide": "g"}
+    whole = tmp_path / "whole.txt"
+    whole.write_text(json.dumps(pay))                                  # the payload itself
+    parts = tmp_path / "parts.txt"
+    parts.write_text(json.dumps([{"type": "text", "text": json.dumps(pay)}]))   # a list of content parts
+    for f in (whole, parts):
+        got, why = EP._results(f"Error: result exceeds maximum allowed tokens. Output has been saved to {f}.\nFormat: ...")
+        assert why is None and got == pay
+    assert EP._results("Output has been saved to /nonexistent/x.txt.")[0] is None
+
+
+def test_rh_bars_saves_only_the_two_standard_batches_from_the_fixed_start(tmp_path, monkeypatch):
+    RB = _load("rh_bars", "research/live/rh_bars.py")
+    monkeypatch.setattr(RB, "DIR", tmp_path / "rh")
+    U = universe.tickers()
+    def res(syms):
+        return {"data": {"results": [{"symbol": s, "bars": [{"begins_at": "2026-11-30T00:00:00Z", "close_price": "1",
+                                                              "low_price": "1"}]} for s in syms]}, "guide": "g"}
+    base = {"interval": "day", "adjustment_type": "all", "bounds": "regular", "end_time": "2026-12-01"}
+    lines = []
+    calls = [({**base, "symbols": U[:75], "start_time": "2026-11-13"}, res(U[:75])),
+             ({**base, "symbols": U[75:], "start_time": "2026-11-13"}, res(U[75:])),
+             ({**base, "symbols": U[:2], "start_time": "2026-11-13"}, res(U[:2])),          # not a standard batch
+             ({**base, "symbols": U[:75], "start_time": "2026-11-19"}, res(U[:75]))]         # not the fixed start
+    for k, (inp, pay) in enumerate(calls):
+        lines.append({"timestamp": f"2026-12-02T00:1{k}:00Z", "message": {"content": [
+            {"type": "tool_use", "id": f"toolu_rh{k}", "name": RB.TOOL, "input": inp}]}})
+        lines.append({"timestamp": f"2026-12-02T00:1{k}:05Z", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": f"toolu_rh{k}", "content": [{"type": "text", "text": json.dumps(pay)}]}]}})
+    tr = tmp_path / "t.jsonl"
+    tr.write_text("".join(json.dumps(x) + "\n" for x in lines))
+    out = RB.save([tr])
+    assert out["written"] == ["bars_batch1_20261113_20261130.json", "bars_batch2_20261113_20261130.json"]
+    assert RB.save([tr])["kept_existing_identical"] == out["written"]
