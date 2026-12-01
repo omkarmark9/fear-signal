@@ -1,0 +1,537 @@
+{
+ "plan": "research/trading/v2/PLAN_insider.md",
+ "union": {
+  "n_trials": 227,
+  "n_v2": 215,
+  "n_ib": 12,
+  "n_eff": 15.942502402614931,
+  "stepm_first_critical_t": 3.149425825314578,
+  "stepm_steps": [
+   {
+    "critical_t": 3.149425825314578,
+    "n_rejected": 5
+   },
+   {
+    "critical_t": 3.145218770360792,
+    "n_rejected": 0
+   }
+  ],
+  "pbo": {
+   "pbo": 0.1703185703185703,
+   "n_splits": 12870,
+   "S": 16,
+   "K": 227,
+   "median_logit": 1.0753554265038423,
+   "p_selected_oos_sharpe_below_0": 0.10155400155400156,
+   "degradation_slope": -0.548304581518249,
+   "mean_selected_oos_sharpe_daily": 0.07040298791283431
+  }
+ },
+ "ib_alone_reported": {
+  "n_eff": 4.500267556596908,
+  "stepm_first_critical_t": 2.141014969577159,
+  "rejected": []
+ },
+ "trials": {
+  "IB|{\"H\": 20, \"V\": 50000.0, \"cond\": \"none\"}": {
+   "t": -0.7665200546250949,
+   "sharpe_annual": -0.6184160629703234,
+   "n_events": 59,
+   "dsr": {
+    "sr_daily": -0.03895655022350322,
+    "sr_annual": -0.6184160629703234,
+    "sr0_daily": 0.10839870708796306,
+    "skew": 0.23994248054808745,
+    "kurtosis": 5.641529754080183,
+    "N": 15.942502402614931,
+    "dsr": 0.0005188713957808057,
+    "psr_vs_0": 0.19292647979858374
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": false,
+    "pbo": true,
+    "min_events": true,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.03895655022350322,
+     "sr_annual": -0.6184160629703234,
+     "sr0_daily": 0.02527714982533862,
+     "skew": 0.23994248054808745,
+     "kurtosis": 5.641529754080183,
+     "N": 4.500267556596908,
+     "dsr": 0.076383593295087,
+     "psr_vs_0": 0.19292647979858374
+    }
+   }
+  },
+  "IB|{\"H\": 20, \"V\": 50000.0, \"cond\": \"name_fear\"}": {
+   "t": -1.0654885834388377,
+   "sharpe_annual": -0.9125454786572235,
+   "n_events": 34,
+   "dsr": {
+    "sr_daily": -0.05748496182293841,
+    "sr_annual": -0.9125454786572235,
+    "sr0_daily": 0.10839870708796306,
+    "skew": -0.0030264608865176504,
+    "kurtosis": 8.277290770755716,
+    "N": 15.942502402614931,
+    "dsr": 0.00010687405285449038,
+    "psr_vs_0": 0.09975512989359325
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": false,
+    "pbo": true,
+    "min_events": true,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.05748496182293841,
+     "sr_annual": -0.9125454786572235,
+     "sr0_daily": 0.02527714982533862,
+     "skew": -0.0030264608865176504,
+     "kurtosis": 8.277290770755716,
+     "N": 4.500267556596908,
+     "dsr": 0.032367558341481424,
+     "psr_vs_0": 0.09975512989359325
+    }
+   }
+  },
+  "IB|{\"H\": 20, \"V\": 50000.0, \"cond\": \"market_fear\"}": {
+   "t": -0.2875598336689125,
+   "sharpe_annual": -0.24649978103386708,
+   "n_events": 22,
+   "dsr": {
+    "sr_daily": -0.015528026639225912,
+    "sr_annual": -0.24649978103386708,
+    "sr0_daily": 0.10839870708796306,
+    "skew": -0.4130880182598944,
+    "kurtosis": 13.857430041420908,
+    "N": 15.942502402614931,
+    "dsr": 0.002703663522141896,
+    "psr_vs_0": 0.36371416108137267
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": true,
+    "pbo": true,
+    "min_events": false,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.015528026639225912,
+     "sr_annual": -0.24649978103386708,
+     "sr0_daily": 0.02527714982533862,
+     "skew": -0.4130880182598944,
+     "kurtosis": 13.857430041420908,
+     "N": 4.500267556596908,
+     "dsr": 0.17985186907857204,
+     "psr_vs_0": 0.36371416108137267
+    }
+   }
+  },
+  "IB|{\"H\": 60, \"V\": 50000.0, \"cond\": \"none\"}": {
+   "t": -1.0768640876117805,
+   "sharpe_annual": -0.6935566079287904,
+   "n_events": 52,
+   "dsr": {
+    "sr_daily": -0.04368995963631208,
+    "sr_annual": -0.6935566079287904,
+    "sr0_daily": 0.10839870708796306,
+    "skew": 0.528698866549054,
+    "kurtosis": 4.665955822122384,
+    "N": 15.942502402614931,
+    "dsr": 0.00038594464292324447,
+    "psr_vs_0": 0.16702565179604745
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": false,
+    "pbo": true,
+    "min_events": true,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.04368995963631208,
+     "sr_annual": -0.6935566079287904,
+     "sr0_daily": 0.02527714982533862,
+     "skew": 0.528698866549054,
+     "kurtosis": 4.665955822122384,
+     "N": 4.500267556596908,
+     "dsr": 0.06364651292675692,
+     "psr_vs_0": 0.16702565179604745
+    }
+   }
+  },
+  "IB|{\"H\": 60, \"V\": 50000.0, \"cond\": \"name_fear\"}": {
+   "t": -1.9104988165560637,
+   "sharpe_annual": -1.2136642281494388,
+   "n_events": 30,
+   "dsr": {
+    "sr_daily": -0.07645366006710885,
+    "sr_annual": -1.2136642281494388,
+    "sr0_daily": 0.10839870708796306,
+    "skew": -0.25017561030864693,
+    "kurtosis": 6.220450512360993,
+    "N": 15.942502402614931,
+    "dsr": 1.580471172564049e-05,
+    "psr_vs_0": 0.04260831687972966
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": false,
+    "pbo": true,
+    "min_events": true,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.07645366006710885,
+     "sr_annual": -1.2136642281494388,
+     "sr0_daily": 0.02527714982533862,
+     "skew": -0.25017561030864693,
+     "kurtosis": 6.220450512360993,
+     "N": 4.500267556596908,
+     "dsr": 0.011003452269897624,
+     "psr_vs_0": 0.04260831687972966
+    }
+   }
+  },
+  "IB|{\"H\": 60, \"V\": 50000.0, \"cond\": \"market_fear\"}": {
+   "t": -0.7854401219524406,
+   "sharpe_annual": -0.48556311427727034,
+   "n_events": 17,
+   "dsr": {
+    "sr_daily": -0.03058760110008794,
+    "sr_annual": -0.48556311427727034,
+    "sr0_daily": 0.10839870708796306,
+    "skew": 0.8788936423844977,
+    "kurtosis": 9.518978712235313,
+    "N": 15.942502402614931,
+    "dsr": 0.0010812061251873693,
+    "psr_vs_0": 0.24984823923401678
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": false,
+    "pbo": true,
+    "min_events": false,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.03058760110008794,
+     "sr_annual": -0.48556311427727034,
+     "sr0_daily": 0.02527714982533862,
+     "skew": 0.8788936423844977,
+     "kurtosis": 9.518978712235313,
+     "N": 4.500267556596908,
+     "dsr": 0.10883440164049102,
+     "psr_vs_0": 0.24984823923401678
+    }
+   }
+  },
+  "IB|{\"H\": 20, \"V\": 250000.0, \"cond\": \"none\"}": {
+   "t": -0.7289807774151811,
+   "sharpe_annual": -0.5201409632061575,
+   "n_events": 37,
+   "dsr": {
+    "sr_daily": -0.03276580084145453,
+    "sr_annual": -0.5201409632061575,
+    "sr0_daily": 0.10839870708796306,
+    "skew": 1.0177855736020482,
+    "kurtosis": 13.557602518714036,
+    "N": 15.942502402614931,
+    "dsr": 0.0009571067194406068,
+    "psr_vs_0": 0.23567234553308664
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": false,
+    "pbo": true,
+    "min_events": true,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.03276580084145453,
+     "sr_annual": -0.5201409632061575,
+     "sr0_daily": 0.02527714982533862,
+     "skew": 1.0177855736020482,
+     "kurtosis": 13.557602518714036,
+     "N": 4.500267556596908,
+     "dsr": 0.10098443839149052,
+     "psr_vs_0": 0.23567234553308664
+    }
+   }
+  },
+  "IB|{\"H\": 20, \"V\": 250000.0, \"cond\": \"name_fear\"}": {
+   "t": -0.1966660466159353,
+   "sharpe_annual": -0.12850066399540575,
+   "n_events": 19,
+   "dsr": {
+    "sr_daily": -0.008094780958059884,
+    "sr_annual": -0.12850066399540575,
+    "sr0_daily": 0.10839870708796306,
+    "skew": 0.8868166966707559,
+    "kurtosis": 13.759443960247989,
+    "N": 15.942502402614931,
+    "dsr": 0.004689808156353003,
+    "psr_vs_0": 0.42837212211355374
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": true,
+    "pbo": true,
+    "min_events": false,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.008094780958059884,
+     "sr_annual": -0.12850066399540575,
+     "sr0_daily": 0.02527714982533862,
+     "skew": 0.8868166966707559,
+     "kurtosis": 13.759443960247989,
+     "N": 4.500267556596908,
+     "dsr": 0.22837140553988156,
+     "psr_vs_0": 0.42837212211355374
+    }
+   }
+  },
+  "IB|{\"H\": 20, \"V\": 250000.0, \"cond\": \"market_fear\"}": {
+   "t": -0.19318361107050055,
+   "sharpe_annual": -0.16262808481806101,
+   "n_events": 15,
+   "dsr": {
+    "sr_daily": -0.010244606395793056,
+    "sr_annual": -0.16262808481806101,
+    "sr0_daily": 0.10839870708796306,
+    "skew": 0.7926462687413893,
+    "kurtosis": 15.26876805985812,
+    "N": 15.942502402614931,
+    "dsr": 0.004091929314162081,
+    "psr_vs_0": 0.4096919202527122
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": false,
+    "pbo": true,
+    "min_events": false,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.010244606395793056,
+     "sr_annual": -0.16262808481806101,
+     "sr0_daily": 0.02527714982533862,
+     "skew": 0.7926462687413893,
+     "kurtosis": 15.26876805985812,
+     "N": 4.500267556596908,
+     "dsr": 0.21425939579742959,
+     "psr_vs_0": 0.4096919202527122
+    }
+   }
+  },
+  "IB|{\"H\": 60, \"V\": 250000.0, \"cond\": \"none\"}": {
+   "t": -1.2789009876281938,
+   "sharpe_annual": -0.7676243263516327,
+   "n_events": 32,
+   "dsr": {
+    "sr_daily": -0.04835578732975965,
+    "sr_annual": -0.7676243263516327,
+    "sr0_daily": 0.10839870708796306,
+    "skew": 0.5193188647137632,
+    "kurtosis": 5.347920685515823,
+    "N": 15.942502402614931,
+    "dsr": 0.000268976005172017,
+    "psr_vs_0": 0.14283088240715397
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": false,
+    "pbo": true,
+    "min_events": true,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.04835578732975965,
+     "sr_annual": -0.7676243263516327,
+     "sr0_daily": 0.02527714982533862,
+     "skew": 0.5193188647137632,
+     "kurtosis": 5.347920685515823,
+     "N": 4.500267556596908,
+     "dsr": 0.05199591903598115,
+     "psr_vs_0": 0.14283088240715397
+    }
+   }
+  },
+  "IB|{\"H\": 60, \"V\": 250000.0, \"cond\": \"name_fear\"}": {
+   "t": -1.004365814280676,
+   "sharpe_annual": -0.5690654185423845,
+   "n_events": 16,
+   "dsr": {
+    "sr_daily": -0.03584775183785794,
+    "sr_annual": -0.5690654185423845,
+    "sr0_daily": 0.10839870708796306,
+    "skew": 0.16147378745044436,
+    "kurtosis": 6.950633841141564,
+    "N": 15.942502402614931,
+    "dsr": 0.0006492448957359993,
+    "psr_vs_0": 0.2120554115314104
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": true,
+    "pbo": true,
+    "min_events": false,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.03584775183785794,
+     "sr_annual": -0.5690654185423845,
+     "sr0_daily": 0.02527714982533862,
+     "skew": 0.16147378745044436,
+     "kurtosis": 6.950633841141564,
+     "N": 4.500267556596908,
+     "dsr": 0.08645336858014596,
+     "psr_vs_0": 0.2120554115314104
+    }
+   }
+  },
+  "IB|{\"H\": 60, \"V\": 250000.0, \"cond\": \"market_fear\"}": {
+   "t": -1.8385565292930461,
+   "sharpe_annual": -1.1740619331683797,
+   "n_events": 11,
+   "dsr": {
+    "sr_daily": -0.07395894997503019,
+    "sr_annual": -1.1740619331683797,
+    "sr0_daily": 0.10839870708796306,
+    "skew": 0.19582066795342729,
+    "kurtosis": 8.069565008947066,
+    "N": 15.942502402614931,
+    "dsr": 2.7498935858745686e-05,
+    "psr_vs_0": 0.050941683877299956
+   },
+   "criteria": {
+    "stepm": false,
+    "dsr": false,
+    "robust_25bps_delay": false,
+    "event_t_episode": false,
+    "same_stock": false,
+    "pbo": true,
+    "min_events": false,
+    "placebo": false
+   },
+   "candidate": false,
+   "diagnostics": null,
+   "reported_only": {
+    "stepm_ib_alone_rejects": false,
+    "dsr_ib_alone": {
+     "sr_daily": -0.07395894997503019,
+     "sr_annual": -1.1740619331683797,
+     "sr0_daily": 0.02527714982533862,
+     "skew": 0.19582066795342729,
+     "kurtosis": 8.069565008947066,
+     "N": 4.500267556596908,
+     "dsr": 0.014086838873434395,
+     "psr_vs_0": 0.050941683877299956
+    }
+   }
+  }
+ },
+ "candidates": [],
+ "chosen": null,
+ "rule": {
+  "alpha": 0.1,
+  "dsr_min": 0.95,
+  "event_t_min": 2.0,
+  "placebo_min": 0.95,
+  "pbo_max": 0.5,
+  "min_events": 30,
+  "B": 4000,
+  "n_placebo": 200,
+  "seed": 0
+ },
+ "inputs": {
+  "insider_purchases.jsonl": "7ea55deefd5843dc1b288805a5983a8289a3ed044d57f66f8971385e9827eb99"
+ },
+ "code": {
+  "head": "6273b07cb7948afb0e33b32696201f09e89e3642",
+  "src_tree": "e448f96512dda7d6558e7baed4d9671914c0a3ca"
+ }
+}

@@ -576,3 +576,44 @@ this commit, with data/raw copied). trading-live did not run on
 2026-11-30. No monitor firing is lost: no event signalled after
 2026-11-27 can close before its 20 sessions, and the next run computes
 from the data.
+
+## 2026-12-01, IB (insider purchases into fear): not supported
+
+**The run.** The 12 pre-registered trials ran on dev at 6273b07
+(`outputs/trading/v2/ib/`). v2's registry is untouched.
+
+| V | H | none | name fear | market fear |
+|---|---|---|---|---|
+| $50k | 20 | t −0.77 (59 events) | −1.07 (34) | −0.29 (22) |
+| $50k | 60 | −1.08 (52) | −1.91 (30) | −0.79 (17) |
+| $250k | 20 | −0.73 (37) | −0.20 (19) | −0.19 (15) |
+| $250k | 60 | −1.28 (32) | −1.00 (16) | −1.84 (11) |
+
+- Every t is negative, and every per-event mean excess return is negative
+  (−0.6% to −13.1%).
+- StepM rejects none:
+  - over the union of 227 trials, the critical t is 3.15;
+  - over IB alone, reported only, it is 2.14.
+- The union's PBO is 0.17, with 15.9 effective trials.
+- There is no candidate. By the plan, IB is not supported and 2026 is not
+  read.
+
+**The pre-run review ran only in part,** because of the usage limit.
+- Its data-integrity lens re-extracted all 575 records byte for byte. It
+  reproduced Amendment 1's counts and the per-trial event counts above.
+- Its findings are unverified:
+  - a few private block purchases pass the price test;
+  - Amendment 1's premise about TSM is out of date: foreign private
+    issuers' insiders have filed Form 4 since 2026-03-18. This touches
+    only 2026 records, which were never read;
+  - one misflagged PLTR purchase is excluded;
+  - the vendor's file_date may differ from EDGAR's for some records;
+  - deduplication can merge distinct purchases made in one filing.
+- None plausibly changes the outcome. A claim needs a t above +3.1, and
+  every trial's t is negative.
+
+**Reading.** In this universe in 2024–25, officers' and directors'
+purchases were followed by underperformance against β × the basket,
+though not significantly. That includes purchases made into fear. It
+matches v2's theme: stock-specific news is followed by underperformance,
+whichever its sign.
