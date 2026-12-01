@@ -14,14 +14,17 @@ K, W = 9, 20
 
 
 def flags() -> list[tuple[str, bool]]:
+    """One (session, flagged) per scored session. The first guarded score stands (revisions,
+    score_<d>_guarded_r<k>.json, do not replace it); an unscoreable session is left out."""
     best = {}
     for f in sorted(OUT.glob("score_*.json")):
         m = re.fullmatch(r"score_(\d{4}-\d{2}-\d{2})(_guarded)?\.json", f.name)
         if not m:
             continue
         if m.group(2) or m.group(1) not in best:
-            best[m.group(1)] = bool(json.loads(f.read_text())["flagged"])
-    return sorted(best.items())
+            doc = json.loads(f.read_text())
+            best[m.group(1)] = None if doc.get("scoreable", True) is False else bool(doc["flagged"])
+    return sorted((d, v) for d, v in best.items() if v is not None)
 
 
 def alarm() -> dict:

@@ -56,11 +56,14 @@ any revision.
       every name), with `--calendar-reason TEXT`. A `--held` date must be
       such a session. This catches an undeclared closure only if neither
       pull serves a bar on it. If either pull still serves one, even for
-      one name, the archive fills the other names there, the closure
-      cannot be declared (it has bars), and it is read as a session; the
-      output's `data.archive_only_sessions` then lists the date for a cache
-      that serves it only from the archive (nothing, if both pulls serve a
-      bar).
+      one name, the closure cannot be declared (it has bars). *(Corrected
+      2026-12-01, Amendment 3: such a day is read as a session only when
+      the archive holds an earlier placeholder for the other names. Without
+      one, the read refuses the date under every declaration: too few names
+      undeclared, bars when declared closed. Amendment 3 gives the
+      procedure for both cases.)* The output's
+      `data.archive_only_sessions` lists the date for a cache that serves it
+      only from the archive (nothing, if both pulls serve a bar).
   - **Both datasets must hold exactly those sessions:** the trading price
     cache and model 1's panel. The read refuses otherwise.
   - **Coverage.** Each session must have usable bars for at least 90% of
@@ -262,7 +265,8 @@ any revision.
         from both archives, with the reason logged. That helps only when
         neither pull serves a bar on the date; otherwise the read refuses
         the date either way (too few names undeclared, bars declared
-        closed) until the vendor withdraws its bar.
+        closed) until the vendor withdraws its bar, or until the procedure
+        of Amendment 3 removes the stray rows.
       - Filled raw prices are put on the pull's basis by the split factor
         (volume the other way).
       - Filled adjusted closes are put on it by the dividend factor of
@@ -585,3 +589,126 @@ An amendment is allowed only with a logged reason, and only before the
 read. Any change to a rule is judged on sessions after the amendment's
 own commit. A declared closure, held session or exit is not an amendment
 (see "Sample and read").
+
+### Amendment 1 (2026-12-01): reported-only companions of P2-2
+
+**Reason.** The model-improvement review of 2026-12-01
+(research/trading/v2/LOG.md) confirmed three limits of what a P2-2 claim
+shows:
+- **The test is oversized.** The 20-day windows overlap and the
+  differential is persistent (lag-1 autocorrelation 0.92–0.96), so the
+  SB(20) s.e. understates the long-run variance. Under dev-like dependence
+  the declared test's size is about 9%: the median of 20 null models, 18 of
+  which are oversized, against a nominal 5%.
+- **The level rule favours σ̃.** Both forecasters are leveled by the ratio
+  of sums. That is the optimal level for Patton's b = −1 loss, not for
+  QLIKE. It leaves EWMA's variance 22–29% too low on the QLIKE scale. In
+  2026 about 70% of the differential was EWMA's level.
+- **The edge is mostly the base scale.** Most of the yardstick's edge comes
+  from its robust 126-session scale, not from the regime layer, although
+  the layer's share was larger in 2026 (31%) than on dev.
+
+**What changes.**
+- No claim rule, threshold, statistic or input changes.
+- Beside the declared statistic, the read's report adds three lines,
+  computed by `research/trading/p22_companions.py` on the read's own state
+  and window. Each is reported with the SB(20) t and with an EWC long-run
+  s.e. (ν = 8) against Student t(8):
+  1. **Robustness:** P2-2's own daily differential with the EWC(8) s.e.
+  2. **Layer line:** frozen v3's σ̃ (committed level) against the
+     regime-free null κ_b σ √20, with κ_b = 1.3168 from the same ratio-of-sums
+     rule on dev.
+  3. **Fair-level line:** σ̃ and EWMA each at its own dev QLIKE-optimal
+     level k² = mean(RV/F): 0.9457 for frozen v3's σ̃ and 1.3793 for EWMA.
+- The dev levels are frozen in `config/p22_companions.json`. The script
+  checks that its "declared" line reproduces P2-2's statistic to machine
+  precision.
+  - On 2026 (before the sample, for illustration), the declared t is −1.31
+    with SB(20) and −0.94 with EWC(8).
+  - The layer line there is −0.020 (t −1.67 / −1.47), and the fair-level
+    line −0.013 (t −0.83 / −0.52).
+
+**Write-up rules,** fixed before any P2-2 window has closed (the first
+closes on 2026-12-29):
+- a claim that fails EWC(8) at one-sided 0.05 is written up as "claimed by
+  the declared rule; not robust to the 20-day overlap";
+- a claim whose layer line is not negative is written up as "the edge comes
+  from the robust 126-session scale, not from the regime layer";
+- a claim whose fair-level line is not negative is written up as "the edge
+  depends on the level rule".
+
+**Power.** The power stated above for P2-2 (0.57 at 2026's effect) assumes
+the SB(20) s.e. is right. It is therefore optimistic; no corrected figure
+is declared.
+
+### Amendment 2 (2026-12-01): a sensitivity check for multi-session drawdowns
+
+**Reason.**
+- x is the drawdown to the low from a stock's last VALID close. When a
+  vendor misses a stock's bars, the next bar's x spans several sessions,
+  and model 1's filter reads it as one session's drawdown.
+- In v3's estimation window P(x ≥ 3) is 3.4% for a one-session x and 17%
+  for a five-session x.
+- SNDK's 2026-11-27 bar in `live_frozen_20261127.parquet`, a hashed input
+  of this read, spans five sessions (2026-11-20..11-25 are missing).
+- No stock-day of v3's estimation window spans more than one session.
+
+**What changes.**
+- The primaries stay exactly as locked.
+- Beside P2-1 and P2-2, the read's report adds the same two statistics
+  recomputed with every such stock-day after 2026-11-23 set to MISSING in
+  model 1's panel before the frozen filter runs. These are stock-days whose
+  previous valid bar is not the previous NYSE session.
+- The rule is `gap_mask` in `research/live/guard.py`, which the live path
+  has applied since 2026-12-02. The report lists the masked stock-days.
+- This is reported only. It decides nothing.
+
+### Amendment 3 (2026-12-01): stray bars on an unscheduled closure or a non-session date (procedure only)
+
+**Reason.** Round 8 of the lock's verification reported this, and the
+review of 2026-12-01 reproduced it three times. Take a scheduled session
+D on which the NYSE did not open, where a final pull still serves usable
+bars for some names:
+- with no archived placeholder for the others, the read refuses D under
+  every declaration;
+- with an earlier placeholder in the archive, the closure cannot be
+  declared, and the read reads D as a session made of placeholder bars.
+
+A stray bar on a weekend or a scheduled holiday likewise refuses the read,
+and no declaration exists for it. Unscheduled closures are not rare:
+seven since 1990, so about a 26% chance within the sample. Any rule change
+is judged on sessions after its commit, so this procedure is committed now,
+before any closure.
+
+**Procedure.** It changes no code, claim or threshold.
+1. **Refresh later first.** Vendors usually withdraw such bars.
+2. **When stray rows may be removed.** If the bars persist at the read, the
+   operator may remove them only when:
+   - the exchange's record shows D closed (or D is no session at all);
+   - no row of the trade pull on D traded, that is, none has volume > 0
+     and high > low.
+
+   This holds whatever the number of names. If any row on D traded, D is a
+   session and nothing is removed.
+3. **Steps, immediately before the read:**
+   - keep byte copies of `data/raw/live.parquet` and
+     `data/raw/trade_ohlcv_live.parquet` in a new git-ignored folder,
+     `data/raw/closure_deletions/<D>/`. They must not go in
+     `outputs/trading/prospective/`, which is a read trace, or in
+     `data/raw/archive/`, which holds read inputs;
+   - delete exactly the rows dated D from both files;
+   - read with `--closed D` (when D is a scheduled session) and
+     `--calendar-reason TEXT`. TEXT lists D, the deleted rows (ticker and
+     count per file, and each file's own columns), and both files' SHA-256
+     before and after the deletion.
+
+   The read writes that text to its marker, its run log and its output
+   before any outcome is computed.
+4. **Logging.** Nothing is written to `outputs/trading/prospective/RUNLOG.md`
+   before the read: the file's existence makes the read treat itself as a
+   second read (`prior_reads`). The full row list goes to RUNLOG.md and to
+   research/trading/v2/LOG.md after the read.
+
+**Checked.** A skeptic ran this procedure on the round-7 synthetic future.
+The read completed as a first read, with the same numbers as the clean
+closure: window to 2028-07-05, P2-1 t −0.5422, P2-2 t −3.2705.

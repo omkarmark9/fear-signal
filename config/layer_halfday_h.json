@@ -1,0 +1,46 @@
+{
+ "layer": "H",
+ "what": "half-day layer on v3's q_next",
+ "fitted_on_data_through": "2026-11-23",
+ "fit_script": "research/live/fit_layers.py",
+ "fit_script_sha256": "8ff5abdb7fb111a62ae36d5b53c0042da8533a24855c76e4d8ead616b0242180",
+ "inputs_sha256": {
+  "outputs/v3/stock_fear_v3_insample.csv.gz": "f816832be8c3974e79aa96bbec866b8ac3f2af896075d0c59826141c2cb8f5c1",
+  "config/frozen_v3.json": "c3804d1ffe9822ebc1d8c6408f2429cb68794a4cda38bd4c964d9a24965fd14a",
+  "data/raw/earnings_calendar.json": "8b1991bb6880f4ba5630c987f6f77b077d28d515b92e8211094cf4251711efae",
+  "outputs/trading/sizing_calibration.json": "ae4b3d835702668f730747819ffb766d9347affe46e154aa5f06265e94ed771b"
+ },
+ "params": {
+  "c": 0.38989527984248057
+ },
+ "fit": {
+  "half_days": [
+   "2023-11-24",
+   "2024-07-03",
+   "2024-11-29",
+   "2024-12-24",
+   "2025-07-03",
+   "2025-11-28",
+   "2025-12-24"
+  ],
+  "drawdown_obs": 645,
+  "per_day_ml_c": {
+   "2023-11-24": 0.4641,
+   "2024-07-03": 0.4802,
+   "2024-11-29": 0.3578,
+   "2024-12-24": 0.3135,
+   "2025-07-03": 0.3277,
+   "2025-11-28": 0.3041,
+   "2025-12-24": 0.3953
+  }
+ },
+ "rule": {
+  "q_half": "sum_k pred_k (1 - z0) 2 Phi(-3 / (c s_k)) on NYSE early-close targets",
+  "count": "the similar days' realized counts thinned by r = sum q_half / sum q_v3 (a mixture of binomials); the q_half mean is never passed to the count range",
+  "validated_domain": "M_pct at the forecast's close below 1.5 (every fitting day had <= 1.30)"
+ },
+ "prospective": {
+  "first_target": "2026-12-24",
+  "test": "none: 3 half-days fall in 2026-12..2028-07. Each is tallied: Brier of q_half, q_v3 and climatology, and the realized count against sum q_half"
+ }
+}

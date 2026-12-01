@@ -617,3 +617,102 @@ purchases were followed by underperformance against β × the basket,
 though not significantly. That includes purchases made into fear. It
 matches v2's theme: stock-specific news is followed by underperformance,
 whichever its sign.
+
+## 2026-12-01, the model-improvement review, and three layers on top of v3
+
+**The review.** A 56-agent workflow, resumed after a container restart,
+looked through four lenses:
+- tail probabilities;
+- volatility forecasts;
+- the live forecast ranges;
+- the locked read and the live outputs.
+
+A critic then looked for what the lenses missed, and a planner ranked the
+work. Every finding had to survive three skeptics told to refute it: 27 of
+31 did. Scripts and logs are in the session scratchpad (`improve/`). The
+review changed nothing in the repository, and it fitted or selected nothing
+on sessions after 2026-11-23.
+
+**Built (all outside src/fearsignal; the lock's tree e448f965 and v3's spec
+are untouched):**
+- **Guards on the live path,** in `research/live/guard.py` (docs/LIVE.md,
+  "Guards").
+  - **Gap mask.** A stock-day whose previous valid bar is not the previous
+    session is set to MISSING before the frozen filter runs. SNDK's
+    2026-11-27 bar spanned five sessions.
+  - **Range guards.** A minimum of 40 days stands behind any published
+    range: the nearest days, scaled for the count and re-centred for the
+    market.
+  - **Scoring** on the forecast's own source, written once, with an
+    unscoreable rule.
+  - With no gap, the forecasts are identical to frozen v3's. Re-making the
+    12-01 forecast changes only its basket-volatility line (56.94% →
+    56.97%).
+- **Three frozen layers** (docs/LAYERS.md). Each was fitted on data through
+  2026-11-23 and declared with its own prospective test before its first
+  session.
+  - **F2, earnings on q_next.** On reaction sessions q' = 0.3352; elsewhere
+    the logit shifts by −0.1409. Out of sample on v2's 2026: Brier skill
+    +0.0072 → +0.0358, log-loss t 5.9, gain in 11 of 11 months.
+    - Test: 252 targets from 2026-12-02, EWC(8) against t(8), one-sided at
+      0.05.
+    - It needs a point-in-time earnings calendar, which
+      `research/live/earnings_pit.py` takes after each close. The first
+      snapshot was taken 2026-12-01 09:43 UTC.
+  - **H, half-days.** c = 0.3899: on an early close the drawdown scale is
+    39% of a full session's. It removes v3's ~27-fold half-day
+    over-forecast. It is display only, because just three half-days fall in
+    the sample.
+  - **V1, volatility.** At both horizons a power b < 1 shrinks σ̃'s
+    over-dispersed levels, and at h = 5 it adds an earnings-window term.
+    - Fit on 2024–25 and tested on 2026 (a disclosure check, run after the
+      form was declared): QLIKE −0.077 (t −5.4) at h = 5 and −0.024
+      (t −5.5) at h = 20.
+    - Test: 252 origins, EWC(8), Holm over the two horizons.
+- **P2-2's reported-only companions,** in `research/trading/p22_companions.py`
+  (PROSPECTIVE.md, Amendment 1). They add an EWC(8) robustness line, a
+  regime-layer line and a fair-level line, with write-up rules fixed before
+  the first P2-2 window closes.
+- **Amendment 2:** a reported-only sensitivity check that masks
+  multi-session drawdowns in both reads (and docs/PREREGISTRATION_v3.md,
+  A1).
+- **Amendment 3:** the procedure for stray bars on an unscheduled closure.
+  This is round 8's MAJOR finding, now reproduced by three skeptics. The
+  procedure avoids writing RUNLOG.md before the read, which the first
+  proposal did, and which would have made the read refuse as a second read.
+- **Smaller items:**
+  - the extra scores of bands, P(calm within 5) and the volatility range
+    (`research/live/extra_scores.py`);
+  - corrections to the published SNDK numbers (`outputs/live/CORRECTIONS.md`);
+  - the alarm skips unscoreable sessions;
+  - LIVE.md now says the count range is one-sided in practice, the
+    volatility point ran 17% low in 2026, and one session's Brier score
+    against climatology says little;
+  - PREREGISTRATION_v3 A2 reads P-F5's verdict narrowly: a P-F5 claim does
+    not put F5 into q_next.
+
+**Confirmed but not built (each would be a separately declared variant):**
+- **C2,** the blend of σ̃, HAR and EWMA. Its weights are unstable, it gained
+  nothing walk-forward in 2025, and it reversed in 2026Q4. D4, the simpler
+  form, is inside V1.
+- **R1,** always re-centring the market analogs. It raises the flag rate to
+  0.17–0.18. Only its sparse-day form is in the range guard.
+- **P2,** the critic's earnings-blind filter for q_next. It is real but
+  small and uneven (fold 2024H2 negative; 2026H2 t 0.8).
+- **Not adopted:**
+  - the logit-shift earnings form E2, whose slope of 1 is rejected at
+    z = −8.2;
+  - every recalibration of q tried (Platt, Platt + M_pct, isotonic), which
+    all fail out of sample;
+  - the rolling-window basket volatility fix Vb1, which worsened MSE and
+    coverage.
+- **Findings that did not survive the skeptics:**
+  - "q ranks stocks no better than an EWMA of |x|";
+  - "κ is stale";
+  - "CR1 can collapse to G = 2";
+  - "define 'flagged' on the scoreboard";
+  - the critic's HAR-with-x variant.
+
+**Freeze.** The layer specs and this log entry are committed before the
+2026-12-01 close. F2's first target is 2026-12-02, made from that close.
+V1's first origin is 2026-12-02.

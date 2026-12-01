@@ -115,3 +115,37 @@ handful of episodes). A null result there is not evidence of no effect.
 * P-H4 claimed in addition: M carries volatility information beyond HAR.
 * P-F5 claimed: v4 adopts the F5 stock layer for stock-level outputs, and its effect on the market layer gets its own dev-only evaluation.
 * Nothing about returns unless P-H5 is claimed.
+
+## Addenda (2026-12-01, before the read; no hypothesis, statistic or threshold changes)
+
+These were made after five sessions of the sample had traded, and nothing
+here touches them: the live layers and guards that came from the same
+review (docs/LAYERS.md, docs/LIVE.md) are separate versions judged on
+sessions after their own commit.
+
+**A1. A sensitivity check for multi-session drawdowns (reported only).**
+- **Why.** x is the drawdown to the low from a stock's last valid close.
+  When a vendor misses a stock's bars, the next bar's x spans several
+  sessions, and the frozen filter reads it as one session's drawdown.
+  - In the estimation window P(x ≥ 3) is 3.4% for a one-session x and 17%
+    for a five-session x.
+  - No eligible stock-day of the estimation window spans more than one
+    session.
+  - The live cache already had one such stock-day: SNDK on 2026-11-27,
+    five sessions.
+- **What is added.** Beside every statistic above, the read reports the
+  same statistic recomputed with each such stock-day of the prospective
+  pull set to MISSING before the frozen filter runs. These are stock-days
+  whose previous valid bar is not the previous NYSE session (`gap_mask` in
+  `research/live/guard.py`). The read lists the masked stock-days.
+- **What does not change.** The verdicts use the primaries as registered.
+
+**A2. P-F5's verdict mapping, read narrowly.**
+- **What P-F5 tests.** P-F5 tests the one-step log score of the whole x
+  density. On the event q_next forecasts (x ≥ 3), the dev-fitted F5 showed
+  no out-of-sample gain in 2026, while its x log score was positive (review
+  of 2026-12-01, LOG.md).
+- **The narrow reading.** A P-F5 claim therefore adopts F5 for the x
+  density and the stock state, not for q_next. F5 would enter q_next only
+  after its own declared test on q's event.
+- This narrows what a claim implies. It changes no statistic or threshold.

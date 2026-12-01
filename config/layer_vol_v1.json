@@ -1,0 +1,70 @@
+{
+ "layer": "V1",
+ "what": "volatility layer on the sizing yardstick sigma-tilde (frozen v3 A and s)",
+ "fitted_on_data_through": "2026-11-23",
+ "fit_script": "research/live/fit_layers.py",
+ "fit_script_sha256": "8ff5abdb7fb111a62ae36d5b53c0042da8533a24855c76e4d8ead616b0242180",
+ "inputs_sha256": {
+  "outputs/v3/stock_fear_v3_insample.csv.gz": "f816832be8c3974e79aa96bbec866b8ac3f2af896075d0c59826141c2cb8f5c1",
+  "config/frozen_v3.json": "c3804d1ffe9822ebc1d8c6408f2429cb68794a4cda38bd4c964d9a24965fd14a",
+  "data/raw/earnings_calendar.json": "8b1991bb6880f4ba5630c987f6f77b077d28d515b92e8211094cf4251711efae",
+  "outputs/trading/sizing_calibration.json": "ae4b3d835702668f730747819ffb766d9347affe46e154aa5f06265e94ed771b"
+ },
+ "params": {
+  "5": {
+   "c": -0.8418088300289258,
+   "b": 0.8689404167841702,
+   "g_E5": 1.2499699676713578
+  },
+  "20": {
+   "c": -0.7025435014918203,
+   "b": 0.8045338313231106,
+   "g_E5": 0.0
+  }
+ },
+ "kappa": {
+  "5": 0.9455096254243905,
+  "20": 0.9516275137439552
+ },
+ "fit": {
+  "5": {
+   "origins": [
+    "2024-01-02",
+    "2026-11-16"
+   ],
+   "stock_days": 93540,
+   "days": 722,
+   "earnings_window_share": 0.08162283515073765,
+   "qlike_yardstick": 0.5488436069362387,
+   "qlike_layer": 0.4556129430691099,
+   "converged": true
+  },
+  "20": {
+   "origins": [
+    "2024-01-02",
+    "2026-10-26"
+   ],
+   "stock_days": 91530,
+   "days": 707,
+   "earnings_window_share": null,
+   "qlike_yardstick": 0.27486263501601743,
+   "qlike_layer": 0.2604943020245485,
+   "converged": true
+  }
+ },
+ "rule": {
+  "forecast": "log F'_h = c_h + b_h log((kappa_h sigma-tilde_h)^2) + g_E5 E5 (h = 5 only)",
+  "E5": "1 if a reaction session (verified date) falls in t+1..t+5, from the point-in-time snapshot; a name with an unverified date there, or every name without a snapshot, gets no h = 5 layer"
+ },
+ "prospective": {
+  "first_origin": "2026-12-02",
+  "origins": 252,
+  "statistic_se": "EWC long-run s.e. with nu = 8 cosine terms (Lazarus, Lewis, Stock & Watson 2018)",
+  "reference": "Student t with 8 degrees of freedom, one-sided",
+  "alpha": 0.05,
+  "statistic": "per origin, the mean over stocks of QLIKE(layer) - QLIKE(yardstick) on the realized variance of t+1..t+h; negative favours V1",
+  "multiplicity": "Holm over h = 5 and h = 20 at family-wise alpha 0.05",
+  "max_missing_share": 0.05,
+  "promotion": "a horizon that passes may size trades only in a later, separately declared version of model 2; until then V1 is display only"
+ }
+}

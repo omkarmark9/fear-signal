@@ -1,0 +1,53 @@
+{
+ "layer": "F2",
+ "what": "earnings layer on v3's q_next",
+ "fitted_on_data_through": "2026-11-23",
+ "fit_script": "research/live/fit_layers.py",
+ "fit_script_sha256": "8ff5abdb7fb111a62ae36d5b53c0042da8533a24855c76e4d8ead616b0242180",
+ "inputs_sha256": {
+  "outputs/v3/stock_fear_v3_insample.csv.gz": "f816832be8c3974e79aa96bbec866b8ac3f2af896075d0c59826141c2cb8f5c1",
+  "config/frozen_v3.json": "c3804d1ffe9822ebc1d8c6408f2429cb68794a4cda38bd4c964d9a24965fd14a",
+  "data/raw/earnings_calendar.json": "8b1991bb6880f4ba5630c987f6f77b077d28d515b92e8211094cf4251711efae",
+  "outputs/trading/sizing_calibration.json": "ae4b3d835702668f730747819ffb766d9347affe46e154aa5f06265e94ed771b"
+ },
+ "params": {
+  "p_E": 0.33518862090290663,
+  "d_N": -0.1408606751706216
+ },
+ "rule": {
+  "reaction_session": "the report date for 'am' timing; the next session for 'pm' timing when the report date is a session; otherwise the first session on or after the report date. A missing timing takes the name's habitual timing in the stored calendar, else the report date",
+  "q_layer": "p_E on a reaction session (verified date); sigmoid(logit q + d_N) elsewhere; raw q where an unverified date's reaction session is within one session of the target",
+  "calendar": "a point-in-time snapshot (research/live/earnings_pit.py); without one the layer is not computed (never E = 0)"
+ },
+ "fit": {
+  "targets": [
+   "2023-11-01",
+   "2026-11-23"
+  ],
+  "stock_days": 99200,
+  "reaction_stock_days": 1617,
+  "reaction_hits": 542,
+  "hit_rate_other": 0.030220427738438048,
+  "mean_q_other": 0.03457148068823463,
+  "share_of_hits_on_reaction_days": 0.15525637353193927,
+  "in_sample_log_loss_gain_per_obs": 0.009309306049034747
+ },
+ "prospective": {
+  "first_target": "2026-12-02",
+  "sessions": 252,
+  "statistic_se": "EWC long-run s.e. with nu = 8 cosine terms (Lazarus, Lewis, Stock & Watson 2018)",
+  "reference": "Student t with 8 degrees of freedom, one-sided",
+  "alpha": 0.05,
+  "statistic": "per target session, the mean over the guarded score's stocks of log-loss(q_v3) - log-loss(q_F2); positive favours F2",
+  "max_missing_share": 0.05,
+  "missing": "a session without a snapshot, or an unscoreable session",
+  "promotion": "q_F2 becomes the headline q, as a new version, if the test passes, the mean daily Brier gain is above 0 and at most 5% of sessions are missing",
+  "harm_stop": "after 126 sample sessions, stop displaying F2 if the same statistic has t < -2; scoring continues",
+  "drift_monitor": "label F2 'outside validated range' while the trailing 252-session reaction hit rate is below 0.20; no refit inside the sample",
+  "reported_not_gated": [
+   "daily Brier gain",
+   "reaction-row hit rate against p_E",
+   "share of snapshot flags a later calendar contradicts"
+  ]
+ }
+}

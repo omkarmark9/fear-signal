@@ -1,0 +1,13 @@
+{
+ "kappa_b": 1.3167502638666009,
+ "k2_sigma_tilde": 0.9457469051728349,
+ "k2_ewma": 1.3792915318292978,
+ "h": 20,
+ "dev": [
+  "2024-01-02",
+  "2025-12-31"
+ ],
+ "stock_days": 61154,
+ "fit_script_sha256": "ee93f0fd8d180df49f34596b5845e0d0d4281c98e8e00486f5e9049a27c864d6",
+ "note": "reported-only companions of P2-2 (PROSPECTIVE.md, Amendment 1); fitted on dev only"
+}
