@@ -107,7 +107,11 @@ the first forecast the guarded path writes (12-02).
      caught only once some source holds the date's bars: after declaring a
      closure, still run part 1's `fearsignal refresh` after that date's
      close, and before forecasting across it run `guard.py check` on both
-     sources.
+     sources. This assumes Robinhood publishes sessions in order, as
+     `rh_served_through` does: a traded date that Robinhood still held for
+     10% of the names or fewer once it had published a later session would
+     pass the 10% rule on Robinhood's bars, and only the Yahoo check would
+     refuse it.
      Placeholder bars repeat the previous close; in v3's window at most 4
      names of a session (3%) have an unchanged close, and 0 or 1 on 90% of
      sessions. A declaration made in error is withdrawn by an entry under

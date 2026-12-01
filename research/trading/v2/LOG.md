@@ -1114,3 +1114,20 @@ were handled before the lock:
   message instead of a traceback.
 - Two docstrings and LIVE.md said a name that is not waited for could
   still get a forecast. It cannot: its x on the close is masked.
+
+**The check of 27168c5** reran the routine and closure cases. Tonight's
+routine output is unchanged apart from code provenance. A wrong
+declaration is refused in every case. One stray Robinhood bar on a real
+closure blocks the Robinhood path only for the night its date is
+Robinhood's latest, after which the void is written. One residual point
+was kept and documented (LIVE.md): a traded date that Robinhood still
+holds for 10% of the names or fewer after it has published a later session
+passes the 10% rule on Robinhood's bars. That requires out-of-order
+publication, which `rh_served_through` already rules out, and the check on
+Yahoo's bars refuses it.
+
+**The lock.** Version 1 of `config/layers_lock.json` declares the code of
+the layers' tests as committed at 27168c5. It was declared at 21:59:24 UTC
+and committed at 21:59:30 UTC (661f2fa), so it takes effect at 21:59:30.
+The commit was pushed to both branches before any layers file. The first
+layers file, for 12-02, is written by part 2 after 00:20 UTC.
