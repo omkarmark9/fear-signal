@@ -513,3 +513,66 @@ live_today gives the same eight next-session actions.
 
 **Next.** An eighth verification of this commit, including a rehearsal of
 the lock in a scratch clone, then the lock.
+
+## 2026-12-01, the lock (late), and a partial round 8
+
+**Round 8 (on 0eb64a1) ran only in part.** The weekly usage limit stopped
+14 of its 16 agents, so no skeptic verified any finding. Two lenses
+completed:
+- **The round-7 code lens.**
+- **The docs-regression lens:**
+  - the suite passes (259 tests);
+  - 27 digests are byte-identical between 9d393f7 and 0eb64a1;
+  - the e2e scenarios normal, vgap, exits and checkout match round 7;
+  - trading-live's output is unchanged;
+  - a lock rehearsal in a scratch clone: preflight passes, and the read
+    refuses ("only 0 exist") and writes nothing.
+
+The independent statistics lens and the dedicated lock-rehearsal lens did
+not run. The unverified findings are recorded here as known issues. They
+are not fixed in the locked tree, and any fix needs a logged amendment:
+1. **(MAJOR, unverified)** Take an unscheduled closure on which a pull
+   still serves a stray bar for a few names, while the archive holds no
+   placeholder. The read then refuses under every declaration: undeclared,
+   too few names; declared, "declared closures have bars". The documents
+   say such a day reads as a session, which is true only when the archive
+   fills the other names.
+2. **(MINOR)** R7-4's archive description covers declared dates and dates
+   that both caches serve only from the archive, but not a date that only
+   one cache serves from the archive.
+3. **(MINOR)** The read-time repair of a torn firings-log line can lose
+   an interim firing.
+4. **(MINOR, wording)**
+   - The overlap boundary is "at least half" in TRADING.md and REVIEW
+     R7-9, but the code refuses only above half.
+   - The opening of PROSPECTIVE.md's firings-log paragraph.
+   - The revision history stops at round 6.
+   - The floor wording of the window and calendar refusal messages
+     (queued since round 7).
+
+**The lock.** `config/trading_prospective.json` pins src tree e448f965,
+the tree of 0eb64a1, committed and pushed on 2026-11-29 at 11:59 UTC,
+before the sample. It also pins:
+- the 8 committed inputs;
+- the 7 hash-locked raw inputs;
+- the environment: Python 3.13; numpy 2.5.5, pandas 3.1.1, scipy 1.18.1
+  and pyarrow 26.0.1.
+
+**The deadline was missed.** The declaration was written on 2026-12-01
+at 02:10 UTC, after the sample's first session (2026-11-30) had closed.
+This session was down from Sunday afternoon until Tuesday, so the
+declared deadline (Monday 21:00 UTC) passed.
+- **Nothing the declaration pins was written or changed after the
+  sample began:** not the code tree, not the committed inputs, not the
+  raw inputs.
+- **No sample-period data has been pulled:** both live caches end
+  2026-11-27.
+- PROSPECTIVE.md's "fixed before the sample exists" holds for the code
+  and the inputs, not for the date of the declaration file. The read
+  stays credible because its code predates the sample on a public remote.
+
+**The read refuses now** with "only 0 exist" (checked in a clean clone of
+this commit, with data/raw copied). trading-live did not run on
+2026-11-30. No monitor firing is lost: no event signalled after
+2026-11-27 can close before its 20 sessions, and the next run computes
+from the data.
