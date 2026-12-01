@@ -15,9 +15,11 @@ flagged, and nothing here feeds the alarm:
 Each outcome is scored once, when the bars it needs are final in the forecast's own source (for
 Robinhood, once its saved bars are final, with the declared Yahoo fallback; livecal.bars_source), on
 the gap-masked state, and written to outputs/live/extra_scores/<target>_<outcome>.json, never
-rewritten. EXTRA_SCORES.md and extra_scores.json are views rebuilt from those files. The band rows of
-2026-11-27 and 2026-11-30 were first published in extra_scores.json on 2026-12-01 and are carried
-over as they stand (outputs/live/CORRECTIONS.md).
+rewritten. EXTRA_SCORES.md and extra_scores.json are views, rebuilt from those files on every run
+(their shape changed on 2026-12-01; outputs/live/CORRECTIONS.md). The band rows of 2026-11-27 and
+2026-11-30, first published in extra_scores.json at commit 32a889e, are carried over from that
+commit as they stand, with the bars the correction of 2026-12-01 names. A target that became a
+declared closure is shown as void, whatever was written for it.
 
 Usage: python research/live/extra_scores.py
 """
@@ -41,8 +43,12 @@ OUT = guard.OUT
 EXTRA = OUT / "extra_scores"
 ORDER = [b[2] for b in BANDS]
 OUTCOMES = ("band", "calm_within_5", "volatility")
-CARRIED = ("first published in extra_scores.json on 2026-12-01 (commit 32a889e), computed on that day's state; "
-           "the bars behind it were not recorded")
+CARRIED_FROM = "32a889e"           # the commit that first published the band rows of 11-27 and 11-30
+CARRIED = ("first published in extra_scores.json at commit 32a889e on 2026-12-01, computed on that day's state "
+           "(outputs/live/CORRECTIONS.md, 2026-12-01 afternoon)")
+CARRIED_BARS = {"2026-11-27": "Robinhood history through 11-25 plus Yahoo's raw 11-27 rows (not archive-restored); "
+                              "labelled 'robinhood' when published (CORRECTIONS.md, 2026-12-01 afternoon, item 1)",
+                "2026-11-30": "yahoo"}
 
 
 def rps(probs: dict, realized: str) -> float:
@@ -82,18 +88,21 @@ def score_one(fc: dict, s: guard.State, what: str) -> dict | None:
 
 
 def _carry_over() -> None:
-    """Write the band rows first published in extra_scores.json as their per-outcome files, once."""
-    old = OUT / "extra_scores.json"
-    if not old.exists():
+    """Write the band rows published at CARRIED_FROM as their per-outcome files, once."""
+    text = livecal._git("show", f"{CARRIED_FROM}:outputs/live/extra_scores.json")
+    if text is None:
+        print(f"note: git cannot show {CARRIED_FROM}'s extra_scores.json; nothing carried over", file=sys.stderr)
         return
-    for row in json.loads(old.read_text()):
-        for what in OUTCOMES:
-            if what in row and isinstance(row[what], dict) and "outcome" not in row:
-                path = EXTRA / f"{row['target_session']}_{what}.json"
-                if not path.exists():
-                    path.write_text(json.dumps({"target_session": row["target_session"], "outcome": what,
-                                                "source": row.get("source"), "carried_over": CARRIED,
-                                                **row[what]}, indent=1) + "\n")
+    for row in json.loads(text):
+        b = row.get("band")
+        if row.get("target_session") not in CARRIED_BARS or not isinstance(b, dict):
+            continue
+        path = EXTRA / f"{row['target_session']}_band.json"
+        if not path.exists():
+            path.write_text(json.dumps({"target_session": row["target_session"], "outcome": "band",
+                                        "source": row.get("source"), "carried_over": CARRIED,
+                                        "target_bars": {"bars": CARRIED_BARS[row["target_session"]]},
+                                        **b}, indent=1) + "\n")
 
 
 def update(now=None) -> list[Path]:
@@ -123,6 +132,8 @@ def update(now=None) -> list[Path]:
             s = states[use]
             if guard.broken(s.guard, through=last):
                 continue
+            if use == "robinhood" and pd.Timestamp(s.report.get("last_robinhood_session") or "1900-01-01") < last:
+                continue                                  # Robinhood's own bars do not reach the outcome yet
             res = score_one(fc, s, what)
             if res is None:
                 continue
@@ -137,6 +148,7 @@ def update(now=None) -> list[Path]:
 def rebuild() -> Path:
     """EXTRA_SCORES.md and extra_scores.json, rebuilt from the per-outcome files."""
     rows: dict[str, dict] = {}
+    closed = {str(d.date()) for d in livecal.closures()}
     for f in sorted(OUT.glob("forecast_*.json")):
         t = json.loads(f.read_text())["target_session"]
         rows[t] = {"target_session": t}
@@ -144,6 +156,8 @@ def rebuild() -> Path:
         d = json.loads(f.read_text())
         rows.setdefault(d["target_session"], {"target_session": d["target_session"]})[d["outcome"]] = {
             k: v for k, v in d.items() if k not in ("target_session", "outcome")}
+    for t in closed & set(rows):
+        rows[t] = {"target_session": t, "void": "declared closure (config/live_closures.json)"}
     rows = [rows[k] for k in sorted(rows)]
     lines = ["# Extra scores (reported, never flagged)", "",
              "Built by `research/live/extra_scores.py` from the write-once files in `outputs/live/extra_scores/` "
@@ -152,6 +166,9 @@ def rebuild() -> Path:
              "| target | band (RPS, p given) | calm within 5 (p, happened, Brier) | 5-session vol (realized, 80% range, inside) |",
              "|---|---|---|---|"]
     for r in rows:
+        if r.get("void"):
+            lines.append(f"| {r['target_session']} | void (declared closure) | void | void |")
+            continue
         b, c, v = r.get("band"), r.get("calm_within_5"), r.get("volatility")
         lines.append(f"| {r['target_session']} | "
                      + (f"{b['realized']} ({b['rps']:.3f}, {b['p_realized_band']:.2f})" if b else "") + " | "

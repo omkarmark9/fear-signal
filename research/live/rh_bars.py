@@ -7,8 +7,13 @@ of ``get_equity_historicals`` with interval "day" and adjustment_type "all" is w
 data/raw/robinhood/bars_batch<k>_<start>_<end>.json, where k is the batch (the universe's first
 75 names, then the other 59) and <end> is the day before end_time (the last bar it can hold).
 Only the two standard batches from the fixed start 2026-11-13 count: data.robinhood_long lets the
-last file by name win, so every window must share the start for the newest to sort last. A file
-is never overwritten. Interpolated (gap-fill) bars are kept in the file and dropped by
+last file by name win, so every window must share the start for the newest to sort last. The
+symbols must be the universe's first 75 names, or its other 59, in the universe's order
+(universe.tickers()[:75], [75:]). Any other call of the tool is listed under "skipped" with the
+reason. A file is never overwritten: when a window's newest call differs from the window's latest
+file (for example a call made before Robinhood published the session, then a later one), it is
+written as bars_batch<k>_<start>_<end>_r<fetch time>.json, which sorts after the earlier file and
+before the next window's. Interpolated (gap-fill) bars are kept in the file and dropped by
 data.robinhood_long.
 
 Usage: python research/live/rh_bars.py TRANSCRIPT.jsonl [...]
@@ -60,37 +65,57 @@ def _calls(path: Path) -> list[dict]:
     return out
 
 
+def _why_not(inp: dict) -> str | None:
+    if inp.get("interval") != "day" or inp.get("adjustment_type") != "all":
+        return "not interval 'day' with adjustment_type 'all'"
+    if not inp.get("end_time"):
+        return "no end_time"
+    if str(inp.get("start_time") or "")[:10] != START:
+        return f"start_time is not {START}"
+    if (inp.get("symbols") or []) not in BATCHES:
+        return "symbols are not universe.tickers()[:75] or [75:] in the universe's order"
+    return None
+
+
 def save(transcripts: list[Path]) -> dict:
-    """Write each window's newest successful call to a new file. An existing file is never
-    overwritten: if the newest call differs from it, that is reported and the file is kept."""
+    """Write each window's newest successful call. An existing file is never overwritten: a newest
+    call that differs from the window's latest file is written under a later-sorting name."""
     DIR.mkdir(parents=True, exist_ok=True)
     order = {t: i for i, t in enumerate(universe.tickers())}
     newest: dict[str, dict] = {}
+    skipped = []
     for c in sorted((c for p in transcripts for c in _calls(Path(p))), key=lambda c: c["fetched_utc"] or ""):
         inp = c["input"]
-        if inp.get("interval") != "day" or inp.get("adjustment_type") != "all" or not inp.get("end_time"):
+        why = _why_not(inp)
+        if why:
+            skipped.append({"id": c["id"], "fetched_utc": c["fetched_utc"], "why": why})
             continue
-        syms = inp.get("symbols") or []
-        if syms not in BATCHES or inp["start_time"][:10] != START:
-            continue                      # only the two standard batches from the fixed start
+        syms = inp["symbols"]
         got = {r.get("symbol") for r in c["payload"]["data"]["results"]}
         if got != set(syms):
             raise SystemExit(f"call {c['id']}: results for {sorted(got ^ set(syms))[:5]} differ from the request")
         k = 1 + min(order[s] for s in syms) // 75
         start = pd.Timestamp(inp["start_time"][:10])
         end = pd.Timestamp(inp["end_time"][:10]) - pd.Timedelta(days=1)
-        newest[f"bars_batch{k}_{start:%Y%m%d}_{end:%Y%m%d}.json"] = c
-    out = {"written": [], "kept_existing_identical": [], "kept_existing_different": []}
-    for name, c in sorted(newest.items()):
+        newest[f"bars_batch{k}_{start:%Y%m%d}_{end:%Y%m%d}"] = c
+    out = {"written": [], "written_as_later_call": [], "kept_existing_identical": [], "skipped": skipped}
+    for base, c in sorted(newest.items()):
         doc = {"data": c["payload"]["data"], "guide": c["payload"].get("guide"), "input": c["input"],
                "fetched_utc": c["fetched_utc"], "tool_use_id": c["id"]}
-        path = DIR / name
-        if path.exists():
-            same = json.loads(path.read_text()).get("data") == doc["data"]
-            out["kept_existing_identical" if same else "kept_existing_different"].append(name)
+        have = sorted([*DIR.glob(f"{base}.json"), *DIR.glob(f"{base}_r*.json")], key=lambda q: q.name)
+        if have and json.loads(have[-1].read_text()).get("data") == doc["data"]:
+            out["kept_existing_identical"].append(have[-1].name)
             continue
+        if not have:
+            path = DIR / f"{base}.json"
+        else:
+            t = pd.Timestamp(c["fetched_utc"]).tz_convert("UTC") if pd.Timestamp(c["fetched_utc"]).tzinfo \
+                else pd.Timestamp(c["fetched_utc"]).tz_localize("UTC")
+            path = DIR / f"{base}_r{t:%Y%m%dT%H%M%SZ}.json"
+            if path.exists():
+                raise SystemExit(f"{path.name} exists with other data; nothing is overwritten")
         path.write_text(json.dumps(doc) + "\n")
-        out["written"].append(name)
+        out["written" if not have else "written_as_later_call"].append(path.name)
     return out
 
 

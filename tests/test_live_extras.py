@@ -60,8 +60,8 @@ def test_extra_scores_are_written_once_per_outcome_and_carried_over(tmp_path, mo
     monkeypatch.setattr(XS, "OUT", tmp_path)
     monkeypatch.setattr(XS, "EXTRA", tmp_path / "extra_scores")
     (tmp_path / "forecast_2026-12-03.json").write_text(json.dumps(fc, default=float))
-    (tmp_path / "extra_scores.json").write_text(json.dumps([{"target_session": "2026-11-27", "source": "robinhood",
-        "band": {"realized": "stressed", "rps": 0.05, "p_realized_band": 0.58}}]))
+    (tmp_path / "extra_scores.json").write_text(json.dumps([{"target_session": "2026-12-01", "source": "yahoo",
+        "band": {"realized": "calm", "rps": 0.9, "p_realized_band": 0.1}}]))      # not carried: only 32a889e's rows are
     assert XS.update(now="2026-12-03T20:00:00Z") == []                 # 12-03 is not final yet
     new = XS.update(now="2026-12-04T02:00:00Z")
     assert [x.name for x in new] == ["2026-12-03_band.json"]
@@ -72,8 +72,13 @@ def test_extra_scores_are_written_once_per_outcome_and_carried_over(tmp_path, mo
     assert band["target_bars"]["bars"] == "yahoo" and band["rps"] == pytest.approx(
         XS.rps(fc["market"]["next_band_probabilities"], band["realized"]))
     old = json.loads((tmp_path / "extra_scores" / "2026-11-27_band.json").read_text())
-    assert old["rps"] == 0.05 and "carried_over" in old
+    assert old["rps"] == pytest.approx(0.0503472222) and "carried_over" in old and old["source"] == "robinhood"
+    assert "Yahoo's raw 11-27 rows" in old["target_bars"]["bars"]                   # as the correction says
+    assert not (tmp_path / "extra_scores" / "2026-12-01_band.json").exists()
     XS.rebuild()
     rows = json.loads((tmp_path / "extra_scores.json").read_text())
-    assert [r["target_session"] for r in rows] == ["2026-11-27", "2026-12-03"]
+    assert [r["target_session"] for r in rows] == ["2026-11-27", "2026-11-30", "2026-12-03"]
     assert "2026-12-03 | " in (tmp_path / "EXTRA_SCORES.md").read_text()
+    SY.declare(monkeypatch, G.livecal, tmp_path, ["2026-12-03"])                   # declared closed afterwards
+    XS.rebuild()
+    assert "| 2026-12-03 | void (declared closure) |" in (tmp_path / "EXTRA_SCORES.md").read_text()

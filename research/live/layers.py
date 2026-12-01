@@ -7,15 +7,19 @@ prospective test, declared in its spec (config/layer_*.json) before its first se
 What counts in the declared tests (docs/LAYERS.md, "What counts"):
 - a layers file is written before its target session opens (09:30 New York), from a snapshot fetched
   before that open (make() refuses after the open);
-- the specs are those in config/layers_lock.json, and each layers and score file was written by a code
-  version declared there before the file was written (``layers.py lock``), from committed code;
+- the specs are those in config/layers_lock.json, and each layers, score and guarded score file was
+  written by a code version declared there, and committed, before the file was written
+  (``layers.py lock``), from committed code. Every writer here refuses otherwise
+  (livecal.write_problems), so a file that could never count is not written;
 - sessions are live sessions (declared closures skipped, livecal.py); F2's targets are full sessions.
 
   python research/live/layers.py forecast --target D   after guard.py forecast, before D opens; writes outputs/live/layers_<D>.json
   python research/live/layers.py score --target D      after D's guarded score; writes outputs/live/layer_scores/tail_<D>.json
+  python research/live/layers.py score --pending       every target with a layers file and a guarded score but no tail score
   python research/live/layers.py score-vol             V1 for every stored origin whose window is complete and final
-  python research/live/layers.py read [--reason TEXT]  the declared prospective read (refuses until complete)
-  python research/live/layers.py lock --reason TEXT    declare the current code version (config/layers_lock.json)
+  python research/live/layers.py read [--reason TEXT] [--rerun-reason TEXT]
+                                                       the declared prospective read (refuses until complete); written once
+  python research/live/layers.py lock --reason TEXT    declare the current code version (config/layers_lock.json), then commit it
   python research/live/layers.py contradictions FILE   share of committed F2 flags a later calendar contradicts
 """
 
@@ -24,6 +28,7 @@ from __future__ import annotations
 import argparse
 import functools
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -44,9 +49,10 @@ from fearsignal.trading import sizing  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "outputs" / "live"
 SCORES = OUT / "layer_scores"
-LOCK = ROOT / "config" / "layers_lock.json"
 SPEC = {"F2": ROOT / "config/layer_earnings_f2.json", "H": ROOT / "config/layer_halfday_h.json",
         "V1": ROOT / "config/layer_vol_v1.json"}
+READ = OUT / "layers_read.json"
+LAYERS_NAME = re.compile(r"layers_(\d{4}-\d{2}-\d{2})\.json")
 CLIP = 1e-6
 EWC_NU = 8
 INSAMPLE_END = pd.Timestamp("2026-11-23")      # the fit's last session (fit_layers.END)
@@ -57,7 +63,7 @@ def spec(name: str) -> dict:
 
 
 def spec_sha() -> dict[str, str]:
-    return {str(SPEC[k].relative_to(ROOT)): livecal.sha256(SPEC[k]) for k in SPEC}
+    return livecal.spec_sha()
 
 
 def provenance() -> dict:
@@ -66,7 +72,32 @@ def provenance() -> dict:
 
 
 def lock_doc() -> dict | None:
-    return json.loads(LOCK.read_text()) if LOCK.exists() else None
+    return livecal.lock_doc()
+
+
+def _load(path: Path) -> dict | None:
+    """A JSON file, or None when it cannot be read."""
+    try:
+        doc = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+def layers_files() -> list[tuple[str, Path]]:
+    """(target, path) of every outputs/live/layers_<date>.json, by target."""
+    out = []
+    for f in sorted(OUT.glob("layers_*.json")):
+        m = LAYERS_NAME.fullmatch(f.name)
+        if m:
+            out.append((m.group(1), f))
+    return out
+
+
+def _refuse_unless_writable() -> None:
+    bad = livecal.write_problems()
+    if bad:
+        raise SystemExit("not written: " + "; ".join(bad))
 
 
 # --------------------------------------------------------------------------- statistics
@@ -203,16 +234,9 @@ def _late(lay: dict, target) -> str | None:
 
 
 def _declared(code: dict | None, when, lockd: dict) -> str | None:
-    """None if ``code`` (a file's recorded code_info) is a version declared before ``when``."""
-    if not code or not code.get("sha256") or when is None:
-        return "no code version recorded"
-    if code.get("dirty"):
-        return "written with uncommitted changes in research/live or config"
-    t = livecal.utc(when)
-    for v in lockd["versions"]:
-        if v["code_sha256"] == code["sha256"] and livecal.utc(v["declared_utc"]) <= t:
-            return None
-    return "its code version was not declared in config/layers_lock.json before the file was written"
+    """None if ``code`` (a file's recorded code_info) is a version that took effect (declared and
+    committed, livecal.lock_view) before ``when``."""
+    return livecal.declared(code, when, lockd)
 
 
 def _counts(lay_block: dict, own_code: dict | None, own_when, lockd: dict | None) -> str | None:
@@ -233,7 +257,9 @@ def tail_counts(d, lockd: dict | None) -> tuple[dict | None, str | None]:
         return None, "no layers file"
     if not p.exists():
         return None, "no tail score"
-    doc = json.loads(p.read_text())
+    doc = _load(p)
+    if doc is None:
+        return None, "unreadable tail file"
     if doc.get("void"):
         return None, "void (declared closure)"
     if not doc.get("scoreable", True):
@@ -241,7 +267,10 @@ def tail_counts(d, lockd: dict | None) -> tuple[dict | None, str | None]:
     if "F2" not in doc:
         return None, "F2 not computed"
     lb = doc.get("layers_file") or {}
-    why = _late(lb, ds) or _counts(lb, doc.get("code"), doc.get("scored_at_utc"), lockd)
+    gs = doc.get("guarded_score") or {}
+    why = (_late(lb, ds) or _counts(lb, doc.get("code"), doc.get("scored_at_utc"), lockd)
+           or (lockd is not None and _declared(gs.get("code"), gs.get("scored_at_utc"), lockd)
+               and "its guarded score: " + _declared(gs.get("code"), gs.get("scored_at_utc"), lockd)) or None)
     return (None, why) if why else (doc, None)
 
 
@@ -249,9 +278,16 @@ def vol_counts(d, h: int, lockd: dict | None) -> tuple[dict | None, str | None]:
     p = SCORES / f"vol_h{h}_{pd.Timestamp(d).date()}.json"
     if not p.exists():
         return None, "no vol score"
-    doc = json.loads(p.read_text())
+    doc = _load(p)
+    if doc is None:
+        return None, "unreadable vol file"
     lb = doc.get("layers") or {}
-    why = _late(lb, lb.get("target_session", d)) or _counts(lb, doc.get("code"), doc.get("scored_at_utc"), lockd)
+    tgt = lb.get("target_session")
+    if not tgt or not (OUT / f"layers_{tgt}.json").exists():
+        return None, "no layers file"
+    if pd.Timestamp(tgt) in livecal.closures():
+        return None, "its layers file's target is a declared closure (void)"
+    why = _late(lb, tgt) or _counts(lb, doc.get("code"), doc.get("scored_at_utc"), lockd)
     return (None, why) if why else (doc, None)
 
 
@@ -260,7 +296,7 @@ def f2_monitor(origin, target) -> dict:
     sp = spec("F2")["prospective"]
     hs, dm = sp["harm_stop"], sp["drift_monitor"]
     o, tgt = pd.Timestamp(origin), pd.Timestamp(target)
-    lockd = lock_doc()
+    lockd = livecal.lock_view()                  # sessions count as the read counts them
     gains, live = [], {}
     for d in f2_sample():
         if d > o:
@@ -271,9 +307,10 @@ def f2_monitor(origin, target) -> dict:
             live[d] = (doc["F2"]["reaction_rows"], doc["F2"]["reaction_hits"])
     t = ewc(gains)["t"] if len(gains) >= hs["after_sessions"] else None
     before = False
-    for f in OUT.glob("layers_*.json"):
-        if pd.Timestamp(f.stem.split("_", 1)[1]) < tgt:
-            before |= bool(((json.loads(f.read_text()).get("F2") or {}).get("harm_stop") or {}).get("triggered"))
+    for d, f in layers_files():
+        if pd.Timestamp(d) < tgt:
+            doc = _load(f) or {}
+            before |= bool(((doc.get("F2") or {}).get("harm_stop") or {}).get("triggered"))
     trig = bool(before or (t is not None and t < hs["t_below"]))
     P = _insample_f2()
     ins = P[P.e].groupby("date").y.agg(["size", "sum"])
@@ -312,8 +349,13 @@ def _f2_part(q, fl, snap_err, target, o) -> dict:
     sp = spec("F2")
     df = f2_q(q, fl, target, sp)
     cnt = guard.count_forecast(float(df.q_F2.sum()), f2_history(), len(df))
-    mon = f2_monitor(o, target)
+    try:
+        mon = f2_monitor(o, target)
+    except Exception as e:                       # the monitors are display states: q_F2 is still written
+        mon = {"displayed": False, "label": None, "drift": None,
+               "harm_stop": {"error": f"{type(e).__name__}: {e}"}, "monitor_error": f"{type(e).__name__}: {e}"}
     return {"computed": True, "displayed": mon["displayed"], "label": mon["label"], "params": sp["params"],
+            **({"monitor_error": mon["monitor_error"]} if "monitor_error" in mon else {}),
             "reaction_names": sorted(df.index[df.reaction]), "uncertain_names": sorted(df.index[df.uncertain]),
             "timing_filled": fl["timing_filled"], "rows_skipped": fl.get("rows_skipped", []),
             "sum_q_v3": float(df.q_v3.sum()), "sum_q_F2": float(df.q_F2.sum()),
@@ -376,6 +418,8 @@ def make(target: str, written_utc=None) -> dict:
     written = wall if written_utc is None else livecal.utc(written_utc)
     if written > wall:
         raise ValueError("written_utc is later than the clock")
+    if pd.Timestamp(target) in livecal.closures():
+        raise SystemExit(f"{target} is a declared closure (config/live_closures.json); it is no target")
     fc = json.loads((OUT / f"forecast_{target}.json").read_text())
     origin = fc["made_from_close_of"]
     s = guard.live_state(fc["data"]["source"])
@@ -393,8 +437,9 @@ def make(target: str, written_utc=None) -> dict:
         raise SystemExit("the recomputed q_next differs from the stored forecast's")
     now = livecal.iso(written)
     snap = fl = snap_err = None
+    seen: dict = {}
     try:
-        snap = earnings_pit.snapshot_for(o, now, target)
+        snap = earnings_pit.snapshot_for(o, now, target, report=seen)
         if snap is not None:
             fl = earnings_pit.flags(snap["rows_data"], o)
     except (Exception, SystemExit) as e:             # recorded: F2 and V1's h = 5 term are not computed
@@ -407,6 +452,8 @@ def make(target: str, written_utc=None) -> dict:
            "provenance": provenance(),
            "earnings_snapshot": None if snap is None else {k: snap[k] for k in ("file", "sha256", "fetched_utc",
                                                                                 "start_date", "days")}}
+    if seen.get("rejected"):
+        out["earnings_snapshots_not_used"] = seen["rejected"]
     if snap_err:
         out["earnings_snapshot_error"] = snap_err
     out["F2"] = _part(lambda: _f2_part(q, fl, snap_err, target, o))
@@ -419,6 +466,7 @@ def write_layers(target: str) -> Path:
     path = OUT / f"layers_{target}.json"
     if path.exists():
         raise SystemExit(f"{path} exists; layers are written once, before the target session")
+    _refuse_unless_writable()
     doc = make(target)
     path.write_text(json.dumps(doc, indent=1, default=float) + "\n")
     return path
@@ -433,14 +481,18 @@ def score_tail(target: str) -> dict | None:
     if not lp.exists():
         return None
     lay = json.loads(lp.read_text())
-    sc = json.loads((OUT / f"score_{target}_guarded.json").read_text())
+    sp = OUT / f"score_{target}_guarded.json"
+    if not sp.exists():
+        raise SystemExit(f"{target}: waits for its guarded score (guard.py score); nothing written")
+    sc = json.loads(sp.read_text())
     fc = json.loads((OUT / f"forecast_{target}.json").read_text())
     if "scoreable" not in sc or (sc.get("guard") or {}).get("rule") != guard.RULE:
         raise SystemExit(f"score_{target}_guarded.json is not a first score written by guard.py; not scored")
     out = {"target_session": target, "scored_at_utc": livecal.iso(livecal.now_utc()), "code": livecal.code_info(),
            "layers_file": {k: lay.get(k) for k in ("written_utc", "target_open_utc", "earnings_snapshot", "provenance")},
            "guarded_score": {"scoreable": sc["scoreable"], "void": bool(sc.get("void")),
-                             "target_bars": sc.get("target_bars")},
+                             "target_bars": sc.get("target_bars"), "code": sc.get("code"),
+                             "scored_at_utc": sc.get("scored_at_utc")},
            "scoreable": bool(sc["scoreable"]) and not sc.get("void")}
     if sc.get("void"):
         out["void"] = True
@@ -476,11 +528,27 @@ def write_tail_score(target: str) -> Path | None:
     path = SCORES / f"tail_{target}.json"
     if path.exists():
         raise SystemExit(f"{path} exists; written once")
+    if not (OUT / f"layers_{target}.json").exists():
+        return None
+    _refuse_unless_writable()
     res = score_tail(target)
     if res is None:
         return None
     path.write_text(json.dumps(res, indent=1) + "\n")
     return path
+
+
+def write_pending_tails() -> dict:
+    """Tail-score every target that has a layers file and a first guarded score but no tail score."""
+    out = {}
+    for d, _ in layers_files():
+        if (SCORES / f"tail_{d}.json").exists() or not (OUT / f"score_{d}_guarded.json").exists():
+            continue
+        try:
+            out[d] = str(write_tail_score(d))
+        except SystemExit as e:
+            out[d] = f"waits or refused: {e}"
+    return out
 
 
 def score_vol(states: dict | None = None, now=None) -> list[Path]:
@@ -491,8 +559,12 @@ def score_vol(states: dict | None = None, now=None) -> list[Path]:
     SCORES.mkdir(parents=True, exist_ok=True)
     states = {} if states is None else states
     done = []
-    for f in sorted(OUT.glob("layers_*.json")):
-        lay = json.loads(f.read_text())
+    closed = livecal.closures()
+    checked = False
+    for d, f in layers_files():
+        if pd.Timestamp(d) in closed:
+            continue                                       # void: its origin is scored from the next target's file
+        lay = _load(f) or {}
         v1 = lay.get("V1") or {}
         if not v1.get("computed"):
             continue
@@ -518,6 +590,13 @@ def score_vol(states: dict | None = None, now=None) -> list[Path]:
                 print(f"vol_h{h}_{o.date()}: waits (the {use} panel is broken: {guard.broken(state.guard, win[-1])})",
                       file=sys.stderr)
                 continue
+            if use == "robinhood" and pd.Timestamp(state.report.get("last_robinhood_session") or "1900-01-01") < win[-1]:
+                print(f"vol_h{h}_{o.date()}: waits (Robinhood's own bars end {state.report.get('last_robinhood_session')})",
+                      file=sys.stderr)
+                continue
+            if not checked:
+                _refuse_unless_writable()
+                checked = True
             dates = state.feat.obs.dates
             if o not in dates:
                 continue
@@ -558,17 +637,23 @@ def lock(reason: str) -> dict:
     The code and the specs must be committed; the specs never change once declared."""
     if not reason or not reason.strip():
         raise SystemExit("a code version is declared with a reason")
-    files = [*livecal.LOCKED_CODE, *(str(p.relative_to(ROOT)) for p in SPEC.values())]
-    st = subprocess.run(["git", "status", "--porcelain", "--", *files], cwd=ROOT, capture_output=True,
-                        text=True, check=True).stdout.strip()
+    files = [*livecal.LOCKED_CODE, *(str(p.relative_to(ROOT)) for p in SPEC.values()), "research/live", "config"]
+    st = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", *files], cwd=ROOT,
+                        capture_output=True, text=True, check=True).stdout.strip()
     if st:
-        raise SystemExit(f"commit the code and the specs first:\n{st}")
+        raise SystemExit(f"commit the code, the specs and the lock first (research/live and config must be clean):\n{st}")
+    if livecal.code_info()["dirty"] is not False:
+        raise SystemExit("git cannot tell whether research/live and config are committed")
+    view = livecal.lock_view()
+    if view is not None and view["problems"]:
+        raise SystemExit("config/layers_lock.json: " + "; ".join(view["problems"]))
     doc = lock_doc() or {
         "what": "The declared versions of the code that defines the live layers' prospective tests "
                 "(docs/LAYERS.md, What counts). Append-only.",
-        "rule": "A layers, tail or vol file counts in a read only if its specs are the ones below and the code "
-                "it records is a version declared here before the file was written. A new version is declared "
-                "with `layers.py lock --reason TEXT` from committed code, and committed with that code.",
+        "rule": "A layers, tail or vol file (and the guarded score a tail score uses) counts in a read only if "
+                "its specs are the ones below and the code it records is a version that took effect before the "
+                "file was written: declared here, and this file committed, before it. A new version is declared "
+                "with `layers.py lock --reason TEXT` from committed code, and this file is committed right after.",
         "specs_sha256": spec_sha(), "versions": []}
     if doc["specs_sha256"] != spec_sha():
         raise SystemExit("the layer specs differ from the declared ones; they never change inside the samples")
@@ -577,13 +662,15 @@ def lock(reason: str) -> dict:
         raise SystemExit("this code version is declared already")
     doc["versions"].append({"number": len(doc["versions"]) + 1, "declared_utc": livecal.iso(livecal.now_utc()),
                             "reason": reason.strip(), "code_sha256": code["sha256"], "git_head": code["git_head"]})
-    LOCK.write_text(json.dumps(doc, indent=1) + "\n")
+    livecal.LAYERS_LOCK.write_text(json.dumps(doc, indent=1) + "\n")
     return doc["versions"][-1]
 
 
 def read(now=None, reason: str | None = None) -> dict:
     """The prospective read of each layer, exactly as its spec declares. Refuses until complete, and when
-    the specs or the running code are not the declared ones (unless a recorded reason is given)."""
+    the lock, the specs or the running code are not the declared ones (unless a reason is given, which
+    write_read records)."""
+    reason = reason.strip() if reason and reason.strip() else None
     f2 = spec("F2")["prospective"]
     tg = f2_sample()
     if not livecal.final(tg[-1], now):
@@ -594,21 +681,23 @@ def read(now=None, reason: str | None = None) -> dict:
         last = livecal.sessions_after(org[-1], h)[-1]
         if not livecal.final(last, now):
             raise SystemExit(f"V1 h={h}: the last window ends {last.date()}; the read waits")
-    lockd = lock_doc()
+    lockd = livecal.lock_view()
     if lockd is None:
         raise SystemExit("config/layers_lock.json is missing")
     cur = livecal.code_info()
-    problems = []
+    problems = list(lockd["problems"])
     if spec_sha() != lockd["specs_sha256"]:
         problems.append("the layer specs are not the declared ones")
     if not any(v["code_sha256"] == cur["sha256"] for v in lockd["versions"]):
         problems.append("the code running the read is not a declared version")
-    if cur["dirty"]:
-        problems.append("research/live or config has uncommitted changes")
+    if cur["dirty"] is not False:
+        problems.append("research/live or config has uncommitted changes (or git cannot tell)")
     if problems and not reason:
         raise SystemExit("the read refuses: " + "; ".join(problems) + " (a read despite this needs --reason, "
                          "which is recorded)")
-    out = {"code": cur, "lock_versions": len(lockd["versions"]), "problems": problems, "reason": reason}
+    out = {"code": cur, "lock_versions": [{k: v.get(k) for k in ("number", "declared_utc", "effective_utc", "reason")}
+                                          for v in lockd["versions"]],
+           "problems": problems, "reason": reason}
     rows, missing = [], {}
     for d in tg:
         doc, why = tail_counts(d, lockd)
@@ -643,6 +732,8 @@ def read(now=None, reason: str | None = None) -> dict:
         res[h] = {"qlike_diff": -e["mean"], "se": e["se"], "t_layer_better": e["t"], "p": p_one_sided(e["t"]),
                   "origins_scored": len(ds), "missing_origins": miss,
                   "impaired": len(miss) / len(org) > v1["max_missing_share"]}
+    out["V1_code_versions_counted"] = sorted({_version_of(doc, lockd) for d in org for h in (5, 20)
+                                              for doc in [vol_counts(d, h, lockd)[0]] if doc is not None})
     ps = sorted(((res[h]["p"], h) for h in res))
     alpha, holm = v1["alpha"], {}
     for k, (p, h) in enumerate(ps):                      # Holm, step-down, over h = 5 and 20
@@ -653,47 +744,92 @@ def read(now=None, reason: str | None = None) -> dict:
     return out
 
 
-def contradictions(path) -> dict:
+def _version_of(doc: dict, lockd: dict) -> int | None:
+    code = (doc.get("code") or {}).get("sha256")
+    return next((v.get("number") for v in lockd["versions"] if v["code_sha256"] == code), None)
+
+
+def write_read(now=None, reason: str | None = None, rerun_reason: str | None = None) -> Path:
+    """The read, written once to outputs/live/layers_read.json (with its code, lock versions, problems
+    and reason). A second read needs a rerun reason and is written as layers_read_r<k>.json."""
+    path = READ
+    if READ.exists():
+        if not (rerun_reason and rerun_reason.strip()):
+            raise SystemExit(f"{READ} exists; the read is made once (a rerun needs --rerun-reason)")
+        k = 2
+        while (OUT / f"layers_read_r{k}.json").exists():
+            k += 1
+        path = OUT / f"layers_read_r{k}.json"
+    res = read(now=now, reason=reason)
+    res["read_at_utc"] = livecal.iso(livecal.now_utc() if now is None else now)
+    if path != READ:
+        res["rerun"] = {"reason": rerun_reason.strip(), "earlier": sorted(f.name for f in OUT.glob("layers_read*.json"))}
+    path.write_text(json.dumps(res, indent=1, default=float) + "\n")
+    return path
+
+
+def contradictions(path, cover=None) -> dict:
     """Reported, not gated: the share of the F2 flags committed in the layers files (reaction_names) that a
     calendar fetched later contradicts. ``path``: a saved connector result (a snapshot file of
-    earnings_pit, or any file with data.results or rows) fetched after the sample."""
+    earnings_pit, or any file with data.results or rows) fetched after the sample. Only targets whose
+    reports the calendar covers count (from a week before the origin through the target): ``cover``
+    (first, last date), or the snapshot's own window. Targets that became declared closures are skipped."""
     doc = json.loads(Path(path).read_text())
     rows = ((doc.get("payload") or doc).get("data") or {}).get("results") if ("payload" in doc or "data" in doc) \
         else doc.get("rows")
-    flagged, contra, missed = 0, [], []
-    for f in sorted(OUT.glob("layers_*.json")):
-        lay = json.loads(f.read_text())
+    inp = doc.get("input") or {}
+    if cover is None:
+        if not (inp.get("start_date") and inp.get("days")):
+            raise SystemExit("the file records no calendar window (input.start_date, days); give --from and --to")
+        cover = earnings_pit._window(inp)
+    lo, hi = pd.Timestamp(cover[0]), pd.Timestamp(cover[1])
+    closed = livecal.closures()
+    flagged, contra, missed, outside = 0, [], [], []
+    for d, f in layers_files():
+        lay = _load(f) or {}
         F2 = lay.get("F2") or {}
-        if not F2.get("computed"):
+        if not F2.get("computed") or pd.Timestamp(d) in closed:
             continue
         tgt = lay["target_session"]
+        if not (lo <= pd.Timestamp(lay["made_from_close_of"]) - pd.Timedelta(days=7) and pd.Timestamp(tgt) <= hi):
+            outside.append(tgt)                        # the later calendar does not cover this target's reports
+            continue
         later = earnings_pit.flags(rows, lay["made_from_close_of"], horizon=1)
         react = {k for k, v in later["verified"].items() if tgt in v}
         fl = set(F2["reaction_names"])
         flagged += len(fl)
         contra += [(tgt, k) for k in sorted(fl - react)]
         missed += [(tgt, k) for k in sorted(react - fl - set(F2.get("uncertain_names", [])))]
-    return {"calendar": {"file": str(path), "sha256": livecal.sha256(Path(path))}, "flags": flagged,
+    return {"calendar": {"file": str(path), "sha256": livecal.sha256(Path(path)),
+                         "covers": [str(lo.date()), str(hi.date())]}, "flags": flagged,
             "contradicted": len(contra), "share_contradicted": len(contra) / flagged if flagged else 0.0,
-            "contradicted_flags": contra, "reactions_not_flagged": missed}
+            "contradicted_flags": contra, "reactions_not_flagged": missed, "targets_not_covered": outside}
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("forecast", "score"):
-        p = sub.add_parser(c)
-        p.add_argument("--target", required=True)
+    p = sub.add_parser("forecast")
+    p.add_argument("--target", required=True)
+    p = sub.add_parser("score")
+    g1 = p.add_mutually_exclusive_group(required=True)
+    g1.add_argument("--target")
+    g1.add_argument("--pending", action="store_true")
     sub.add_parser("score-vol")
     rd = sub.add_parser("read")
     rd.add_argument("--reason", default=None)
+    rd.add_argument("--rerun-reason", default=None)
     lk = sub.add_parser("lock")
     lk.add_argument("--reason", required=True)
     ct = sub.add_parser("contradictions")
     ct.add_argument("file")
+    ct.add_argument("--from", dest="lo", default=None)
+    ct.add_argument("--to", dest="hi", default=None)
     a = ap.parse_args()
     if a.cmd == "forecast":
         print("wrote", write_layers(a.target))
+    elif a.cmd == "score" and a.pending:
+        print(json.dumps(write_pending_tails(), indent=1))
     elif a.cmd == "score":
         p = write_tail_score(a.target)
         print(f"no layers file for {a.target}; nothing to score" if p is None else f"wrote {p} {p.read_text()}")
@@ -702,6 +838,8 @@ if __name__ == "__main__":
     elif a.cmd == "lock":
         print(json.dumps(lock(a.reason), indent=1))
     elif a.cmd == "contradictions":
-        print(json.dumps(contradictions(a.file), indent=1, default=str))
+        cov = (a.lo, a.hi) if a.lo and a.hi else None
+        print(json.dumps(contradictions(a.file, cov), indent=1, default=str))
     else:
-        print(json.dumps(read(reason=a.reason), indent=1, default=float))
+        p = write_read(reason=a.reason, rerun_reason=a.rerun_reason)
+        print("wrote", p, p.read_text())

@@ -87,3 +87,18 @@ The extra scores are now written once per target and outcome
 (`outputs/live/extra_scores/`). The band rows of 11-27 and 11-30 are
 carried over from `extra_scores.json` as first published.
 
+
+## 2026-12-01 (evening): the extra-score views, and the 11-27 band row's bars
+
+From the verification of the afternoon's fixes (research/trading/v2/LOG.md).
+
+1. **Views, not records.** `EXTRA_SCORES.md` and `extra_scores.json` are
+   rebuilt from the write-once files in `outputs/live/extra_scores/` on
+   every run. Their shape changed on 2026-12-01: each outcome now carries
+   its own source and the bars it used. The per-outcome files are the
+   record; the two views are regenerated, never edited by hand.
+2. **The carried-over band rows** of 11-27 and 11-30 are taken from the
+   commit that first published them (32a889e), and from nowhere else. The
+   11-27 row records the bars item 1 of the entry above names: Robinhood's
+   history through 11-25 plus Yahoo's raw 11-27 rows. It was published as
+   'robinhood'. Its numbers (stressed, RPS 0.050) are unchanged.

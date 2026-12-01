@@ -756,9 +756,10 @@ layers file):
   it now refuses. From 12-02 the alarm refuses a first score that guard.py
   did not write.
 - **T1, G6 (timing).** Nothing tied the snapshot or the layers file to the
-  target's open. Now the layers file and the guarded forecast refuse at or
-  after the open, a snapshot fetched at or after it is never used, and
-  every file records its times.
+  target's open. Now the layers file refuses at or after the open, and the
+  guarded forecast does too unless `--late-reason` is given (and then says
+  so); a snapshot fetched at or after the open is never used, and every
+  file records its times.
 - **C2 (pinning).** Nothing pinned the code or the specs of the layers'
   declared tests. Now:
   - `config/layers_lock.json` pins the specs and declares code versions;
@@ -862,3 +863,103 @@ computed on a sample session.
   the F5 q_next scripts and their printed outputs, which reproduce the logged
   numbers exactly.
 - **C1.** The P2-2 overlap is also disclosed in PROSPECTIVE.md.
+
+## 2026-12-01 (evening), verification of the fixes (509f702), and a second round
+
+**The verification.** A second adversarial workflow checked 509f702 through
+four lenses (sessions, scoring, layers, docs), with skeptics told to refute
+each serious finding and a completeness critic. It found 7 MEDIUM and 25
+minor issues; the skeptics refuted none of the serious ones they checked,
+and downgraded two to minor. Nothing published was wrong: every finding
+was a procedure that could have failed during the samples or tonight.
+
+**Fixed** (research/live, config, docs; before the layers lock and the
+first layers file):
+- **Robinhood's coverage (MEDIUM).** A saved call counted as final through
+  the day before its fetch even when it held none of that day's bars. A
+  call made after midnight UTC but before Robinhood published a session
+  would have let a "Robinhood" forecast and its scores use Yahoo's
+  provisional rows. Now:
+  - a call counts only through the latest bar it holds;
+  - the forecast and every score also check that Robinhood's own bars reach
+    their close or target;
+  - `rh_bars.py` saves a later call for the same window under a name that
+    sorts last (before, it kept the earlier file), and lists the calls it
+    skips.
+- **The 5% band (MEDIUM).** A gap on 7–13 names passed the 90% panel rule
+  but made the session unscoreable for good. A score now waits, writing
+  nothing, while more than 5% of the forecast's names lack a one-session x,
+  until the bars of the second session after the target are final. Only
+  then is it written as unscoreable. `guard.py score --pending` catches up
+  on every waiting target, and `layers.py score --pending` on the tail
+  scores.
+- **Wrong declarations (MEDIUM, downgraded to minor by its skeptic).** A
+  declared closure was never checked against the bars. A panel in which a
+  declared closure has traded bars (more than 10% of the names listed moved
+  from their previous close) now refuses. A declaration made in error is
+  withdrawn under `retractions`.
+- **Placeholder sessions and v3's window.** A live session on which half or
+  more of the names repeat their previous close now refuses (a closure the
+  vendor filled with placeholders). So does any date that is no session, or
+  any multi-session gap, inside v3's estimation window. Neither source has
+  one today, so nothing changes now, but a re-fetch can no longer move the
+  in-sample state silently.
+- **Files that could never count (MEDIUM, twice).**
+  - Nothing at write time checked the layers lock. An uncommitted edit
+    anywhere in research/live or config would have voided every layers,
+    tail and vol file of that night, unnoticed until the read.
+  - `layers.py forecast`, `score` and `score-vol`, and `guard.py score` for
+    a target with a layers file, now refuse unless the lock is committed,
+    the specs are the declared ones and the running code is a committed
+    version in effect.
+  - The routine gains step 0: commit, lock, commit the lock.
+- **The lock itself (MEDIUM, downgraded to minor by its skeptic).** A
+  version's time was the wall clock `lock` wrote. Append-only was not
+  enforced, an uncommitted lock counted, and "git could not tell" counted
+  as clean. Now:
+  - a version takes effect when the lock that holds it is committed, read
+    from git;
+  - a rewritten history or an uncommitted lock refuses;
+  - unknown cleanliness never counts.
+- **Code that was not pinned.** The guarded score that sets F2's outcome now
+  records its code version, and a tail score counts only if its guarded
+  score does too. `fit_layers.py`, which feeds F2's drift monitor and count
+  range, joins the pinned code.
+- **Timing.**
+  - A late forecast is refused once its target has closed.
+  - The write time, not the start, is checked against the open.
+  - Scores of every source wait until the target's bars are final.
+  - A late forecast's score and scoreboard row say so, and the alarm lists
+    those sessions.
+- **Void targets.** A target declared closed after its first score is void
+  in the alarm, the extra-score view and the layers. `layers.py forecast`
+  refuses a closure target, V1 scores an origin from the next target's
+  file, and a vol file whose target became void does not count.
+- **Robustness.**
+  - A failure of F2's monitors no longer loses F2: q_F2 is written and
+    hidden.
+  - A bad manifest line is skipped.
+  - Unused newer snapshots are listed in the layers file.
+  - `contradictions` counts only targets its calendar covers.
+  - The read is written once to `outputs/live/layers_read.json`, and a
+    blank reason is no reason.
+- **Extra scores.** The carry-over takes only the two rows first published
+  at 32a889e, with the bars the correction names
+  (outputs/live/CORRECTIONS.md).
+
+**Re-declared before first use.** The specs were rewritten by the same fit
+to state the tightened rule (`what_counts`). Parameters, fit statistics and
+inputs are identical; only the fit script's hash and that text changed. No
+layers file existed.
+
+**Corrected text.**
+- F2's conservative-statistic paragraph quoted four chosen windows as if
+  they were the rolling range. Over all 517 rolling 252-session windows,
+  the 7th and 8th cosine terms carry 16–92% of the variance estimate
+  (median 65%), and t runs from 2.3 to 6.1 (recomputed here).
+- LIVE.md's "4 of 7" clipped fallback days is 4 of the 29 low-end fallback
+  days.
+- The equivalence test of the reaction rule now runs through the
+  calendar's last verified report. The tentative-date residuals are
+  documented as conservative and left as declared.
+

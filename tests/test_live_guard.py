@@ -164,7 +164,8 @@ def test_a_stray_bar_is_dropped_masked_and_does_not_shift_the_other_names():
     assert G.broken(info) == ["panel dates that are no live session: ['2026-12-25']"]
     q, dropped = G.drop_non_sessions(p)
     assert pd.Timestamp("2026-12-25") not in q.dates and len(q.dates) == 5
-    assert dropped == [{"date": "2026-12-25", "names_with_bar": 1, "names": ["S0"]}]
+    assert [{k: r[k] for k in ("date", "names_with_bar", "names", "declared_closure")} for r in dropped] == [
+        {"date": "2026-12-25", "names_with_bar": 1, "names": ["S0"], "declared_closure": False}]
     m2, info2 = G.gap_mask(q)
     assert m2.sum() == 0 and G.broken(info2) == []
     early = _panel(pd.DatetimeIndex(["2026-11-20", "2026-11-22", "2026-11-23"]), n=2)   # a Sunday, in v3's window
@@ -202,17 +203,27 @@ def test_closure_declarations_are_validated_and_skipped_by_the_sessions(tmp_path
 def test_open_times_and_robinhoods_final_bars(tmp_path):
     assert LC.open_utc("2026-12-02") == pd.Timestamp("2026-12-02 14:30", tz="UTC")
     assert LC.open_utc("2027-07-01") == pd.Timestamp("2027-07-01 13:30", tz="UTC")
+    assert LC.close_utc("2026-12-24") == pd.Timestamp("2026-12-24 18:00", tz="UTC")       # an early close
     bar = lambda d: {"begins_at": f"{d}T00:00:00Z", "close_price": "1", "low_price": "1"}
-    f1 = tmp_path / "a.json"            # fetched during 11-27 with end_time 11-28: final only through 11-26
-    f1.write_text(json.dumps({"data": {"results": [{"symbol": "A", "bars": [bar("2026-11-25")]}]},
-                              "input": {"symbols": ["A"], "end_time": "2026-11-28"}, "fetched_utc": "2026-11-27T20:01:23Z"}))
+    rec = lambda f, res, end, at: f.write_text(json.dumps({"data": {"results": res}, "fetched_utc": at,
+                                                           "input": {"symbols": [r["symbol"] for r in res], "end_time": end}}))
+    f1 = tmp_path / "a.json"            # fetched during 11-27 with end_time 11-28; its latest bar is 11-25
+    rec(f1, [{"symbol": "A", "bars": [bar("2026-11-25")]}], "2026-11-28", "2026-11-27T20:01:23Z")
     f2 = tmp_path / "b.json"            # no input recorded: through its latest bar
     f2.write_text(json.dumps({"data": {"results": [{"symbol": "B", "bars": [bar("2026-11-24"), bar("2026-11-25")]}]}}))
-    assert LC.rh_served_through([f1, f2]) == {"A": pd.Timestamp("2026-11-26"), "B": pd.Timestamp("2026-11-25")}
-    f3 = tmp_path / "c.json"            # fetched after 00:00 UTC of 12-02 with end_time 12-02: final through 12-01
-    f3.write_text(json.dumps({"data": {"results": [{"symbol": "A", "bars": []}]},
-                              "input": {"symbols": ["A"], "end_time": "2026-12-02"}, "fetched_utc": "2026-12-02T00:25:00Z"}))
-    assert LC.rh_served_through([f1, f2, f3])["A"] == pd.Timestamp("2026-12-01")
+    assert LC.rh_served_through([f1, f2]) == {"A": pd.Timestamp("2026-11-25"), "B": pd.Timestamp("2026-11-25")}
+    f3 = tmp_path / "c.json"            # after 00:00 UTC of 12-02, end_time 12-02, with 12-01's bar: through 12-01,
+    rec(f3, [{"symbol": "A", "bars": [bar("2026-11-30"), bar("2026-12-01")]},          # also for a halted name
+             {"symbol": "H", "bars": []}], "2026-12-02", "2026-12-02T00:25:00Z")
+    assert LC.rh_served_through([f1, f2, f3]) == {"A": pd.Timestamp("2026-12-01"), "B": pd.Timestamp("2026-11-25"),
+                                                  "H": pd.Timestamp("2026-12-01")}
+    f4 = tmp_path / "d.json"            # the same call made before Robinhood published 12-01: nothing of 12-01
+    rec(f4, [{"symbol": "A", "bars": [bar("2026-11-30")]}, {"symbol": "H", "bars": []}], "2026-12-02",
+        "2026-12-02T00:05:00Z")
+    assert LC.rh_served_through([f4]) == {"A": pd.Timestamp("2026-11-30"), "H": pd.Timestamp("2026-11-30")}
+    f5 = tmp_path / "e.json"            # a recorded call with no bar at all serves nothing
+    rec(f5, [{"symbol": "A", "bars": []}], "2026-12-02", "2026-12-02T00:25:00Z")
+    assert LC.rh_served_through([f5]) == {}
 
 
 def test_robinhood_bars_are_waited_for_then_yahoos_count(monkeypatch):
@@ -254,21 +265,29 @@ def test_a_declared_closure_is_skipped_by_the_mask_the_forecast_and_the_score(tm
 
 def test_score_on_a_real_state_five_percent_rule_errored_sections_and_a_broken_panel(tmp_path, monkeypatch, no_closures):
     import dataclasses
-    p = SY.panel(end="2026-12-04", holes=[("2026-12-03", t) for t in SY.UNIVERSE[:6]])
+    p = SY.panel(end="2026-12-08", holes=[("2026-12-03", t) for t in SY.UNIVERSE[:6]])
     fc = G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03")
     assert "error" not in fc["count_ge_3sigma"] and "error" not in fc["market"]
     s = SY.state(monkeypatch, G, p)
-    res = G.score("2026-12-03", state=s, fc=fc)
+    with pytest.raises(SystemExit, match="waits: 2026-12-03's bars are final from 2026-12-03T21:30:00Z"):
+        G.score("2026-12-03", state=s, fc=fc, now="2026-12-03T21:29:00Z")
+    res = G.score("2026-12-03", state=s, fc=fc, now="2026-12-03T21:30:00Z")
     assert res["scoreable"] and len(res["guard"]["left_out"]) == 6          # 6 of 134 = 4.5%
+    assert res["code"]["sha256"] and "late" not in res
     st = s.st[~((s.st["date"] == "2026-12-03") & (s.st["ticker"] == SY.UNIVERSE[6]))]
-    res7 = G.score("2026-12-03", state=dataclasses.replace(s, st=st), fc=fc)
-    assert not res7["scoreable"] and res7["flagged"] is None                # 7 of 134 = 5.2%
-    bad = G.score("2026-12-03", state=s, fc={**fc, "market": {"error": "ValueError: x"}})
+    s7 = dataclasses.replace(s, st=st)
+    with pytest.raises(SystemExit, match="waits: 7 of 134 .* unscoreable once 2026-12-07's bars are final"):
+        G.score("2026-12-03", state=s7, fc=fc, now="2026-12-07T21:29:00Z")    # 7 of 134 = 5.2%: refetch first
+    res7 = G.score("2026-12-03", state=s7, fc=fc, now="2026-12-07T21:30:00Z")
+    assert not res7["scoreable"] and res7["flagged"] is None and "still when 2026-12-07" in res7["why_not_scored"]
+    bad = G.score("2026-12-03", state=s, fc={**fc, "market": {"error": "ValueError: x"}}, now="2026-12-04T00:00:00Z")
     assert bad["scoreable"] is False and "errored" in bad["why_not_scored"] and bad["realized_m_pct"] is None
     assert G.board_row(bad).split("|")[5].strip() == "unscoreable"
+    late = G.score("2026-12-03", state=s, fc={**fc, "late": {"reason": "r"}}, now="2026-12-04T00:00:00Z")
+    assert late["late"] == {"reason": "r"} and G.board_row(late).split("|")[5].strip() == "no (late forecast)"
     thin = SY.panel(end="2026-12-04", holes=[("2026-12-03", t) for t in SY.UNIVERSE[:20]])
     with pytest.raises(SystemExit, match="broken"):
-        G.score("2026-12-03", state=SY.state(monkeypatch, G, thin), fc=fc)
+        G.score("2026-12-03", state=SY.state(monkeypatch, G, thin), fc=fc, now="2026-12-04T00:00:00Z")
 
 
 def test_a_robinhood_score_waits_for_robinhoods_bars_and_records_its_bars(tmp_path, monkeypatch, no_closures):
@@ -276,6 +295,7 @@ def test_a_robinhood_score_waits_for_robinhoods_bars_and_records_its_bars(tmp_pa
     fc = G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03")
     fc["data"] = {"source": "robinhood"}
     s = SY.state(monkeypatch, G, p, source="robinhood")
+    s2 = SY.state(monkeypatch, G, p, source="robinhood", rh_last="2026-12-02")     # its own bars end before the target
     monkeypatch.setattr(G, "live_state", lambda source, closed=None: s)
     monkeypatch.setattr(LC, "rh_served_through", lambda paths=None: {t: pd.Timestamp("2026-12-02") for t in SY.UNIVERSE})
     with pytest.raises(SystemExit, match="not final through 2026-12-03"):
@@ -283,22 +303,39 @@ def test_a_robinhood_score_waits_for_robinhoods_bars_and_records_its_bars(tmp_pa
     monkeypatch.setattr(LC, "rh_served_through", lambda paths=None: {t: pd.Timestamp("2026-12-03") for t in SY.UNIVERSE})
     res = G.score("2026-12-03", fc=fc, now="2026-12-04T01:00:00Z")
     assert res["target_bars"]["bars"] == "robinhood" and res["source"] == "robinhood" and res["data"]["source"] == "robinhood"
+    monkeypatch.setattr(G, "live_state", lambda source, closed=None: s2)
+    with pytest.raises(SystemExit, match="Robinhood's own bars end 2026-12-02"):
+        G.score("2026-12-03", fc=fc, now="2026-12-04T01:00:00Z")
 
 
 def test_a_forecast_is_written_before_the_open_and_robinhood_needs_its_own_close(tmp_path, monkeypatch, no_closures):
     monkeypatch.setattr(G, "OUT", tmp_path)
     s = SY.state(monkeypatch, G, SY.panel(end="2026-12-01"))
+    s_rh = SY.state(monkeypatch, G, SY.panel(end="2026-12-01"), source="robinhood", rh_last="2026-11-30")
     monkeypatch.setattr(G, "live_state", lambda source, closed=None: s)
     monkeypatch.setattr(LC, "now_utc", lambda: pd.Timestamp("2026-12-02 14:31", tz="UTC"))
     with pytest.raises(SystemExit, match="opened"):
         G.write_forecast("2026-12-02", "yahoo")
     late = json.loads(G.write_forecast("2026-12-02", "yahoo", late_reason="test").read_text())
     assert late["late"]["reason"] == "test" and late["made_at_utc"] == "2026-12-02T14:31:00Z"
+    monkeypatch.setattr(G, "OUT", tmp_path / "c")
+    monkeypatch.setattr(LC, "now_utc", lambda: pd.Timestamp("2026-12-02 21:00", tz="UTC"))
+    with pytest.raises(SystemExit, match="closed at 2026-12-02T21:00:00Z"):
+        G.write_forecast("2026-12-02", "yahoo", late_reason="test")             # its outcome is known
+    clock = iter([pd.Timestamp("2026-12-02 14:29:50", tz="UTC"), pd.Timestamp("2026-12-02 14:30:20", tz="UTC")])
+    monkeypatch.setattr(LC, "now_utc", lambda: next(clock))
+    with pytest.raises(SystemExit, match="opened"):
+        G.write_forecast("2026-12-02", "yahoo")                                  # started before, written after the open
     monkeypatch.setattr(G, "OUT", tmp_path / "b")
     monkeypatch.setattr(LC, "now_utc", lambda: pd.Timestamp("2026-12-02 00:30", tz="UTC"))
     monkeypatch.setattr(LC, "rh_served_through", lambda paths=None: {t: pd.Timestamp("2026-11-30") for t in SY.UNIVERSE})
     with pytest.raises(SystemExit, match="not final through the forecast's close 2026-12-01"):
         G.write_forecast("2026-12-02", "robinhood")
+    monkeypatch.setattr(LC, "rh_served_through", lambda paths=None: {t: pd.Timestamp("2026-12-01") for t in SY.UNIVERSE})
+    monkeypatch.setattr(G, "live_state", lambda source, closed=None: s_rh)    # 12-01 is Yahoo's provisional row
+    with pytest.raises(SystemExit, match="its own bars end 2026-11-30"):
+        G.write_forecast("2026-12-02", "robinhood")
+    monkeypatch.setattr(G, "live_state", lambda source, closed=None: s)
     ok = json.loads(G.write_forecast("2026-12-02", "yahoo").read_text())
     assert ok["made_at_utc"] == "2026-12-02T00:30:00Z" and "late" not in ok
 

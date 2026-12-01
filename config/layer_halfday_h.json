@@ -3,7 +3,7 @@
  "what": "half-day layer on v3's q_next",
  "fitted_on_data_through": "2026-11-23",
  "fit_script": "research/live/fit_layers.py",
- "fit_script_sha256": "24a7f86655736b3596b907d429dad2d0597afd31f325fb6bb597820122075808",
+ "fit_script_sha256": "9fa8c6e86adec87eb5c0fe01267773772b76343227826702389b312300e2eb71",
  "inputs_sha256": {
   "outputs/v3/stock_fear_v3_insample.csv.gz": "f816832be8c3974e79aa96bbec866b8ac3f2af896075d0c59826141c2cb8f5c1",
   "config/frozen_v3.json": "c3804d1ffe9822ebc1d8c6408f2429cb68794a4cda38bd4c964d9a24965fd14a",

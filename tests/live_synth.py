@@ -43,7 +43,11 @@ def declare(monkeypatch, livecal, tmp_path, dates=()) -> None:
     monkeypatch.setattr(livecal, "CLOSURES", f)
 
 
-def state(monkeypatch, guard, p: data.Panel, source="yahoo"):
-    """guard.live_state on panel ``p`` (the closures are whatever livecal reads)."""
-    monkeypatch.setattr(guard.data, "live_panel", lambda src, live_path=None, closed=None: (p, {"source": src}))
+def state(monkeypatch, guard, p: data.Panel, source="yahoo", rh_last=None):
+    """guard.live_state on panel ``p`` (the closures are whatever livecal reads). For Robinhood the
+    report says its own bars end on ``rh_last`` (default: the panel's last date)."""
+    rep = {"source": source}
+    if source == "robinhood":
+        rep["last_robinhood_session"] = str(pd.Timestamp(rh_last or p.dates[-1]).date())
+    monkeypatch.setattr(guard.data, "live_panel", lambda src, live_path=None, closed=None: (p, dict(rep)))
     return guard.live_state(source)

@@ -16,7 +16,10 @@ blocks changed). The revision defines what counts in the tests, takes
 declared closures and half-days out of F2's sample, defines F2's harm stop
 and drift monitor precisely, and corrects several numbers below. Nothing in
 it uses an outcome after 2026-11-23, and no layers file existed before it.
-`config/layers_lock.json` pins the specs from here on.
+`config/layers_lock.json`, made and committed before the first layers file,
+pins the specs and the code from then on. A second review that evening
+tightened what counts (below): the lock takes effect when it is committed,
+and every writer refuses code that is not committed and declared.
 
 Until a layer passes its test, the numbers that count stay v3's raw
 `q_next` and the committed sizing yardstick: they are the ones scored,
@@ -46,20 +49,41 @@ it is missing, and more than 5% missing marks the read as impaired.
 - **Specs.** The specs recorded in its layers file are the ones pinned in
   `config/layers_lock.json`. The specs never change inside the samples;
   `fit_layers.py --write` refuses once any layers file exists.
-- **Code.** Every layers, tail and vol file records the SHA-256 of the code
-  that defines the tests (`layers.py`, `earnings_pit.py`, `guard.py`,
-  `livecal.py`), git HEAD and whether research/live or config had
-  uncommitted changes. A file counts only if that code was committed and
-  declared as a version in `config/layers_lock.json` before the file was
-  written. A new version is declared with
-  `python research/live/layers.py lock --reason TEXT` and committed with the
-  code. The read lists every file that does not count, with the reason, and
-  refuses to run from undeclared code or specs unless a recorded reason is
-  given.
+- **Code.** Every layers, tail and vol file, and every guarded score
+  (`guard.py score`), records the SHA-256 of the code that defines the
+  tests (`layers.py`, `earnings_pit.py`, `guard.py`, `livecal.py`,
+  `fit_layers.py`, which feeds F2's drift monitor and count range), git
+  HEAD and whether research/live or config had uncommitted changes. A file
+  counts only if that code was committed and was a version that had taken
+  effect before the file was written. A tail score counts only if its
+  guarded score does too.
+  - A version is declared with
+    `python research/live/layers.py lock --reason TEXT`, from committed
+    code, and takes effect when `config/layers_lock.json` is committed
+    right after: its effective time is the later of its declared time and
+    the commit time of the first commit of the lock that holds it, read
+    from git.
+  - The lock is append-only: the read and every writer refuse a lock that
+    is uncommitted, has uncommitted changes, or whose committed history
+    rewrote an earlier entry. A file whose code was uncommitted, or where
+    git could not tell, never counts.
+  - `layers.py forecast`, `score` and `score-vol`, and `guard.py score` for
+    a target that has a layers file, refuse (writing nothing) unless the
+    lock is committed, the specs are the declared ones and the running code
+    is a committed version in effect (`livecal.write_problems`). So a file
+    that could never count is not written; the fix (commit, lock, commit
+    the lock) can be made before the target opens.
+  - The read lists every file that does not count, with the reason. It
+    refuses to run from undeclared code or specs unless a reason is given,
+    and it is written once, with that reason, to
+    `outputs/live/layers_read.json` (a second read needs a rerun reason).
 - **Sessions.** Sessions are live sessions: NYSE's schedule minus the
   closures declared in `config/live_closures.json` (docs/LIVE.md, guard 2).
   A declared closure is never a target or an origin; each sample runs on
-  past it, and every window runs over live sessions.
+  past it, and every window runs over live sessions. `layers.py forecast`
+  refuses a declared closure as its target. A layers file whose target was
+  declared closed after it was written is void: V1 scores its origin from
+  the next target's file, and its F2 session is void.
 - **Bars.** Scores use final bars in the forecast's own source, with
   Robinhood's declared Yahoo fallback (docs/LIVE.md, guard 5), and record
   which bars they used.
@@ -73,8 +97,9 @@ it is missing, and more than 5% missing marks the read as impaired.
 - **Reaction session:** the report date for an 'am' report, and the next
   session for a 'pm' report made on a session. This is the repo's own rule
   (`trading/explore.py`, `earnings_sessions`). The test suite checks that
-  the live implementation reproduces it on every verified report of
-  2023-11..2026-11.
+  the live implementation reproduces it on every verified report in the
+  stored calendar, for every target from 2023-10 through the calendar's
+  last session.
 - **Fit.** p_E is the hit rate on reaction sessions. d_N keeps the other
   stock-days calibrated.
   - Data: v3's in-sample outputs, targets 2023-11-01..2026-11-23.
@@ -99,10 +124,13 @@ it is missing, and more than 5% missing marks the read as impaired.
     a blind test. The prospective test is.
 - **The declared statistic is conservative.** F2's daily gain is
   concentrated in earnings seasons. With 252 sessions, EWC(8)'s 7th and 8th
-  cosine terms have periods of 72 and 63 sessions, the quarterly cycle, and
-  they carry 60–85% of its variance estimate in 252-session windows of the
-  fit data. The s.e. is therefore wide and the test valid but conservative
-  (in-sample 252-session windows give EWC(8) t 2.6–5.1).
+  cosine terms have periods of 72 and 63 sessions, the quarterly cycle.
+  Over all 517 rolling 252-session windows of the fit data they carry
+  16–92% of its variance estimate (median 65%), and the windows' EWC(8) t
+  runs from 2.3 to 6.1. The s.e. is therefore often wide, and the test
+  valid but conservative. (The first text gave 60–85% and t 2.6–5.1: those
+  are four windows, ending 2024-12, 2025-06, 2025-12 and 2026-11, not the
+  rolling range.)
 - **Half-days.** No reaction session fell on a half-day in F2's fit, so F2
   is not computed on early-close targets (H applies there) and they are not
   F2 sample sessions.
@@ -127,11 +155,17 @@ it is missing, and more than 5% missing marks the read as impaired.
     is committed before the target session opens.
   - Without such a snapshot the layer is not computed. It never defaults
     to "no earnings", because d_N would then lower q on a real reaction day.
+  - Any newer snapshot that could not be used (fetched after the file was
+    written or at or after the open, or a window that does not cover the
+    five sessions) is printed and listed in the layers file
+    (`earnings_snapshots_not_used`), so a fresher call that was skipped is
+    visible.
 - **The call.** Exactly the keys symbols (all 134 names), start_date and
   days (an integer). `earnings_pit.py collect` skips, with a message, any
   universe-wide call of another shape (end_date, a filter, a missing key)
-  and any call that failed. A malformed manifest entry is skipped, never
-  fatal.
+  and any call that failed, and warns when a saved call's window cannot
+  cover its start date's next five sessions. A malformed manifest line or
+  entry is skipped and reported, never fatal.
 - **Verified and tentative dates.** Only a verified date flags a reaction
   session. A name with an unverified date whose reaction session is within
   one session of the target stays on raw q; that includes a tentative
@@ -139,6 +173,13 @@ it is missing, and more than 5% missing marks the read as impaired.
   row is dropped when the same symbol, fiscal year and quarter has a
   verified row. A row with no report date is skipped and listed.
   `eps.actual` is not used: the declared rule keys on the verified flag.
+  - **Known residuals (conservative, left as declared).** The stale-row
+    drop works within one snapshot: when a quarter's verified row is dated
+    before the snapshot's start, its stale tentative row survives and the
+    name stays on raw q (and gets no V1 h = 5 term) near that date; the
+    stored calendar has two such rows. A row without a report date leaves
+    its name treated as having no event (the d_N shift), not as
+    uncertain.
 - **Missing timing.** A missing am/pm label takes the name's usual timing
   in the stored calendar. Both cases are logged in the layers file.
 
@@ -177,7 +218,14 @@ it is missing, and more than 5% missing marks the read as impaired.
     s.e. (the read);
   - the share of the F2 flags committed in the layers files that a calendar
     fetched after the sample contradicts
-    (`python research/live/layers.py contradictions FILE`).
+    (`python research/live/layers.py contradictions FILE`). Only targets
+    whose reports that calendar covers count (from a week before the origin
+    through the target: the snapshot's own window, or `--from`/`--to` for
+    a file that records none); the others are listed, and void targets are
+    skipped.
+- **If the monitors fail.** The harm stop and the drift label are display
+  states. If computing them fails, q_F2 is still computed, written and
+  scored, F2 is hidden (`displayed` false) and the error is recorded.
 
 ## H: half-day layer on q_next
 
@@ -275,31 +323,42 @@ it is missing, and more than 5% missing marks the read as impaired.
 ## Daily routine (after each close)
 
 Everything is committed before it is used; nothing below may run from
-uncommitted code (What counts).
+uncommitted code (What counts), and the writers refuse it.
 
+0. **Code.** Before the first layers file, and after any change to
+   `layers.py`, `earnings_pit.py`, `guard.py`, `livecal.py` or
+   `fit_layers.py`: commit the code, run
+   `python research/live/layers.py lock --reason TEXT`, and commit
+   `config/layers_lock.json` right after. A version takes effect only when
+   the lock is committed.
 1. **Closures.** If the exchange announced an unscheduled full-day closure,
    append it to `config/live_closures.json` and commit it before anything
-   else runs.
+   else runs. A declaration made in error is withdrawn under `retractions`.
 2. **Earnings snapshot.** The agent calls `get_earnings_calendar` with
    exactly the 134 names, start_date = the session just closed and
    days = 14, then runs:
    `python research/live/earnings_pit.py collect <session transcript>`
 3. **Bars.**
-   - `fearsignal refresh` (Yahoo, both live caches);
-   - after 00:00 UTC, when Robinhood's daily bar for the session is
-     complete, the agent fetches it with `get_equity_historicals`: one call
-     for the universe's first 75 names and one for the other 59, each with
-     start 2026-11-13, end the day after the session, interval day,
-     adjustment all and bounds regular. Then:
-     `python research/live/rh_bars.py <session transcript>`;
+   - `fearsignal refresh` (Yahoo, both live caches), after the session's
+     close plus 30 minutes;
+   - after 00:00 UTC the agent fetches Robinhood's daily bars with
+     `get_equity_historicals`: one call for `universe.tickers()[:75]` and
+     one for `universe.tickers()[75:]`, the symbols in the universe's order,
+     each with start_time 2026-11-13, end_time the day after the session,
+     interval day, adjustment_type all and bounds regular. Then:
+     `python research/live/rh_bars.py <session transcript>`, which lists
+     any call it skipped and why;
    - `python research/live/guard.py check --source robinhood` exits
      non-zero on a broken panel and shows how far Robinhood's bars are
-     final.
-4. **Score the session that just closed:**
-   - `python research/live/guard.py score --target <session just closed>`
-     (it waits for Robinhood's final bars, with the declared fallback);
-   - `python research/live/layers.py score --target <same>` (nothing to do
-     when the session has no layers file);
+     final (`robinhoods_own_bars_end`). If Robinhood had not yet published
+     the session, the bars are not final: call again later, and `rh_bars.py`
+     saves the new call under a name that sorts last.
+4. **Score:**
+   - `python research/live/guard.py score --pending` (every target not
+     scored yet, the session just closed included; each one waits, writing
+     nothing, until its bars are final in its own source);
+   - `python research/live/layers.py score --pending` (the tail scores of
+     every target that has a layers file and a guarded score);
    - `python research/live/layers.py score-vol`;
    - `python research/live/extra_scores.py` and
      `python research/live/alarm.py`.
@@ -313,4 +372,5 @@ uncommitted code (What counts).
 7. **Commit** the outputs before the next open.
 
 `python research/live/layers.py read` is the declared read. It refuses
-until each sample is complete.
+until each sample is complete, and writes its result once to
+`outputs/live/layers_read.json`.

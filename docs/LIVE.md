@@ -65,7 +65,8 @@ Returns are not forecast: the evidence says the model has no return skill.
 v3's code cannot change (the prospective lock pins it), so the guards wrap
 it in `research/live/guard.py`. The session, timing and source rules
 (items 2, 4 and 5) were tightened the same day after the verification
-review, before the first forecast the guarded path writes (12-02).
+review, and again that evening after the review of those fixes, before
+the first forecast the guarded path writes (12-02).
 
 1. **Gap mask.** x is the drawdown to the low from the stock's last VALID
    close.
@@ -91,16 +92,38 @@ review, before the first forecast the guarded path writes (12-02).
      session's drawdown is measured from the session before it, and no
      forecast targets it. A forecast written for it before it was declared
      gets a void first score (no flag, not missing). A declaration is a
-     correction of fact, not an amendment.
+     correction of fact, not an amendment. If it comes after the session's
+     first score, the alarm, the extra-score view and the layers still treat
+     the session as void; its scoreboard row stays as published.
+   - **A wrong declaration is caught.** The forecast, the score and the
+     check refuse a panel in which a declared closure has traded bars: more
+     than 10% of the names listed closed away from their previous close.
+     Placeholder bars repeat the previous close (in v3's window at most one
+     name per session has an unchanged close). A declaration made in error
+     is withdrawn by an entry under `retractions` in the same file (same
+     keys); the date is then a session again.
    - **Rows on non-session dates.** After 2026-11-23, rows on a date that
      is no live session (a vendor's placeholder on a holiday or weekend, or
      any row on a declared closure) are dropped before anything is computed,
      and listed in the forecast.
-   - **Broken panels.** The forecast, the score and the check refuse a panel
-     in which a live session has no bar for any name, or usable bars for
-     fewer than 90% of the names listed around it (a name counts as listed
-     if it has a bar on that session or one of the 5 before). The fix is to
-     refetch the bars, or to declare the closure if the exchange was closed.
+   - **Broken panels.** The forecast, the score and the check refuse a
+     panel:
+     - in which a live session has no bar for any name, or usable bars for
+       fewer than 90% of the names listed around it (a name counts as
+       listed if it has a bar on that session or one of the 5 before);
+     - in which a live session after 2026-11-23 has an unchanged close for
+       half or more of the names with a bar: a closure the vendor filled
+       with placeholders is caught only this way, or by its declaration;
+     - in which v3's estimation window holds a date that is no session, or
+       a stock-day whose previous valid bar is not the previous session.
+       Neither exists in either source (0 of 109,216 stock-days), so the
+       in-sample state can never change silently, for example through a
+       stray bar in a Robinhood re-fetch.
+
+     The fix is to refetch the bars, or to declare the closure if the
+     exchange was closed. The 90% rule does not catch a gradual loss of
+     names, since the names listed are those of the last 6 sessions; the
+     5% rule of the score (item 5) does.
    - `guard.py check` lists every stock whose latest bar follows a missing
      session, the dropped rows and, for Robinhood, how far its saved bars
      are final. It exits non-zero on a broken panel. It is a routine step
@@ -113,9 +136,9 @@ review, before the first forecast the guarded path writes (12-02).
      forecast.
    - **Market:** the 40 days nearest by |M_pct − m|, with their paths
      re-centred on today's M_pct and kept inside M_pct's attainable range,
-     −3.24 (the m_map floor) to 6 (Z_CLIP). Without the clip, 4 of 7
-     in-sample low-end fallback days would publish a 5th percentile M_pct
-     cannot reach.
+     −3.24 (the m_map floor) to 6 (Z_CLIP). Without the clip, 4 of the 29
+     in-sample fallback days at the low end would publish a 5th percentile
+     M_pct cannot reach; no fallback day at the high end would exceed 6.
    - **Why.** The frozen windows raise an error beyond the history's
      extremes (model mean above 20.6, M_pct above 3.67). Near them they
      publish degenerate ranges: the 11-27 forecast's market range used 12
@@ -127,27 +150,46 @@ review, before the first forecast the guarded path writes (12-02).
      longer loses the whole file.
 4. **Timing and source.**
    - A forecast is written before its target session opens (09:30 New
-     York) and records `made_at_utc`.
+     York) and records `made_at_utc`, the time it was written (the state
+     takes about 40 seconds, so the clock is checked again before writing).
+   - A late forecast needs `--late-reason` and records it. None is written
+     once the target has closed. A late forecast's score and scoreboard row
+     say so, and the alarm counts the session as written and lists it.
    - A Robinhood-source forecast needs Robinhood's own saved bars through
-     its close for every name; otherwise use `--source yahoo`.
+     its close for every name; otherwise use `--source yahoo`. A saved call
+     counts only through the latest bar it holds: a call made after
+     midnight UTC but before Robinhood published the session serves none of
+     it, and the forecast refuses rather than use Yahoo's provisional row.
+     `rh_bars.py` saves a later call for the same window under a name that
+     sorts after the earlier file, so the routine can simply call again.
 5. **Scoring.**
    - **What a score counts.** It uses the forecast's own data source and the
      masked state. It counts only stocks that have a forecast and a
      one-session x on the target.
-   - **Final bars only.** For a Robinhood-source forecast, the score waits
-     until Robinhood's saved bars are final through the target for every
-     forecast name. If they still are not once the second session after the
-     target has closed, the Yahoo source with the archive's restored bars
-     counts instead. The score records which bars it used (`target_bars`)
-     and the data report.
+   - **Final bars only.** A score waits (writes nothing) until the target's
+     bars are final: its close plus 30 minutes, in every source. For a
+     Robinhood-source forecast, it also waits until Robinhood's saved bars
+     are final through the target for every forecast name, and until
+     Robinhood's own bars reach the target. If they still are not once the
+     second session after the target has closed, the Yahoo source with the
+     archive's restored bars counts instead. The score records which bars it
+     used (`target_bars`), the data report and its code version.
    - **Written once.** A rerun needs a logged reason and is written as a
      revision; the first score stands. A score refuses, and writes nothing,
-     on a broken panel up to its target, so a vendor glitch never becomes a
-     permanent first score.
+     on a broken panel up to its target.
    - **Unscoreable sessions.** If more than 5% of the forecast's stocks lack
      a one-session x, the session is unscoreable and carries no flag either
-     way. So is a forecast whose count or market section errored, or with
-     no stock that has a one-session x on the target.
+     way, but only once the bars of the second live session after the
+     target are final. Until then the score waits, so that refetched bars
+     can still count and a vendor glitch does not become a permanent first
+     score. A forecast whose count or market section errored is unscoreable
+     at once.
+   - **Pending scores.** `guard.py score --pending` scores every target
+     from 2026-12-01 on whose forecast has no first score yet, and reports
+     the ones that still wait. It is a routine step.
+   - **Declared code.** A score of a target that has a layers file
+     (docs/LAYERS.md) is written only from committed, declared code, since
+     it feeds F2's declared test.
 
 ## Course-correction rule, fixed before any outcome is seen
 
@@ -164,7 +206,9 @@ review, before the first forecast the guarded path writes (12-02).
     (`docs/V3.md`): declared candidates, selection on 2023–2025
     walk-forward, and the SPA gate.
   - `research/live/alarm.py` computes it from the first guarded score of
-    each session.
+    each session. A session whose target is now a declared closure is
+    void, whatever its first score says. Sessions with a late forecast
+    count and are listed.
   - **Why it changed.** The rule first read "5 or more within any 20, with
     probability about 0.04". That 0.04 is P(Binomial(20, 0.1) ≥ 5) for ONE
     fixed window.

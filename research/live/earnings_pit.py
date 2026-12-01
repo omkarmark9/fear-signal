@@ -16,8 +16,10 @@ snapshots instead:
 - A forecast uses the newest snapshot fetched on its origin session's date (New York) or later,
   before its layers file is written AND before its target session opens (09:30 New York), whose
   window covers the origin through the fifth session after it. Its layers file records the
-  snapshot's name, time and SHA-256. Without such a snapshot the earnings layers are not computed
-  for that forecast (never E = 0). A malformed manifest entry is skipped, never fatal.
+  snapshot's name, time and SHA-256, and lists any newer snapshot it could not use, with the reason.
+  Without such a snapshot the earnings layers are not computed for that forecast (never E = 0). A
+  malformed manifest line or entry is skipped and reported, never fatal.
+- ``collect`` warns when a saved call's window cannot cover its start date's next five sessions.
 - Sessions are live sessions: NYSE's schedule minus the closures declared in
   config/live_closures.json (livecal.py).
 
@@ -111,9 +113,24 @@ def _calls(path: Path) -> list[dict]:
 
 
 def manifest() -> list[dict]:
+    """The manifest's entries; a line that is not a JSON object is skipped and reported on stderr."""
     if not MANIFEST.exists():
         return []
-    return [json.loads(x) for x in MANIFEST.read_text().splitlines() if x.strip()]
+    out, bad = [], []
+    for k, x in enumerate(MANIFEST.read_text().splitlines(), 1):
+        if not x.strip():
+            continue
+        try:
+            e = json.loads(x)
+        except ValueError:
+            e = None
+        if isinstance(e, dict):
+            out.append(e)
+        else:
+            bad.append(k)
+    if bad:
+        print(f"skipped manifest lines that are not JSON objects: {bad}", file=sys.stderr)
+    return out
 
 
 def shape_ok(inp: dict) -> str | None:
@@ -167,6 +184,12 @@ def collect(transcripts: list[Path]) -> list[dict]:
             fh.write(json.dumps(ent) + "\n")
         have.add(c["id"])
         new.append(ent)
+        lo, hi = _window(ent)
+        need = sessions_after(lo, AHEAD)[-1]
+        if hi < need:
+            print(f"warning: {name} covers {lo.date()}..{hi.date()}, which does not reach the fifth session after "
+                  f"its start ({need.date()}); it cannot serve a forecast from that start (the declared call is "
+                  f"start_date = the session just closed, days = 14)", file=sys.stderr)
     return new
 
 
@@ -182,29 +205,43 @@ def sessions_after(origin: pd.Timestamp, k: int) -> pd.DatetimeIndex:
     return livecal.sessions_after(origin, k)
 
 
-def snapshot_for(origin, written_utc, target=None) -> dict | None:
+def snapshot_for(origin, written_utc, target=None, report: dict | None = None) -> dict | None:
     """The newest snapshot usable for a forecast from ``origin``'s close written at ``written_utc``
     for ``target``: fetched on the origin's New York date or later, at or before ``written_utc``, and
-    before the target session opens (when ``target`` is given). Malformed entries are skipped."""
+    before the target session opens (when ``target`` is given). Malformed entries are skipped.
+    ``report`` (a dict) receives "rejected": each snapshot fetched on the origin's date or later that
+    is newer than the one chosen but could not be used, with the reason (also printed on stderr)."""
     origin = pd.Timestamp(origin)
     start = pd.Timestamp(origin.date()).tz_localize("America/New_York").tz_convert("UTC")
     stop = livecal.utc(written_utc)
     opens = livecal.open_utc(target) if target is not None else None
     need_to = sessions_after(origin, AHEAD)[-1]
-    best, skipped = None, []
+    best, skipped, rejected = None, [], []
     for ent in manifest():
         try:
             t = livecal.utc(ent["fetched_utc"])
             lo, hi = _window(ent)
-        except (KeyError, TypeError, ValueError) as e:
-            skipped.append(f"{ent.get('file')}: {e}")
+        except (KeyError, TypeError, ValueError, AttributeError) as e:
+            skipped.append(f"{ent.get('file') if isinstance(ent, dict) else ent}: {e}")
             continue
-        if not (start <= t <= stop and (opens is None or t < opens) and lo <= origin and hi >= need_to):
+        if t < start:
+            continue
+        why = ("fetched after the layers file was written" if t > stop
+               else "fetched at or after the target's open" if opens is not None and t >= opens
+               else f"its window {lo.date()}..{hi.date()} does not cover {origin.date()}..{need_to.date()}"
+               if not (lo <= origin and hi >= need_to) else None)
+        if why:
+            rejected.append({"file": ent.get("file"), "fetched_utc": ent.get("fetched_utc"), "why": why})
             continue
         if best is None or t > livecal.utc(best["fetched_utc"]):
             best = ent
     if skipped:
         print(f"skipped malformed manifest entries: {skipped}", file=sys.stderr)
+    newer = [r for r in rejected if best is None or livecal.utc(r["fetched_utc"]) > livecal.utc(best["fetched_utc"])]
+    if newer:
+        print(f"snapshots not used: {newer}", file=sys.stderr)
+    if report is not None:
+        report["rejected"] = newer
     if best is None:
         return None
     raw = (DIR / best["file"]).read_bytes()

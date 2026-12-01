@@ -34,7 +34,8 @@ needs_cal = pytest.mark.skipif(not CAL.exists(), reason="vendor calendar not pre
 @needs_cal
 def test_the_live_reaction_rule_matches_the_repos_rule_on_every_verified_report(tmp_path):
     rows = [r for r in json.loads(CAL.read_text())["rows"] if r["report"].get("verified")]
-    sess = pd.bdate_range("2023-10-02", "2026-11-27")
+    last = max(pd.Timestamp(r["report"]["date"]) for r in rows)           # through the calendar's last report
+    sess = pd.bdate_range("2023-10-02", last + pd.Timedelta(days=14))
     from fearsignal.trading import calendar
     sess = sess[calendar.scheduled(sess)]
     tick = universe.tickers()
@@ -46,7 +47,7 @@ def test_the_live_reaction_rule_matches_the_repos_rule_on_every_verified_report(
     for r in rows:
         by_date.setdefault(pd.Timestamp(r["report"]["date"]), []).append(r)
     n = 0
-    for k in range(5, len(sess) - 8):
+    for k in range(5, len(sess) - 1):
         o, t = sess[k], sess[k + 1]
         near = [r for d, rs in by_date.items() if o - pd.Timedelta(days=10) <= d <= o + pd.Timedelta(days=12) for r in rs]
         fl = EP.flags(near, o, horizon=1)
@@ -315,20 +316,29 @@ def forecast_half_days():
     return HALF_DAYS
 
 
+def _committed(monkeypatch, at=None):
+    """Treat every version in the lock file as committed at its declared time (or at ``at``)."""
+    monkeypatch.setattr(LC, "lock_history", lambda: ({LC._key(v["code_sha256"]): LC.utc(at or v["declared_utc"])
+                                                      for v in (LC.lock_doc() or {"versions": []})["versions"]}, []))
+
+
 def _lockdir(tmp_path, monkeypatch, versions=(("A", "2026-12-01T20:00:00Z"),)):
     monkeypatch.setattr(L, "OUT", tmp_path)
     monkeypatch.setattr(L, "SCORES", tmp_path / "ls")
-    monkeypatch.setattr(L, "LOCK", tmp_path / "lock.json")
+    monkeypatch.setattr(LC, "LAYERS_LOCK", tmp_path / "lock.json")
+    _committed(monkeypatch)
     (tmp_path / "ls").mkdir(exist_ok=True)
     (tmp_path / "lock.json").write_text(json.dumps({"specs_sha256": L.spec_sha(), "versions": [
         {"code_sha256": {"f": c}, "declared_utc": t} for c, t in versions]}))
 
 
-def _tail(tmp_path, d, gain=0.01, code="A", written=None, fetched=None, specs=None, hits=1):
+def _tail(tmp_path, d, gain=0.01, code="A", written=None, fetched=None, specs=None, hits=1, gcode=None):
     ds, o = str(d.date()), LC.open_utc(d)
     (tmp_path / f"layers_{ds}.json").write_text("{}")
     doc = {"target_session": ds, "scoreable": True, "scored_at_utc": LC.iso(o + pd.Timedelta(hours=8)),
            "code": {"sha256": {"f": code}, "dirty": False},
+           "guarded_score": {"scoreable": True, "code": {"sha256": {"f": gcode or code}, "dirty": False},
+                             "scored_at_utc": LC.iso(o + pd.Timedelta(hours=7))},
            "F2": {"log_loss_gain": gain, "brier_gain": gain / 10, "reaction_rows": 2, "reaction_hits": hits},
            "layers_file": {"written_utc": written or LC.iso(o - pd.Timedelta(hours=10)),
                            "earnings_snapshot": {"fetched_utc": fetched or LC.iso(o - pd.Timedelta(hours=12))},
@@ -338,6 +348,7 @@ def _tail(tmp_path, d, gain=0.01, code="A", written=None, fetched=None, specs=No
 
 def _vol(tmp_path, o, h, diff=-0.01, code="A"):
     t = LC.next_session(o)
+    (tmp_path / f"layers_{t.date()}.json").write_text("{}")
     doc = {"origin": str(o.date()), "h": h, "diff_layer_minus_yardstick": diff,
            "scored_at_utc": LC.iso(LC.open_utc(t) + pd.Timedelta(days=40)), "code": {"sha256": {"f": code}, "dirty": False},
            "layers": {"target_session": str(t.date()), "written_utc": LC.iso(LC.open_utc(t) - pd.Timedelta(hours=10)),
@@ -368,8 +379,11 @@ def test_the_read_counts_only_files_written_on_time_by_declared_code(tmp_path, m
     _tail(tmp_path, tg[3], specs={"config/x.json": "0"})
     _tail(tmp_path, tg[4], code="C")                                   # declared, but only after it was used
     (tmp_path / f"layers_{tg[5].date()}.json").unlink()
+    _tail(tmp_path, tg[6], gcode="B")                                  # its guarded score came from undeclared code
+    (tmp_path / "ls" / f"tail_{tg[7].date()}.json").write_text("{not json")
     miss = L.read(now=now)["F2"]["missing_sessions"]
-    assert set(miss) == {str(d.date()) for d in tg[:6]}
+    assert set(miss) == {str(d.date()) for d in tg[:8]}
+    assert "its guarded score" in miss[str(tg[6].date())] and miss[str(tg[7].date())] == "unreadable tail file"
     assert "not written before" in miss[str(tg[0].date())] and "snapshot" in miss[str(tg[2].date())]
     assert "not declared" in miss[str(tg[1].date())] and "not declared" in miss[str(tg[4].date())]
     assert "specs" in miss[str(tg[3].date())] and miss[str(tg[5].date())] == "no layers file"
@@ -414,7 +428,8 @@ def test_the_harm_stop_and_the_drift_label(tmp_path, monkeypatch):
 
 
 def test_lock_declares_versions_from_committed_code_only(tmp_path, monkeypatch):
-    monkeypatch.setattr(L, "LOCK", tmp_path / "lock.json")
+    monkeypatch.setattr(LC, "LAYERS_LOCK", tmp_path / "lock.json")
+    _committed(monkeypatch)
     monkeypatch.setattr(LC, "code_info", lambda: {"sha256": {"f": "A"}, "git_head": "h", "dirty": False})
     monkeypatch.setattr(L, "subprocess", types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(stdout=" M x\n")))
     with pytest.raises(SystemExit, match="commit"):
@@ -431,7 +446,7 @@ def test_make_writes_provenance_and_isolates_a_failing_layer(tmp_path, monkeypat
     _pit(monkeypatch, tmp_path)
     monkeypatch.setattr(L, "OUT", tmp_path)
     monkeypatch.setattr(L, "SCORES", tmp_path / "ls")
-    monkeypatch.setattr(L, "LOCK", tmp_path / "lock.json")
+    monkeypatch.setattr(LC, "LAYERS_LOCK", tmp_path / "lock.json")
     monkeypatch.setattr(L, "_insample_f2", lambda: _insample())
     s = SY.state(monkeypatch, G, SY.panel(end="2026-12-01"))
     monkeypatch.setattr(G, "live_state", lambda source, closed=None: s)
@@ -465,6 +480,7 @@ def test_a_v1_window_over_a_declared_closure_is_scored_on_live_sessions(tmp_path
     (tmp_path / "layers_2026-12-01.json").write_text(json.dumps({
         "made_from_close_of": "2026-11-30", "target_session": "2026-12-01", "written_utc": "2026-12-01T00:30:00Z",
         "V1": {"computed": True, "stocks": st}}))
+    monkeypatch.setattr(LC, "write_problems", lambda now=None: [])
     done = L.score_vol(states={"yahoo": s}, now="2026-12-12T00:00:00Z")
     assert [p.name for p in done] == ["vol_h5_2026-11-30.json"]                  # h = 20 is not complete yet
     doc = json.loads(done[0].read_text())

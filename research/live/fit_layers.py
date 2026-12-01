@@ -259,8 +259,9 @@ def main(write: bool) -> dict:
                         "sample runs on past it",
             "what_counts": "a layers file written before its target session opens (09:30 New York), from a "
                            "snapshot fetched before that open; specs equal to config/layers_lock.json's; every "
-                           "layers and score file written from committed code whose version was declared in "
-                           "config/layers_lock.json before the file was written"}
+                           "layers, score and guarded score file written from committed code whose version took "
+                           "effect before the file was written: declared in config/layers_lock.json, and that "
+                           "lock committed (research/live/livecal.py, lock_view)"}
     docs = {
         "F2": {"layer": "F2", "what": "earnings layer on v3's q_next", **common,
                "params": {"p_E": f2["p_E"], "d_N": f2["d_N"]},
