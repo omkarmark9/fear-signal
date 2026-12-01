@@ -116,6 +116,8 @@ def update(now=None) -> list[Path]:
         o, tgt = pd.Timestamp(fc["made_from_close_of"]), pd.Timestamp(fc["target_session"])
         if tgt in closed:
             continue                                      # void: the target was no session
+        if livecal.next_session(o) != tgt:
+            continue                                      # a closure between them was retracted: not one session
         for what in OUTCOMES:
             path = EXTRA / f"{tgt.date()}_{what}.json"
             if path.exists():
@@ -149,15 +151,22 @@ def rebuild() -> Path:
     """EXTRA_SCORES.md and extra_scores.json, rebuilt from the per-outcome files."""
     rows: dict[str, dict] = {}
     closed = {str(d.date()) for d in livecal.closures()}
+    apart = set()                                         # origin no longer the session before the target
     for f in sorted(OUT.glob("forecast_*.json")):
-        t = json.loads(f.read_text())["target_session"]
+        fc = json.loads(f.read_text())
+        t = fc["target_session"]
         rows[t] = {"target_session": t}
+        if t not in closed and livecal.next_session(pd.Timestamp(fc["made_from_close_of"])) != pd.Timestamp(t):
+            apart.add(t)
     for f in sorted(EXTRA.glob("*.json")):
         d = json.loads(f.read_text())
         rows.setdefault(d["target_session"], {"target_session": d["target_session"]})[d["outcome"]] = {
             k: v for k, v in d.items() if k not in ("target_session", "outcome")}
     for t in closed & set(rows):
         rows[t] = {"target_session": t, "void": "declared closure (config/live_closures.json)"}
+    for t in apart & set(rows):
+        rows[t] = {"target_session": t, "void": "not a one-session forecast: a closure between its origin and "
+                                                "target was retracted"}
     rows = [rows[k] for k in sorted(rows)]
     lines = ["# Extra scores (reported, never flagged)", "",
              "Built by `research/live/extra_scores.py` from the write-once files in `outputs/live/extra_scores/` "
@@ -167,7 +176,8 @@ def rebuild() -> Path:
              "|---|---|---|---|"]
     for r in rows:
         if r.get("void"):
-            lines.append(f"| {r['target_session']} | void (declared closure) | void | void |")
+            v = "void (declared closure)" if r["void"].startswith("declared") else "not scored (not one session)"
+            lines.append(f"| {r['target_session']} | {v} | void | void |")
             continue
         b, c, v = r.get("band"), r.get("calm_within_5"), r.get("volatility")
         lines.append(f"| {r['target_session']} | "

@@ -25,12 +25,15 @@ verification review, before the first forecast written by this module):
      of the names listed around it;
    - in which a live session after 2026-11-23 looks like a closure filled with placeholder bars
      (half or more of the names with a bar closed exactly at their previous close);
-   - in which a declared closure has traded bars (more than 10% of the names listed closed away from
-     their previous close): the declaration is wrong, and is withdrawn in config/live_closures.json;
+   - in which a declared closure has traded bars: the declaration is wrong, and is withdrawn in
+     config/live_closures.json. Traded means more than 10% of the names listed closed away from their
+     previous close or, on a Robinhood panel's own bars (gap-fill bars dropped), any name did:
+     Robinhood publishes a session name by name, so a save can hold a traded date for a few names;
    - in which v3's estimation window holds a date that is no session, or a stock-day whose previous
      valid bar is not the previous session (0 of 109,216 when declared): the in-sample state never
      changes silently.
-   The fix is to refetch the bars or, when the exchange was closed, to declare the closure.
+   The fix is to refetch the bars (a Robinhood session still being published: call again later) or,
+   when the exchange's own record shows it was closed, to declare the closure.
 3. Range guards. forecast.count_forecast (model mean within +-25%) and forecast.market_forecast
    (M_pct within +-0.30) have no minimum sample. Beyond the history's extremes they raise, and near
    them they publish degenerate ranges (11-27's market forecast used 12 days and published
@@ -44,7 +47,9 @@ verification review, before the first forecast written by this module):
 4. Timing and source. A forecast is written before its target session opens (09:30 New York) and
    records made_at_utc, the time it was written. A late one needs --late-reason and says so, and
    none is written once the target has closed. A Robinhood-source forecast needs Robinhood's own
-   saved bars through its close (use --source yahoo otherwise).
+   saved bars through its close for every name that had a real Robinhood bar on the session before
+   it (use --source yahoo otherwise). A name without one (halted or delisted since) is not waited for,
+   and is listed; it has no forecast unless its bar on the close is saved.
 5. Scoring. A score uses the forecast's own data source and the masked state, counts only stocks
    that have a forecast and a one-session x on the target, and is written once. A session where
    more than 5% of the forecast's stocks lack a one-session x is unscoreable (no flag either way),
@@ -57,7 +62,9 @@ verification review, before the first forecast written by this module):
    - A score of a target that has a layers file (docs/LAYERS.md) is written only from committed,
      declared code (livecal.write_problems); every score records its code version.
    - A score refuses, and writes nothing, on a broken panel (guard 2) up to its target.
-   - A forecast whose target became a declared closure gets a void first score.
+   - A forecast whose target became a declared closure gets a void first score, once the next
+     session's bars are final in the source that counts (Robinhood's, for every forecast name) and
+     show the date did not trade.
    - A forecast with an errored count or market section, or with no stock that has a one-session x
      on the target, is unscoreable.
    - Bar revisions. A forecast records its origin's close and low per name (origin_bars). Its score
@@ -66,7 +73,8 @@ verification review, before the first forecast written by this module):
      guide says so), and Yahoo's newest bar is provisional, so a later save may revise it. The origin
      of the forecast for D+1 is D, so the score of D+1 shows whether the bars that scored D moved; a
      change that would alter D's flag is written as a revision of D's score, with the reason, and in
-     outputs/live/CORRECTIONS.md.
+     outputs/live/CORRECTIONS.md. A score made on the Yahoo fallback does not compare a Robinhood
+     forecast's origin bars (two vendors' bars differ without any revision) and says so.
    - From 2026-12-02 a score refuses a forecast not written by guard.py forecast (one without
      made_at_utc and guards), and every target is written YYYY-MM-DD.
    A rerun needs a logged reason and is written as a revision; the first score stands.
@@ -209,6 +217,15 @@ def drop_non_sessions(panel: data.Panel, closed=(), after=V3_ESTIMATION_END) -> 
                       panel.low[keep]), dropped
 
 
+def traded(r: dict) -> bool:
+    """A row dropped on a declared closure shows trading: more than TRADED_SHARE of the names listed
+    closed away from their previous close or, when the row holds Robinhood's own bars (its gap-fill
+    bars are dropped on reading), any name did. Robinhood publishes a session name by name, so a save
+    can hold a traded date for only a few names."""
+    return (r["names_moved"] > TRADED_SHARE * max(r["names_listed"], 1)
+            or bool(r.get("robinhood_bars") and r["names_moved"] > 0))
+
+
 def broken(info: dict, through=None) -> list[str]:
     """What makes a panel unusable up to ``through`` (all of it when None)."""
     t = pd.Timestamp(through) if through is not None else None
@@ -216,13 +233,14 @@ def broken(info: dict, through=None) -> list[str]:
     out = []
     nb = [d for d in info["sessions_without_any_bar"] if ok(d)]
     if nb:
-        out.append(f"live sessions with no bar for any name: {nb} (refetch, or declare the closure in "
-                   f"config/live_closures.json if the exchange was closed)")
+        out.append(f"live sessions with no bar for any name: {nb} (refetch; declare the closure in "
+                   f"config/live_closures.json only if the exchange's own record shows it was closed)")
     th = [r for r in info.get("thin_sessions", []) if ok(r["date"])]
     if th:
         out.append(f"live sessions with usable bars for fewer than {MIN_COVERAGE:.0%} of the names listed: "
-                   f"{[(r['date'], r['names_with_bar'], r['names_listed']) for r in th]} (refetch, or declare "
-                   f"the closure if the exchange was closed)")
+                   f"{[(r['date'], r['names_with_bar'], r['names_listed']) for r in th]} (refetch: Robinhood "
+                   f"publishes a session name by name for hours after its close, so on its latest session call "
+                   f"again later; declare a closure only if the exchange's own record shows it was closed)")
     us = [d for d in info["unscheduled_panel_dates"] if ok(d)]
     if us:
         out.append(f"panel dates that are no live session: {us}")
@@ -233,10 +251,11 @@ def broken(info: dict, through=None) -> list[str]:
                    f"{[(r['date'], r['names_unchanged'], r['names_with_bar']) for r in ph]} (declare the closure "
                    f"if the exchange was closed; refetch otherwise)")
     tr = [r for r in info.get("dropped_rows_on_non_sessions", [])
-          if r.get("declared_closure") and ok(r["date"]) and r["names_moved"] > TRADED_SHARE * max(r["names_listed"], 1)]
+          if r.get("declared_closure") and ok(r["date"]) and traded(r)]
     if tr:
         out.append(f"declared closures with traded bars: {[(r['date'], r['names_moved'], r['names_listed']) for r in tr]} "
-                   f"(names that closed away from their previous close, of those listed). Check the exchange's "
+                   f"(names that closed away from their previous close, of those listed; on Robinhood's own bars "
+                   f"any such name). Check the exchange's "
                    f"record; a declaration made in error is withdrawn under 'retractions' in config/live_closures.json")
     if info.get("in_sample_gaps"):
         out.append(f"stock-days in v3's estimation window whose previous valid bar is not the previous session: "
@@ -306,6 +325,9 @@ def live_state(source: str, closed=None) -> State:
     if list(panel.tickers) != list(spec3["universe"]):
         raise ValueError("live universe differs from the frozen v3 universe")
     panel, dropped = drop_non_sessions(panel, closed)
+    own_end = report.get("last_robinhood_session")
+    for r in dropped:                     # a Robinhood panel's rows through its last own date are its own bars
+        r["robinhood_bars"] = bool(own_end) and source == "robinhood" and r["date"] <= own_end
     mask, info = gap_mask(panel, closed)
     info["dropped_rows_on_non_sessions"] = dropped
     info["closures_file"] = livecal.closures_info()
@@ -426,6 +448,20 @@ def make(s: State, target: str) -> dict:
     }
 
 
+def rh_short(s: State, served: dict, asof) -> tuple[list[str], list[str]]:
+    """The names whose saved Robinhood bars are not final through ``asof``, split in two: those a
+    forecast waits for (a real Robinhood bar on the session before ``asof``: not published yet) and
+    those it does not (none there: halted or delisted since; no forecast unless their bar is saved)."""
+    asof = pd.Timestamp(asof)
+    late = [n for n in s.spec["universe"] if n not in served or served[n] < asof]
+    dates, tk = pd.DatetimeIndex(s.panel.dates), list(s.panel.tickers)
+    i = dates.get_loc(asof) if asof in dates else len(dates)
+    if i < 1:
+        return sorted(late), []
+    had = np.isfinite(s.panel.adj_close[i - 1]) & np.isfinite(s.panel.adj_low[i - 1])
+    return sorted(n for n in late if had[tk.index(n)]), sorted(n for n in late if not had[tk.index(n)])
+
+
 def write_forecast(target: str, source: str = "robinhood", late_reason: str | None = None) -> Path:
     target = livecal.canon(target)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -451,16 +487,20 @@ def write_forecast(target: str, source: str = "robinhood", late_reason: str | No
     if bad:
         raise SystemExit("the panel is broken: " + "; ".join(bad) + ". Fix the data first")
     asof = s.st["date"].max()
+    gone = []
     if source == "robinhood":
-        served = livecal.rh_served_through()
-        short = sorted(n for n in s.spec["universe"] if n not in served or served[n] < asof)
+        short, gone = rh_short(s, livecal.rh_served_through(), asof)
         last_rh = pd.Timestamp(s.report.get("last_robinhood_session") or "1900-01-01")
         if short or last_rh < asof:
             raise SystemExit(f"Robinhood's saved bars are not final through the forecast's close {asof.date()} "
                              f"(its own bars end {last_rh.date()}; {len(short)} name(s) without a real bar yet, e.g. "
                              f"{short[:5]}): Robinhood publishes name by name for hours after the close, so call "
-                             f"again later and save it with rh_bars.py, or use --source yahoo")
+                             f"again later and save it with rh_bars.py, or use --source yahoo (a name halted all "
+                             f"day is never published: if it stays short near the open, use --source yahoo)")
     fc = make(s, target)
+    if gone:
+        fc["robinhood_names_not_waited_for"] = {
+            "names": gone, "why": "no real Robinhood bar on the session before the close (halted or delisted)"}
     done = livecal.now_utc()
     timing(done)                                          # the state took time: the write time counts
     fc["made_at_utc"] = livecal.iso(done)
@@ -511,17 +551,24 @@ def score(target: str, state: State | None = None, fc: dict | None = None, now=N
         if not livecal.final(nxt, clock):
             raise SystemExit(f"waits: {tgt.date()} is a declared closure; its void score is written once the bars "
                              f"of the next session ({nxt.date()}) are final and show it did not trade. Nothing written")
-        s = state if state is not None else live_state(source)
-        if s.st["date"].max() < nxt:
-            raise SystemExit(f"waits: the {source} panel does not reach {nxt.date()} yet (refresh); nothing written")
+        if state is not None:
+            use, bars = state.report.get("source", source), {"bars": "given state"}
+        else:                                 # Robinhood's bars count once final for every forecast name
+            use, bars = livecal.bars_source(source, nxt, sorted(fc["stocks_q_next"]), clock)
+        s = state if state is not None else live_state(use)
+        own_end = pd.Timestamp(s.report.get("last_robinhood_session") or "1900-01-01")
+        if s.st["date"].max() < nxt or (use == "robinhood" and own_end < nxt):
+            raise SystemExit(f"waits: the {use} panel does not reach {nxt.date()} yet (refresh, or save a later "
+                             f"Robinhood call); nothing written")
         row = next((r for r in s.guard.get("dropped_rows_on_non_sessions", []) if r["date"] == str(tgt.date())), None)
-        if row and row["names_moved"] > TRADED_SHARE * max(row["names_listed"], 1):
+        if row and traded(row):
             raise SystemExit(f"not scored, nothing written: {tgt.date()} is declared closed but {row['names_moved']} of "
-                             f"{row['names_listed']} names traded on it in the {source} source. Check the exchange's "
+                             f"{row['names_listed']} names traded on it in the {use} source. Check the exchange's "
                              f"record; a declaration made in error is withdrawn under 'retractions'")
         res = _not_scored(fc, source, "the target is a declared closure (config/live_closures.json)", void=True, **extra)
+        res["target_bars"] = bars
         res["guard"] = {"origin": fc["made_from_close_of"], "rule": RULE, "closures": closures,
-                        "closure_checked": {"through": str(nxt.date()), "source": source, "rows_on_the_date": row}}
+                        "closure_checked": {"through": str(nxt.date()), "source": use, "rows_on_the_date": row}}
         res["scored_at_utc"] = when
         res["code"] = livecal.code_info()
         return res
@@ -559,7 +606,10 @@ def score(target: str, state: State | None = None, fc: dict | None = None, now=N
           "left_out": lacking, "masked_on_target": [m for m in s.guard["masked"] if m["date"] == str(tgt.date())],
           "rule": RULE, "closures": closures}
     if fc.get("origin_bars") is not None and s.panel is not None:
-        gd["origin_bar_revisions"] = bar_revisions(fc["origin_bars"], bars_on(s.panel, fc["made_from_close_of"]))
+        if use == source:
+            gd["origin_bar_revisions"] = bar_revisions(fc["origin_bars"], bars_on(s.panel, fc["made_from_close_of"]))
+        else:                                 # two vendors' bars differ without any revision
+            gd["origin_bars_not_compared"] = f"scored on {use}'s bars; the forecast's origin bars are {source}'s"
     errs = _errored(fc)
     over = len(lacking) > UNSCOREABLE_SHARE * len(names)
     deadline = livecal.sessions_after(tgt, livecal.FALLBACK_SESSIONS)[-1]
@@ -676,11 +726,13 @@ def check(source: str) -> dict:
            "closures": g.get("closures_file"), "in_sample_gaps": g["in_sample_gaps"], "report": s.report}
     if source == "robinhood":
         sv = livecal.rh_served_through()
-        last = pd.Timestamp(g["latest_session"])
+        short, gone = rh_short(s, sv, g["latest_session"])
         out["robinhood_final_through"] = {"min": str(min(sv.values()).date()) if sv else None,
                                           "robinhoods_own_bars_end": s.report.get("last_robinhood_session"),
-                                          "names_short_of_latest_session":
-                                              sorted(n for n in s.spec["universe"] if n not in sv or sv[n] < last)}
+                                          "names_short_of_latest_session": short,
+                                          "names_not_waited_for": gone,
+                                          "not_waited_for_means": "no real Robinhood bar on the session before the "
+                                                                  "latest one (halted or delisted)"}
     return out
 
 

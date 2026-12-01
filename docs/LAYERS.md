@@ -365,7 +365,11 @@ uncommitted code (What counts), and the writers refuse it.
      Robinhood publishes a session name by name for hours after the close,
      so until every name has a real bar, call again later (every name was
      real by 10:05 UTC on 12-01) and save it; `rh_bars.py` saves the new
-     call under a name that sorts last. If that cannot happen before the
+     call under a name that sorts last. While fewer than 90% of the names
+     are published, the check reports a thin session: that too means call
+     again later, not a closure. A name with no real bar on the session
+     before (halted or delisted) is not waited for
+     (`names_not_waited_for`). If every name cannot be served before the
      open, forecast with `--source yahoo`.
 4. **Score:**
    - `python research/live/guard.py score --pending` (every target not

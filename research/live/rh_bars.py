@@ -83,6 +83,12 @@ def _why_not(inp: dict) -> str | None:
     return None
 
 
+def _latest_real(data: dict | None) -> str:
+    """The latest date of a real (non-interpolated) bar in a call's data ('' if none)."""
+    return max((b["begins_at"][:10] for r in (data or {}).get("results", []) for b in r.get("bars", [])
+                if not b.get("interpolated")), default="")
+
+
 def save(transcripts: list[Path]) -> dict:
     """Write each window's newest successful call. An existing file is never overwritten: a newest
     call that differs from the window's latest file is written under a later-sorting name."""
@@ -118,6 +124,10 @@ def save(transcripts: list[Path]) -> dict:
             if t_old and _utc(c["fetched_utc"]) <= _utc(t_old):
                 skipped.append({"id": c["id"], "fetched_utc": c["fetched_utc"],
                                 "why": f"not newer than {have[-1].name} (fetched {t_old})"})
+                continue
+            if not t_old and _latest_real(doc["data"]) <= _latest_real(last.get("data")):
+                skipped.append({"id": c["id"], "fetched_utc": c["fetched_utc"],
+                                "why": f"{have[-1].name} records no fetch time, and this call holds no later real bar"})
                 continue
             later_date = t_old is None or _utc(c["fetched_utc"]).date() > _utc(t_old).date()
             if last.get("data") == doc["data"] and not later_date:

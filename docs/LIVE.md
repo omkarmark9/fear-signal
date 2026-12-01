@@ -97,7 +97,11 @@ the first forecast the guarded path writes (12-02).
      the session as void; its scoreboard row stays as published.
    - **A wrong declaration is caught.** The forecast, the score and the
      check refuse a panel in which a declared closure has traded bars: more
-     than 10% of the names listed closed away from their previous close.
+     than 10% of the names listed closed away from their previous close or,
+     on a Robinhood panel's own bars, any name did. Robinhood publishes a
+     session name by name for hours after its close (gap-fill bars, which
+     are dropped, until then), so a save can hold a traded date for only a
+     few names; a genuine closure has no real Robinhood bar that moved.
      Placeholder bars repeat the previous close; in v3's window at most 4
      names of a session (3%) have an unchanged close, and 0 or 1 on 90% of
      sessions. A declaration made in error is withdrawn by an entry under
@@ -105,7 +109,9 @@ the first forecast the guarded path writes (12-02).
      again.
    - **A void score waits for the bars.** The void first score of a declared
      closure is written only once the next live session's bars are final
-     and in the panel, and only if the declared date shows no traded bars
+     and in the panel (for a Robinhood-source forecast, Robinhood's own bars,
+     final for every forecast name, with the Yahoo fallback of guard 5), and
+     only if the declared date shows no traded bars
      (otherwise the score refuses, so a wrong declaration never deletes a
      session). After a retraction, a forecast made across the date is no
      longer a one-session forecast: it is unscoreable, and the restored
@@ -130,8 +136,10 @@ the first forecast the guarded path writes (12-02).
        in-sample state can never change silently, for example through a
        stray bar in a Robinhood re-fetch.
 
-     The fix is to refetch the bars, or to declare the closure if the
-     exchange was closed. Neither the 90% rule (the names listed are those
+     The fix is to refetch the bars (on a Robinhood panel's latest session,
+     which Robinhood is still publishing, call again later), or to declare
+     the closure if the exchange's own record shows it was closed. Neither
+     the 90% rule (the names listed are those
      of the last 6 sessions) nor the score's 5% rule (a name without a bar
      at the origin has no forecast, so it is left out of one score only)
      catches a slow loss of names, such as a delisting or a long halt. Each
@@ -169,7 +177,13 @@ the first forecast the guarded path writes (12-02).
      once the target has closed. A late forecast's score and scoreboard row
      say so, and the alarm counts the session as written and lists it.
    - A Robinhood-source forecast needs Robinhood's own saved bars through
-     its close for every name; otherwise use `--source yahoo`. Robinhood
+     its close for every name that had a real Robinhood bar on the session
+     before; otherwise use `--source yahoo`. A name without one (halted or
+     delisted since) is not waited for: it is listed in the forecast
+     (`robinhood_names_not_waited_for`) and in the check, and has no
+     forecast unless its bar on the close is saved. A name halted on the
+     close itself is never published, so it keeps the forecast waiting; if
+     a name is still short near the open, use `--source yahoo`. Robinhood
      publishes a session's daily bars name by name, for hours after the
      close: on 2026-12-01 a call at 02:30 UTC still returned gap-fill bars
      for most names of 11-30, and every name was real by 10:05 UTC. So a
@@ -216,7 +230,9 @@ the first forecast the guarded path writes (12-02).
      forecast for D+1 starts from D's close, so the score of D+1 shows
      whether the bars that scored D moved. A revision that would change D's
      flag is written as a revision of D's score, with the reason, and in
-     `outputs/live/CORRECTIONS.md`.
+     `outputs/live/CORRECTIONS.md`. A score made on the Yahoo fallback does
+     not compare a Robinhood forecast's origin bars, since two vendors' bars
+     differ without any revision (`guard.origin_bars_not_compared`).
    - **Only guarded forecasts.** From 2026-12-02 a score, and a layers file,
      refuse a forecast that `guard.py forecast` did not write (one without
      `made_at_utc` and `guards`). Every target is written YYYY-MM-DD, and the

@@ -373,7 +373,8 @@ def declared(code: dict | None, when, lockd: dict) -> str | None:
     if not code or not code.get("sha256") or when is None:
         return "no code version recorded"
     if code.get("dirty") is not False:
-        return ("written with uncommitted changes in research/live or config" if code.get("dirty")
+        return ("written with uncommitted changes or untracked files in research/live, config or src/fearsignal"
+                if code.get("dirty")
                 else "written where git could not tell whether the code was committed")
     t = utc(when)
     for v in lockd["versions"]:
@@ -403,6 +404,8 @@ def write_problems(now=None) -> list[str]:
         if not mine:
             out.append("the running code is not a declared version (commit it, run layers.py lock --reason TEXT, "
                        "commit and push the lock, rerun)")
+        elif lockd["problems"]:
+            pass                              # the lock's history cannot be read; the problems above say why
         elif not any(v.get("effective_utc") and utc(v["effective_utc"]) <= t for v in mine):
             eff = [v.get("effective_utc") for v in mine]
             out.append(f"the running code is declared but takes effect only at {eff} (its lock commit): wait, then "

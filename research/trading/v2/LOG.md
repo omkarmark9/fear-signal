@@ -1049,3 +1049,44 @@ serious unverified. Its reviewers' 47 checks and the critic's 11 passed.
 One of the critic's was a rehearsal at b723854 of ten nights of the routine
 on synthetic bars after 11-30, run under a lock committed in a clone. Every
 score, tail, vol score and layers file was written once and counted.
+
+**A last check before the lock.** Two reviewers checked fc3344a and
+d9d813c, with a skeptic for each serious finding. One reviewer read the
+diff against every earlier finding. The other rehearsed tonight and the
+next two nights at d9d813c on synthetic bars, with a lock committed in a
+clone:
+- all 134 names published by 00:20 UTC;
+- most names still gap-filled, with later calls at 03:00 and 10:15 UTC;
+- a name halted all day;
+- a layers file that would finish after the open;
+- the 12-02 score and tail written in part 2, before the 12-03 forecast.
+
+The reviewers confirmed that RH-1, LOCK-1/2, D1, S2-2/3, CR-1/2 and the
+minors are closed, apart from the cases below. All of these were fixed
+before the lock:
+- **A wrong declaration on a partly published date (MEDIUM, skeptic
+  confirmed).** S2-1 was only partly closed. Suppose a session is declared
+  closed in error, and the next night's Robinhood save holds that date
+  for 1 to 13 names (the rest still unpublished). The traded-bars test
+  divided by all 134 names, so it passed: the check, the next forecast
+  (written across the date) and the void first score all went through,
+  and after the retraction both sessions would have been lost. Now any
+  name that moved on a Robinhood panel's own bars on a declared date counts
+  as trading, and the void score uses the bars that count (Robinhood's,
+  final for every forecast name, or the Yahoo fallback).
+- **Halted names.** A name without a real Robinhood bar on the session
+  before the close is no longer waited for. It is listed in the forecast
+  and the check, and it gets no forecast. Before, a multi-day halt or a
+  delisting would have blocked every Robinhood forecast. A name halted on
+  the close itself still blocks that night, as documented (use
+  `--source yahoo` near the open).
+- **Minor.**
+  - A score on the Yahoo fallback no longer lists a Robinhood forecast's
+    origin bars as revised: two vendors' bars differ with no revision.
+  - The thin-session refusal says "call again later" for a Robinhood
+    session still being published.
+  - The lock's refusals in a shallow clone name only the real problem.
+  - `rh_bars.py` no longer saves an old call as a "later call" for windows
+    saved before fetch times were recorded. Tonight it would have written
+    four such files.
+  - The extra scores skip a forecast across a retracted closure.
