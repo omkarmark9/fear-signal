@@ -52,3 +52,38 @@ changes nothing there.
 
 From 2026-12-02 the live forecasts use the Robinhood source when its bars
 cover the forecast's close (docs/LAYERS.md, daily routine).
+
+## 2026-12-01 (afternoon): three slips in the entry above and in the first guarded scores
+
+From the verification review of the guards and layers (research/trading/v2/LOG.md).
+
+1. **"1.9185 on the forecast's own Robinhood source"** (the first table,
+   last row). That value used Robinhood's history through 11-25 plus Yahoo's
+   raw 11-27 rows, which the Robinhood branch appended without the archive's
+   restored bars. Yahoo's raw pull had no SNDK bar that day. With
+   Robinhood's own 11-27 bars, saved later the same morning, the value is
+   1.928590 (`score_2026-11-27_guarded_r2.json`); an archive-restored Yahoo
+   bar gives 1.928584. No flag, band or count changes.
+   `extra_scores.json` labelled its 11-27 band row 'robinhood' for the same
+   reason, although the bars behind it were Yahoo's. Its numbers (stressed,
+   RPS 0.050) are the same on either. From 2026-12-02 a Robinhood-source
+   score waits for Robinhood's own final bars and records which bars it used
+   (docs/LIVE.md, guard 5).
+2. **The first guarded scores of 11-27 and 11-30** were written by the
+   superseded `research/live/score_guarded.py`. They used the origin-bar rule
+   on the Yahoo source, before the gap mask existed. They stand as first
+   scores; the script now refuses to run.
+   - 11-30: every scored number is identical under `guard.py score`: count
+     0, M_pct 1.7231, Brier 0.002989 / 0.001142, not flagged. Only the
+     bookkeeping differs: `guard.py` would list SNDK as left out (133 stocks
+     scored, scoreable).
+   - 11-27: M_pct is 1.932 as written, 1.918 on masked Yahoo and 1.929 on
+     Robinhood (the r2 revision). Count 0 and Brier about 0.0039 in all
+     three. Not flagged on any.
+3. **Rank.** "rank 2 of 133" in the first table should read "rank 2 of 134":
+   `forecast_2026-11-30.json` covers 134 names.
+
+The extra scores are now written once per target and outcome
+(`outputs/live/extra_scores/`). The band rows of 11-27 and 11-30 are
+carried over from `extra_scores.json` as first published.
+

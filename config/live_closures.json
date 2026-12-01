@@ -1,0 +1,5 @@
+{
+ "what": "Unscheduled full-day NYSE closures for model 1's live path (research/live/livecal.py; docs/LIVE.md, Guards)",
+ "rule": "Append-only; an entry is never edited or removed. Add a date only when the exchange's own record shows it closed for the full day and trading/calendar.py lists it as a scheduled session. Each entry has exactly: date, reason (the exchange's), source (where the record is), declared_utc. Commit the entry before the next live command runs. Model 2's prospective read declares its closures separately (--closed, research/trading/PROSPECTIVE.md).",
+ "closures": []
+}

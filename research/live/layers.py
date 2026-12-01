@@ -4,16 +4,27 @@ Display and scoring only. v3's raw q stays the number that is scored, flagged an
 and the yardstick stays the one the trading model sizes with, until a layer passes its own
 prospective test, declared in its spec (config/layer_*.json) before its first session.
 
-  python research/live/layers.py forecast --target D   after guard.py forecast; writes outputs/live/layers_<D>.json
-  python research/live/layers.py score --target D      after D's guarded score; writes outputs/live/layer_scores/
-  python research/live/layers.py score-vol             V1 for every stored origin whose windows are complete
-  python research/live/layers.py read                  the declared prospective read (refuses until complete)
+What counts in the declared tests (docs/LAYERS.md, "What counts"):
+- a layers file is written before its target session opens (09:30 New York), from a snapshot fetched
+  before that open (make() refuses after the open);
+- the specs are those in config/layers_lock.json, and each layers and score file was written by a code
+  version declared there before the file was written (``layers.py lock``), from committed code;
+- sessions are live sessions (declared closures skipped, livecal.py); F2's targets are full sessions.
+
+  python research/live/layers.py forecast --target D   after guard.py forecast, before D opens; writes outputs/live/layers_<D>.json
+  python research/live/layers.py score --target D      after D's guarded score; writes outputs/live/layer_scores/tail_<D>.json
+  python research/live/layers.py score-vol             V1 for every stored origin whose window is complete and final
+  python research/live/layers.py read [--reason TEXT]  the declared prospective read (refuses until complete)
+  python research/live/layers.py lock --reason TEXT    declare the current code version (config/layers_lock.json)
+  python research/live/layers.py contradictions FILE   share of committed F2 flags a later calendar contradicts
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,20 +37,36 @@ from scipy.stats import t as student_t
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import earnings_pit  # noqa: E402
 import guard  # noqa: E402
-from fearsignal import forecast, frozen  # noqa: E402
-from fearsignal.trading import calendar, sizing  # noqa: E402
+import livecal  # noqa: E402
+from fearsignal import forecast  # noqa: E402
+from fearsignal.trading import sizing  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "outputs" / "live"
 SCORES = OUT / "layer_scores"
+LOCK = ROOT / "config" / "layers_lock.json"
 SPEC = {"F2": ROOT / "config/layer_earnings_f2.json", "H": ROOT / "config/layer_halfday_h.json",
         "V1": ROOT / "config/layer_vol_v1.json"}
 CLIP = 1e-6
 EWC_NU = 8
+INSAMPLE_END = pd.Timestamp("2026-11-23")      # the fit's last session (fit_layers.END)
 
 
 def spec(name: str) -> dict:
     return json.loads(SPEC[name].read_text())
+
+
+def spec_sha() -> dict[str, str]:
+    return {str(SPEC[k].relative_to(ROOT)): livecal.sha256(SPEC[k]) for k in SPEC}
+
+
+def provenance() -> dict:
+    return {"specs_sha256": spec_sha(), "code": livecal.code_info(), "closures": livecal.closures_info(),
+            "stored_calendar_sha256": earnings_pit.stored_sha256()}
+
+
+def lock_doc() -> dict | None:
+    return json.loads(LOCK.read_text()) if LOCK.exists() else None
 
 
 # --------------------------------------------------------------------------- statistics
@@ -121,82 +148,204 @@ def v1_forecast(sigma: pd.Series, P: pd.DataFrame, E5: pd.Series, U5: pd.Series,
     return df
 
 
-def f2_history() -> pd.DataFrame:
-    """In-sample daily (sum of F2's q, realized count), 2023-11..2026-11-23, with the stored calendar
-    (fetched after the fact). The F2 count line's similar-day range comes from it."""
+@functools.lru_cache(maxsize=1)
+def _insample_f2() -> pd.DataFrame:
+    """v3's in-sample (q, y) pairs, 2023-11..2026-11-23, with F2's q and the reaction flag from the stored
+    calendar (fetched after the fact)."""
     import fit_layers as FL
     v = FL.v3_tables()
     E = FL.reaction_sessions(v["grid"], v["tickers"])
     P = FL.tail_pairs(v)
     P = P[(P.date >= FL.F2_FROM) & (P.date <= FL.END)].copy()
     sp = spec("F2")["params"]
-    e = E.to_numpy()[P.t, P.n]
-    P["q2"] = np.where(e, sp["p_E"], expit(logit(np.clip(P.q, CLIP, 1 - CLIP)) + sp["d_N"]))
-    g = P.groupby("date")
+    P["e"] = E.to_numpy()[P.t, P.n].astype(bool)
+    P["q2"] = np.where(P.e, sp["p_E"], expit(logit(np.clip(P.q, CLIP, 1 - CLIP)) + sp["d_N"]))
+    return P
+
+
+def f2_history() -> pd.DataFrame:
+    """In-sample daily (sum of F2's q, realized count), 2023-11..2026-11-23, with the stored calendar
+    (fetched after the fact). The F2 count line's similar-day range comes from it."""
+    g = _insample_f2().groupby("date")
     return pd.DataFrame({"pred": g.q2.sum(), "real": g.y.sum()})
 
 
-def make(target: str, written_utc: str | None = None) -> dict:
-    fc = json.loads((OUT / f"forecast_{target}.json").read_text())
-    origin = fc["made_from_close_of"]
-    s = guard.live_state(fc["data"]["source"])
-    if str(s.st["date"].max().date()) != origin:
-        raise SystemExit(f"the {fc['data']['source']} panel now ends {s.st['date'].max().date()}, not at the "
-                         f"forecast's origin {origin}; compute the layers right after the forecast")
-    o = pd.Timestamp(origin)
-    t0 = s.st[s.st["date"] == o].set_index("ticker")
-    q = t0["q_next"]
-    stored = pd.Series(fc["stocks_q_next"])
-    if not np.allclose(q.reindex(stored.index).round(4), stored, atol=1e-4):
-        raise SystemExit("the recomputed q_next differs from the stored forecast's")
-    now = written_utc or pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
-    snap = earnings_pit.snapshot_for(o, now)
-    sp3 = s.spec
-    out = {"target_session": target, "made_from_close_of": origin, "written_utc": now,
-           "headline": "v3's raw q and the committed yardstick; the layers are display only until their "
-                       "prospective tests pass (docs/LAYERS.md)",
-           "specs": {k: {"file": str(SPEC[k].relative_to(ROOT)),
-                         "sha256": __import__("hashlib").sha256(SPEC[k].read_bytes()).hexdigest()} for k in SPEC},
-           "earnings_snapshot": None if snap is None else {k: snap[k] for k in ("file", "sha256", "fetched_utc",
-                                                                                "start_date", "days")}}
-    # F2
-    if snap is None:
-        out["F2"] = {"computed": False, "why": "no point-in-time earnings snapshot for this forecast"}
-        fl = None
-    else:
-        fl = earnings_pit.flags(snap["rows_data"], o)
-        sp = spec("F2")
-        df = f2_q(q, fl, target, sp)
-        hist = f2_history()
-        cnt = guard.count_forecast(float(df.q_F2.sum()), hist, len(df))
-        out["F2"] = {"computed": True, "params": sp["params"],
-                     "reaction_names": sorted(df.index[df.reaction]), "uncertain_names": sorted(df.index[df.uncertain]),
-                     "timing_filled": fl["timing_filled"],
-                     "sum_q_v3": float(df.q_v3.sum()), "sum_q_F2": float(df.q_F2.sum()),
-                     "count_range_F2": {k: cnt["realized_on_similar_days"][k] for k in ("q05", "q50", "q95", "mean")},
-                     "count_note": "the F2 count range comes from 2023-11..2026-11-23 with a calendar fetched after "
-                                   "the fact (data/raw/earnings_calendar.json)",
-                     "stocks": {k: {"q_v3": round(float(r.q_v3), 5), "q_F2": round(float(r.q_F2), 5),
-                                    "reaction": bool(r.reaction), "uncertain": bool(r.uncertain)}
-                                for k, r in df.sort_values("q_F2", ascending=False).iterrows()}}
-    # H
-    if pd.Timestamp(target) in forecast.HALF_DAYS:
-        c = spec("H")["params"]["c"]
-        i = s.feat.obs.dates.get_loc(o)
-        cols = list(s.feat.obs.tickers)
-        alpha = pd.DataFrame(s.sig.alpha[i], index=cols).loc[q.index].to_numpy()
-        qh = pd.Series(h_q(alpha, sp3, c), index=q.index)
-        counts, _ = forecast.history()
-        sim, info = guard.analog_counts(float(q.sum()), counts, len(q))
-        r = float(qh.sum() / q.sum())
-        out["H"] = {"computed": True, "c": c, "sum_q_v3": float(q.sum()), "sum_q_half": float(qh.sum()),
-                    "thinning_ratio": r, "analogs": info,
-                    "count_range_half_day": thinned_counts(sim, r),
-                    "outside_validated_domain": bool(float(s.mk.loc[o, "M_pct"]) >= 1.5),
-                    "stocks_q_half": {k: round(float(v), 5) for k, v in qh.sort_values(ascending=False).items()}}
-    else:
-        out["H"] = {"computed": False, "why": "the target is a full session"}
-    # V1
+# --------------------------------------------------------------------------- samples and what counts
+
+def f2_sample() -> pd.DatetimeIndex:
+    """F2's declared targets: the first ``sessions`` live full sessions from first_target."""
+    p = spec("F2")["prospective"]
+    n = int(p["sessions"])
+    cand = livecal.sessions_from(p["first_target"], n + 40)
+    full = cand[~cand.isin(forecast.HALF_DAYS)]
+    if len(full) < n:
+        raise ValueError("too few full sessions in the candidate span")
+    return full[:n]
+
+
+def v1_sample() -> pd.DatetimeIndex:
+    """V1's declared origins: the first ``origins`` live sessions from first_origin."""
+    p = spec("V1")["prospective"]
+    return livecal.sessions_from(p["first_origin"], int(p["origins"]))
+
+
+def _late(lay: dict, target) -> str | None:
+    """Why a layers file (or the block a score file copied from it) does not count as written before
+    its target's open, or None."""
+    opens = livecal.open_utc(target)
+    w = lay.get("written_utc")
+    if w is None or livecal.utc(w) >= opens:
+        return "its layers file was not written before the target's open"
+    snap = lay.get("earnings_snapshot")
+    if snap and livecal.utc(snap["fetched_utc"]) >= opens:
+        return "its snapshot was fetched at or after the target's open"
+    return None
+
+
+def _declared(code: dict | None, when, lockd: dict) -> str | None:
+    """None if ``code`` (a file's recorded code_info) is a version declared before ``when``."""
+    if not code or not code.get("sha256") or when is None:
+        return "no code version recorded"
+    if code.get("dirty"):
+        return "written with uncommitted changes in research/live or config"
+    t = livecal.utc(when)
+    for v in lockd["versions"]:
+        if v["code_sha256"] == code["sha256"] and livecal.utc(v["declared_utc"]) <= t:
+            return None
+    return "its code version was not declared in config/layers_lock.json before the file was written"
+
+
+def _counts(lay_block: dict, own_code: dict | None, own_when, lockd: dict | None) -> str | None:
+    """Spec and code-version checks for a score file and the layers file it came from."""
+    if lockd is None:
+        return None
+    prov = lay_block.get("provenance") or {}
+    if prov.get("specs_sha256") != lockd["specs_sha256"]:
+        return "its specs are not the declared ones"
+    return _declared(prov.get("code"), lay_block.get("written_utc"), lockd) or _declared(own_code, own_when, lockd)
+
+
+def tail_counts(d, lockd: dict | None) -> tuple[dict | None, str | None]:
+    """A F2 sample session's tail score if it counts, else (None, why)."""
+    ds = str(pd.Timestamp(d).date())
+    p = SCORES / f"tail_{ds}.json"
+    if not (OUT / f"layers_{ds}.json").exists():
+        return None, "no layers file"
+    if not p.exists():
+        return None, "no tail score"
+    doc = json.loads(p.read_text())
+    if doc.get("void"):
+        return None, "void (declared closure)"
+    if not doc.get("scoreable", True):
+        return None, "unscoreable"
+    if "F2" not in doc:
+        return None, "F2 not computed"
+    lb = doc.get("layers_file") or {}
+    why = _late(lb, ds) or _counts(lb, doc.get("code"), doc.get("scored_at_utc"), lockd)
+    return (None, why) if why else (doc, None)
+
+
+def vol_counts(d, h: int, lockd: dict | None) -> tuple[dict | None, str | None]:
+    p = SCORES / f"vol_h{h}_{pd.Timestamp(d).date()}.json"
+    if not p.exists():
+        return None, "no vol score"
+    doc = json.loads(p.read_text())
+    lb = doc.get("layers") or {}
+    why = _late(lb, lb.get("target_session", d)) or _counts(lb, doc.get("code"), doc.get("scored_at_utc"), lockd)
+    return (None, why) if why else (doc, None)
+
+
+def f2_monitor(origin, target) -> dict:
+    """F2's declared harm stop and drift monitor as they stand at ``origin`` (written into each layers file)."""
+    sp = spec("F2")["prospective"]
+    hs, dm = sp["harm_stop"], sp["drift_monitor"]
+    o, tgt = pd.Timestamp(origin), pd.Timestamp(target)
+    lockd = lock_doc()
+    gains, live = [], {}
+    for d in f2_sample():
+        if d > o:
+            break
+        doc, _ = tail_counts(d, lockd)
+        if doc is not None:
+            gains.append(doc["F2"]["log_loss_gain"])
+            live[d] = (doc["F2"]["reaction_rows"], doc["F2"]["reaction_hits"])
+    t = ewc(gains)["t"] if len(gains) >= hs["after_sessions"] else None
+    before = False
+    for f in OUT.glob("layers_*.json"):
+        if pd.Timestamp(f.stem.split("_", 1)[1]) < tgt:
+            before |= bool(((json.loads(f.read_text()).get("F2") or {}).get("harm_stop") or {}).get("triggered"))
+    trig = bool(before or (t is not None and t < hs["t_below"]))
+    P = _insample_f2()
+    ins = P[P.e].groupby("date").y.agg(["size", "sum"])
+    grid = pd.DatetimeIndex(sorted(P.date.unique()))
+    window = grid.append(livecal.sessions_between(INSAMPLE_END + pd.Timedelta(days=1), o))[-dm["window_sessions"]:]
+    rows = hits = 0
+    for d in window:
+        if d in ins.index:
+            rows, hits = rows + int(ins.loc[d, "size"]), hits + int(ins.loc[d, "sum"])
+        elif d in live:
+            rows, hits = rows + live[d][0], hits + live[d][1]
+    rate = hits / rows if rows else None
+    outside = bool(rate is not None and rate < dm["rate_below"])
+    return {"drift": {"window": [str(window[0].date()), str(window[-1].date())], "sessions": int(len(window)),
+                      "rows": rows, "hits": hits, "rate": rate, "outside_validated_range": outside},
+            "harm_stop": {"sample_sessions_counted": len(gains), "t": t, "triggered": trig},
+            "displayed": not trig, "label": "outside validated range" if outside else None}
+
+
+# --------------------------------------------------------------------------- the layers file
+
+def _part(fn) -> dict:
+    try:
+        return fn()
+    except Exception as e:                       # one layer's failure never loses the others
+        return {"computed": False, "error": f"{type(e).__name__}: {e}"}
+
+
+def _f2_part(q, fl, snap_err, target, o) -> dict:
+    if livecal.is_half_day(target):
+        return {"computed": False, "why": "half-day target: outside F2's validated domain (no reaction session fell "
+                                          "on a half-day in its fit window) and not an F2 sample session; H applies"}
+    if fl is None:
+        return {"computed": False, "why": snap_err or "no point-in-time earnings snapshot fetched on the origin's "
+                                                     "date or later and before the target's open"}
+    sp = spec("F2")
+    df = f2_q(q, fl, target, sp)
+    cnt = guard.count_forecast(float(df.q_F2.sum()), f2_history(), len(df))
+    mon = f2_monitor(o, target)
+    return {"computed": True, "displayed": mon["displayed"], "label": mon["label"], "params": sp["params"],
+            "reaction_names": sorted(df.index[df.reaction]), "uncertain_names": sorted(df.index[df.uncertain]),
+            "timing_filled": fl["timing_filled"], "rows_skipped": fl.get("rows_skipped", []),
+            "sum_q_v3": float(df.q_v3.sum()), "sum_q_F2": float(df.q_F2.sum()),
+            "count_range_F2": {k: cnt["realized_on_similar_days"][k] for k in ("q05", "q50", "q95", "mean")},
+            "count_note": "the F2 count range comes from 2023-11..2026-11-23 with a calendar fetched after "
+                          "the fact (data/raw/earnings_calendar.json)",
+            "drift": mon["drift"], "harm_stop": mon["harm_stop"],
+            "stocks": {k: {"q_v3": round(float(r.q_v3), 5), "q_F2": round(float(r.q_F2), 5),
+                           "reaction": bool(r.reaction), "uncertain": bool(r.uncertain)}
+                       for k, r in df.sort_values("q_F2", ascending=False).iterrows()}}
+
+
+def _h_part(s, q, o, target) -> dict:
+    if not livecal.is_half_day(target):
+        return {"computed": False, "why": "the target is a full session"}
+    c = spec("H")["params"]["c"]
+    i = s.feat.obs.dates.get_loc(o)
+    cols = list(s.feat.obs.tickers)
+    alpha = pd.DataFrame(s.sig.alpha[i], index=cols).loc[q.index].to_numpy()
+    qh = pd.Series(h_q(alpha, s.spec, c), index=q.index)
+    counts, _ = forecast.history()
+    sim, info = guard.analog_counts(float(q.sum()), counts, len(q))
+    r = float(qh.sum() / q.sum())
+    return {"computed": True, "c": c, "sum_q_v3": float(q.sum()), "sum_q_half": float(qh.sum()),
+            "thinning_ratio": r, "analogs": info, "count_range_half_day": thinned_counts(sim, r),
+            "outside_validated_domain": bool(float(s.mk.loc[o, "M_pct"]) >= 1.5),
+            "zero_rate_note": "q_half keeps v3's full-day zero rate (0.200); 28% of the fitting half-days' "
+                              "stock-days had no drawdown",
+            "stocks_q_half": {k: round(float(v), 5) for k, v in qh.sort_values(ascending=False).items()}}
+
+
+def _v1_part(s, q, t0, fl, o) -> dict:
     if fl is None:
         E5 = pd.Series(False, index=q.index)
         U5 = pd.Series(True, index=q.index)            # no snapshot: no h = 5 layer (never E = 0)
@@ -206,15 +355,63 @@ def make(target: str, written_utc: str | None = None) -> dict:
     sv = spec("V1")
     i = s.feat.obs.dates.get_loc(o)
     sig_row = pd.Series(s.feat.sigma[i], index=list(s.feat.obs.tickers)).loc[q.index]
-    P = t0[["P_calm", "P_stressed", "P_panic"]]
-    vf = v1_forecast(sig_row, P, E5, U5, sp3, sv)
-    out["V1"] = {"computed": True, "params": sv["params"], "earnings_in_next_5": sorted(E5.index[E5]),
-                 "h5_not_computed_for": sorted(U5.index[U5]) if fl is not None else "all (no snapshot)",
-                 "median_vol_ann": {f"{w}_{h}": (None if vf[c].notna().sum() == 0 else float(vf[c].median()))
-                                    for h in (5, 20) for w, c in (("yardstick", f"vol_{h}_ann"),
-                                                                  ("layer", f"vol_v1_{h}_ann"))},
-                 "stocks": {k: {kk: (None if not np.isfinite(vv) else float(vv)) for kk, vv in r.items()}
-                            for k, r in vf.iterrows()}}
+    vf = v1_forecast(sig_row, t0[["P_calm", "P_stressed", "P_panic"]], E5, U5, s.spec, sv)
+    return {"computed": True, "params": sv["params"], "earnings_in_next_5": sorted(E5.index[E5]),
+            "h5_not_computed_for": sorted(U5.index[U5]) if fl is not None else "all (no snapshot)",
+            "median_vol_ann": {f"{w}_{h}": (None if vf[c].notna().sum() == 0 else float(vf[c].median()))
+                               for h in (5, 20) for w, c in (("yardstick", f"vol_{h}_ann"),
+                                                             ("layer", f"vol_v1_{h}_ann"))},
+            "stocks": {k: {kk: (None if not np.isfinite(vv) else float(vv)) for kk, vv in r.items()}
+                       for k, r in vf.iterrows()}}
+
+
+def make(target: str, written_utc=None) -> dict:
+    """The layers for ``target`` from its stored guarded forecast. Refuses at or after the target's open
+    (wall clock). ``written_utc`` (tests only) may not be later than the clock."""
+    wall = livecal.now_utc()
+    opens = livecal.open_utc(target)
+    if wall >= opens:
+        raise SystemExit(f"{target} opened at {livecal.iso(opens)}; a layers file is written before its target "
+                         f"session opens")
+    written = wall if written_utc is None else livecal.utc(written_utc)
+    if written > wall:
+        raise ValueError("written_utc is later than the clock")
+    fc = json.loads((OUT / f"forecast_{target}.json").read_text())
+    origin = fc["made_from_close_of"]
+    s = guard.live_state(fc["data"]["source"])
+    bad = guard.broken(s.guard)
+    if bad:
+        raise SystemExit("the panel is broken: " + "; ".join(bad))
+    if str(s.st["date"].max().date()) != origin:
+        raise SystemExit(f"the {fc['data']['source']} panel now ends {s.st['date'].max().date()}, not at the "
+                         f"forecast's origin {origin}; compute the layers right after the forecast")
+    o = pd.Timestamp(origin)
+    t0 = s.st[s.st["date"] == o].set_index("ticker")
+    q = t0["q_next"]
+    stored = pd.Series(fc["stocks_q_next"])
+    if not np.allclose(q.reindex(stored.index).round(4), stored, atol=1e-4):
+        raise SystemExit("the recomputed q_next differs from the stored forecast's")
+    now = livecal.iso(written)
+    snap = fl = snap_err = None
+    try:
+        snap = earnings_pit.snapshot_for(o, now, target)
+        if snap is not None:
+            fl = earnings_pit.flags(snap["rows_data"], o)
+    except (Exception, SystemExit) as e:             # recorded: F2 and V1's h = 5 term are not computed
+        fl, snap_err = None, f"{type(e).__name__}: {e}"
+    out = {"target_session": target, "made_from_close_of": origin, "written_utc": now,
+           "target_open_utc": livecal.iso(opens),
+           "headline": "v3's raw q and the committed yardstick; the layers are display only until their "
+                       "prospective tests pass (docs/LAYERS.md)",
+           "specs": {k: {"file": str(SPEC[k].relative_to(ROOT)), "sha256": livecal.sha256(SPEC[k])} for k in SPEC},
+           "provenance": provenance(),
+           "earnings_snapshot": None if snap is None else {k: snap[k] for k in ("file", "sha256", "fetched_utc",
+                                                                                "start_date", "days")}}
+    if snap_err:
+        out["earnings_snapshot_error"] = snap_err
+    out["F2"] = _part(lambda: _f2_part(q, fl, snap_err, target, o))
+    out["H"] = _part(lambda: _h_part(s, q, o, target))
+    out["V1"] = _part(lambda: _v1_part(s, q, t0, fl, o))
     return out
 
 
@@ -229,25 +426,44 @@ def write_layers(target: str) -> Path:
 
 # --------------------------------------------------------------------------- scoring
 
-def score_tail(target: str) -> dict:
-    """F2 and H on the target, on exactly the guarded score's stocks (forecast and one-session x)."""
-    lay = json.loads((OUT / f"layers_{target}.json").read_text())
+def score_tail(target: str) -> dict | None:
+    """F2 and H on the target, on exactly the guarded score's stocks (forecast and one-session x).
+    None when the target has no layers file."""
+    lp = OUT / f"layers_{target}.json"
+    if not lp.exists():
+        return None
+    lay = json.loads(lp.read_text())
     sc = json.loads((OUT / f"score_{target}_guarded.json").read_text())
     fc = json.loads((OUT / f"forecast_{target}.json").read_text())
+    if "scoreable" not in sc or (sc.get("guard") or {}).get("rule") != guard.RULE:
+        raise SystemExit(f"score_{target}_guarded.json is not a first score written by guard.py; not scored")
+    out = {"target_session": target, "scored_at_utc": livecal.iso(livecal.now_utc()), "code": livecal.code_info(),
+           "layers_file": {k: lay.get(k) for k in ("written_utc", "target_open_utc", "earnings_snapshot", "provenance")},
+           "guarded_score": {"scoreable": sc["scoreable"], "void": bool(sc.get("void")),
+                             "target_bars": sc.get("target_bars")},
+           "scoreable": bool(sc["scoreable"]) and not sc.get("void")}
+    if sc.get("void"):
+        out["void"] = True
+        return out
+    if sc.get("realized_count_ge_3sigma") is None:          # unscoreable, no realized numbers
+        return out
     names = sorted(set(fc["stocks_q_next"]) - set(sc["guard"]["left_out"]))
     y = pd.Series(0.0, index=names)
     y[[k for k in sc["stocks_hit"] if k in y.index]] = 1.0
-    out = {"target_session": target, "scoreable": sc.get("scoreable", True), "stocks": len(names), "hits": int(y.sum())}
-    if lay["F2"]["computed"]:
-        st = lay["F2"]["stocks"]
+    out.update({"stocks": len(names), "hits": int(y.sum())})
+    F2 = lay.get("F2") or {}
+    if F2.get("computed"):
+        st = F2["stocks"]
         q0 = np.array([st[k]["q_v3"] for k in names])
         q2 = np.array([st[k]["q_F2"] for k in names])
-        e = np.array([st[k]["reaction"] for k in names])
+        e = np.array([st[k]["reaction"] for k in names], bool)
         out["F2"] = {"log_loss_gain": float(np.mean(_ll(q2, y.values) - _ll(q0, y.values))),
                      "brier_gain": float(np.mean((q0 - y.values) ** 2 - (q2 - y.values) ** 2)),
-                     "reaction_rows": int(e.sum()), "reaction_hits": int(y.values[e].sum())}
-    if lay["H"]["computed"]:
-        qh = np.array([lay["H"]["stocks_q_half"].get(k, np.nan) for k in names])
+                     "reaction_rows": int(e.sum()), "reaction_hits": int(y.values[e].sum()),
+                     "displayed": bool(F2.get("displayed", True))}
+    H = lay.get("H") or {}
+    if H.get("computed"):
+        qh = np.array([H["stocks_q_half"].get(k, np.nan) for k in names])
         q0 = np.array([fc["stocks_q_next"][k] for k in names])
         out["H"] = {"brier_v3": float(np.mean((q0 - y.values) ** 2)), "brier_half": float(np.nanmean((qh - y.values) ** 2)),
                     "brier_climatology": float(np.mean((0.0338 - y.values) ** 2)),
@@ -255,56 +471,81 @@ def score_tail(target: str) -> dict:
     return out
 
 
-def write_tail_score(target: str) -> Path:
+def write_tail_score(target: str) -> Path | None:
     SCORES.mkdir(parents=True, exist_ok=True)
     path = SCORES / f"tail_{target}.json"
     if path.exists():
         raise SystemExit(f"{path} exists; written once")
-    path.write_text(json.dumps(score_tail(target), indent=1) + "\n")
+    res = score_tail(target)
+    if res is None:
+        return None
+    path.write_text(json.dumps(res, indent=1) + "\n")
     return path
 
 
-def score_vol(states: dict | None = None) -> list[Path]:
-    """V1 for every stored origin whose h-session window is complete and not yet scored, on the
-    forecast's own source and the gap-masked returns (a masked stock-day leaves its window out)."""
+def score_vol(states: dict | None = None, now=None) -> list[Path]:
+    """V1 for every stored origin whose h-session window is complete, final and not yet scored, on the
+    forecast's own source (Robinhood: once its saved bars are final through the window, with the declared
+    Yahoo fallback; livecal.bars_source) and the gap-masked returns (a masked stock-day leaves its window
+    out). Windows run over live sessions."""
     SCORES.mkdir(parents=True, exist_ok=True)
     states = {} if states is None else states
     done = []
     for f in sorted(OUT.glob("layers_*.json")):
         lay = json.loads(f.read_text())
+        v1 = lay.get("V1") or {}
+        if not v1.get("computed"):
+            continue
         o = pd.Timestamp(lay["made_from_close_of"])
         source = json.loads((OUT / f"forecast_{lay['target_session']}.json").read_text())["data"]["source"]
         for h in (5, 20):
             path = SCORES / f"vol_h{h}_{o.date()}.json"
             if path.exists():
                 continue
-            if source not in states:
-                states[source] = guard.live_state(source)
-            state = states[source]
+            win = livecal.sessions_after(o, h)
+            if not livecal.final(win[-1], now):
+                continue
+            names = sorted(k for k, v in v1["stocks"].items() if v.get(f"F_{h}") is not None and v.get(f"Fv1_{h}") is not None)
+            try:
+                use, bars = livecal.bars_source(source, win[-1], names, now)
+            except SystemExit as e:
+                print(f"vol_h{h}_{o.date()}: waits ({e})", file=sys.stderr)
+                continue
+            if use not in states:
+                states[use] = guard.live_state(use)
+            state = states[use]
+            if guard.broken(state.guard, through=win[-1]):
+                print(f"vol_h{h}_{o.date()}: waits (the {use} panel is broken: {guard.broken(state.guard, win[-1])})",
+                      file=sys.stderr)
+                continue
             dates = state.feat.obs.dates
-            if o not in dates or dates.get_loc(o) + h >= len(dates):
+            if o not in dates:
                 continue
             i = dates.get_loc(o)
-            win = calendar.sessions(pd.DatetimeIndex([o]), n_future=h)[1:]
             if not dates[i + 1:i + 1 + h].equals(win):
                 continue                                   # a session of the window is not in the panel yet
             cols = list(state.feat.obs.tickers)
             r = pd.DataFrame(state.feat.r[i + 1:i + 1 + h], columns=cols)
             rv = (r ** 2).sum(min_count=h)
             rows = []
-            for k, v in lay["V1"]["stocks"].items():
-                F, Fl = v.get(f"F_{h}"), v.get(f"Fv1_{h}")
+            for k in names:
+                v = v1["stocks"][k]
                 y = rv.get(k, np.nan)
-                if F is None or Fl is None or not np.isfinite(y) or y <= 0:
+                if not np.isfinite(y) or y <= 0:
                     continue
-                rows.append((k, F, Fl, y))
+                rows.append((k, v[f"F_{h}"], v[f"Fv1_{h}"], y))
             if not rows:
                 continue
             df = pd.DataFrame(rows, columns=["ticker", "F", "Fl", "y"])
             qf = lambda f: df.y / f - np.log(df.y / f) - 1
-            res = {"origin": str(o.date()), "h": h, "source": source, "stocks": int(len(df)),
+            res = {"origin": str(o.date()), "h": h, "source": source, "window": [str(d.date()) for d in win],
+                   "target_bars": bars, "stocks": int(len(df)),
                    "qlike_yardstick": float(qf(df.F).mean()), "qlike_layer": float(qf(df.Fl).mean()),
-                   "diff_layer_minus_yardstick": float((qf(df.Fl) - qf(df.F)).mean())}
+                   "diff_layer_minus_yardstick": float((qf(df.Fl) - qf(df.F)).mean()),
+                   "scored_at_utc": livecal.iso(livecal.now_utc() if now is None else now), "code": livecal.code_info(),
+                   "layers": {"file": f.name, "target_session": lay["target_session"],
+                              **{k: lay.get(k) for k in ("written_utc", "target_open_utc", "earnings_snapshot",
+                                                         "provenance")}}}
             path.write_text(json.dumps(res, indent=1) + "\n")
             done.append(path)
     return done
@@ -312,53 +553,92 @@ def score_vol(states: dict | None = None) -> list[Path]:
 
 # --------------------------------------------------------------------------- the declared read
 
-def sample_sessions(first: str, n: int) -> pd.DatetimeIndex:
-    s = pd.Timestamp(first)
-    return pd.DatetimeIndex([s]).append(calendar.sessions(pd.DatetimeIndex([s]), n_future=n - 1)[1:])
+def lock(reason: str) -> dict:
+    """Declare the current code version of the layers' tests (append-only config/layers_lock.json).
+    The code and the specs must be committed; the specs never change once declared."""
+    if not reason or not reason.strip():
+        raise SystemExit("a code version is declared with a reason")
+    files = [*livecal.LOCKED_CODE, *(str(p.relative_to(ROOT)) for p in SPEC.values())]
+    st = subprocess.run(["git", "status", "--porcelain", "--", *files], cwd=ROOT, capture_output=True,
+                        text=True, check=True).stdout.strip()
+    if st:
+        raise SystemExit(f"commit the code and the specs first:\n{st}")
+    doc = lock_doc() or {
+        "what": "The declared versions of the code that defines the live layers' prospective tests "
+                "(docs/LAYERS.md, What counts). Append-only.",
+        "rule": "A layers, tail or vol file counts in a read only if its specs are the ones below and the code "
+                "it records is a version declared here before the file was written. A new version is declared "
+                "with `layers.py lock --reason TEXT` from committed code, and committed with that code.",
+        "specs_sha256": spec_sha(), "versions": []}
+    if doc["specs_sha256"] != spec_sha():
+        raise SystemExit("the layer specs differ from the declared ones; they never change inside the samples")
+    code = livecal.code_info()
+    if any(v["code_sha256"] == code["sha256"] for v in doc["versions"]):
+        raise SystemExit("this code version is declared already")
+    doc["versions"].append({"number": len(doc["versions"]) + 1, "declared_utc": livecal.iso(livecal.now_utc()),
+                            "reason": reason.strip(), "code_sha256": code["sha256"], "git_head": code["git_head"]})
+    LOCK.write_text(json.dumps(doc, indent=1) + "\n")
+    return doc["versions"][-1]
 
 
-def _over(last: pd.Timestamp, now=None) -> bool:
-    """True once ``last``'s bars are final (its close plus the settle time has passed)."""
-    now = pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)
-    return bool(calendar.final([last], now)[0])
-
-
-def read(now=None) -> dict:
-    """The prospective read of each layer, exactly as its spec declares. Refuses until complete."""
-    out = {}
+def read(now=None, reason: str | None = None) -> dict:
+    """The prospective read of each layer, exactly as its spec declares. Refuses until complete, and when
+    the specs or the running code are not the declared ones (unless a recorded reason is given)."""
     f2 = spec("F2")["prospective"]
-    tg = sample_sessions(f2["first_target"], f2["sessions"])
-    if not _over(tg[-1], now):
+    tg = f2_sample()
+    if not livecal.final(tg[-1], now):
         raise SystemExit(f"F2's sample runs to {tg[-1].date()}; the read waits")
-    rows, missing = [], []
+    v1 = spec("V1")["prospective"]
+    org = v1_sample()
+    for h in (5, 20):
+        last = livecal.sessions_after(org[-1], h)[-1]
+        if not livecal.final(last, now):
+            raise SystemExit(f"V1 h={h}: the last window ends {last.date()}; the read waits")
+    lockd = lock_doc()
+    if lockd is None:
+        raise SystemExit("config/layers_lock.json is missing")
+    cur = livecal.code_info()
+    problems = []
+    if spec_sha() != lockd["specs_sha256"]:
+        problems.append("the layer specs are not the declared ones")
+    if not any(v["code_sha256"] == cur["sha256"] for v in lockd["versions"]):
+        problems.append("the code running the read is not a declared version")
+    if cur["dirty"]:
+        problems.append("research/live or config has uncommitted changes")
+    if problems and not reason:
+        raise SystemExit("the read refuses: " + "; ".join(problems) + " (a read despite this needs --reason, "
+                         "which is recorded)")
+    out = {"code": cur, "lock_versions": len(lockd["versions"]), "problems": problems, "reason": reason}
+    rows, missing = [], {}
     for d in tg:
-        p = SCORES / f"tail_{d.date()}.json"
-        doc = json.loads(p.read_text()) if p.exists() else None
-        if doc is None or "F2" not in doc or not doc.get("scoreable", True):
-            missing.append(str(d.date()))              # no snapshot, no score, or unscoreable
-            continue
-        rows.append(doc["F2"])
+        doc, why = tail_counts(d, lockd)
+        if doc is None:
+            missing[str(d.date())] = why
+        else:
+            rows.append(doc["F2"])
     g = ewc([r["log_loss_gain"] for r in rows])
     b = float(np.mean([r["brier_gain"] for r in rows]))
-    share_missing = len(missing) / len(tg)
+    share = len(missing) / len(tg)
     passed = p_one_sided(g["t"]) < f2["alpha"]
+    R = np.array([r["reaction_rows"] for r in rows], float)
+    H = np.array([r["reaction_hits"] for r in rows], float)
+    rate = float(H.sum() / R.sum()) if R.sum() else float("nan")
+    n = len(rows)
+    se = float(np.sqrt(np.sum((H - rate * R) ** 2) * n / max(n - 1, 1)) / R.sum()) if R.sum() else float("nan")
     out["F2"] = {"log_loss_gain": g, "p": p_one_sided(g["t"]), "brier_gain": b, "missing_sessions": missing,
-                 "impaired": share_missing > f2["max_missing_share"], "passed": bool(passed),
-                 "promote": bool(passed and b > 0 and share_missing <= f2["max_missing_share"])}
-    v1 = spec("V1")["prospective"]
-    org = sample_sessions(v1["first_origin"], v1["origins"])
+                 "impaired": share > f2["max_missing_share"], "passed": bool(passed),
+                 "promote": bool(passed and b > 0 and share <= f2["max_missing_share"]),
+                 "reaction_hit_rate": {"rows": int(R.sum()), "hits": int(H.sum()), "rate": rate,
+                                       "se_session_clustered": se, "p_E": spec("F2")["params"]["p_E"]}}
     res = {}
     for h in (5, 20):
-        last = calendar.sessions(pd.DatetimeIndex([org[-1]]), n_future=h)[-1]
-        if not _over(last, now):
-            raise SystemExit(f"V1 h={h}: the last window ends {last.date()}; the read waits")
-        ds, miss = [], []
+        ds, miss = [], {}
         for d in org:
-            p = SCORES / f"vol_h{h}_{d.date()}.json"
-            if p.exists():
-                ds.append(json.loads(p.read_text())["diff_layer_minus_yardstick"])
+            doc, why = vol_counts(d, h, lockd)
+            if doc is None:
+                miss[str(d.date())] = why
             else:
-                miss.append(str(d.date()))
+                ds.append(doc["diff_layer_minus_yardstick"])
         e = ewc(-np.asarray(ds))                         # positive favours the layer
         res[h] = {"qlike_diff": -e["mean"], "se": e["se"], "t_layer_better": e["t"], "p": p_one_sided(e["t"]),
                   "origins_scored": len(ds), "missing_origins": miss,
@@ -373,6 +653,31 @@ def read(now=None) -> dict:
     return out
 
 
+def contradictions(path) -> dict:
+    """Reported, not gated: the share of the F2 flags committed in the layers files (reaction_names) that a
+    calendar fetched later contradicts. ``path``: a saved connector result (a snapshot file of
+    earnings_pit, or any file with data.results or rows) fetched after the sample."""
+    doc = json.loads(Path(path).read_text())
+    rows = ((doc.get("payload") or doc).get("data") or {}).get("results") if ("payload" in doc or "data" in doc) \
+        else doc.get("rows")
+    flagged, contra, missed = 0, [], []
+    for f in sorted(OUT.glob("layers_*.json")):
+        lay = json.loads(f.read_text())
+        F2 = lay.get("F2") or {}
+        if not F2.get("computed"):
+            continue
+        tgt = lay["target_session"]
+        later = earnings_pit.flags(rows, lay["made_from_close_of"], horizon=1)
+        react = {k for k, v in later["verified"].items() if tgt in v}
+        fl = set(F2["reaction_names"])
+        flagged += len(fl)
+        contra += [(tgt, k) for k in sorted(fl - react)]
+        missed += [(tgt, k) for k in sorted(react - fl - set(F2.get("uncertain_names", [])))]
+    return {"calendar": {"file": str(path), "sha256": livecal.sha256(Path(path))}, "flags": flagged,
+            "contradicted": len(contra), "share_contradicted": len(contra) / flagged if flagged else 0.0,
+            "contradicted_flags": contra, "reactions_not_flagged": missed}
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -380,14 +685,23 @@ if __name__ == "__main__":
         p = sub.add_parser(c)
         p.add_argument("--target", required=True)
     sub.add_parser("score-vol")
-    sub.add_parser("read")
+    rd = sub.add_parser("read")
+    rd.add_argument("--reason", default=None)
+    lk = sub.add_parser("lock")
+    lk.add_argument("--reason", required=True)
+    ct = sub.add_parser("contradictions")
+    ct.add_argument("file")
     a = ap.parse_args()
     if a.cmd == "forecast":
         print("wrote", write_layers(a.target))
     elif a.cmd == "score":
         p = write_tail_score(a.target)
-        print("wrote", p, p.read_text())
+        print(f"no layers file for {a.target}; nothing to score" if p is None else f"wrote {p} {p.read_text()}")
     elif a.cmd == "score-vol":
         print([str(p) for p in score_vol()])
+    elif a.cmd == "lock":
+        print(json.dumps(lock(a.reason), indent=1))
+    elif a.cmd == "contradictions":
+        print(json.dumps(contradictions(a.file), indent=1, default=str))
     else:
-        print(json.dumps(read(), indent=1, default=float))
+        print(json.dumps(read(reason=a.reason), indent=1, default=float))

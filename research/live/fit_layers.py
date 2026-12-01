@@ -19,8 +19,9 @@ that spec's commit.
       F_h = (kappa_h sigma-tilde_h)^2 with frozen v3's A and s and the committed dev kappa, and
       E5_t = 1 if a reaction session falls in t+1..t+5. Fitted by QLIKE. The power b shrinks the
       yardstick's over-dispersed levels (the review's D4); g_5 prices scheduled earnings, which no
-      forecaster here used. The earnings term is left out at h = 20, where it did not hold out of
-      sample.
+      forecaster here used. The earnings term is left out at h = 20 because it was unstable inside
+      dev: fitted on 2024 and tested on 2025 it lost 0.019 in QLIKE, fitted on 2025 and tested on
+      2024 it gained 0.039 (docs/LAYERS.md gives these and the 2026 disclosure numbers).
 
 Inputs (read only): outputs/v3/stock_fear_v3_insample.csv.gz, the v3 estimation panel,
 config/frozen_v3.json, outputs/trading/sizing_calibration.json and data/raw/earnings_calendar.json.
@@ -28,6 +29,8 @@ The calendar was fetched on 2026-11-28, after the fact; the layers' live use tak
 point-in-time instead (research/live/earnings_pit.py).
 
 Usage: python research/live/fit_layers.py [--write]
+--write refuses once any layers file exists (outputs/live/layers_*.json): the specs are frozen from
+their first use, and config/layers_lock.json pins their SHA-256.
 """
 
 from __future__ import annotations
@@ -250,7 +253,14 @@ def main(write: bool) -> dict:
     common = {"fitted_on_data_through": str(END.date()), "fit_script": "research/live/fit_layers.py",
               "fit_script_sha256": sha(me), "inputs_sha256": inputs}
     test = {"statistic_se": "EWC long-run s.e. with nu = 8 cosine terms (Lazarus, Lewis, Stock & Watson 2018)",
-            "reference": "Student t with 8 degrees of freedom, one-sided"}
+            "reference": "Student t with 8 degrees of freedom, one-sided",
+            "live_sessions": "NYSE's schedule minus the closures declared in config/live_closures.json "
+                        "(research/live/livecal.py); a declared closure is never a target or an origin, and the "
+                        "sample runs on past it",
+            "what_counts": "a layers file written before its target session opens (09:30 New York), from a "
+                           "snapshot fetched before that open; specs equal to config/layers_lock.json's; every "
+                           "layers and score file written from committed code whose version was declared in "
+                           "config/layers_lock.json before the file was written"}
     docs = {
         "F2": {"layer": "F2", "what": "earnings layer on v3's q_next", **common,
                "params": {"p_E": f2["p_E"], "d_N": f2["d_N"]},
@@ -264,19 +274,40 @@ def main(write: bool) -> dict:
                         "calendar": "a point-in-time snapshot (research/live/earnings_pit.py); without one the layer "
                                     "is not computed (never E = 0)"},
                "fit": f2["fit"],
-               "prospective": {"first_target": "2026-12-02", "sessions": 252, **test, "alpha": 0.05,
+               "prospective": {"first_target": "2026-12-02", "sessions": 252, **test,
+                               "sample": "the first 252 live full sessions from 2026-12-02 as targets: NYSE "
+                                         "early-close sessions (H's domain; no reaction session fell on one in F2's "
+                                         "fit) and declared closures are not targets, and the sample runs on past "
+                                         "them",
+                               "alpha": 0.05,
                                "statistic": "per target session, the mean over the guarded score's stocks of "
                                             "log-loss(q_v3) - log-loss(q_F2); positive favours F2",
                                "max_missing_share": 0.05,
-                               "missing": "a session without a snapshot, or an unscoreable session",
+                               "missing": "a sample session with no tail score; with F2 not computed (no snapshot); "
+                                          "with an unscoreable guarded score; or whose files do not count "
+                                          "(what_counts)",
                                "promotion": "q_F2 becomes the headline q, as a new version, if the test passes, the "
                                             "mean daily Brier gain is above 0 and at most 5% of sessions are missing",
-                               "harm_stop": "after 126 sample sessions, stop displaying F2 if the same statistic has "
-                                            "t < -2; scoring continues",
-                               "drift_monitor": "label F2 'outside validated range' while the trailing 252-session "
-                                                "reaction hit rate is below 0.20; no refit inside the sample",
-                               "reported_not_gated": ["daily Brier gain", "reaction-row hit rate against p_E",
-                                                      "share of snapshot flags a later calendar contradicts"]}},
+                               "harm_stop": {"after_sessions": 126, "t_below": -2.0,
+                                             "rule": "evaluated in every layers file once at least 126 sample "
+                                                     "sessions with a target on or before its origin count (as the "
+                                                     "read counts them): if the statistic's EWC t is below -2, F2 is "
+                                                     "not displayed for the rest of the sample; q_F2 is still "
+                                                     "computed, written and scored"},
+                               "drift_monitor": {"window_sessions": 252, "rate_below": 0.20,
+                                                 "rule": "label F2 'outside validated range' while the reaction-row "
+                                                         "hit rate over the 252 sessions ending at the origin is "
+                                                         "below 0.20. Sessions through 2026-11-23 use the fit's own "
+                                                         "reaction rows (stored calendar, trading/explore.py's "
+                                                         "rule); sample sessions use their tail scores; "
+                                                         "2026-11-24..12-01 and sessions that do not count add no "
+                                                         "rows. No refit inside the sample"},
+                               "reported_not_gated": ["daily Brier gain",
+                                                      "reaction-row hit rate against p_E, with a session-clustered "
+                                                      "s.e.",
+                                                      "share of the F2 flags committed in the layers files that a "
+                                                      "calendar fetched after the sample contradicts (layers.py "
+                                                      "contradictions)"]}},
         "H": {"layer": "H", "what": "half-day layer on v3's q_next", **common,
               "params": {"c": hh["c"]}, "fit": hh["fit"],
               "rule": {"q_half": "sum_k pred_k (1 - z0) 2 Phi(-3 / (c s_k)) on NYSE early-close targets",
@@ -285,7 +316,10 @@ def main(write: bool) -> dict:
                        "validated_domain": "M_pct at the forecast's close below 1.5 (every fitting day had <= 1.30)"},
               "prospective": {"first_target": "2026-12-24",
                               "test": "none: 3 half-days fall in 2026-12..2028-07. Each is tallied: Brier of q_half, "
-                                      "q_v3 and climatology, and the realized count against sum q_half"}},
+                                      "q_v3 and climatology, and the realized count against sum q_half",
+                              "note": "q_half keeps v3's full-day zero rate z0 = 0.200; on the 7 fitting half-days "
+                                      "28% of stock-days had no drawdown (19.9% on full days), so q_half is about "
+                                      "12% above the same model with a half-day zero share. Not refitted here"}},
         "V1": {"layer": "V1", "what": "volatility layer on the sizing yardstick sigma-tilde (frozen v3 A and s)", **common,
                "params": {h: {k: v1[h][k] for k in ("c", "b", "g_E5")} for h in ("5", "20")},
                "kappa": {str(h): I["kappa"][h] for h in (5, 20)},
@@ -294,15 +328,23 @@ def main(write: bool) -> dict:
                         "E5": "1 if a reaction session (verified date) falls in t+1..t+5, from the point-in-time "
                               "snapshot; a name with an unverified date there, or every name without a snapshot, "
                               "gets no h = 5 layer"},
-               "prospective": {"first_origin": "2026-12-02", "origins": 252, **test, "alpha": 0.05,
+               "prospective": {"first_origin": "2026-12-02", "origins": 252, **test,
+                               "sample": "the first 252 live sessions from 2026-12-02 as origins; each window is "
+                                         "the next h live sessions",
+                               "alpha": 0.05,
                                "statistic": "per origin, the mean over stocks of QLIKE(layer) - QLIKE(yardstick) on "
                                             "the realized variance of t+1..t+h; negative favours V1",
                                "multiplicity": "Holm over h = 5 and h = 20 at family-wise alpha 0.05",
                                "max_missing_share": 0.05,
+                               "missing": "an origin with no vol score at that h, or whose files do not count "
+                                          "(what_counts)",
                                "promotion": "a horizon that passes may size trades only in a later, separately "
                                             "declared version of model 2; until then V1 is display only"}},
     }
     if write:
+        used = sorted((ROOT / "outputs" / "live").glob("layers_*.json"))
+        if used:
+            raise SystemExit(f"the specs are in use ({used[0].name} ...); they never change inside the samples")
         for k, doc in docs.items():
             SPECS[k].write_text(json.dumps(doc, indent=1) + "\n")
     return docs

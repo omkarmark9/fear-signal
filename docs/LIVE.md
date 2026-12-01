@@ -3,15 +3,18 @@
 From 2026-12-02 the live forecasts are written by the guarded path,
 `python research/live/guard.py forecast --target <session>`, using only
 data through the latest close. The file is written once and committed
-before the target session opens. The guards are described below. Where no
-guard is triggered, the forecast is exactly what frozen v3's own
-`fearsignal forecast` writes.
+before the target session opens; the command refuses once the target has
+opened (a late forecast needs `--late-reason` and says so), and the file
+records `made_at_utc`. The guards are described below. Where no guard is
+triggered, the forecast's numbers are those frozen v3's own
+`fearsignal forecast` writes; the file adds the guard records and the
+corrected alarm rule (9 in 20).
 
 After the session, `python research/live/guard.py score --target <session>`
-scores it once, and the scoreboard row is taken from that file. The layers
-beside v3 (earnings, half-day and volatility) and the full daily routine are
-in docs/LAYERS.md. The forecasts for 2026-11-27, 11-30 and 12-01 were
-written by `fearsignal forecast`.
+scores it once, and that first score writes the session's scoreboard row.
+The layers beside v3 (earnings, half-day and volatility) and the full daily
+routine are in docs/LAYERS.md. The forecasts for 2026-11-27, 11-30 and 12-01
+were written by `fearsignal forecast`.
 
 ## What is forecast
 
@@ -60,7 +63,9 @@ Returns are not forecast: the evidence says the model has no return skill.
 ## Guards (declared 2026-12-01, before any session they can change)
 
 v3's code cannot change (the prospective lock pins it), so the guards wrap
-it in `research/live/guard.py`.
+it in `research/live/guard.py`. The session, timing and source rules
+(items 2, 4 and 5) were tightened the same day after the verification
+review, before the first forecast the guarded path writes (12-02).
 
 1. **Gap mask.** x is the drawdown to the low from the stock's last VALID
    close.
@@ -69,23 +74,48 @@ it in `research/live/guard.py`.
    - In v3's estimation window, P(x ≥ 3) is 3.4% for a one-session x, 7.8%
      for two sessions and 17% for five.
    - **Rule.** A stock-day after 2026-11-23 whose previous valid bar is not
-     the previous NYSE session is set to MISSING before the filter runs:
-     its x, its observation kind, d and r.
+     the previous live session is set to MISSING before the filter runs:
+     its x, its observation kind, d and r. Live sessions are NYSE's
+     scheduled sessions minus the declared closures (item 2).
    - No eligible stock-day in v3's estimation window spans more than one
      session (0 of 109,216), so the in-sample state is unchanged.
    - The masked stock-days are listed in each forecast.
    - SNDK's 2026-11-27 bar spanned five sessions. outputs/live/CORRECTIONS.md
      lists what it changed in the outputs already published.
-   - `guard.py check` runs before each forecast. It lists every stock whose
-     latest bar follows a missing session, and it refuses a panel with a
-     session that has no bar at all or a date that is no session.
-2. **Range guards.** A similar-day window with fewer than 40 usable days
+2. **Sessions and closures.**
+   - **Declared closures.** An unscheduled full-day closure (a day of
+     mourning, a weather or systems closure) is declared in
+     `config/live_closures.json` (append-only: date, the exchange's reason,
+     the record's source, the time declared). Every live command reads it.
+     A declared closure is no session: no row counts on it, the next
+     session's drawdown is measured from the session before it, and no
+     forecast targets it. A forecast written for it before it was declared
+     gets a void first score (no flag, not missing). A declaration is a
+     correction of fact, not an amendment.
+   - **Rows on non-session dates.** After 2026-11-23, rows on a date that
+     is no live session (a vendor's placeholder on a holiday or weekend, or
+     any row on a declared closure) are dropped before anything is computed,
+     and listed in the forecast.
+   - **Broken panels.** The forecast, the score and the check refuse a panel
+     in which a live session has no bar for any name, or usable bars for
+     fewer than 90% of the names listed around it (a name counts as listed
+     if it has a bar on that session or one of the 5 before). The fix is to
+     refetch the bars, or to declare the closure if the exchange was closed.
+   - `guard.py check` lists every stock whose latest bar follows a missing
+     session, the dropped rows and, for Robinhood, how far its saved bars
+     are final. It exits non-zero on a broken panel. It is a routine step
+     before the forecast, and `guard.py forecast` and `guard.py score` refuse
+     the same panels themselves.
+3. **Range guards.** A similar-day window with fewer than 40 usable days
    is replaced.
    - **Count:** the 40 days nearest by |log model mean|, their counts
      scaled by the ratio of model means and capped at the number of stocks
      forecast.
    - **Market:** the 40 days nearest by |M_pct − m|, with their paths
-     re-centred on today's M_pct.
+     re-centred on today's M_pct and kept inside M_pct's attainable range,
+     −3.24 (the m_map floor) to 6 (Z_CLIP). Without the clip, 4 of 7
+     in-sample low-end fallback days would publish a 5th percentile M_pct
+     cannot reach.
    - **Why.** The frozen windows raise an error beyond the history's
      extremes (model mean above 20.6, M_pct above 3.67). Near them they
      publish degenerate ranges: the 11-27 forecast's market range used 12
@@ -95,15 +125,29 @@ it in `research/live/guard.py`.
      raised sparse-day coverage from 0.81 to 0.88.
    - Each forecast section is computed on its own, so one failure no
      longer loses the whole file.
-3. **Scoring.**
+4. **Timing and source.**
+   - A forecast is written before its target session opens (09:30 New
+     York) and records `made_at_utc`.
+   - A Robinhood-source forecast needs Robinhood's own saved bars through
+     its close for every name; otherwise use `--source yahoo`.
+5. **Scoring.**
    - **What a score counts.** It uses the forecast's own data source and the
      masked state. It counts only stocks that have a forecast and a
      one-session x on the target.
+   - **Final bars only.** For a Robinhood-source forecast, the score waits
+     until Robinhood's saved bars are final through the target for every
+     forecast name. If they still are not once the second session after the
+     target has closed, the Yahoo source with the archive's restored bars
+     counts instead. The score records which bars it used (`target_bars`)
+     and the data report.
    - **Written once.** A rerun needs a logged reason and is written as a
-     revision; the first score stands.
+     revision; the first score stands. A score refuses, and writes nothing,
+     on a broken panel up to its target, so a vendor glitch never becomes a
+     permanent first score.
    - **Unscoreable sessions.** If more than 5% of the forecast's stocks lack
      a one-session x, the session is unscoreable and carries no flag either
-     way.
+     way. So is a forecast whose count or market section errored, or with
+     no stock that has a one-session x on the target.
 
 ## Course-correction rule, fixed before any outcome is seen
 
@@ -142,7 +186,12 @@ it in `research/live/guard.py`.
   multi-session drawdown: SNDK's 2026-11-27 "hit" was a 5-session drawdown,
   and the true count was 0.
   - The first fix, `research/live/score_guarded.py`, required a valid bar
-    on the forecast's origin session. The gap mask above replaces it.
+    on the forecast's origin session. The gap mask above replaces it, and
+    the script now refuses to run, because it would replace a first score.
+    The first guarded scores of 11-27 and 11-30 were written by it, on
+    Yahoo, before the mask existed. They stand (outputs/live/CORRECTIONS.md).
+  - From 2026-12-02 the alarm refuses a first score that guard.py did not
+    write.
   - From 2026-12-01 the scoreboard uses the guarded scores.
 * **v3 itself cannot change.** It is hash-locked for its 400-session
   prospective read. Any fix becomes a new version, frozen with its own
@@ -183,15 +232,18 @@ calibrated on full days.
 
 The first scored session, 2026-11-27, was a half-day:
 
-| | as published | guarded |
+| | as published | gap-masked recomputation (CORRECTIONS.md) |
 |---|---|---|
 | realized count | 1 (SNDK), against a model mean of 8.1 and a range of 0–37 | 0 |
-| market fear (M_pct) | 1.93, against a range of 1.60–3.19 | 1.92 |
+| market fear (M_pct) | 1.93, against a range of 1.60–3.19 | 1.92 (Yahoo); 1.93 on Robinhood's own bars (the r2 revision) |
 | Brier score | 0.0104, worse than climatology's 0.0081 | 0.0039 against 0.0011 |
 
-It was not flagged. The model over-forecast the drops, as expected on a
-half-day.
+The first guarded score file for 11-27 (`score_2026-11-27_guarded.json`)
+was written before the gap mask existed and holds the unmasked M_pct 1.93;
+it stands as the first score. It was not flagged on any of these. The model
+over-forecast the drops, as expected on a half-day.
 
 Robinhood had not published its daily bar for that session when the
 forecast was scored. It was therefore scored on Yahoo's final bar, and the
-score file records the source.
+score file records the source. From 2026-12-02 a Robinhood-source score
+waits for Robinhood's own bars instead (guard 5).

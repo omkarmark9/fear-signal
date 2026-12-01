@@ -10,10 +10,16 @@ snapshots instead:
   is retyped. Each call becomes one file in data/raw/earnings_pit/ (git-ignored, like all vendor
   data) with a line in MANIFEST.jsonl that records its SHA-256. A snapshot is never overwritten,
   and a forecast is never rescored with a later one.
+- Only calls of the declared shape are saved: exactly the keys symbols (all 134 names), start_date
+  (a date string) and days (a non-zero integer). A universe-wide call of any other shape (end_date,
+  a filter, a missing start_date or days), or one that failed, is skipped with a message on stderr.
 - A forecast uses the newest snapshot fetched on its origin session's date (New York) or later,
-  and before the forecast is written, whose window covers the origin through the fifth session
-  after it. Its layers file records the snapshot's name, time and SHA-256. Without such a
-  snapshot the earnings layers are not computed for that forecast (never E = 0).
+  before its layers file is written AND before its target session opens (09:30 New York), whose
+  window covers the origin through the fifth session after it. Its layers file records the
+  snapshot's name, time and SHA-256. Without such a snapshot the earnings layers are not computed
+  for that forecast (never E = 0). A malformed manifest entry is skipped, never fatal.
+- Sessions are live sessions: NYSE's schedule minus the closures declared in
+  config/live_closures.json (livecal.py).
 
 Usage: python research/live/earnings_pit.py collect TRANSCRIPT.jsonl [...]
        python research/live/earnings_pit.py list
@@ -31,8 +37,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from fearsignal import universe
-from fearsignal.trading import calendar
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import livecal  # noqa: E402
+from fearsignal import universe  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / "data" / "raw" / "earnings_pit"
@@ -41,28 +48,38 @@ STORED = ROOT / "data" / "raw" / "earnings_calendar.json"
 TOOL = "mcp__Robinhood__get_earnings_calendar"
 SAVED = re.compile(r"Output has been saved to (\S+?\.txt)")
 AHEAD = 5                                     # sessions after the origin a snapshot must cover
+SHAPE = {"symbols", "start_date", "days"}     # the declared call (docs/LAYERS.md, daily routine)
 
 
 def _results(content) -> tuple[dict | None, str | None]:
-    """The connector's JSON payload from a tool_result's content, or (None, reason)."""
+    """The connector's JSON payload from a tool_result's content, or (None, reason).
+
+    The content is a string or a list of text parts. When the result was too large to show, the
+    text is a notice naming the file the harness saved it to; that file holds the payload itself
+    (a dict) or a list of text parts."""
     if isinstance(content, list):
         text = "".join(p.get("text", "") for p in content if isinstance(p, dict))
     else:
         text = str(content or "")
-        m = SAVED.search(text)
-        if m:                     # too large to show inline: the harness saved it verbatim
-            path = Path(m.group(1))
-            if not path.exists():
-                return None, f"saved result {path} is missing"
-            doc = json.loads(path.read_text())
-            if isinstance(doc, dict):          # the payload itself
-                text = json.dumps(doc)
-            else:                              # a list of content parts
-                text = "".join(p.get("text", "") for p in doc if isinstance(p, dict))
     try:
         pay = json.loads(text)
     except json.JSONDecodeError:
-        return None, "result is not JSON"
+        m = SAVED.search(text)
+        if not m:
+            return None, "result is not JSON"
+        path = Path(m.group(1))
+        if not path.exists():
+            return None, f"saved result {path} is missing"
+        try:
+            doc = json.loads(path.read_text())
+        except json.JSONDecodeError:
+            return None, f"saved result {path} is not JSON"
+        if isinstance(doc, list):              # a list of content parts
+            try:
+                doc = json.loads("".join(p.get("text", "") for p in doc if isinstance(p, dict)))
+            except json.JSONDecodeError:
+                return None, f"saved result {path} holds parts that are not JSON"
+        pay = doc
     if not isinstance(pay, dict) or not isinstance((pay.get("data") or {}).get("results"), list):
         return None, "result has no data.results"
     return pay, None
@@ -99,17 +116,41 @@ def manifest() -> list[dict]:
     return [json.loads(x) for x in MANIFEST.read_text().splitlines() if x.strip()]
 
 
+def shape_ok(inp: dict) -> str | None:
+    """None if a call has the declared shape, else why not."""
+    extra = set(inp) - SHAPE
+    if extra:
+        return f"keys {sorted(extra)} are not part of the declared call"
+    if not isinstance(inp.get("start_date"), str):
+        return "no start_date"
+    d = inp.get("days")
+    if isinstance(d, bool) or not isinstance(d, int) or d == 0:
+        return "days is not a non-zero integer"
+    try:
+        pd.Timestamp(inp["start_date"])
+    except (ValueError, TypeError):
+        return "start_date is not a date"
+    return None
+
+
 def collect(transcripts: list[Path]) -> list[dict]:
-    """Save every successful universe-wide calendar call not saved yet. Returns the new entries."""
+    """Save every successful universe-wide calendar call of the declared shape not saved yet.
+    Returns the new entries; a universe-wide call that failed or has another shape is reported on
+    stderr and skipped."""
     DIR.mkdir(parents=True, exist_ok=True)
-    have = {m["tool_use_id"] for m in manifest()}
+    have = {m.get("tool_use_id") for m in manifest()}
     names = set(universe.tickers())
     new = []
     for c in sorted((c for p in transcripts for c in _calls(Path(p))), key=lambda c: c["fetched_utc"] or ""):
-        if c["id"] in have or c["payload"] is None:
+        if c["id"] in have or set(c["input"].get("symbols") or []) != names:
+            continue                                   # saved already, or not universe-wide
+        if c["payload"] is None:
+            print(f"skipped universe-wide call {c['id']}: it failed ({c['failed']})", file=sys.stderr)
             continue
-        if set(c["input"].get("symbols") or []) != names:
-            continue                                   # only universe-wide snapshots count
+        why = shape_ok(c["input"])
+        if why:
+            print(f"skipped universe-wide call {c['id']}: {why}", file=sys.stderr)
+            continue
         t = pd.Timestamp(c["fetched_utc"]).tz_convert("UTC")
         name = f"{t.strftime('%Y%m%dT%H%M%SZ')}_{c['id'][-8:]}.json"
         doc = {"input": c["input"], "fetched_utc": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "tool_use_id": c["id"],
@@ -131,35 +172,54 @@ def collect(transcripts: list[Path]) -> list[dict]:
 
 def _window(ent: dict) -> tuple[pd.Timestamp, pd.Timestamp]:
     s = pd.Timestamp(ent["start_date"])
-    d = int(ent["days"])
+    d = ent["days"]
+    if isinstance(d, bool) or not isinstance(d, int) or d == 0 or pd.isna(s):
+        raise ValueError(f"malformed window: start_date {ent.get('start_date')!r}, days {d!r}")
     return (s, s + pd.Timedelta(days=d - 1)) if d > 0 else (s + pd.Timedelta(days=d + 1), s)
 
 
 def sessions_after(origin: pd.Timestamp, k: int) -> pd.DatetimeIndex:
-    return calendar.sessions(pd.DatetimeIndex([pd.Timestamp(origin)]), n_future=k)[1:]
+    return livecal.sessions_after(origin, k)
 
 
-def snapshot_for(origin, written_utc) -> dict | None:
-    """The newest snapshot usable for a forecast from ``origin``'s close written at ``written_utc``."""
+def snapshot_for(origin, written_utc, target=None) -> dict | None:
+    """The newest snapshot usable for a forecast from ``origin``'s close written at ``written_utc``
+    for ``target``: fetched on the origin's New York date or later, at or before ``written_utc``, and
+    before the target session opens (when ``target`` is given). Malformed entries are skipped."""
     origin = pd.Timestamp(origin)
     start = pd.Timestamp(origin.date()).tz_localize("America/New_York").tz_convert("UTC")
-    stop = pd.Timestamp(written_utc)
-    stop = stop.tz_localize("UTC") if stop.tzinfo is None else stop.tz_convert("UTC")
+    stop = livecal.utc(written_utc)
+    opens = livecal.open_utc(target) if target is not None else None
     need_to = sessions_after(origin, AHEAD)[-1]
-    best = None
+    best, skipped = None, []
     for ent in manifest():
-        t = pd.Timestamp(ent["fetched_utc"])
-        lo, hi = _window(ent)
-        if not (start <= t <= stop and lo <= origin and hi >= need_to):
+        try:
+            t = livecal.utc(ent["fetched_utc"])
+            lo, hi = _window(ent)
+        except (KeyError, TypeError, ValueError) as e:
+            skipped.append(f"{ent.get('file')}: {e}")
             continue
-        if best is None or t > pd.Timestamp(best["fetched_utc"]):
+        if not (start <= t <= stop and (opens is None or t < opens) and lo <= origin and hi >= need_to):
+            continue
+        if best is None or t > livecal.utc(best["fetched_utc"]):
             best = ent
+    if skipped:
+        print(f"skipped malformed manifest entries: {skipped}", file=sys.stderr)
     if best is None:
         return None
     raw = (DIR / best["file"]).read_bytes()
     if hashlib.sha256(raw).hexdigest() != best["sha256"]:
         raise SystemExit(f"{best['file']} does not match its manifest SHA-256")
-    return {**best, "rows_data": json.loads(raw)["payload"]["data"]["results"]}
+    doc = json.loads(raw)
+    if (doc.get("fetched_utc") != best["fetched_utc"] or doc["input"].get("start_date") != best["start_date"]
+            or doc["input"].get("days") != best["days"]):
+        raise SystemExit(f"{best['file']}: the manifest entry does not match the file's own input and fetch time")
+    return {**best, "rows_data": doc["payload"]["data"]["results"]}
+
+
+def stored_sha256() -> str | None:
+    """SHA-256 of the stored calendar habitual_timing reads (recorded in every layers file)."""
+    return hashlib.sha256(STORED.read_bytes()).hexdigest() if STORED.exists() else None
 
 
 def habitual_timing() -> dict[str, str]:
@@ -193,39 +253,54 @@ def flags(rows: list[dict], origin, horizon: int = AHEAD) -> dict:
     """Earnings flags for the sessions after ``origin``, from one snapshot's rows.
 
     Returns {"sessions": [...], "verified": {ticker: [reaction sessions]},
-             "uncertain": {ticker: [...]}, "timing_filled": {ticker: timing}}.
-    A verified row flags its reaction session. An unverified row makes its name uncertain on the
-    sessions within one of its reaction session (the date is tentative)."""
+             "uncertain": {ticker: [...]}, "timing_filled": {ticker: timing}, "rows_skipped": [...]}.
+    - A verified row flags its reaction session (when it is after the origin).
+    - An unverified row makes its name uncertain on the sessions within one session of its reaction
+      session, including a tentative reaction on the origin itself (then the next session is
+      uncertain). As in trading/explore.py, an unverified row is dropped when the same symbol, fiscal
+      year and quarter has a verified row (the tentative date is stale).
+    - A row without a report date is skipped and listed."""
     origin = pd.Timestamp(origin)
     ahead = sessions_after(origin, horizon + 2)
-    sess = pd.DatetimeIndex([origin]).append(ahead)
+    past = livecal.sessions_between(origin - pd.Timedelta(days=20), origin - pd.Timedelta(days=1))
+    sess = past.append(pd.DatetimeIndex([origin])).append(ahead)
     habit = habitual_timing()
     names = set(universe.tickers())
+    rep = lambda r: r.get("report") if isinstance(r.get("report"), dict) else {}
+    key = lambda r: (r.get("symbol"), r.get("year"), r.get("quarter"))
+    verified_q = {key(r) for r in rows if rep(r).get("verified")}
     ver: dict[str, set] = {}
     unc: dict[str, set] = {}
-    filled = {}
+    filled, skipped = {}, []
     for r in rows:
         tk = r.get("symbol")
         if tk not in names:
             continue
-        d = pd.Timestamp(r["report"]["date"])
-        tm = r["report"].get("timing")
+        rp = rep(r)
+        if not rp.get("date"):
+            skipped.append(tk)
+            continue
+        if not rp.get("verified") and key(r) in verified_q:
+            continue                                   # a stale tentative date of a verified quarter
+        d = pd.Timestamp(rp["date"])
+        tm = rp.get("timing")
         if tm not in ("am", "pm"):
             tm = habit.get(tk)
             filled[tk] = tm or "unknown (report date)"
         rs = reaction_session(d, tm, sess)
-        if rs is None or rs <= origin:
+        if rs is None:
             continue
-        if r["report"].get("verified"):
-            ver.setdefault(tk, set()).add(rs)
-        else:
+        if rp.get("verified"):
+            if rs > origin:
+                ver.setdefault(tk, set()).add(rs)
+        elif rs >= origin:
             k = sess.get_loc(rs)
-            unc.setdefault(tk, set()).update(sess[max(k - 1, 1):k + 2])
+            unc.setdefault(tk, set()).update(x for x in sess[max(k - 1, 0):k + 2] if x > origin)
     keep = ahead[:horizon]
     fmt = lambda m: {k: sorted(str(x.date()) for x in v if x in keep) for k, v in m.items()
                      if any(x in keep for x in v)}
     return {"sessions": [str(x.date()) for x in keep], "verified": fmt(ver), "uncertain": fmt(unc),
-            "timing_filled": filled}
+            "timing_filled": filled, "rows_skipped": skipped}
 
 
 if __name__ == "__main__":

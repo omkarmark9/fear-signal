@@ -137,7 +137,179 @@ def test_scores_are_written_once_and_a_rerun_is_a_revision(tmp_path, monkeypatch
 
 def test_the_alarm_skips_unscoreable_sessions(tmp_path, monkeypatch):
     monkeypatch.setattr(AL, "OUT", tmp_path)
+    g = {"rule": G.RULE}
     _write(tmp_path, "score_2026-12-01_guarded.json", {"flagged": None, "scoreable": False})
-    _write(tmp_path, "score_2026-12-02_guarded.json", {"flagged": True, "scoreable": True})
-    _write(tmp_path, "score_2026-12-02_guarded_r2.json", {"flagged": False, "scoreable": True})
+    _write(tmp_path, "score_2026-12-02_guarded.json", {"flagged": True, "scoreable": True, "guard": g})
+    _write(tmp_path, "score_2026-12-02_guarded_r2.json", {"flagged": False, "scoreable": True, "guard": g})
+    _write(tmp_path, "score_2026-12-03_guarded.json", {"flagged": None, "scoreable": False, "void": True, "guard": g})
     assert AL.flags() == [("2026-12-02", True)]
+    _write(tmp_path, "score_2026-12-04_guarded.json", {"flagged": False, "stocks_hit": []})   # an old-format writer
+    with pytest.raises(SystemExit, match="not a first score written by"):
+        AL.flags()
+
+
+# --------------------------------------------------------------------------- sessions, closures, stray bars
+
+import live_synth as SY  # noqa: E402
+
+LC = G.livecal
+
+
+def test_a_stray_bar_is_dropped_masked_and_does_not_shift_the_other_names():
+    dates = pd.DatetimeIndex(["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29"])
+    p = _panel(dates, n=3, holes=[(3, 1), (3, 2)])                    # only S0 holds a bar on Christmas
+    m, info = G.gap_mask(p)
+    assert info["unscheduled_panel_dates"] == ["2026-12-25"]
+    assert info["masked"] == [] and m.sum() == 1 and m[3, 0]          # nobody's 12-28 bar spans two sessions
+    assert G.broken(info) == ["panel dates that are no live session: ['2026-12-25']"]
+    q, dropped = G.drop_non_sessions(p)
+    assert pd.Timestamp("2026-12-25") not in q.dates and len(q.dates) == 5
+    assert dropped == [{"date": "2026-12-25", "names_with_bar": 1, "names": ["S0"]}]
+    m2, info2 = G.gap_mask(q)
+    assert m2.sum() == 0 and G.broken(info2) == []
+    early = _panel(pd.DatetimeIndex(["2026-11-20", "2026-11-22", "2026-11-23"]), n=2)   # a Sunday, in v3's window
+    assert G.drop_non_sessions(early)[1] == []                        # v3's estimation window is never touched
+
+
+def test_thin_and_empty_sessions_break_the_panel_up_to_their_date():
+    dates = pd.bdate_range("2026-11-30", "2026-12-04")
+    _, info = G.gap_mask(_panel(dates, n=20, holes=[(2, j) for j in range(3)]))      # 17 of 20 on 12-02
+    assert info["thin_sessions"] == [{"date": "2026-12-02", "names_with_bar": 17, "names_listed": 20}]
+    assert G.broken(info, through="2026-12-01") == [] and len(G.broken(info, through="2026-12-02")) == 1
+    _, info = G.gap_mask(_panel(dates, n=20, holes=[(2, j) for j in range(2)]))      # 18 of 20: fine
+    assert info["thin_sessions"] == [] and G.broken(info) == []
+    _, info = G.gap_mask(_panel(dates, n=20, holes=[(4, j) for j in range(20)]))     # an empty last row
+    assert info["sessions_without_any_bar"] == ["2026-12-04"]
+
+
+def test_closure_declarations_are_validated_and_skipped_by_the_sessions(tmp_path, monkeypatch):
+    SY.declare(monkeypatch, LC, tmp_path, ["2027-01-13"])
+    assert list(LC.closures()) == [pd.Timestamp("2027-01-13")]
+    assert LC.next_session("2027-01-12") == pd.Timestamp("2027-01-14")
+    assert list(LC.sessions_after("2027-01-11", 3)) == list(pd.to_datetime(["2027-01-12", "2027-01-14", "2027-01-15"]))
+    assert not LC.is_session(["2027-01-13"])[0]
+    for bad in (["2026-11-26"], ["2027-01-13", "2027-01-13"]):          # a holiday; a duplicate
+        SY.declare(monkeypatch, LC, tmp_path, bad)
+        with pytest.raises(ValueError):
+            LC.closures()
+    f = tmp_path / "c.json"
+    f.write_text(json.dumps({"closures": [{"date": "2027-01-13", "reason": "x"}]}))
+    monkeypatch.setattr(LC, "CLOSURES", f)
+    with pytest.raises(ValueError, match="exactly"):
+        LC.closures()
+
+
+def test_open_times_and_robinhoods_final_bars(tmp_path):
+    assert LC.open_utc("2026-12-02") == pd.Timestamp("2026-12-02 14:30", tz="UTC")
+    assert LC.open_utc("2027-07-01") == pd.Timestamp("2027-07-01 13:30", tz="UTC")
+    bar = lambda d: {"begins_at": f"{d}T00:00:00Z", "close_price": "1", "low_price": "1"}
+    f1 = tmp_path / "a.json"            # fetched during 11-27 with end_time 11-28: final only through 11-26
+    f1.write_text(json.dumps({"data": {"results": [{"symbol": "A", "bars": [bar("2026-11-25")]}]},
+                              "input": {"symbols": ["A"], "end_time": "2026-11-28"}, "fetched_utc": "2026-11-27T20:01:23Z"}))
+    f2 = tmp_path / "b.json"            # no input recorded: through its latest bar
+    f2.write_text(json.dumps({"data": {"results": [{"symbol": "B", "bars": [bar("2026-11-24"), bar("2026-11-25")]}]}}))
+    assert LC.rh_served_through([f1, f2]) == {"A": pd.Timestamp("2026-11-26"), "B": pd.Timestamp("2026-11-25")}
+    f3 = tmp_path / "c.json"            # fetched after 00:00 UTC of 12-02 with end_time 12-02: final through 12-01
+    f3.write_text(json.dumps({"data": {"results": [{"symbol": "A", "bars": []}]},
+                              "input": {"symbols": ["A"], "end_time": "2026-12-02"}, "fetched_utc": "2026-12-02T00:25:00Z"}))
+    assert LC.rh_served_through([f1, f2, f3])["A"] == pd.Timestamp("2026-12-01")
+
+
+def test_robinhood_bars_are_waited_for_then_yahoos_count(monkeypatch):
+    monkeypatch.setattr(LC, "rh_served_through", lambda paths=None: {"A": pd.Timestamp("2026-12-01"),
+                                                                       "B": pd.Timestamp("2026-12-02")})
+    assert LC.bars_source("robinhood", "2026-12-01", ["A", "B"], now="2026-12-02T01:00:00Z")[0] == "robinhood"
+    with pytest.raises(SystemExit, match="not final through 2026-12-02"):
+        LC.bars_source("robinhood", "2026-12-02", ["A", "B"], now="2026-12-04T21:00:00Z")
+    use, info = LC.bars_source("robinhood", "2026-12-02", ["A", "B"], now="2026-12-04T21:31:00Z")   # 12-04 final
+    assert use == "yahoo" and info["names_not_served"] == ["A"] and "fallback" in info
+    assert LC.bars_source("yahoo", "2026-12-02", ["A"])[0] == "yahoo"
+
+
+@pytest.fixture
+def no_closures(tmp_path, monkeypatch):
+    SY.declare(monkeypatch, LC, tmp_path, [])
+
+
+def test_a_declared_closure_is_skipped_by_the_mask_the_forecast_and_the_score(tmp_path, monkeypatch, no_closures):
+    p = SY.panel(end="2026-11-30", drop=["2026-11-25"])               # nothing traded on 11-25
+    s = SY.state(monkeypatch, G, p)
+    assert s.guard["sessions_without_any_bar"] == ["2026-11-25"] and len(G.broken(s.guard)) == 1
+    assert len(s.guard["masked"]) == len(SY.UNIVERSE)                 # every name's 11-27 bar spans two sessions
+    SY.declare(monkeypatch, LC, tmp_path, ["2026-11-25"])
+    s = SY.state(monkeypatch, G, SY.truncate(p, "2026-11-24"))
+    assert s.guard["masked"] == [] and G.broken(s.guard) == []
+    with pytest.raises(ValueError, match="next live session is 2026-11-27"):
+        G.make(s, "2026-11-25")
+    fc = G.make(s, "2026-11-27")                                      # from 11-24's close, over the closure
+    assert fc["made_from_close_of"] == "2026-11-24" and fc["guards"]["closures"]["dates"] == ["2026-11-25"]
+    s2 = SY.state(monkeypatch, G, p)
+    assert s2.guard["masked"] == [] and G.broken(s2.guard) == []
+    res = G.score("2026-11-27", state=s2, fc=fc)
+    assert res["scoreable"] and res["guard"]["stocks_scored"] == len(SY.UNIVERSE)
+    void = G.score("2026-11-25", fc={**fc, "target_session": "2026-11-25", "made_from_close_of": "2026-11-24"})
+    assert void["void"] and void["scoreable"] is False and void["flagged"] is None
+    assert G.board_row(void).endswith("| void (declared closure) | yahoo |\n")
+
+
+def test_score_on_a_real_state_five_percent_rule_errored_sections_and_a_broken_panel(tmp_path, monkeypatch, no_closures):
+    import dataclasses
+    p = SY.panel(end="2026-12-04", holes=[("2026-12-03", t) for t in SY.UNIVERSE[:6]])
+    fc = G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03")
+    assert "error" not in fc["count_ge_3sigma"] and "error" not in fc["market"]
+    s = SY.state(monkeypatch, G, p)
+    res = G.score("2026-12-03", state=s, fc=fc)
+    assert res["scoreable"] and len(res["guard"]["left_out"]) == 6          # 6 of 134 = 4.5%
+    st = s.st[~((s.st["date"] == "2026-12-03") & (s.st["ticker"] == SY.UNIVERSE[6]))]
+    res7 = G.score("2026-12-03", state=dataclasses.replace(s, st=st), fc=fc)
+    assert not res7["scoreable"] and res7["flagged"] is None                # 7 of 134 = 5.2%
+    bad = G.score("2026-12-03", state=s, fc={**fc, "market": {"error": "ValueError: x"}})
+    assert bad["scoreable"] is False and "errored" in bad["why_not_scored"] and bad["realized_m_pct"] is None
+    assert G.board_row(bad).split("|")[5].strip() == "unscoreable"
+    thin = SY.panel(end="2026-12-04", holes=[("2026-12-03", t) for t in SY.UNIVERSE[:20]])
+    with pytest.raises(SystemExit, match="broken"):
+        G.score("2026-12-03", state=SY.state(monkeypatch, G, thin), fc=fc)
+
+
+def test_a_robinhood_score_waits_for_robinhoods_bars_and_records_its_bars(tmp_path, monkeypatch, no_closures):
+    p = SY.panel(end="2026-12-04")
+    fc = G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03")
+    fc["data"] = {"source": "robinhood"}
+    s = SY.state(monkeypatch, G, p, source="robinhood")
+    monkeypatch.setattr(G, "live_state", lambda source, closed=None: s)
+    monkeypatch.setattr(LC, "rh_served_through", lambda paths=None: {t: pd.Timestamp("2026-12-02") for t in SY.UNIVERSE})
+    with pytest.raises(SystemExit, match="not final through 2026-12-03"):
+        G.score("2026-12-03", fc=fc, now="2026-12-04T01:00:00Z")
+    monkeypatch.setattr(LC, "rh_served_through", lambda paths=None: {t: pd.Timestamp("2026-12-03") for t in SY.UNIVERSE})
+    res = G.score("2026-12-03", fc=fc, now="2026-12-04T01:00:00Z")
+    assert res["target_bars"]["bars"] == "robinhood" and res["source"] == "robinhood" and res["data"]["source"] == "robinhood"
+
+
+def test_a_forecast_is_written_before_the_open_and_robinhood_needs_its_own_close(tmp_path, monkeypatch, no_closures):
+    monkeypatch.setattr(G, "OUT", tmp_path)
+    s = SY.state(monkeypatch, G, SY.panel(end="2026-12-01"))
+    monkeypatch.setattr(G, "live_state", lambda source, closed=None: s)
+    monkeypatch.setattr(LC, "now_utc", lambda: pd.Timestamp("2026-12-02 14:31", tz="UTC"))
+    with pytest.raises(SystemExit, match="opened"):
+        G.write_forecast("2026-12-02", "yahoo")
+    late = json.loads(G.write_forecast("2026-12-02", "yahoo", late_reason="test").read_text())
+    assert late["late"]["reason"] == "test" and late["made_at_utc"] == "2026-12-02T14:31:00Z"
+    monkeypatch.setattr(G, "OUT", tmp_path / "b")
+    monkeypatch.setattr(LC, "now_utc", lambda: pd.Timestamp("2026-12-02 00:30", tz="UTC"))
+    monkeypatch.setattr(LC, "rh_served_through", lambda paths=None: {t: pd.Timestamp("2026-11-30") for t in SY.UNIVERSE})
+    with pytest.raises(SystemExit, match="not final through the forecast's close 2026-12-01"):
+        G.write_forecast("2026-12-02", "robinhood")
+    ok = json.loads(G.write_forecast("2026-12-02", "yahoo").read_text())
+    assert ok["made_at_utc"] == "2026-12-02T00:30:00Z" and "late" not in ok
+
+
+def test_the_market_fallback_stays_inside_m_pcts_range():
+    rng = np.random.default_rng(3)
+    m = pd.Series(np.clip(0.5 + np.cumsum(rng.normal(0, 0.4, 600)) * 0.1, -1.0, 2.0) + rng.normal(0, 0.4, 600),
+                  index=pd.bdate_range("2023-07-07", periods=600))
+    for level in (-3.2, 5.95):
+        out = G.market_forecast(level, m)
+        assert out["guard"]["fallback"]
+        assert G.M_FLOOR <= out["next_m_pct"]["q05"] and out["next_m_pct"]["q95"] <= G.M_CAP
+        unclipped = level + (m.to_numpy()[1:] - m.to_numpy()[:-1])
+        assert (unclipped < G.M_FLOOR).any() or (unclipped > G.M_CAP).any()     # the clip had work to do

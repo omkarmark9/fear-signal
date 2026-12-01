@@ -2,36 +2,55 @@
 
 src/fearsignal is not changed: the prospective lock pins its tree (config/trading_prospective.json).
 This module calls the package's own loader, the frozen v3 filter and the forecast functions, and
-adds three guards, each declared on 2026-12-01 before any session it can change was seen:
+adds these guards, declared on 2026-12-01 before any session they can change was seen (the
+session rules and the timing and provenance rules were tightened the same day, after the
+verification review, before the first forecast written by this module):
 
 1. Gap mask. x is the drawdown to the low from the stock's last VALID close (features.py). When a
    vendor misses a stock's bars, the next bar's x spans several sessions, and the frozen filter reads
    it as one session's drawdown. SNDK's 2026-11-27 bar spanned five sessions. In v3's estimation
    window P(x >= 3) is 3.4% for a one-session x, 7.8% for two sessions and 17% for five.
-   - A stock-day after 2026-11-23 whose previous valid bar is not the previous NYSE session is set
-     to MISSING (x, its kind, d and r) before the frozen filter runs.
+   - A stock-day after 2026-11-23 whose previous valid bar is not the previous live session is set
+     to MISSING (x, its kind, d and r) before the frozen filter runs. Live sessions are the NYSE's
+     scheduled sessions minus the closures declared in config/live_closures.json (livecal.py).
    - In v3's estimation window no eligible stock-day spans more than one session (0 of 109,216),
      so the in-sample state is unchanged; gap_mask reports any in-sample gap it finds.
    - The stock's close on that day stays valid, so the next session's x is a one-session drawdown.
    - sigma's 126-return window keeps the multi-session return. It is one of 126 values inside a
      median.
-2. Range guards. forecast.count_forecast (model mean within +-25%) and forecast.market_forecast
+2. Sessions. After 2026-11-23, rows on a date that is no live session (a vendor placeholder on a
+   holiday or a weekend, or any row on a declared closure) are dropped before anything is computed,
+   and listed. The forecast, the score and the check refuse a panel in which a live session inside
+   it has no bar for any name, or usable bars for fewer than 90% of the names listed around it.
+   The fix is to refetch the bars or, when the exchange was closed, to declare the closure.
+3. Range guards. forecast.count_forecast (model mean within +-25%) and forecast.market_forecast
    (M_pct within +-0.30) have no minimum sample. Beyond the history's extremes they raise, and near
    them they publish degenerate ranges (11-27's market forecast used 12 days and published
    P(calm within 5) = 0). Where a window holds fewer than K = 40 usable days:
    - count: the 40 days nearest by |log model mean|, their counts scaled by the ratio of model means
      and capped at the number of stocks forecast;
    - market: the 40 days nearest by |M_pct - m|, their paths re-centred on today's M_pct
-     (m + M[i+h] - M[i]).
+     (m + M[i+h] - M[i]) and kept inside M_pct's attainable range [m_map z0, Z_CLIP] = [-3.24, 6].
    Where a window holds at least 40 days the published numbers are the frozen functions' own.
    Each forecast section is computed on its own, so one failure no longer loses the whole file.
-3. Scoring. A score uses the forecast's own data source and the masked state, counts only stocks
+4. Timing and source. A forecast is written before its target session opens (09:30 New York) and
+   records made_at_utc; a late one needs --late-reason and says so. A Robinhood-source forecast
+   needs Robinhood's own saved bars through its close (use --source yahoo otherwise).
+5. Scoring. A score uses the forecast's own data source and the masked state, counts only stocks
    that have a forecast and a one-session x on the target, and is written once. A session where
    more than 5% of the forecast's stocks lack a one-session x is unscoreable (no flag either way).
+   - The target's bars must be final in that source. For Robinhood, its saved bars must be final
+     through the target for every forecast name; the score waits for them, and once the bars of the
+     second session after the target are final, the Yahoo source (with the archive's restored bars)
+     counts instead (livecal.bars_source). The score records which bars it used.
+   - A score refuses, and writes nothing, on a broken panel (guard 2) up to its target.
+   - A forecast whose target became a declared closure gets a void first score.
+   - A forecast with an errored count or market section, or with no stock that has a one-session x
+     on the target, is unscoreable.
    A rerun needs a logged reason and is written as a revision; the first score stands.
 
 Usage:
-  python research/live/guard.py forecast --target D [--source robinhood|yahoo]
+  python research/live/guard.py forecast --target D [--source robinhood|yahoo] [--late-reason TEXT]
   python research/live/guard.py score --target D [--reason TEXT]
   python research/live/guard.py check [--source robinhood|yahoo]
 """
@@ -47,57 +66,122 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from fearsignal import data, features, forecast, frozen, pipeline, scoring, validate
-from fearsignal.config import V3_ESTIMATION_END
-from fearsignal.trading import calendar
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import livecal  # noqa: E402
+from fearsignal import data, features, forecast, frozen, pipeline, scoring, validate  # noqa: E402
+from fearsignal.config import V3_ESTIMATION_END, Z_CLIP  # noqa: E402
+from fearsignal.trading import calendar  # noqa: E402
 
 OUT = pipeline.OUT / "live"
 K_MIN = 40                    # minimum usable days behind a published range
 UNSCOREABLE_SHARE = 0.05      # more than this share of the forecast's stocks without a one-session x
+MIN_COVERAGE = 0.90           # a live session with usable bars for fewer of the names listed is broken
+LISTED_LOOKBACK = 5           # a name counts as listed on a session if it has a bar on it or on the 5 before
 ALARM = (9, 20)               # docs/LIVE.md, corrected 2026-12-01 (forecast.ALARM is a historical field)
+M_FLOOR = float(json.loads(frozen.FROZEN_V3_PATH.read_text())["m_map"]["z0"])   # M_pct's attainable range
+M_CAP = float(Z_CLIP)
+RULE = ("a stock-day counts only if the stock has a forecast and a one-session x on the target (gap mask); "
+        "more than 5% of the forecast's stocks left out = unscoreable")
 
 
-# --------------------------------------------------------------------------- 1. gap mask
+# --------------------------------------------------------------------------- 1-2. sessions and the gap mask
 
 def gap_mask(panel: data.Panel, closed=(), after=V3_ESTIMATION_END) -> tuple[np.ndarray, dict]:
-    """Stock-days whose previous valid bar is not the previous NYSE session (T x N bool).
+    """Stock-days whose previous valid bar is not the previous live session (T x N bool).
 
     Only stock-days after ``after`` are masked. ``closed``: declared closures, which are not sessions.
-    """
+    Spans are counted over live sessions only, so a bar on a date that is no session (which the live
+    path drops before this runs) neither counts as a session nor reaches the filter: its stock-days
+    are masked too."""
     dates = pd.DatetimeIndex(panel.dates)
     tickers = list(panel.tickers)
     valid = np.isfinite(panel.adj_close) & np.isfinite(panel.adj_low)
-    sched = pd.bdate_range(dates[0], dates[-1])
-    sched = sched[calendar.scheduled(sched)].difference(pd.DatetimeIndex(pd.to_datetime(list(closed))))
-    stray = dates.difference(sched)                       # panel dates that are not scheduled sessions
-    sess = sched.union(dates)
-    pos = sess.get_indexer(dates)
+    after = pd.Timestamp(after)
+    cl = pd.DatetimeIndex(pd.to_datetime(list(closed)))
+    days = pd.bdate_range(dates[0], dates[-1])
+    sched = days[calendar.scheduled(days)].difference(cl)
+    stray = dates.difference(sched)                       # panel dates that are not live sessions
+    live_stray = stray[stray > after]
+    sess = sched.union(stray[stray <= after])             # v3's window has none; treated as before
+    pos = sess.get_indexer(dates)                         # -1 on a live stray date (never used below)
+    on_stray = np.asarray(dates.isin(live_stray), bool)
     mask = np.zeros(valid.shape, bool)
+    mask[on_stray] = valid[on_stray]
     masked, in_sample = [], []
     for j, tk in enumerate(tickers):
-        rows = np.flatnonzero(valid[:, j])
+        rows = np.flatnonzero(valid[:, j] & ~on_stray)
         if len(rows) < 2:
             continue
         span = pos[rows[1:]] - pos[rows[:-1]]
-        for r, k in zip(rows[1:][span > 1], span[span > 1]):
+        for r, k, p in zip(rows[1:][span > 1], span[span > 1], rows[:-1][span > 1]):
             rec = {"ticker": tk, "date": str(dates[r].date()), "sessions_spanned": int(k),
-                   "previous_valid_bar": str(dates[rows[np.searchsorted(rows, r) - 1]].date())}
-            if dates[r] > pd.Timestamp(after):
+                   "previous_valid_bar": str(dates[p].date())}
+            if dates[r] > after:
                 mask[r, j] = True
                 masked.append(rec)
             else:
                 in_sample.append(rec)
-    live = sched[sched > pd.Timestamp(after)]
+    live = sched[sched > after]
     no_rows = live.difference(dates)
     no_rows = no_rows[no_rows < dates[-1]]                # sessions inside the panel with no bar at all
+    thin = []
+    for d in live.intersection(dates):
+        i = dates.get_loc(d)
+        have = int(valid[i].sum())
+        listed = int(valid[max(0, i - LISTED_LOOKBACK):i + 1].any(axis=0).sum())
+        if have == 0:                                      # a row with no usable bar is no bar at all
+            no_rows = no_rows.append(pd.DatetimeIndex([d])).sort_values()
+        elif listed and have < MIN_COVERAGE * listed:
+            thin.append({"date": str(d.date()), "names_with_bar": have, "names_listed": listed})
     last = dates[-1]
     latest_missing = [tickers[j] for j in range(len(tickers)) if not valid[-1, j]]
     return mask, {"masked": masked, "in_sample_gaps": in_sample,
                   "sessions_without_any_bar": [str(d.date()) for d in no_rows],
-                  "unscheduled_panel_dates": [str(d.date()) for d in stray if d > pd.Timestamp(after)],
+                  "thin_sessions": thin,
+                  "unscheduled_panel_dates": [str(d.date()) for d in live_stray],
+                  "closures": [str(d.date()) for d in cl],
                   "latest_session": str(last.date()), "no_bar_on_latest_session": latest_missing,
                   "rule": "a stock-day after 2026-11-23 whose previous valid bar is not the previous NYSE "
-                          "session is MISSING for the frozen filter (x, kind, d, r)"}
+                          "session is MISSING for the frozen filter (x, kind, d, r); sessions are the scheduled "
+                          "NYSE sessions minus declared closures"}
+
+
+def drop_non_sessions(panel: data.Panel, closed=(), after=V3_ESTIMATION_END) -> tuple[data.Panel, list[dict]]:
+    """The panel without its rows after ``after`` on dates that are no live session, and the list of
+    the rows dropped (date, names with a usable bar)."""
+    dates = pd.DatetimeIndex(panel.dates)
+    cl = pd.DatetimeIndex(pd.to_datetime(list(closed)))
+    live = calendar.scheduled(dates) & ~np.asarray(dates.isin(cl), bool)
+    bad = np.asarray(dates > pd.Timestamp(after), bool) & ~live
+    if not bad.any():
+        return panel, []
+    valid = np.isfinite(panel.adj_close) & np.isfinite(panel.adj_low)
+    tk = np.asarray(panel.tickers)
+    dropped = [{"date": str(dates[i].date()), "names_with_bar": int(valid[i].sum()), "names": tk[valid[i]].tolist()}
+               for i in np.flatnonzero(bad)]
+    keep = ~bad
+    return data.Panel(dates[keep], list(panel.tickers), panel.adj_close[keep], panel.close[keep],
+                      panel.low[keep]), dropped
+
+
+def broken(info: dict, through=None) -> list[str]:
+    """What makes a panel unusable up to ``through`` (all of it when None)."""
+    t = pd.Timestamp(through) if through is not None else None
+    ok = lambda d: t is None or pd.Timestamp(d) <= t
+    out = []
+    nb = [d for d in info["sessions_without_any_bar"] if ok(d)]
+    if nb:
+        out.append(f"live sessions with no bar for any name: {nb} (refetch, or declare the closure in "
+                   f"config/live_closures.json if the exchange was closed)")
+    th = [r for r in info.get("thin_sessions", []) if ok(r["date"])]
+    if th:
+        out.append(f"live sessions with usable bars for fewer than {MIN_COVERAGE:.0%} of the names listed: "
+                   f"{[(r['date'], r['names_with_bar'], r['names_listed']) for r in th]} (refetch, or declare "
+                   f"the closure if the exchange was closed)")
+    us = [d for d in info["unscheduled_panel_dates"] if ok(d)]
+    if us:
+        out.append(f"panel dates that are no live session: {us}")
+    return out
 
 
 def masked(feat: features.Features, mask: np.ndarray) -> features.Features:
@@ -125,22 +209,27 @@ class State:
 
 
 def live_state(source: str, closed=None) -> State:
-    """pipeline._live_state with the gap mask applied between the features and the frozen filter."""
+    """pipeline._live_state with the session guard and the gap mask applied between the features and
+    the frozen filter. ``closed`` defaults to the declared closures (config/live_closures.json)."""
     from fearsignal.config import PREREGISTERED_SHA256 as PRE
     if frozen.committed_spec_hash(frozen.FROZEN_V3_PATH) != PRE["frozen_v3.json"]:
         raise data.HoldoutLocked("v3 spec is not the committed, pre-registered one")
     spec3 = json.loads(frozen.FROZEN_V3_PATH.read_text())
-    panel, report = data.live_panel(source, closed=closed)
+    closed = livecal.closures() if closed is None else pd.DatetimeIndex(pd.to_datetime(list(closed)))
+    panel, report = data.live_panel(source, closed=[str(d.date()) for d in closed] or None)
     if list(panel.tickers) != list(spec3["universe"]):
         raise ValueError("live universe differs from the frozen v3 universe")
-    mask, info = gap_mask(panel, closed or ())
+    panel, dropped = drop_non_sessions(panel, closed)
+    mask, info = gap_mask(panel, closed)
+    info["dropped_rows_on_non_sessions"] = dropped
+    info["closures_file"] = livecal.closures_info()
     feat = masked(features.compute(panel), mask)
     ap = pipeline.apply(spec3, feat)
     mk, st = pipeline.signal_frames(ap.sig, ap.M_band, ap.Z_band, feat.obs, spec3["state_names"], ap.Mpct_band)
     return State(mk, st, ap.sig, feat, report, info, spec3)
 
 
-# --------------------------------------------------------------------------- 2. range guards
+# --------------------------------------------------------------------------- 3. range guards
 
 def analog_counts(model_mean: float, counts: pd.DataFrame, n_names: int) -> tuple[np.ndarray, dict]:
     """The realized counts behind a count range: the frozen +-25% window when it holds at least
@@ -187,15 +276,17 @@ def market_forecast(m_pct: float, mpct: pd.Series) -> dict:
     cand = np.arange(len(v) - 5)
     dist = np.abs(v[cand] - m_pct)
     near = cand[np.argsort(dist, kind="stable")[:K_MIN]]
-    nxt = m_pct + (v[near + 1] - v[near])
-    calm5 = np.array([(m_pct + v[i + 1:i + 6] - v[i] < 1.0).any() for i in near])
+    clip = lambda a: np.clip(a, M_FLOOR, M_CAP)          # M_pct cannot leave [m_map z0, Z_CLIP]
+    nxt = clip(m_pct + (v[near + 1] - v[near]))
+    calm5 = np.array([(clip(m_pct + v[i + 1:i + 6] - v[i]) < 1.0).any() for i in near])
     bands = pd.Series(scoring.band(nxt)).value_counts(normalize=True)
     return {"m_pct_today": m_pct, "similar_days": int(len(near)),
             "next_m_pct": forecast._q(nxt),
             "next_band_probabilities": {k: float(p) for k, p in bands.items()},
             "p_next_acute_or_worse": float((nxt >= 2.0).mean()),
             "p_calm_within_5_sessions": float(calm5.mean()),
-            "guard": {"fallback": f"{K_MIN} nearest days by |M_pct - m|, paths re-centred on today's M_pct",
+            "guard": {"fallback": f"{K_MIN} nearest days by |M_pct - m|, paths re-centred on today's M_pct and "
+                                  f"kept inside [{M_FLOOR}, {M_CAP}]",
                       "window_days": n_win, "farthest_distance": float(np.abs(v[near] - m_pct).max())}}
 
 
@@ -206,14 +297,23 @@ def _section(fn):
         return {"error": f"{type(e).__name__}: {e}"}
 
 
+# --------------------------------------------------------------------------- 4. the forecast
+
 def make(s: State, target: str) -> dict:
     asof = s.st["date"].max()
     tgt = pd.Timestamp(target)
-    nxt = calendar.offset(calendar.sessions(pd.DatetimeIndex([asof]), n_future=5), asof, 1)
+    nxt = livecal.next_session(asof)
     if nxt != tgt:
-        raise ValueError(f"the latest close is {asof.date()}, whose next session is {nxt.date()}, not {tgt.date()}")
+        raise ValueError(f"the latest close is {asof.date()}, whose next live session is {nxt.date()}, "
+                         f"not {tgt.date()}")
     t = s.st[s.st["date"] == asof]
-    counts, mpct = forecast.history()
+    hist: dict = {}
+
+    def history():
+        if not hist:
+            hist["counts"], hist["mpct"] = forecast.history()
+        return hist["counts"], hist["mpct"]
+
     m_pct = float(s.mk.loc[asof, "M_pct"])
     R = validate.basket_returns(s.feat)
     g = s.guard
@@ -222,59 +322,122 @@ def make(s: State, target: str) -> dict:
         "target_is_half_day": tgt in forecast.HALF_DAYS,
         "model": "v3 frozen (config/frozen_v3.json), not refit; guarded live path (research/live/guard.py)",
         "data": s.report,
-        "count_ge_3sigma": _section(lambda: count_forecast(float(t["q_next"].sum()), counts, len(t))),
-        "market": _section(lambda: market_forecast(m_pct, mpct)),
+        "count_ge_3sigma": _section(lambda: count_forecast(float(t["q_next"].sum()), history()[0], len(t))),
+        "market": _section(lambda: market_forecast(m_pct, history()[1])),
         "stocks_q_next": {r.ticker: round(float(r.q_next), 4)
                           for r in t.sort_values("q_next", ascending=False).itertuples()},
         "volatility_5_sessions": _section(lambda: forecast.vol_forecast(s.sig, R)),
         "flag_rule": {"level": forecast.FLAG_LEVEL, "alarm": {"flags": ALARM[0], "within_sessions": ALARM[1]}},
         "guards": {"gap_mask": {"masked": g["masked"], "in_sample_gaps": g["in_sample_gaps"],
                                 "sessions_without_any_bar": g["sessions_without_any_bar"],
+                                "thin_sessions": g.get("thin_sessions", []),
                                 "unscheduled_panel_dates": g["unscheduled_panel_dates"],
+                                "dropped_rows_on_non_sessions": g.get("dropped_rows_on_non_sessions", []),
                                 "no_forecast_for": sorted(set(s.spec["universe"]) - set(t["ticker"]))},
+                   "closures": g.get("closures_file", livecal.closures_info()),
                    "min_days_behind_a_range": K_MIN},
     }
 
 
-def write_forecast(target: str, source: str = "robinhood") -> Path:
+def write_forecast(target: str, source: str = "robinhood", late_reason: str | None = None) -> Path:
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"forecast_{target}.json"
     if path.exists():
         raise SystemExit(f"{path} exists; a forecast is written once, before its session")
+    now = livecal.now_utc()
+    opens = livecal.open_utc(target)
+    if now >= opens and not late_reason:
+        raise SystemExit(f"{target} opened at {livecal.iso(opens)}; a forecast is written before its target "
+                         f"session opens (a late one needs --late-reason, and says so)")
+    if pd.Timestamp(target) in livecal.closures():
+        raise SystemExit(f"{target} is a declared closure (config/live_closures.json); it is no session")
     s = live_state(source)
-    if s.guard["sessions_without_any_bar"] or s.guard["unscheduled_panel_dates"]:
-        raise SystemExit(f"the panel is broken: {s.guard['sessions_without_any_bar']} have no bar at all and "
-                         f"{s.guard['unscheduled_panel_dates']} are not scheduled sessions; fix the data first")
+    bad = broken(s.guard)
+    if bad:
+        raise SystemExit("the panel is broken: " + "; ".join(bad) + ". Fix the data first")
+    asof = s.st["date"].max()
+    if source == "robinhood":
+        served = livecal.rh_served_through()
+        short = sorted(n for n in s.spec["universe"] if n not in served or served[n] < asof)
+        if short:
+            raise SystemExit(f"Robinhood's saved bars are not final through the forecast's close {asof.date()} for "
+                             f"{len(short)} name(s), e.g. {short[:5]}; save them with rh_bars.py, or use --source yahoo")
     fc = make(s, target)
+    fc["made_at_utc"] = livecal.iso(now)
+    if now >= opens:
+        fc["late"] = {"reason": late_reason, "target_open_utc": livecal.iso(opens)}
     path.write_text(json.dumps(fc, indent=2, default=float) + "\n")
     return path
 
 
-# --------------------------------------------------------------------------- 3. scoring
+# --------------------------------------------------------------------------- 5. scoring
 
-def score(target: str, state: State | None = None, fc: dict | None = None) -> dict:
+def _not_scored(fc: dict, source: str, why: str, **extra) -> dict:
+    """A first score that carries no flag: void (closure) or unscoreable (a permanent defect of the
+    forecast, or no forecast stock with a one-session x on the target)."""
+    return {"target_session": fc["target_session"], "realized_count_ge_3sigma": None, "count_range_90": None,
+            "realized_m_pct": None, "m_pct_range_90": None, "stocks_hit": [], "brier_model": None,
+            "brier_climatology": None, "flagged": None, "scoreable": False, "why_not_scored": why,
+            "source": source, **extra}
+
+
+def _errored(fc: dict) -> dict:
+    out = {}
+    for k in ("count_ge_3sigma", "market"):
+        sec = fc.get(k)
+        if not isinstance(sec, dict):
+            out[k] = "missing"
+        elif "error" in sec:
+            out[k] = sec["error"]
+    return out
+
+
+def score(target: str, state: State | None = None, fc: dict | None = None, now=None) -> dict:
     """Score a stored forecast on its own source and the masked state (nothing is written here)."""
     fc = fc if fc is not None else json.loads((OUT / f"forecast_{target}.json").read_text())
-    source = fc["data"]["source"]
-    s = state if state is not None else live_state(source)
     tgt = pd.Timestamp(fc["target_session"])
+    source = fc["data"]["source"]
+    when = livecal.iso(livecal.now_utc() if now is None else now)
+    closures = livecal.closures_info()
+    if tgt in livecal.closures():
+        res = _not_scored(fc, source, "the target is a declared closure (config/live_closures.json)", void=True)
+        res["guard"] = {"origin": fc["made_from_close_of"], "rule": RULE, "closures": closures}
+        res["scored_at_utc"] = when
+        return res
+    names = sorted(fc["stocks_q_next"])
+    if state is not None:
+        use, bars = state.report.get("source", source), {"bars": "given state"}
+    else:
+        use, bars = livecal.bars_source(source, tgt, names, now)
+    s = state if state is not None else live_state(use)
+    bad = broken(s.guard, through=tgt)
+    if bad:
+        raise SystemExit(f"not scored, nothing written: the {use} panel is broken up to {tgt.date()}: "
+                         + "; ".join(bad))
     if tgt not in s.mk.index:
-        raise ValueError(f"no data for {tgt.date()} yet in the {source} source")
+        raise ValueError(f"no data for {tgt.date()} yet in the {use} source")
     t = s.st[s.st["date"] == tgt]
-    names = set(fc["stocks_q_next"])
-    keep = names & set(t["ticker"])
-    lacking = sorted(names - keep)
-    fc2 = {**fc, "stocks_q_next": {k: v for k, v in fc["stocks_q_next"].items() if k in keep}}
-    res = forecast.score(fc2, s.mk, s.st[s.st["ticker"].isin(keep)])
-    res["source"] = source
-    res["scoreable"] = len(lacking) <= UNSCOREABLE_SHARE * len(names)
-    if not res["scoreable"]:
-        res["flagged"] = None
-    res["guard"] = {"origin": fc["made_from_close_of"], "stocks_forecast": len(names), "stocks_scored": len(keep),
-                    "left_out": lacking,
-                    "masked_on_target": [m for m in s.guard["masked"] if m["date"] == str(tgt.date())],
-                    "rule": "a stock-day counts only if the stock has a forecast and a one-session x on the "
-                            "target (gap mask); more than 5% of the forecast's stocks left out = unscoreable"}
+    keep = set(names) & set(t["ticker"])
+    lacking = sorted(set(names) - keep)
+    gd = {"origin": fc["made_from_close_of"], "stocks_forecast": len(names), "stocks_scored": len(keep),
+          "left_out": lacking, "masked_on_target": [m for m in s.guard["masked"] if m["date"] == str(tgt.date())],
+          "rule": RULE, "closures": closures}
+    errs = _errored(fc)
+    if errs or not keep:
+        why = (f"the forecast's section(s) errored: {errs}" if errs
+               else "no forecast stock has a one-session x on the target")
+        res = _not_scored(fc, source, why)
+    else:
+        fc2 = {**fc, "stocks_q_next": {k: v for k, v in fc["stocks_q_next"].items() if k in keep}}
+        res = forecast.score(fc2, s.mk, s.st[s.st["ticker"].isin(keep)])
+        res["source"] = source
+        res["scoreable"] = len(lacking) <= UNSCOREABLE_SHARE * len(names)
+        if not res["scoreable"]:
+            res["flagged"] = None
+    res["guard"] = gd
+    res["target_bars"] = bars
+    res["data"] = s.report
+    res["scored_at_utc"] = when
     return res
 
 
@@ -284,12 +447,19 @@ BOARD_HEAD = ("\n## Guarded scores (research/live/guard.py; from 2026-12-01)\n\n
 
 
 def board_row(res: dict) -> str:
+    src = res.get("source", "")
+    if res.get("realized_count_ge_3sigma") is None:               # void or unscoreable without numbers
+        fl = "void (declared closure)" if res.get("void") else "unscoreable"
+        return f"| {res['target_session']} | - | - | - | {fl} | {src} |\n"
     fl = "unscoreable" if not res.get("scoreable", True) else ("yes" if res["flagged"] else "no")
     lo, hi = res["count_range_90"]
     a, b = res["m_pct_range_90"]
+    bars = (res.get("target_bars") or {}).get("bars")
+    if bars and bars not in (src, "given state"):
+        src = f"{src}; bars: {bars}"
     return (f"| {res['target_session']} | {res['realized_count_ge_3sigma']} ({lo:.1f}-{hi:.1f}) | "
             f"{res['realized_m_pct']:.2f} ({a:.2f}-{b:.2f}) | {res['brier_model']:.4f} / "
-            f"{res['brier_climatology']:.4f} | {fl} | {res.get('source', '')} |\n")
+            f"{res['brier_climatology']:.4f} | {fl} | {src} |\n")
 
 
 def append_board(res: dict) -> None:
@@ -302,13 +472,13 @@ def append_board(res: dict) -> None:
 
 def write_score(target: str, reason: str | None = None) -> Path:
     first = OUT / f"score_{target}_guarded.json"
+    if first.exists() and not reason:
+        raise SystemExit(f"{first} exists; the first score stands. A rerun needs --reason and is written as a revision")
     res = score(target)
     if not first.exists():
         path = first
         append_board(res)                  # the first score of a session is its scoreboard row
     else:
-        if not reason:
-            raise SystemExit(f"{first} exists; the first score stands. A rerun needs --reason and is written as a revision")
         k = 2
         while (OUT / f"score_{target}_guarded_r{k}.json").exists():
             k += 1
@@ -319,14 +489,23 @@ def write_score(target: str, reason: str | None = None) -> Path:
 
 
 def check(source: str) -> dict:
-    """The bar check: stocks whose latest bar follows a missing session, and the masked stock-days."""
+    """The bar check: what would make the panel unusable, the rows dropped, the masked stock-days, and
+    for Robinhood how far its saved bars are final."""
     s = live_state(source)
     g = s.guard
-    return {"source": source, "latest_session": g["latest_session"], "masked": g["masked"],
-            "no_bar_on_latest_session": g["no_bar_on_latest_session"],
-            "sessions_without_any_bar": g["sessions_without_any_bar"],
-            "unscheduled_panel_dates": g["unscheduled_panel_dates"], "in_sample_gaps": g["in_sample_gaps"],
-            "report": s.report}
+    out = {"source": source, "latest_session": g["latest_session"], "broken": broken(g),
+           "masked": g["masked"], "no_bar_on_latest_session": g["no_bar_on_latest_session"],
+           "sessions_without_any_bar": g["sessions_without_any_bar"], "thin_sessions": g.get("thin_sessions", []),
+           "unscheduled_panel_dates": g["unscheduled_panel_dates"],
+           "dropped_rows_on_non_sessions": g.get("dropped_rows_on_non_sessions", []),
+           "closures": g.get("closures_file"), "in_sample_gaps": g["in_sample_gaps"], "report": s.report}
+    if source == "robinhood":
+        sv = livecal.rh_served_through()
+        last = pd.Timestamp(g["latest_session"])
+        out["robinhood_final_through"] = {"min": str(min(sv.values()).date()) if sv else None,
+                                          "names_short_of_latest_session":
+                                              sorted(n for n in s.spec["universe"] if n not in sv or sv[n] < last)}
+    return out
 
 
 if __name__ == "__main__":
@@ -335,6 +514,7 @@ if __name__ == "__main__":
     f = sub.add_parser("forecast")
     f.add_argument("--target", required=True)
     f.add_argument("--source", default="robinhood", choices=["robinhood", "yahoo"])
+    f.add_argument("--late-reason", default=None)
     sc = sub.add_parser("score")
     sc.add_argument("--target", required=True)
     sc.add_argument("--reason", default=None)
@@ -342,16 +522,18 @@ if __name__ == "__main__":
     ck.add_argument("--source", default="robinhood", choices=["robinhood", "yahoo"])
     a = ap.parse_args()
     if a.cmd == "forecast":
-        print("wrote", write_forecast(a.target, a.source))
+        print("wrote", write_forecast(a.target, a.source, a.late_reason))
     elif a.cmd == "score":
         p = write_score(a.target, a.reason)
         r = json.loads(p.read_text())
         print("wrote", p, {k: r.get(k) for k in ("realized_count_ge_3sigma", "count_range_90", "realized_m_pct",
                                                   "m_pct_range_90", "brier_model", "brier_climatology",
-                                                  "scoreable", "flagged")})
+                                                  "scoreable", "flagged", "why_not_scored", "target_bars")})
     else:
         res = check(a.source)
         print(json.dumps(res, indent=1, default=str))
-        if res["sessions_without_any_bar"] or res["unscheduled_panel_dates"]:
-            sys.exit("the panel is broken (see sessions_without_any_bar / unscheduled_panel_dates); fix the data")
+        if res["broken"]:
+            sys.exit("the panel is broken: " + "; ".join(res["broken"]))
+        if res["dropped_rows_on_non_sessions"]:
+            print("note: rows on dates that are no live session were dropped (listed above)", file=sys.stderr)
     sys.exit(0)

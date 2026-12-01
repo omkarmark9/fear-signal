@@ -716,3 +716,97 @@ are untouched):**
 **Freeze.** The layer specs and this log entry are committed before the
 2026-12-01 close. F2's first target is 2026-12-02, made from that close.
 V1's first origin is 2026-12-02.
+
+## 2026-12-01 (afternoon), verification of the layers commit, and the fixes
+
+**The verification.** A 19-agent adversarial workflow checked commit 32a889e
+through four lenses (the guards, the tail layers F2 and H, the volatility
+layer with P2-2's companions, the protocol text) and a critic. Every serious
+finding had to survive skeptics told to refute it.
+- 13 serious findings survived (1 MAJOR, 12 MEDIUM); none was refuted.
+- 24 minor ones were listed.
+- No published number that drives a flag, band, count or alarm was wrong.
+  Most findings were latent defects in procedures that run during the
+  samples; a few were mislabelled numbers.
+
+**Fixed on the live side** (research/live and config; before the first
+layers file):
+- **G1, V1-2, P-1 (closures and stray bars).** An unscheduled closure would
+  have broken the guarded path. Every later forecast would have been refused
+  for good, every name masked on the next session, and V1's h = 20 read
+  impaired by one closure (21 of 252 origins). A stray bar on a holiday
+  inverted the gap-mask rule. Now:
+  - `config/live_closures.json` (append-only) is read by every live command;
+  - `research/live/livecal.py` gives live sessions everywhere: the
+    forecast's target check, the mask, the layers' samples and windows, the
+    earnings reaction sessions and the extra scores;
+  - rows on non-session dates are dropped and listed;
+  - a live session with no bar, or with usable bars for fewer than 90% of
+    the names listed, makes the forecast, the score and the check refuse.
+    It is never written as a permanent "unscoreable";
+  - a forecast whose target became a declared closure gets a void first
+    score.
+- **G2, C3 (whose bars a score uses).** A Robinhood-source score silently
+  used Yahoo's provisional bars for its target and recorded 'robinhood'.
+  Now scores (guard, V1 and the extra scores) wait until Robinhood's saved
+  bars are final through the target for every name, from each saved call's
+  request and fetch time. A declared Yahoo fallback applies after two more
+  sessions, and each score records which bars it used.
+- **G3.** The superseded `score_guarded.py` could overwrite a first score;
+  it now refuses. From 12-02 the alarm refuses a first score that guard.py
+  did not write.
+- **T1, G6 (timing).** Nothing tied the snapshot or the layers file to the
+  target's open. Now the layers file and the guarded forecast refuse at or
+  after the open, a snapshot fetched at or after it is never used, and
+  every file records its times.
+- **C2 (pinning).** Nothing pinned the code or the specs of the layers'
+  declared tests. Now:
+  - `config/layers_lock.json` pins the specs and declares code versions;
+  - every layers, tail and vol file records the code's SHA-256, git HEAD and
+    a dirty flag;
+  - the read counts a file only if its specs and code version were declared
+    before it was written, and refuses to run from undeclared code unless a
+    recorded reason is given;
+  - `fit_layers.py --write` refuses once any layers file exists.
+- **T2, V1-4, T5 (robustness).** A calendar call of another shape (end_date,
+  a filter) would have poisoned the manifest and stopped every later layers
+  file, and an F2 failure took V1 with it. Now `collect()` saves only the
+  declared call shape and reports what it skips, malformed manifest entries
+  are skipped, and each layer is computed on its own.
+- **T3, P-8, C4 (F2's monitors).** F2's harm stop, drift label and reported
+  items had no code. Now:
+  - each layers file records the drift rate (the 252 sessions ending at the
+    origin, defined across the in-sample/live seam) and the harm-stop state;
+  - a stop hides F2 but keeps scoring it;
+  - the read reports the reaction-row hit rate;
+  - `layers.py contradictions` measures the flags a later calendar
+    contradicts;
+  - half-days are no longer F2 targets.
+- **T4 (tentative dates).** A tentative reaction on the origin now makes the
+  target uncertain, and a stale tentative row of a verified quarter is
+  dropped, as in explore.
+- **G4, G5, P-10.**
+  - An errored section, or an empty stock set, is unscoreable instead of a
+    crash.
+  - The market fallback stays inside M_pct's range.
+  - The routine gains the closure, alarm and extra-score steps.
+  - Extra scores are written once per outcome.
+
+**Re-declared before first use.** The three specs were rewritten by the same
+fit. Parameters, fit statistics and inputs are identical; only the fit
+script's hash and the `prospective` blocks changed (what counts, the
+samples, the harm stop, the drift monitor). No layers file existed, and F2's
+first target and V1's first origin (both 12-02) are still ahead.
+
+**Corrected text.**
+- **V1-1.** The reason given for leaving out the h = 20 earnings term came
+  from a different model. In V1's own form the term would have helped in
+  2026 (−0.0205, EWC(8) t −2.15). It stays out because it was unstable
+  inside dev.
+- **V1-3, C5.** The quoted t's are now given under the declared EWC(8)
+  statistic: V1 −3.65 / −3.96, F2 3.98.
+- **T7, P-9, G7.** A mislabelled hit rate, the slope's window, "rank 2 of
+  134", and the first-score provenance of 11-27 and 11-30
+  (outputs/live/CORRECTIONS.md).
+- **T6.** H's full-day zero rate is disclosed.
+- **C1.** The overlap of V1's h = 20 yardstick arm with P2-2 is disclosed.

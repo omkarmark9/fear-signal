@@ -9,7 +9,11 @@ is a one-session drawdown, and the count covers only stocks that have a forecast
 This leaves src/fearsignal, which the prospective lock pins, untouched: it calls the
 package's own loader and scorer on a filtered set of stocks.
 
-Usage: python research/live/score_guarded.py TARGET [TARGET ...]   (writes outputs/live/score_<target>_guarded.json)
+Superseded on 2026-12-01 by research/live/guard.py (the gap mask, the session guard, write-once scores
+with revisions). Running this script now refuses: it would replace guard.py's first score, which is
+written once. The first guarded scores of 2026-11-27 and 2026-11-30 were written by this script, under
+the origin-bar rule on the Yahoo source, before the gap mask existed; they stand as first scores
+(outputs/live/CORRECTIONS.md).
 """
 
 from __future__ import annotations
@@ -42,10 +46,5 @@ def score(target: str, source: str = "yahoo", state=None) -> dict:
 
 
 if __name__ == "__main__":
-    state = pipeline._live_state("yahoo")
-    for target in sys.argv[1:]:
-        res = score(target, state=state)
-        (OUT / f"score_{target}_guarded.json").write_text(json.dumps(res, indent=2, default=float) + "\n")
-        print(target, {k: res[k] for k in ("realized_count_ge_3sigma", "count_range_90", "realized_m_pct",
-                                           "stocks_hit", "brier_model", "brier_climatology", "flagged")},
-              "| left out:", res["guard"]["left_out"])
+    raise SystemExit("superseded: use research/live/guard.py score --target D (docs/LIVE.md); this script would "
+                     "replace a first score, which is written once")

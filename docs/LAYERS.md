@@ -9,6 +9,15 @@ layers sit beside it. Each was fitted once on data through 2026-11-23,
 written to its own spec and committed. Each is judged only on sessions after
 that commit.
 
+**Revised the same day, before first use (2026-12-01, after the verification
+review).** The specs were rewritten by the same fit with identical
+parameters (only the fit script's hash and the declared `prospective`
+blocks changed). The revision defines what counts in the tests, takes
+declared closures and half-days out of F2's sample, defines F2's harm stop
+and drift monitor precisely, and corrects several numbers below. Nothing in
+it uses an outcome after 2026-11-23, and no layers file existed before it.
+`config/layers_lock.json` pins the specs from here on.
+
 Until a layer passes its test, the numbers that count stay v3's raw
 `q_next` and the committed sizing yardstick: they are the ones scored,
 flagged, pre-registered and used for sizing. The layers are shown beside
@@ -22,7 +31,38 @@ them and scored separately.
 
 Code: `research/live/fit_layers.py` (the fit), `research/live/layers.py`
 (live values, scoring and the read), `research/live/earnings_pit.py` (the
-point-in-time calendar). Tests: `tests/test_live_layers.py`.
+point-in-time calendar), `research/live/livecal.py` (live sessions, declared
+closures, open times, Robinhood coverage). Tests: `tests/test_live_layers.py`.
+
+## What counts (declared for F2 and V1)
+
+A session or origin counts in a read only if all of these hold. Otherwise
+it is missing, and more than 5% missing marks the read as impaired.
+
+- **Timing.** Its layers file was written before the target session opened
+  (09:30 New York), from an earnings snapshot fetched before that open.
+  `layers.py forecast` refuses at or after the open (wall clock), and a
+  snapshot fetched at or after it is never chosen.
+- **Specs.** The specs recorded in its layers file are the ones pinned in
+  `config/layers_lock.json`. The specs never change inside the samples;
+  `fit_layers.py --write` refuses once any layers file exists.
+- **Code.** Every layers, tail and vol file records the SHA-256 of the code
+  that defines the tests (`layers.py`, `earnings_pit.py`, `guard.py`,
+  `livecal.py`), git HEAD and whether research/live or config had
+  uncommitted changes. A file counts only if that code was committed and
+  declared as a version in `config/layers_lock.json` before the file was
+  written. A new version is declared with
+  `python research/live/layers.py lock --reason TEXT` and committed with the
+  code. The read lists every file that does not count, with the reason, and
+  refuses to run from undeclared code or specs unless a recorded reason is
+  given.
+- **Sessions.** Sessions are live sessions: NYSE's schedule minus the
+  closures declared in `config/live_closures.json` (docs/LIVE.md, guard 2).
+  A declared closure is never a target or an origin; each sample runs on
+  past it, and every window runs over live sessions.
+- **Bars.** Scores use final bars in the forecast's own source, with
+  Robinhood's declared Yahoo fallback (docs/LIVE.md, guard 5), and record
+  which bars they used.
 
 ## F2: earnings layer on q_next
 
@@ -41,17 +81,31 @@ point-in-time calendar). Tests: `tests/test_live_layers.py`.
   - Reaction sessions: 542 hits in 1,617 reaction stock-days, out of
     99,200 stock-days.
 - **Why this flat form.** Within reaction sessions the hit rate does not
-  depend on q: the slope on logit q is 0.018 (s.e. 0.11).
+  depend on q: the slope on logit q is 0.018 (s.e. 0.11) on v2's dev
+  reaction sessions (1,106 stock-days), and 0.051 (s.e. 0.094) over F2's
+  fit window.
   - A logit shift (the review's first form, E2) lost its edge in 2026H2.
-  - The flat form was preferred on a split inside dev (fit through 2024,
-    test 2025) before 2026 was looked at for this choice.
+  - Inside dev the flat form was also preferred (fit through 2024, test
+    2025). But the 2026 results had been seen during the review (they
+    showed E2's edge fading), so the choice was not blind to 2026.
 - **Evidence (review of 2026-12-01).** Fit through 2025-12, applied to
-  v2's 2026 outputs, which are genuinely out of sample:
+  v2's 2026 outputs, which are out of sample for the fit:
   - Brier skill against climatology rises from +0.0072 to +0.0358;
-  - the daily Brier t is 4.6 and the log-loss t 5.9;
+  - the daily log-loss gain has t 3.98 under the declared EWC(8) statistic
+    (one-sided p 0.002); the 5.9 quoted before was a Newey-West (5 lags)
+    t, and the daily Brier gain's Newey-West t is 4.6;
   - the gain is positive in 11 of 11 months.
   - The 2026 numbers were seen before the form was chosen, so they are not
     a blind test. The prospective test is.
+- **The declared statistic is conservative.** F2's daily gain is
+  concentrated in earnings seasons. With 252 sessions, EWC(8)'s 7th and 8th
+  cosine terms have periods of 72 and 63 sessions, the quarterly cycle, and
+  they carry 60–85% of its variance estimate in 252-session windows of the
+  fit data. The s.e. is therefore wide and the test valid but conservative
+  (in-sample 252-session windows give EWC(8) t 2.6–5.1).
+- **Half-days.** No reaction session fell on a half-day in F2's fit, so F2
+  is not computed on early-close targets (H applies there) and they are not
+  F2 sample sessions.
 
 **Calendar, point in time.**
 - The stored calendar was fetched on 2026-11-28, after the fact, so the
@@ -66,42 +120,64 @@ point-in-time calendar). Tests: `tests/test_live_layers.py`.
   from the session transcript, to `data/raw/earnings_pit/`. MANIFEST.jsonl
   records each file's SHA-256, and a snapshot is never overwritten.
 - **Which snapshot a forecast uses.** The newest one fetched on the
-  origin session's date (New York time) or later, before the forecast is
-  written, whose window runs from the origin through the fifth session
-  after it.
+  origin session's date (New York time) or later, before the layers file is
+  written and before the target session opens, whose window runs from the
+  origin through the fifth live session after it.
   - Its name, time and SHA-256 go into the forecast's layers file, which
     is committed before the target session opens.
   - Without such a snapshot the layer is not computed. It never defaults
     to "no earnings", because d_N would then lower q on a real reaction day.
+- **The call.** Exactly the keys symbols (all 134 names), start_date and
+  days (an integer). `earnings_pit.py collect` skips, with a message, any
+  universe-wide call of another shape (end_date, a filter, a missing key)
+  and any call that failed. A malformed manifest entry is skipped, never
+  fatal.
 - **Verified and tentative dates.** Only a verified date flags a reaction
-  session. A name with an unverified date within one session of the
-  target stays on raw q.
+  session. A name with an unverified date whose reaction session is within
+  one session of the target stays on raw q; that includes a tentative
+  reaction on the origin itself. As in trading/explore.py, an unverified
+  row is dropped when the same symbol, fiscal year and quarter has a
+  verified row. A row with no report date is skipped and listed.
+  `eps.actual` is not used: the declared rule keys on the verified flag.
 - **Missing timing.** A missing am/pm label takes the name's usual timing
   in the stored calendar. Both cases are logged in the layers file.
 
 **Prospective test (declared).**
-- **Sample.** The 252 target sessions from 2026-12-02, about four earnings
-  seasons.
+- **Sample.** The first 252 live full sessions from 2026-12-02 (about four
+  earnings seasons); half-days and declared closures are not targets.
 - **Statistic.** For each session, the mean over the guarded score's stocks
   of log-loss(q_v3) − log-loss(q_F2). Those are the stocks with a forecast
   and a one-session x.
 - **Test.** One-sided, using an EWC long-run standard error with ν = 8
   (Lazarus, Lewis, Stock & Watson 2018) against Student t(8), at α 0.05.
-- **Missing sessions.** A session with no snapshot, or one that is
-  unscoreable, is missing. More than 5% missing marks the read as impaired.
+- **Missing sessions.** A session with no tail score, with F2 not computed
+  (no snapshot), with an unscoreable guarded score, or whose files do not
+  count (What counts) is missing. More than 5% missing marks the read as
+  impaired.
 - **Promotion.** If the test passes, the mean daily Brier gain is above 0,
   and the read is not impaired, then q_F2 becomes the headline q as a new
   version.
-- **Harm stop.** After 126 sample sessions, if the same statistic has
-  t < −2, the display stops. Scoring goes on.
-- **Drift monitor.** The reaction hit rate is drifting down: 0.357 in the
-  fit window, 0.288 in 2026 and 0.251 in 2026H2. While its trailing
-  252-session value is below 0.20, F2 is labelled "outside validated
-  range". It is never refitted inside the sample.
+- **Harm stop.** Evaluated in every layers file once at least 126 sample
+  sessions with a target on or before its origin count (as the read counts
+  them). If the statistic's EWC(8) t is below −2, F2 is not displayed for
+  the rest of the sample (`displayed: false`). q_F2 is still computed,
+  written and scored, so the read is not impaired by the stop.
+- **Drift monitor.** The reaction hit rate is drifting down: 0.357 in
+  2023-11..2025-12 (0.335 over the whole fit window, which is p_E itself),
+  0.288 in 2026 and 0.251 in 2026H2. Each layers file records the hit rate
+  over the 252 sessions ending at its origin. Sessions through 2026-11-23
+  use the fit's own reaction rows (stored calendar, explore's rule); sample
+  sessions use their tail scores; 2026-11-24..12-01 and sessions that do not
+  count add no rows. While the rate is below 0.20, F2 is labelled "outside
+  validated range". It is never refitted inside the sample. On 2026-11-23
+  the trailing rate was 0.291.
 - **Reported, not gated.**
   - the daily Brier gain;
-  - the hit rate on reaction rows against p_E;
-  - the share of snapshot flags that a later calendar contradicts.
+  - the hit rate on reaction rows against p_E, with a session-clustered
+    s.e. (the read);
+  - the share of the F2 flags committed in the layers files that a calendar
+    fetched after the sample contradicts
+    (`python research/live/layers.py contradictions FILE`).
 
 ## H: half-day layer on q_next
 
@@ -119,6 +195,12 @@ point-in-time calendar). Tests: `tests/test_live_layers.py`.
   - The q_half mean is never fed to the count range: on full days the
     count's variance is about 24 times a Poisson-binomial's.
   - On 2026-11-27 this would have given r = 0.04 and a 90% range of 0–2.
+    That forecast's origin (11-25, M_pct 2.38) lay outside H's validated
+    domain.
+- **Zero rate.** q_half keeps v3's full-day zero rate (0.200). On the 7
+  fitting half-days 28% of stock-days had no drawdown (19.9% on full days),
+  so q_half sits about 12% above the same model with a half-day zero share.
+  Not refitted (H's spec says so).
 - **Validated domain.** q_half is labelled "outside validated domain" when
   M_pct at the forecast's close is 1.5 or more; every fitting day had 1.30
   or less.
@@ -147,8 +229,17 @@ point-in-time calendar). Tests: `tests/test_live_layers.py`.
     review's two-parameter D4, which held up across splits better than the
     3-weight blend C2.
   - g prices scheduled earnings.
-  - There is no earnings term at h = 20, because there it did not hold out
-    of sample (2026 t −0.17).
+  - **No earnings term at h = 20 (reason corrected 2026-12-01).** It is
+    left out because it was unstable inside dev: fitted on 2024 and tested
+    on 2025 it lost (+0.019 in QLIKE, t +0.58; all of it in March–April
+    2025 origins, where its lower base level under-forecast the stress),
+    fitted on 2025 and tested on 2024 it gained (−0.039); g was 0.74 fitted
+    on 2024 and 0.28 on 2025. In V1's own form the 2026 disclosure check
+    would have favoured it (−0.0205, t −2.69 SB(20), −2.15 EWC(8)); about
+    half of that comes from forecasting non-earnings windows 17% lower. The
+    "2026 t −0.17" given before came from a different model, the review's
+    multiplier-only form on the point-in-time yardstick, with windows to
+    11-27. The term could only be added as a separately declared variant.
 - **Fit.** QLIKE, on origins 2024-01-02..2026-11-23 whose windows end by
   2026-11-23:
   - h = 5: 93,540 stock-days. In-sample QLIKE 0.549 → 0.456.
@@ -156,13 +247,16 @@ point-in-time calendar). Tests: `tests/test_live_layers.py`.
 - **Disclosure check,** run after the form was declared and not used to
   choose it: fit on 2024–25, test on 2026-01..11-23.
 
-  | horizon | QLIKE | daily difference (t, SB20) | by quarter |
+  | horizon | QLIKE | daily difference (t: SB20 / EWC(8), the declared statistic) | by quarter |
   |---|---|---|---|
-  | h = 5 | 0.460 → 0.383 | −0.077 (−5.4) | all four negative |
-  | h = 20 | 0.232 → 0.208 | −0.024 (−5.5) | 2026Q4 is +0.006, the reversal the review flagged |
+  | h = 5 | 0.460 → 0.383 | −0.077 (−5.4 / −3.65) | all four negative |
+  | h = 20 | 0.232 → 0.208 | −0.024 (−5.5 / −3.96) | 2026Q4 is +0.006, the reversal the review flagged |
 
 **Prospective test (declared).**
-- **Sample.** The 252 origins from 2026-12-02.
+- **Sample.** The first 252 live sessions from 2026-12-02 as origins;
+  declared closures are not origins, and each window is the next h live
+  sessions. An origin with no vol score, or whose files do not count (What
+  counts), is missing.
 - **Statistic.** For each origin and h, the mean over stocks of
   QLIKE(layer) − QLIKE(yardstick), on the realized variance of t+1..t+h
   from gap-masked returns.
@@ -171,35 +265,52 @@ point-in-time calendar). Tests: `tests/test_live_layers.py`.
   read as impaired.
 - **Promotion.** A horizon that passes may size trades only in a later,
   separately declared version of model 2. Until then V1 is display only.
+- **Overlap with model 2's P2-2 (disclosed).** At h = 20 a vol score's
+  `qlike_yardstick` is the σ̃ arm of model 2's P2-2 statistic on the live
+  data, and each layers file carries the per-stock F_20. No live output
+  computes P2-2's EWMA arm or its differential. Under PROSPECTIVE.md any
+  rule change is judged only on sessions after its commit, so nothing seen
+  in these files can change P2-2.
 
 ## Daily routine (after each close)
 
-1. **Earnings snapshot.** The agent calls `get_earnings_calendar` as
-   above, then runs:
+Everything is committed before it is used; nothing below may run from
+uncommitted code (What counts).
+
+1. **Closures.** If the exchange announced an unscheduled full-day closure,
+   append it to `config/live_closures.json` and commit it before anything
+   else runs.
+2. **Earnings snapshot.** The agent calls `get_earnings_calendar` with
+   exactly the 134 names, start_date = the session just closed and
+   days = 14, then runs:
    `python research/live/earnings_pit.py collect <session transcript>`
-2. **Bars.** Refresh, then check for gaps:
+3. **Bars.**
    - `fearsignal refresh` (Yahoo, both live caches);
    - after 00:00 UTC, when Robinhood's daily bar for the session is
-     complete, the agent fetches it with `get_equity_historicals`. It
-     makes one call for the universe's first 75 names and one for the
-     other 59, each with start 2026-11-13, end the day after the
-     session, interval day, adjustment all and bounds regular. Then:
+     complete, the agent fetches it with `get_equity_historicals`: one call
+     for the universe's first 75 names and one for the other 59, each with
+     start 2026-11-13, end the day after the session, interval day,
+     adjustment all and bounds regular. Then:
      `python research/live/rh_bars.py <session transcript>`;
-   - `python research/live/guard.py check` lists every stock whose latest
-     bar follows a missing session. It exits non-zero on a broken panel.
-   - The forecast uses the Robinhood source when its bars cover the
-     forecast's close, and Yahoo otherwise. The source is recorded in the
-     forecast.
-3. **Score the session that just closed:**
-   - `python research/live/guard.py score --target <session just closed>`;
-   - `python research/live/layers.py score --target <same>`;
-   - `python research/live/layers.py score-vol`.
-4. **Forecast the next session:**
-   - `python research/live/guard.py forecast --target <next session>`;
+   - `python research/live/guard.py check --source robinhood` exits
+     non-zero on a broken panel and shows how far Robinhood's bars are
+     final.
+4. **Score the session that just closed:**
+   - `python research/live/guard.py score --target <session just closed>`
+     (it waits for Robinhood's final bars, with the declared fallback);
+   - `python research/live/layers.py score --target <same>` (nothing to do
+     when the session has no layers file);
+   - `python research/live/layers.py score-vol`;
+   - `python research/live/extra_scores.py` and
+     `python research/live/alarm.py`.
+5. **Forecast the next session, before it opens:**
+   - `python research/live/guard.py forecast --target <next session>`
+     (`--source robinhood` when Robinhood's bars are final through the
+     close, else `--source yahoo`);
    - then `python research/live/layers.py forecast --target <next session>`.
-5. **Model 2:** `fearsignal trading-live`, then
+6. **Model 2:** `fearsignal trading-live`, then
    `python research/live/action_sheet.py`.
-6. **Commit** before the next open.
+7. **Commit** the outputs before the next open.
 
 `python research/live/layers.py read` is the declared read. It refuses
 until each sample is complete.

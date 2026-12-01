@@ -17,7 +17,10 @@ AL = _load("alarm", "research/live/alarm.py")
 
 def _score(d, target, flagged, guarded=False):
     name = f"score_{target}{'_guarded' if guarded else ''}.json"
-    (d / name).write_text(json.dumps({"flagged": flagged}))
+    doc = {"flagged": flagged}
+    if target >= "2026-12-02":                          # from here only guard.py's first scores are accepted
+        doc.update({"scoreable": True, "guard": {"rule": "... one-session x on the target (gap mask) ..."}})
+    (d / name).write_text(json.dumps(doc))
 
 
 def test_the_alarm_uses_one_score_per_session_and_prefers_the_guarded_one(tmp_path, monkeypatch):
@@ -38,3 +41,39 @@ def test_the_alarm_fires_at_nine_flags_within_twenty_sessions(tmp_path, monkeypa
     assert AL.alarm()["max_in_any_20"] == 8 and not AL.alarm()["alarm"]
     _score(tmp_path, days[20], True)                     # a 9th within the window from day 5
     assert AL.alarm()["alarm"]
+
+
+def test_extra_scores_are_written_once_per_outcome_and_carried_over(tmp_path, monkeypatch):
+    import sys
+    import pandas as pd
+    import pytest
+    sys.path.insert(0, str(ROOT / "research" / "live"))
+    sys.path.insert(0, str(ROOT / "tests"))
+    import guard as G
+    import live_synth as SY
+    XS = _load("extra_scores", "research/live/extra_scores.py")
+    SY.declare(monkeypatch, G.livecal, tmp_path, [])
+    p = SY.panel(end="2026-12-11")
+    fc = G.make(SY.state(monkeypatch, G, SY.truncate(p, "2026-12-02")), "2026-12-03")
+    s = SY.state(monkeypatch, G, p)
+    monkeypatch.setattr(XS.guard, "live_state", lambda source, closed=None: s)
+    monkeypatch.setattr(XS, "OUT", tmp_path)
+    monkeypatch.setattr(XS, "EXTRA", tmp_path / "extra_scores")
+    (tmp_path / "forecast_2026-12-03.json").write_text(json.dumps(fc, default=float))
+    (tmp_path / "extra_scores.json").write_text(json.dumps([{"target_session": "2026-11-27", "source": "robinhood",
+        "band": {"realized": "stressed", "rps": 0.05, "p_realized_band": 0.58}}]))
+    assert XS.update(now="2026-12-03T20:00:00Z") == []                 # 12-03 is not final yet
+    new = XS.update(now="2026-12-04T02:00:00Z")
+    assert [x.name for x in new] == ["2026-12-03_band.json"]
+    assert sorted(x.name for x in XS.update(now="2026-12-12T00:00:00Z")) == ["2026-12-03_calm_within_5.json",
+                                                                         "2026-12-03_volatility.json"]
+    assert XS.update(now="2026-12-12T00:00:00Z") == []                 # written once
+    band = json.loads((tmp_path / "extra_scores" / "2026-12-03_band.json").read_text())
+    assert band["target_bars"]["bars"] == "yahoo" and band["rps"] == pytest.approx(
+        XS.rps(fc["market"]["next_band_probabilities"], band["realized"]))
+    old = json.loads((tmp_path / "extra_scores" / "2026-11-27_band.json").read_text())
+    assert old["rps"] == 0.05 and "carried_over" in old
+    XS.rebuild()
+    rows = json.loads((tmp_path / "extra_scores.json").read_text())
+    assert [r["target_session"] for r in rows] == ["2026-11-27", "2026-12-03"]
+    assert "2026-12-03 | " in (tmp_path / "EXTRA_SCORES.md").read_text()
