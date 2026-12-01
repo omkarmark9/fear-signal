@@ -345,6 +345,11 @@ uncommitted code (What counts), and the writers refuse it.
 1. **Closures.** If the exchange announced an unscheduled full-day closure,
    append it to `config/live_closures.json` and commit it before anything
    else runs. A declaration made in error is withdrawn under `retractions`.
+   On the night after a declared closure, still run `fearsignal refresh`
+   (after the closed date's scheduled close plus 30 minutes), and run
+   `guard.py check --source yahoo` as well as `--source robinhood` before
+   the forecast across it: a wrong declaration is caught only once some
+   source holds the date's bars.
 2. **Earnings snapshot.** The agent calls `get_earnings_calendar` with
    exactly the 134 names, start_date = the session just closed and
    days = 14, then runs:
@@ -384,7 +389,8 @@ uncommitted code (What counts), and the writers refuse it.
    - `python research/live/guard.py forecast --target <next session>`
      (`--source robinhood` when Robinhood's bars are final through the
      close, else `--source yahoo`);
-   - then `python research/live/layers.py forecast --target <next session>`.
+   - then, once that forecast is written,
+     `python research/live/layers.py forecast --target <next session>`.
 6. **Model 2:** `fearsignal trading-live`, then
    `python research/live/action_sheet.py`.
 7. **Commit** the outputs before the next open.

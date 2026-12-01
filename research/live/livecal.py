@@ -15,7 +15,8 @@ record and the time it was declared. A date must be a scheduled weekday in tradi
 declaration made in error (the exchange's record shows the day open) is withdrawn by an entry in
 ``retractions`` with the same keys; the date is then a session again. guard.py refuses a panel in
 which a declared closure has traded bars (more than 10% of the names listed closed away from their
-previous close), so a wrong date cannot silently delete a session.
+previous close, or any name on Robinhood's latest own date, which it may still be publishing), so a
+wrong date cannot silently delete a session once some source holds the date's bars.
 
 Times: a session opens at 09:30 New York, also on an early-close day; it closes at 16:00 (13:00 on
 an early-close day). Robinhood publishes a session's daily bars name by name, for hours after the

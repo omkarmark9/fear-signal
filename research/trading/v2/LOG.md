@@ -1090,3 +1090,27 @@ before the lock:
     saved before fetch times were recorded. Tonight it would have written
     four such files.
   - The extra scores skip a forecast across a retracted closure.
+
+**The check of d0d8267** (a diff review plus a rehearsal: all routine
+cases, a real closure with and without placeholders, and wrong
+declarations with 1, 10 and 13 names published) confirmed nothing serious.
+The rehearsal's forecast and layers file for 12-02 are identical to
+d9d813c's on the same inputs. The reviewers raised five minor points. All
+were handled before the lock:
+- **One stray bar.** Under the any-name rule, a single moved Robinhood bar
+  on a genuinely closed date would have blocked the Robinhood path for
+  good. The any-name rule now applies only while the date is Robinhood's
+  latest own date, the only time it can be partly published. Once a later
+  session is published, the date is complete and the 10% rule judges it.
+  That is the same assumption `rh_served_through` makes. A wrong
+  declaration is still caught on the night it matters.
+- **No bars at all.** A wrong declaration is caught only once some source
+  holds the date's bars. If part 1's refresh is skipped on the declared
+  day and Robinhood has published none of it, the next forecast is written
+  across the date (a pre-existing gap). LAYERS.md step 1 now says to run
+  the refresh anyway and to check both sources before forecasting across a
+  declared closure.
+- A layers forecast without its guarded forecast now refuses with a
+  message instead of a traceback.
+- Two docstrings and LIVE.md said a name that is not waited for could
+  still get a forecast. It cannot: its x on the close is masked.

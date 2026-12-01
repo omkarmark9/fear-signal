@@ -98,10 +98,16 @@ the first forecast the guarded path writes (12-02).
    - **A wrong declaration is caught.** The forecast, the score and the
      check refuse a panel in which a declared closure has traded bars: more
      than 10% of the names listed closed away from their previous close or,
-     on a Robinhood panel's own bars, any name did. Robinhood publishes a
-     session name by name for hours after its close (gap-fill bars, which
-     are dropped, until then), so a save can hold a traded date for only a
-     few names; a genuine closure has no real Robinhood bar that moved.
+     when the date is the latest of a Robinhood panel's own bars, any name
+     did. Robinhood publishes a session name by name for hours after its
+     close (gap-fill bars, which are dropped, until then), so a save can hold
+     its latest date for only a few names. Once a later session is
+     published the date is complete and the 10% rule judges it, so one
+     stray bar cannot block a real closure for good. A wrong declaration is
+     caught only once some source holds the date's bars: after declaring a
+     closure, still run part 1's `fearsignal refresh` after that date's
+     close, and before forecasting across it run `guard.py check` on both
+     sources.
      Placeholder bars repeat the previous close; in v3's window at most 4
      names of a session (3%) have an unchanged close, and 0 or 1 on 90% of
      sessions. A declaration made in error is withdrawn by an entry under
@@ -180,8 +186,9 @@ the first forecast the guarded path writes (12-02).
      its close for every name that had a real Robinhood bar on the session
      before; otherwise use `--source yahoo`. A name without one (halted or
      delisted since) is not waited for: it is listed in the forecast
-     (`robinhood_names_not_waited_for`) and in the check, and has no
-     forecast unless its bar on the close is saved. A name halted on the
+     (`robinhood_names_not_waited_for`) and in the check. It has no
+     forecast either way, since its x on the close is masked (guard 1), so
+     not waiting loses nothing. A name halted on the
      close itself is never published, so it keeps the forecast waiting; if
      a name is still short near the open, use `--source yahoo`. Robinhood
      publishes a session's daily bars name by name, for hours after the

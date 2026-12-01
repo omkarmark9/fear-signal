@@ -95,15 +95,35 @@ def test_a_date_declared_in_error_and_published_for_a_few_names_is_caught(tmp_pa
     ten = set(SY.UNIVERSE[:10])
     s = SY.state(monkeypatch, G, _only(SY.truncate(p, "2026-12-02"), "2026-12-02", ten), "robinhood")
     row = [r for r in s.guard["dropped_rows_on_non_sessions"] if r["date"] == "2026-12-02"][0]
-    assert row["names_with_bar"] == 10 and row["names_moved"] == 10 and row["robinhood_bars"]
+    assert row["names_with_bar"] == 10 and row["names_moved"] == 10 and row["robinhood_latest"]
     assert any("declared closures with traded bars" in b for b in G.broken(s.guard))
-    s3 = SY.state(monkeypatch, G, _only(SY.truncate(p, "2026-12-03"), "2026-12-02", ten), "robinhood")
+    with pytest.raises(SystemExit, match="does not reach"):                  # its own bars end on 12-02
+        G.score("2026-12-02", state=s, fc=fc, now="2026-12-04T00:00:00Z")
+    s3 = SY.state(monkeypatch, G, SY.truncate(p, "2026-12-03"), "robinhood")   # published in order: 12-02 complete
+    row3 = [r for r in s3.guard["dropped_rows_on_non_sessions"] if r["date"] == "2026-12-02"][0]
+    assert not row3["robinhood_latest"] and row3["names_moved"] == len(SY.UNIVERSE)
     with pytest.raises(SystemExit, match="traded on it"):
         G.score("2026-12-02", state=s3, fc=fc, now="2026-12-04T00:00:00Z")
     sy = SY.state(monkeypatch, G, _only(SY.truncate(p, "2026-12-02"), "2026-12-02", ten))   # Yahoo: the 10% rule
     assert not any("declared closures with traded bars" in b for b in G.broken(sy.guard))
     one = SY.state(monkeypatch, G, _only(SY.truncate(p, "2026-12-02"), "2026-12-02", {SY.UNIVERSE[0]}), "robinhood")
     assert any("declared closures with traded bars" in b for b in G.broken(one.guard))
+
+
+def test_one_stray_robinhood_bar_on_a_real_closure_blocks_only_while_the_date_is_its_latest(tmp_path, monkeypatch):
+    SY.declare(monkeypatch, LC, tmp_path, ["2026-12-02"])               # a real closure
+    p = SY.panel(end="2026-12-04")
+    i = p.dates.get_loc(pd.Timestamp("2026-12-02"))
+    a, c, lo = p.adj_close.copy(), p.close.copy(), p.low.copy()
+    for arr in (a, c, lo):
+        arr[i, :] = arr[i - 1, :]                                      # placeholders at the previous close...
+    for arr in (a, c, lo):
+        arr[i, 0] = arr[i - 1, 0] * 1.01                               # ...but one stray bar 1% away
+    stray = data.Panel(p.dates, list(p.tickers), a, c, lo)
+    s = SY.state(monkeypatch, G, SY.truncate(stray, "2026-12-02"), "robinhood")
+    assert any("declared closures with traded bars" in b for b in G.broken(s.guard))   # latest date: blocked
+    later = SY.state(monkeypatch, G, SY.truncate(stray, "2026-12-03"), "robinhood")
+    assert G.broken(later.guard) == []                                  # complete: 1 of 134 is no trading
 
 
 def test_a_genuine_closure_is_void_once_robinhoods_own_bars_reach_the_next_session(tmp_path, monkeypatch):
@@ -209,6 +229,14 @@ def test_rh_bars_skips_a_call_no_later_than_a_file_without_a_fetch_time(tmp_path
     assert old["written_as_later_call"] == [] and "no later real bar" in old["skipped"][0]["why"]
     new = RB.save([transcript("b", "2026-11-26T10:00:00Z", pay("2026-11-24", "2026-11-25", "2026-11-26"))])
     assert new["written_as_later_call"] == ["bars_batch1_20261113_20261125_r20261126T100000Z.json"]
+
+
+def test_a_layers_forecast_without_a_guarded_forecast_refuses_cleanly(tmp_path, monkeypatch):
+    SY.declare(monkeypatch, LC, tmp_path, [])
+    monkeypatch.setattr(L, "OUT", tmp_path)
+    monkeypatch.setattr(LC, "now_utc", lambda: pd.Timestamp("2026-12-02 03:00", tz="UTC"))
+    with pytest.raises(SystemExit, match="no guarded forecast for 2026-12-02 yet"):
+        L.make("2026-12-02")
 
 
 def test_extra_scores_skip_a_forecast_across_a_retracted_closure(tmp_path, monkeypatch):

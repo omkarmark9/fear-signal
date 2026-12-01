@@ -27,8 +27,10 @@ verification review, before the first forecast written by this module):
      (half or more of the names with a bar closed exactly at their previous close);
    - in which a declared closure has traded bars: the declaration is wrong, and is withdrawn in
      config/live_closures.json. Traded means more than 10% of the names listed closed away from their
-     previous close or, on a Robinhood panel's own bars (gap-fill bars dropped), any name did:
-     Robinhood publishes a session name by name, so a save can hold a traded date for a few names;
+     previous close or, when the date is the latest of a Robinhood panel's own bars (gap-fill bars
+     dropped), any name did: Robinhood publishes a session name by name, so a save can hold its latest
+     date for a few names. Once a later session is published the date is complete (rh_served_through
+     assumes the same) and the 10% rule applies, so one stray bar cannot block a real closure for good;
    - in which v3's estimation window holds a date that is no session, or a stock-day whose previous
      valid bar is not the previous session (0 of 109,216 when declared): the in-sample state never
      changes silently.
@@ -49,7 +51,7 @@ verification review, before the first forecast written by this module):
    none is written once the target has closed. A Robinhood-source forecast needs Robinhood's own
    saved bars through its close for every name that had a real Robinhood bar on the session before
    it (use --source yahoo otherwise). A name without one (halted or delisted since) is not waited for,
-   and is listed; it has no forecast unless its bar on the close is saved.
+   and is listed; it has no forecast either way (its x on the close is masked, guard 1).
 5. Scoring. A score uses the forecast's own data source and the masked state, counts only stocks
    that have a forecast and a one-session x on the target, and is written once. A session where
    more than 5% of the forecast's stocks lack a one-session x is unscoreable (no flag either way),
@@ -219,11 +221,12 @@ def drop_non_sessions(panel: data.Panel, closed=(), after=V3_ESTIMATION_END) -> 
 
 def traded(r: dict) -> bool:
     """A row dropped on a declared closure shows trading: more than TRADED_SHARE of the names listed
-    closed away from their previous close or, when the row holds Robinhood's own bars (its gap-fill
-    bars are dropped on reading), any name did. Robinhood publishes a session name by name, so a save
-    can hold a traded date for only a few names."""
+    closed away from their previous close or, when the row is the latest date of Robinhood's own bars
+    (gap-fill bars are dropped on reading), any name did. Robinhood publishes a session name by name,
+    so a save can hold its latest date for only a few names; once a later session is published, the
+    date is complete and the share rule judges it."""
     return (r["names_moved"] > TRADED_SHARE * max(r["names_listed"], 1)
-            or bool(r.get("robinhood_bars") and r["names_moved"] > 0))
+            or bool(r.get("robinhood_latest") and r["names_moved"] > 0))
 
 
 def broken(info: dict, through=None) -> list[str]:
@@ -254,8 +257,8 @@ def broken(info: dict, through=None) -> list[str]:
           if r.get("declared_closure") and ok(r["date"]) and traded(r)]
     if tr:
         out.append(f"declared closures with traded bars: {[(r['date'], r['names_moved'], r['names_listed']) for r in tr]} "
-                   f"(names that closed away from their previous close, of those listed; on Robinhood's own bars "
-                   f"any such name). Check the exchange's "
+                   f"(names that closed away from their previous close, of those listed; on Robinhood's latest "
+                   f"own date, any such name). Check the exchange's "
                    f"record; a declaration made in error is withdrawn under 'retractions' in config/live_closures.json")
     if info.get("in_sample_gaps"):
         out.append(f"stock-days in v3's estimation window whose previous valid bar is not the previous session: "
@@ -326,8 +329,8 @@ def live_state(source: str, closed=None) -> State:
         raise ValueError("live universe differs from the frozen v3 universe")
     panel, dropped = drop_non_sessions(panel, closed)
     own_end = report.get("last_robinhood_session")
-    for r in dropped:                     # a Robinhood panel's rows through its last own date are its own bars
-        r["robinhood_bars"] = bool(own_end) and source == "robinhood" and r["date"] <= own_end
+    for r in dropped:                     # Robinhood's latest own date: it may still be publishing it
+        r["robinhood_latest"] = bool(own_end) and source == "robinhood" and r["date"] == own_end
     mask, info = gap_mask(panel, closed)
     info["dropped_rows_on_non_sessions"] = dropped
     info["closures_file"] = livecal.closures_info()
@@ -451,7 +454,8 @@ def make(s: State, target: str) -> dict:
 def rh_short(s: State, served: dict, asof) -> tuple[list[str], list[str]]:
     """The names whose saved Robinhood bars are not final through ``asof``, split in two: those a
     forecast waits for (a real Robinhood bar on the session before ``asof``: not published yet) and
-    those it does not (none there: halted or delisted since; no forecast unless their bar is saved)."""
+    those it does not (none there: halted or delisted since; they have no forecast either way, since
+    their x on ``asof`` is masked)."""
     asof = pd.Timestamp(asof)
     late = [n for n in s.spec["universe"] if n not in served or served[n] < asof]
     dates, tk = pd.DatetimeIndex(s.panel.dates), list(s.panel.tickers)

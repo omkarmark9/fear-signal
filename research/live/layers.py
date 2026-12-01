@@ -425,7 +425,10 @@ def make(target: str, written_utc=None) -> dict:
         raise ValueError("written_utc is later than the clock")
     if pd.Timestamp(target) in livecal.closures():
         raise SystemExit(f"{target} is a declared closure (config/live_closures.json); it is no target")
-    fc = json.loads((OUT / f"forecast_{target}.json").read_text())
+    fpath = OUT / f"forecast_{target}.json"
+    if not fpath.exists():
+        raise SystemExit(f"no guarded forecast for {target} yet: run guard.py forecast first (nothing written)")
+    fc = json.loads(fpath.read_text())
     if target >= livecal.GUARDED_FROM and not ("made_at_utc" in fc and "guards" in fc):
         raise SystemExit(f"the forecast for {target} was not written by guard.py forecast; no layers file")
     origin = fc["made_from_close_of"]
