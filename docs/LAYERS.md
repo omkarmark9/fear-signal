@@ -207,7 +207,8 @@ it is missing, and more than 5% missing marks the read as impaired.
   version.
 - **Harm stop.** Evaluated in every layers file once at least 126 sample
   sessions with a target on or before its origin count (as the read counts
-  them). If the statistic's EWC(8) t is below −2, F2 is not displayed for
+  them; a session counts once its tail exists, which in the routine's order
+  is before the next forecast). If the statistic's EWC(8) t is below −2, F2 is not displayed for
   the rest of the sample (`displayed: false`). q_F2 is still computed,
   written and scored, so the read is not impaired by the stop.
 - **Drift monitor.** The reaction hit rate is drifting down: 0.357 in
@@ -384,6 +385,17 @@ uncommitted code (What counts), and the writers refuse it.
    `python research/live/action_sheet.py`.
 7. **Commit** the outputs before the next open.
 
+When the routine runs in two parts (Yahoo's refresh and the Yahoo-source
+scores after the close; Robinhood's bars and the forecast after 00:00 UTC),
+step 4 runs again in the second part: after step 3's Robinhood save, before
+step 5. A Robinhood-source score waits for Robinhood's bars, so without that
+its score and tail are written a night later, and each layers file's harm
+stop and drift monitor leave out the origin's own session.
+
 `python research/live/layers.py read` is the declared read. It refuses
-until each sample is complete, and writes its result once to
-`outputs/live/layers_read.json`.
+until every file of each sample can exist: until the third session after
+F2's last target, and after the last day of each V1 window, has closed and
+settled. A score or vol score waits for Robinhood's bars for up to two
+sessions, after which Yahoo's count, so by then the routine has had a full
+session to write the last files. Run step 4 first. The read writes its
+result once to `outputs/live/layers_read.json`.

@@ -1023,3 +1023,29 @@ the same round:
   - The refusals say what to do: commit or revert; declare a new version
     only for a pinned file; wait when the lock commit is in the future.
 
+
+**The review's completeness critic** (after fc3344a, which holds the fixes
+above) added three minor findings. All three were fixed before the lock:
+- **A late forecast's row.** A score with no numbers (void, or unscoreable
+  with no numbers) carried `late` in its file, but its scoreboard row did
+  not say so. Every row now marks a late forecast. It also names the bars
+  when they are not the source's.
+- **The read's wait.** The read refused only until each sample's last bars
+  were final. A score or vol score can wait two more sessions for
+  Robinhood's bars, and the read is written once. A read made as soon as it
+  could run would have counted V1's last h = 20 origin as missing. The
+  read now waits until the third session after each sample's last day has
+  closed and settled.
+- **Part 2's order.** The routine was planned in two parts: scores at
+  21:45 UTC, then Robinhood's bars and the forecast at 00:20 UTC. Under
+  that plan each Robinhood-source score and its tail would be written a
+  night late, so every layers file's harm stop and drift monitor would leave
+  out the origin's own session. Part 2 now runs the scores after
+  Robinhood's save and before the forecast, the order docs/LAYERS.md's
+  routine already gives.
+
+**What else the review found.** It refuted nothing and left nothing
+serious unverified. Its reviewers' 47 checks and the critic's 11 passed.
+One of the critic's was a rehearsal at b723854 of ten nights of the routine
+on synthetic bars after 11-30, run under a lock committed in a clone. Every
+score, tail, vol score and layers file was written once and counted.

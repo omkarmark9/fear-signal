@@ -596,18 +596,19 @@ BOARD_HEAD = ("\n## Guarded scores (research/live/guard.py; from 2026-12-01)\n\n
 
 
 def board_row(res: dict) -> str:
+    """A score's scoreboard row. A late forecast and bars other than the source's are marked on every row,
+    with or without numbers."""
     src = res.get("source", "")
-    if res.get("realized_count_ge_3sigma") is None:               # void or unscoreable without numbers
-        fl = "void (declared closure)" if res.get("void") else "unscoreable"
-        return f"| {res['target_session']} | - | - | - | {fl} | {src} |\n"
-    fl = "unscoreable" if not res.get("scoreable", True) else ("yes" if res["flagged"] else "no")
-    if res.get("late"):
-        fl += " (late forecast)"
-    lo, hi = res["count_range_90"]
-    a, b = res["m_pct_range_90"]
     bars = (res.get("target_bars") or {}).get("bars")
     if bars and bars not in (src, "given state"):
         src = f"{src}; bars: {bars}"
+    late = " (late forecast)" if res.get("late") else ""
+    if res.get("realized_count_ge_3sigma") is None:               # void or unscoreable without numbers
+        fl = "void (declared closure)" if res.get("void") else "unscoreable"
+        return f"| {res['target_session']} | - | - | - | {fl}{late} | {src} |\n"
+    fl = ("unscoreable" if not res.get("scoreable", True) else ("yes" if res["flagged"] else "no")) + late
+    lo, hi = res["count_range_90"]
+    a, b = res["m_pct_range_90"]
     return (f"| {res['target_session']} | {res['realized_count_ge_3sigma']} ({lo:.1f}-{hi:.1f}) | "
             f"{res['realized_m_pct']:.2f} ({a:.2f}-{b:.2f}) | {res['brier_model']:.4f} / "
             f"{res['brier_climatology']:.4f} | {fl} | {src} |\n")

@@ -681,6 +681,21 @@ def lock(reason: str) -> dict:
     return doc["versions"][-1]
 
 
+READ_GRACE = livecal.FALLBACK_SESSIONS + 1   # sessions after a sample's last bars before the read (see _read_waits)
+
+
+def _read_waits(last, what: str, now) -> None:
+    """The read waits until every file of a sample can exist, not only until its last bars are final. A
+    score or vol score waits for Robinhood's bars up to FALLBACK_SESSIONS sessions (then Yahoo's count), so
+    the read waits until the READ_GRACE-th session after the sample's last session is final: the routine
+    has then had a full session to write the last files."""
+    ready = livecal.sessions_after(last, READ_GRACE)[-1]
+    if not livecal.final(ready, now):
+        raise SystemExit(f"{what} ends {pd.Timestamp(last).date()}; its last files can be written until "
+                         f"{ready.date()} has closed, so the read waits until then (run `guard.py score "
+                         "--pending`, `layers.py score --pending` and `layers.py score-vol` first)")
+
+
 def read(now=None, reason: str | None = None) -> dict:
     """The prospective read of each layer, exactly as its spec declares. Refuses until complete, and when
     the lock, the specs or the running code are not the declared ones (unless a reason is given, which
@@ -688,14 +703,11 @@ def read(now=None, reason: str | None = None) -> dict:
     reason = reason.strip() if reason and reason.strip() else None
     f2 = spec("F2")["prospective"]
     tg = f2_sample()
-    if not livecal.final(tg[-1], now):
-        raise SystemExit(f"F2's sample runs to {tg[-1].date()}; the read waits")
+    _read_waits(tg[-1], "F2's sample", now)
     v1 = spec("V1")["prospective"]
     org = v1_sample()
     for h in (5, 20):
-        last = livecal.sessions_after(org[-1], h)[-1]
-        if not livecal.final(last, now):
-            raise SystemExit(f"V1 h={h}: the last window ends {last.date()}; the read waits")
+        _read_waits(livecal.sessions_after(org[-1], h)[-1], f"V1 h={h}: the last window", now)
     lockd = livecal.lock_view()
     if lockd is None:
         raise SystemExit("config/layers_lock.json is missing")
