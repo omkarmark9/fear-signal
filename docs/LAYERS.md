@@ -368,8 +368,10 @@ uncommitted code (What counts), and the writers refuse it.
      non-zero on a broken panel and shows how far Robinhood's bars are
      final (`robinhoods_own_bars_end`, and `names_short_of_latest_session`).
      Robinhood publishes a session name by name for hours after the close,
-     so until every name has a real bar, call again later (every name was
-     real by 10:05 UTC on 12-01) and save it; `rh_bars.py` saves the new
+     so until every name has a real bar, call again later and save it.
+     Every name was real by 10:05 UTC on 12-01. On 12-02, 28 of 134 were
+     published by 00:20 UTC and the rest between 08:31 and 10:15 UTC, so
+     the Robinhood step runs at about 10:15 UTC. `rh_bars.py` saves the new
      call under a name that sorts last. While fewer than 90% of the names
      are published, the check reports a thin session: that too means call
      again later, not a closure. A name with no real bar on the session

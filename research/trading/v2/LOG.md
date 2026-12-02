@@ -1131,3 +1131,24 @@ the layers' tests as committed at 27168c5. It was declared at 21:59:24 UTC
 and committed at 21:59:30 UTC (661f2fa), so it takes effect at 21:59:30.
 The commit was pushed to both branches before any layers file. The first
 layers file, for 12-02, is written by part 2 after 00:20 UTC.
+
+## 2026-12-02, the first layers file
+
+Robinhood published 12-01 for 28 of 134 names by 00:20 UTC. The calls at
+03:00, 06:00 and 08:30 UTC returned byte-identical data. One call with the
+window written as RFC3339 timestamps rules out caching. All 134 names were
+published by 10:15 UTC. Each earlier attempt refused cleanly: a thin
+session, with the advice to call again later. The 10:15 call was saved as
+a later-call file, and the check passed with no name short, masked or
+dropped.
+
+The 12-02 forecast was written from Robinhood's bars at 10:17:25 UTC, and
+`layers_2026-12-02.json` at 10:18:07 UTC, with the declared code (version 1)
+and a clean tree.
+- F2 used the 21:46 UTC snapshot and flagged the six 12-01 after-close
+  reporters: CRDO, CRNC, GTLB, MDB, MRVL and NTAP.
+- No newer snapshot went unused.
+- The harm stop counts 0 sessions so far.
+- The drift rate is 0.289, inside the validated range.
+
+From now on the routine's Robinhood step runs at about 10:15 UTC.
