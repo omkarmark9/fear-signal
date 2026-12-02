@@ -46,10 +46,12 @@ def sheet(as_of: str | None = None) -> str:
         t = by.get((a["ticker"], a["family"]), {})
         if a["family"] == "ND":
             line = f"  DO NOT ADD {a['ticker']} until the window ends ({a['window'].split('-> ')[-1].strip()})"
-            if t:
+            if t and t.get("excess") is not None and t.get("ret") is not None:
                 rel = -float(t["excess"])           # ND's excess is bearish-side: flip to stock-minus-benchmark
                 line += (f"; since the signal ({t['signal']}): stock {float(t['ret']):+.1%}, stock minus beta x basket "
                          f"{rel:+.1%} ({'call working' if rel < 0 else 'call not working so far'})")
+            elif t:                                 # a new signal: its window has not started, nothing to mark yet
+                line += f"; new signal at the close of {t['signal']}, its window starts at the {t['entry_open']} open"
             out.append(line + ". Tier 1 pilot.")
         elif a["family"] == "SR":
             out.append(f"  {a['ticker']}: SR display only (Tier 0, not traded); window {a['window']}.")
