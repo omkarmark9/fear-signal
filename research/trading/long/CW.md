@@ -1,0 +1,454 @@
+# CW: continuous residual winners, long equity (declaration)
+
+The judge of the long-equity design panel declared this family on 2026-12-02, before any return of any rule below was computed. Its status at declaration is Tier 0.
+
+- **Files.** `config/trading_long_cw.json` is the machine-readable form. Where the two differ, this file governs, and the difference is a defect to fix before the lock.
+- **Code.** It goes under `research/trading/long/`. `src/fearsignal` is pinned by model 2's prospective lock and is not touched; imports from it are fine.
+- **Judge's working files** (date arithmetic and recorded registry statistics only; no return computed), under `/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/long-equity/judge/`:
+  - `scripts/s01_registry_summary.py`
+  - `scripts/s02_schedule.py`
+  - `scripts/s03_prospective_dates.py`
+  - `scripts/s04_config.py`
+  - the matching files in `logs/`.
+
+## 1. The choice
+
+Three designers worked independently. Each proposed one long-equity family and computed signal-side counts only, never a return after a signal:
+- **CW**, continuous residual winners (empirical asset pricing, behavioural finance);
+- **AC**, buy the equal-weight AI basket at model 1's all-clear after an acute systemic episode (market-level risk premia);
+- **QR**, a quiet reclaim of the 52-week closing high after the name's own fear episode (practitioner).
+
+**Declared: CW, with two variants; CW1 is the primary.** AC and QR are not declared, computed nothing, and add no trial.
+
+| | CW | AC | QR |
+|---|---|---|---|
+| mechanism and prior | Intermediate-horizon momentum (Jegadeesh & Titman 1993; Asness, Moskowitz & Pedersen 2013), measured on residuals (Blitz, Huij & Martens 2011) and restricted to continuous paths (Da, Gurun & Warachka 2014). Among the most replicated anomalies; in large caps the long leg carries it (Israel & Moskowitz 2013). | Risk premia stay high after systemic stress (Bollerslev, Tauchen & Zhou 2009; Martin 2017; He & Krishnamurthy 2013). Sound on sign, small over 1–2 months. | 52-week-high anchoring (George & Hwang 2004) is replicated. The scare-then-reclaim filter has no direct test. |
+| distinct from the 227 prior trials | No prior trial ranks names on intermediate-horizon past returns or on path continuity. | Its states are model 1's bands, as in the 10 timing trials (T staircases t 0.30–1.33; RF1–3). | No prior trial uses 52-week highs. 25 of its 184 dev events share name and day with a prior event trial. |
+| inputs | Deterministic price transforms (model 1's σ and eligibility). Dev, paper and read run one function. | M_pct: refits on dev, frozen v3 live. 8 dev episodes under the refits, 4 under frozen v3. | Z: refits on dev, frozen v3 live, read at the 2 and 1 band edges. Scares before 2024-01-02 are invisible. |
+| parameters | Window, skip, top third, continuous half, schedule, H; all conventional. | Two bands, a systemic guard, H. | Seven conditions. |
+| dev sample | 190 events in 21 cohorts | 6 events | 184 events on 122 days, about 20 episodes |
+| per two years of paper | About 190 events in 21 cohorts; about 25 positions open, never fewer than 4 new per cohort. | About 4 events. | About 200 events, bunched after market panics. |
+| cost and delay | 0.2% round trip per 63 sessions at 10 bps. The formation window ends at t−21. | A whole-basket round trip per event. | A round trip per 60 sessions. The entry is the breakout's next open. |
+
+**Why CW.**
+1. **It fills the plainest gap in the search.** No prior trial ranked names on past intermediate-horizon returns. The long-side trials were short-horizon bets on one-day shocks. 59 of the 74 long event trials had t < 0; the 15 positive ones are 12 E3 variants with v ≤ −2.5, both E10 trials and one E9, none above t 1.74. All 12 IB trials were negative.
+2. **Its inputs are deterministic transforms of prices.** The dev rule, the paper rule and the read are one function, and nothing depends on point-in-time refits versus frozen v3.
+3. **Its book is steady.** Cohorts of 4–17 new names arrive every 21 sessions, with about 25 positions open. v2 found that the calendar-time series over-weights lone positions; CW never has one, so its calendar-time gate is well-behaved.
+4. **It is cheap and simple to trade.** It rebalances once a month and pays costs once per 63 sessions.
+
+**Why not AC.**
+- Six dev events, and about two a year live under frozen v3 (about 4 in two years), cannot pass or fail a test.
+- It selects no names.
+- Buying 2026's winners as a basket after drawdowns is the purest exposure to the universe's hindsight bias.
+- Its dev events (refits) are a superset of what the live rule (frozen v3) would trade.
+- Its state variable is the one the 10 timing trials already used.
+
+**Why not QR.** Its power is about CW's, but:
+- it reads Z at band edges where the refits and frozen v3 differ, so the tested and the traded event sets differ;
+- its events bunch after market panics: 74% of its scares were on systemic days, and 85% of its events came within 63 sessions of M_pct ≥ 1.5. A few recoveries would decide its gate, with thin stretches between them;
+- its specific conditioning is untested.
+
+Its 52-week-high idea can be declared separately later, and would count as further trials.
+
+**What CW cannot do.**
+- **Power is low** (6.5). A literature-sized net edge of +2–5% a year against β × basket gives an expected t of about 0.3–0.7 in the paper sample. The test can detect a large edge, about +10–15% a year; a miss will not refute a small one.
+- **The dev sample is not clean** (section 10).
+- **Expectations.** The judge expects no dev adoption (probability under 0.05), and a prospective claim with probability of about 0.1–0.2.
+
+**Closest prior trials** (all counted in 4.5):
+- **E5** holds the day's 10 lowest or highest names by model 1's Z or I, long, at H 5 or 20. Its t runs from −1.35 to −0.20.
+  - It is the only periodic cross-sectional ranking on the long side, but it ranks fear level, not residual drift.
+  - It shares name and day with at most 16 of CW's 197 unblocked dev events. That is about chance for a rule that fires 10 names a day.
+- **MAXA and IVOLA** hold the top 10 every 5 sessions by 21-day MAX or by 63-day IVOL, as bearish information; t −0.35 and −0.96. Both rank levels of path roughness; CW's ID is a sign balance.
+- **The clean basket** (P trials, t up to 2.72) is a near-index long-only tilt that drops recently shocked names. It shares the spirit of CW's continuity half, but only 34 of CW's 197 events fall on names it excludes that day.
+- **Good-news longs and E11's no-news winners.** The good-news longs are E2, E4 good, E8 good and E9 miss-pop. Like E11's no-news winners, they are short-horizon reactions to one-day moves. CW skips the last 20 sessions and wants gains without jumps.
+- **E12 up** buys after a segment shock at H 5 and 20, with t −2.13 and −1.90. It is short-horizon segment continuation. CW's residual is taken against the AI basket, so it carries 105-session segment drift: power_cooling is 25% of CW's dev events.
+
+## 2. 2026 results the judge read, and resemblance
+
+Before choosing, the judge read:
+- `docs/TRADING.md`;
+- `research/trading/candidates.md`, `PROSPECTIVE.md`, and `v2/PLAN.md` and `v2/LOG.md`;
+- the registry.
+
+Those documents report 2026 reads of ND1, RF1 and SR1, and of the five v2 StepM survivors.
+
+- **CW's continuity half** shares the spirit of v2's post-news theme (E6, E7, E14, the clean basket). The following have documented 2026 reads, and none replicated:
+  - E7 at H 20, at H 40 and at H 40 with inverse-vol weights;
+  - E11 winners at H 5, which is also a "winners" rule;
+  - E11F at H 10.
+
+  CW is a different rule: it ranks 105-session residual drift, skips the last 20 sessions, and holds 63.
+- **SR** buys systemic losers, and its 2026 read is documented. **RF** de-risks, and its 2026 failure is documented. Neither resembles CW.
+- **ND1's** 2026 read is documented. CW only drops names that are inside an open ND1 window, to match live's "do not add".
+
+None of these reads entered the choice, a parameter or a threshold. No 2026 return of CW is computed, now or later (section 5).
+
+## 3. The rule
+
+### 3.1 Inputs (point-in-time; all known at the close of signal session t)
+
+| input | definition | dev source / paper source |
+|---|---|---|
+| r_i,s | daily log return of the adjusted close | `trade_ohlcv.parquet` cut at 2025-12-31 / `engine.Prices.load(live=True)`, archive-restored |
+| rB_s | equal-weight mean of every universe name's r (`signals.basket_log_return`) | same |
+| βr_i,s | ⅔ × the OLS slope of r_i on rB over s−126..s−1 (≥ 100 obs), + ⅓ (`signals.trailing_beta`) | same |
+| σ_i,s | model 1's robust own scale (126 sessions, s excluded), NaN where not eligible (`rf.sigma`) | `data.load_dev_panel()` / the live panel via `signals.fear_features()` |
+| eligible, raw close, dv_med20 | as in `families._names` | as for σ and r |
+| ND1 entries | `families.ND`'s ND1 via `registry.entries`: `nd_select`, then `suppress_reentry` with H 20 and cap 5 by v | computed by CW's code from the same data |
+| β_i,t (benchmark) | `rf.beta` from `signals.rule_features` | same |
+| M_pct | the reported crash-state split only | `pit_market` cut at 2025-12-31 / frozen v3 |
+
+- σ, r, eligibility and the price fields are deterministic transforms of bars up to t, so they are point-in-time by construction.
+- Not used: Z, q_next, the regime probabilities, earnings dates and the half-day list.
+
+### 3.2 Signal on schedule day t
+
+1. **Schedule.** Every 21st NYSE session, counting 2024-01-02 as session 0. The sessions are the ones the exchange holds: `trading/calendar.py`'s table plus any declared unscheduled closures. On dev they are the price cache's dates.
+   - Dev schedule days:
+     - 2024: 01-02, 02-01, 03-04, 04-03, 05-02, 06-03, 07-03, 08-02, 09-03, 10-02, 10-31, 12-02;
+     - 2025: 01-02, 02-04, 03-06, 04-04, 05-06, 06-05, 07-08, 08-06, 09-05, 10-06, 11-04, 12-04.
+   - Next: 2026-12-07, 2027-01-07, 2027-02-08, 2027-03-10, …
+   - A half-day is an ordinary schedule day.
+2. **Residual.** u*_i,s = (r_i,s − βr_i,s · rB_s) / σ_i,s, which is `signals.residual_sigma(prices, rf.sigma)`. Never use `rule_features.u`: it starts on 2023-11-28 and would empty the early windows.
+3. **Formation window.** W_t is sessions t−125..t−21: 105 sessions, skipping t−20..t. n_i,t is the number of finite u* in W_t, and n ≥ 84 is required.
+4. **Scores.**
+   - MOM_i,t is the mean of the finite u* in W_t.
+   - ID_i,t = sign(MOM) × (share of u* < 0 − share of u* > 0), with the shares taken over n.
+5. **Ranking universe U_t.** Names that pass `families._names` and have finite MOM and ID. `_names` requires:
+   - eligibility;
+   - a raw close ≥ $5;
+   - a median raw close × volume over t−20..t−1 of at least $20M, computed from ≥ 15 values.
+6. **Winners.** Rank U_t by MOM, descending, with ties broken by universe column order. Keep ranks ≤ ⌈|U_t|/3⌉ that also have MOM > 0.
+7. **CW set.** Rank the winners by ID, ascending, with the same tie rule. Keep ranks ≤ ⌈|winners|/2⌉. The rest of the winners (DW) form the declared contrast.
+8. **ND1 block.** Drop a name that has an ND1 entry at any session t−20..t, whatever ND's tier. This covers every ND1 window open at the open of t+1, plus the one closing at that open.
+9. **No re-entry, and a cap.** Apply `signals.suppress_reentry(mask, H, priority=ID, cap=20)`, run continuously from the anchor.
+   - A name the variant holds cannot be selected again until its exit.
+   - At most 20 new names a day, in ID-ascending order. The cap never binds on dev.
+
+### 3.3 Variants (1-SE order)
+
+| variant | H | role |
+|---|---|---|
+| CW1 | 63 | Primary, and the prospective claim. Jegadeesh & Titman 6/1/3; 3 cohorts overlap. |
+| CW2 | 126 | Second. 6/1/6, the hold Da, Gurun & Warachka study; 6 cohorts overlap. Reported in the paper test. |
+
+There are no other variants. W (all winners) and DW are contrasts, never candidates.
+
+### 3.4 Execution and accounting (`engine.run_cohorts`)
+
+- **Timing.** Signal at the close of t, buy at the open of t+1, sell at the open of t+1+H. The delay check uses t+2 and t+2+H.
+- **Orders.** Equal weight within a cohort; long shares; market-on-open orders; no stops.
+- **Costs.** 10 bps per side, model 2's base. 25 bps per side is the stress for gate (d); 50 bps is reported.
+- **Tradability.** A close at t, an open at t+1, and a 20-session median dollar volume of at least $5M. A name that fails is not entered.
+- **Rolls.** H is a multiple of 21, so every exit falls on the open after a schedule day. A name still selected there is sold and bought back at that open, and the round trip is charged. This is conservative: live would keep the shares.
+- **Overlap rules.**
+  - Up to 3 cohorts (CW1) or 6 (CW2) are open at once.
+  - A name is held at most once per variant.
+  - Each variant is a separate book.
+  - Positions run to their time exit, whatever later ND, SR or RF signals say. ND's typed exits apply to core holdings only (sizing declaration, section 6).
+- **Benchmark.** β_i,t × the equal-weight basket of every engine-tradable name, bought and sold at the same opens. β_i,t is `rf.beta`, or 1.0 if missing; this is exactly `engine.run_cohorts(..., beta=rf.beta)`. The plain basket is reported.
+- **Halted or delisted names** are held at their last price until the planned exit (the engine's convention).
+
+### 3.5 Gate series and event statistics
+
+- **Gate series: `ct_excess_net`**, the calendar-time portfolio (Fama 1998).
+  - Each session, every open position gets equal weight. Each is measured against β × its cohort's basket over the same leg, net of costs.
+  - The series is 0 when no position is open.
+  - Its mean and t come from the stationary-bootstrap long-run variance with mean block 20 (`gates.variant_stats`).
+- **Reported: the 1/H series (`excess_net`).** With one cohort every 21 sessions it is about 1/21 of the gate series, with nearly the same t.
+- **Events.** Each event's excess is e = R_i − β_i,t R_B − the round-trip cost (the engine's `trades.excess_net`). Reported:
+  - the mean and median;
+  - CR1 t clustered by signal day (each cohort is one cluster and one episode);
+  - counts by year;
+  - distinct names.
+
+### 3.6 Signal-side counts on dev (the designer's; reproduced before any return)
+
+| set | events | signal days | notes |
+|---|---|---|---|
+| CW1 (H 63) | 190 | 21 (to 2025-09-05) | 103 in 2024, 87 in 2025; 87 names; ≤ 6 per name; about 25 open, at most 33 |
+| CW2 (H 126) | 117 | 18 (to 2025-06-05) | 80 in 2024, 37 in 2025 |
+| CW1 without the ND1 block | 197 | 21 | |
+| DW (H 63) | 201 | 21 | |
+
+- Source: `design-behavioral/logs/06_final_counts.json`.
+- The dev code must reproduce these four counts exactly before any return is computed. A difference stops the run until it is explained in the run log.
+- The engine's count after tradability is reported alongside.
+
+## 4. Dev evaluation, 2024-01-02..2025-12-31 (once)
+
+### 4.1 Inputs, locks and the run
+
+- **Model 1's panel** comes from `data.load_dev_panel()` (dev.parquet).
+- **The other inputs**, `trade_ohlcv.parquet`, `pit_signals.parquet` and `pit_market.parquet`, are each cut to dates ≤ 2025-12-31 immediately after reading.
+- **Each file's SHA-256** is checked against `config/trading_inputs.json`. The reference implementation is `design-behavioral/scripts/devinputs.py`.
+- **Never read** `holdout.parquet`, or anything that loads it: `data.load_live_panel`, `signals.fear_features()` and `backtest.load_inputs()`.
+- **Signals stop** so that every cohort exits by 2025-12-31: CW1's last signal is on or before 2025-09-30, CW2's on or before 2025-07-01.
+- **The run happens once**, from the locked code (6.1) on a clean tree.
+  - Its start is logged in `outputs/trading/long/CW/dev/RUNLOG.md` before any return is computed.
+  - The result records the rule code's SHA-256. A later change to the rule code voids the result, and the run is repeated once with a logged reason.
+  - Any other second run also needs a logged reason.
+
+### 4.2 Gates (at 10 bps unless stated)
+
+- **(a)** The variant chosen by the 1-SE rule has t ≥ 1 on its gate series. The 1-SE rule takes the first variant, in the order CW1, CW2, whose mean is within one s.e. of the best mean.
+- **(b)** The family's calibrated SPA_c p-value across CW1 and CW2 is ≤ 0.05.
+  - The test is `gates.family_spa` with B = R = 999, block 20, seed 0.
+  - Holm runs over this family alone (m = 1).
+- **(c)** Signatures C1–C3 hold for the chosen variant.
+- **(d)** The chosen variant's gate mean is > 0 at 25 bps per side, and > 0 with a one-day delay.
+- **(e)** v2's registry rule holds over the union registry (4.5):
+  - StepM at FWER 10% rejects the chosen variant;
+  - its DSR is ≥ 0.95;
+  - the union's PBO is < 0.5;
+  - the random-name placebo percentile is ≥ 0.95;
+  - the per-event CR1 t, clustered by cohort, is ≥ 2.
+
+### 4.3 Required signatures (sign only)
+
+- **C1, not realized beta.** OLS of e on [1, R_B], CR1 by signal day: the intercept is > 0.
+- **C2, frog in the pan.** The ID slope is < 0 in a cross-sectional regression:
+  - at every dev schedule day, take every winner (ND1 block applied; no re-entry rule; no cap), with its H-session e at 10 bps under engine accounting;
+  - standardise MOM and ID across that day's winners as z-scores, using days with at least 3 winners;
+  - run OLS of e on [1, z(MOM), z(ID)], CR1 by signal day.
+- **C3, hindsight guard.** The mean of e − base_i(H) is > 0, where base_i(H) comes from `backtest.same_stock_baseline` on dev.
+
+### 4.4 Placebo, calibration and robustness
+
+- **Random-name placebo** (gate e).
+  - 1,000 draws, seed 20261202.
+  - Each draw keeps the variant's real signal days and its count of new names per day. It draws the names uniformly from U_t, among those that are engine-tradable with an open at t+1.
+  - It uses the same H, the same β benchmark and 10 bps.
+  - The percentile is the share of placebo gate means below the real one. The per-event percentile and the plain-basket version are reported.
+- **Gate calibration** (reported, as `placebo.calibrate`). 300 replications:
+  - with CW1's and CW2's real timing and counts;
+  - with names drawn at random from the basket's universe;
+  - against the plain basket, with B = R = 199 and seed 20261202.
+
+  It gives the false-adoption rate of gates (a) and (b).
+- **Robustness.** 25 bps and the one-day delay are gate (d); 50 bps is reported.
+
+### 4.5 Multiple testing: every prior trial counts
+
+- **The union registry** holds 229 series on the 502 dev sessions, with missing values set to 0:
+  - the 215 v2 trials in `outputs/trading/v2/trial_series.parquet`: 174 event trials (74 long, 100 bearish information), 25 portfolio, 10 timing and 6 ensembles, with the 10 v1 variants included;
+  - the 12 IB trials in `outputs/trading/v2/ib/trial_series.parquet`;
+  - CW1 and CW2, as gate series at 10 bps.
+- **N_eff** is the participation ratio of the union's correlation matrix (`multitest.effective_trials`). For the 227 trials before CW it was 15.9.
+- **The statistics:**
+  - StepM: `multitest.stepm`, α 0.10, block 20, B 4,000, seed 0;
+  - PBO: `multitest.pbo_cscv`, S 16;
+  - DSR: `multitest.deflated_sharpe`, with N = N_eff and Var[SR] taken across the 229 series.
+- **Also reported:** the same without IB (215 + 2 = 217), and the DSR with N = 229.
+- **Storage.** CW's series go to `outputs/trading/long/CW/dev/`. v2's and IB's files are read, never written.
+- **What is not a trial.** The judge's choice used no returns and adds no trial. W, DW, the phase shifts and the placebos are diagnostics, never candidates, and are not appended.
+- **The bar.** With N_eff ≈ 16, DSR ≥ 0.95 needs a dev t of about 4.
+
+### 4.6 Reported only
+
+- The W and DW contrasts, and mean e(CW) − mean e(DW).
+- By year; by segment; leaving out one segment; leaving out one name (minimum t).
+- M_pct ≥ 1 against M_pct < 1 at the signal: the crash state of Daniel & Moskowitz (2016).
+- Signals with any calm-day |v| ≥ 3 in t−20..t, against those with none.
+- The plain basket and the 1/H series.
+- The share of the H-session gross excess earned by the close of session 21 (`families.partial_excess`). The mechanism predicts a gradual drift.
+- The 21 phase-shifted schedules (the anchor plus 0..20 sessions), as a distribution.
+- 10, 25 and 50 bps; a two-day delay.
+- The 1-SE choice, and the power inputs for P-CW (6.5).
+
+### 4.7 The dev adoption rule, and what the verdict does
+
+- **Adopted on dev** if and only if gates (a)–(e) all hold; otherwise **not adopted**.
+  - The verdict goes to `outputs/trading/long/CW/dev/dev_result.json`, never to `config/trading_selected.json`.
+- **What the verdict never does.** It never changes P-CW, its sample, its threshold or the tier rule, and it never raises the tier. The reasons:
+  - the dev sample is not clean (section 10);
+  - it holds only 21 cohorts;
+  - gate (e) needs a t near 4.
+- **What the verdict does.**
+  - It sets the headline power branch (6.5).
+  - Its events enter IR_post, which decides whether a prospective claim reaches Tier 1 (6.7).
+
+## 5. 2026: not read
+
+No return of any session in 2026-01-02..2026-11-27 is computed for CW, now or later. A single descriptive read would carry no weight and adds risk:
+- documented 2026 reads of related rules (section 2) contaminate it;
+- model 2's holdout is closed for selection;
+- 2026 is the year that chose the universe, so a buy-the-winners read there is biased toward a pass;
+- a read would only add a forking path.
+
+Two clarifications:
+- Sessions after 2026-11-27 and before the sample belong to no CW sample.
+- The first paper formation windows use 2026 daily residuals as signal inputs only. That is not a 2026 outcome.
+
+## 6. The prospective paper test
+
+### 6.1 Lock and start
+
+- **Order of commits.**
+  1. The declaration is committed first: this file and `config/trading_long_cw.json`.
+  2. Then the code is committed and locked: `research/trading/long/cw.py` (the rule), `cw_dev.py`, `cw_paper.py`, `cw_read.py` and `tests/test_long_cw.py`.
+- **The lock**, `config/trading_long_cw_lock.json`, records:
+  - each file's SHA-256;
+  - git's tree of `src/fearsignal` at HEAD;
+  - the Python, numpy, pandas, scipy and pyarrow versions.
+- **When the lock takes effect.** At the git author time of the commit that adds it, which is the layers lock's convention. It may be replaced freely before the first countable schedule day; after that, any change is an amendment (section 9).
+- **Countable cohorts.** The first 21 CW1 schedule days whose open (09:30 New York) is later than both the declaration commit and the commit of the lock then in force.
+  - The rule runs continuously from the 2024-01-02 anchor, as on dev.
+  - Names the rule still holds from earlier cohorts are not new entries, so the first countable cohorts are smaller than dev's first.
+  - Earlier cohorts are practice and are never counted.
+- **Dates.**
+  - If both commits come before 09:30 New York on 2026-12-07: cohorts 2026-12-07..2028-08-09, sample sessions 2026-12-08..2028-11-08.
+  - If they come later, the dates move by about a month per missed schedule day. For example, with a first cohort on 2027-01-07: cohorts to 2028-09-08, sessions 2027-01-08..2028-12-08.
+
+### 6.2 Sample
+
+- **Sessions.** The sessions the NYSE holds from the first countable cohort's entry (t1+1) to the 21st cohort's exit (t21+64). That is 484 sessions if there is no unscheduled closure, and it matches dev's 21 cohorts.
+- **Events.** The positions of the 21 countable CW1 cohorts that the engine enters: about 190.
+- **CW2** is read on its first 18 countable cohorts, whose exits fall inside the same sample.
+- **Data rules** are those of `research/trading/PROSPECTIVE.md`:
+  - both live caches, with purged names restored from the archive, refreshed with one end at least 30 minutes after the close;
+  - in every session, usable bars for ≥ 90% of the universe less declared exits, and never fewer than 75%;
+  - unscheduled closures (`--closed`) and exits (`--exited`) declared at the read, as corrections of fact;
+  - the read's data define the event set, and the read lists every difference from the tracker's tickets.
+
+### 6.3 Read
+
+- **Once,** by `research/trading/long/cw_read.py` at the locked version, after the bars of the last sample session are final in both caches.
+- **It refuses** in any of these cases:
+  - before the sample is complete;
+  - unless the locked files, `src/fearsignal`'s tree and the environment match the lock (for the environment, a logged `--env-reason` overrides);
+  - with an uncommitted change under `research/trading/long` or `config`;
+  - if a trace of an earlier read exists (its outputs, or the git-ignored marker `data/raw/cw_read_marker.jsonl`), unless `--rerun-reason` is logged.
+- **Records.**
+  - Its start (window, last cohort, input SHA-256s) is written to the marker and the run log before any outcome is computed.
+  - The result is `outputs/trading/long/CW/prospective/read_<time>.json`, with a git-ignored copy and a completion record in the marker.
+
+### 6.4 Claim P-CW
+
+Over the sample, at 10 bps per side unless stated, CW1 is claimed if and only if all three hold:
+1. the gate series' mean is > 0 with one-sided p < 0.05: its SB(20) t is ≥ 1.645, against N(0, 1);
+2. the per-event mean e is > 0;
+3. the gate series' mean at 25 bps per side is > 0.
+
+This is a single claim at one-sided α = 0.05. It is not part of model 2's P2-1/P2-2 Holm family. CW2 is reported, never claimed.
+
+### 6.5 Power (stated now; the figures are computed by the dev run)
+
+- **Formula.** se_p = se_dev × √(502/484), where se_dev is the SB(20) s.e. of CW1's dev gate series. Power(δ) = 1 − Φ(1.645 − δ/se_p).
+- **Headline effect size.**
+  - If CW is adopted on dev, δ is CW1's dev gate mean.
+  - Otherwise, δ_min = +2.0 bp/day, about +5% a year at 10 bps.
+- **Always reported:** δ_min, 2δ_min, and half the dev mean when it is > 0.
+- **At the dev effect,** the sample matches dev's size, so the expected prospective t is about the dev t.
+- **A priori figures** (assumed, not measured):
+  - assumptions: a 25-position book, a residual daily s.d. of 1.6–1.8% per name, and a residual correlation of 0.05–0.10;
+  - these give a gate series s.d. of about 0.55–0.65% a day, and se_p of about 2.5–3.0 bp/day.
+
+  | δ | power |
+  |---|---|
+  | δ_min, 2 bp/day (+5% a year) | about 0.16–0.20 |
+  | 4 bp/day (+10% a year) | about 0.38–0.48 |
+  | 6 bp/day (+15% a year) | about 0.64–0.78 |
+
+### 6.6 Interim harm stop (one look)
+
+- **When.** At the close of the sample's 242nd session: 2027-11-23 if the lock is in time.
+- **The statistic.** The tracker computes the SB(20) t of the gate series over sessions 1..242, on countable positions only.
+- **The rule.** If t ≤ −2.0, the test stops for harm: there is no read, and the family is closed at Tier 0 under this declaration. Otherwise the tracker writes only "continue".
+- **Its cost.** It can only prevent a claim. It fires about 2.3% of the time with no effect, and under 1% of the time at δ_min.
+
+### 6.7 Consequences (mechanical)
+
+| outcome | consequence |
+|---|---|
+| harm stop | Closed as harmful; Tier 0. The tracker stops issuing tickets. There is no read. |
+| claimed, IR_post > 0 | Tier 1, for cohorts signalled after the read. Earlier positions stay paper. |
+| claimed, IR_post ≤ 0 | Tier 0 ("claimed; not traded"). |
+| not claimed, gate and per-event means both > 0 | Tier 0 ("inconclusive"). The tracker continues. A further test needs a new declaration that counts this read. |
+| gate or per-event mean ≤ 0 | Tier 0 ("not supported"). Closed; the tracker stops issuing tickets. |
+
+**IR_post** is `sizing.ir_post` over CW1's dev and sample events at 10 bps:
+- prior N(0, 0.05²);
+- N_eff = the number of distinct ISO weeks with an entry, about 42;
+- no 2026 event enters it.
+
+**Reported at the read:**
+- CW2;
+- C1–C3 on the sample;
+- the placebo percentile, from 1,000 draws from U_t;
+- 25 and 50 bps; a two-day delay;
+- the plain basket and the 1/H series;
+- the per-event CR1 t by cohort;
+- results by segment, and the M_pct split (frozen v3);
+- differences between the tracker and the read.
+
+## 7. Tiers and sizing
+
+- **Tier 0** until P-CW is claimed: paper tickets only, no money.
+- **Tier 1 (pilot)**, after a claim with IR_post > 0:
+  - **Risk budget per ticket:** RB = min(0.25% of NAV, 0.25 × IR_post) / (1 + (n − 1)ρ_t), as a 1-s.d. loss over H.
+    - n is the number of CW positions opened in the last 5 sessions, today's included.
+    - ρ_t is `sizing.equicorrelation`, as for SR.
+  - **Notional:** RB × NAV / σ̃_i(H), with κ from the nearest declared horizon (40 for H 63).
+  - **Caps, brakes and execution** follow `research/trading/declaration.json`, sizing_and_risk sections 3–8. CW's gross is also capped at 40% of NAV, within the 60% tactical total.
+  - **Instruments:** shares, bought only. Never shorted; no options. A roll keeps the shares and resizes them at the open.
+- **No tier above 1** is available under this declaration.
+- **After promotion,** ND's monitors apply, with the per-trade s.e. (sd/√n):
+  - **Guard.** After every 25 closed live events, CW is suspended (Tier 0, pending a review on dev and sample data only) if the running per-event mean is below the sample's per-event mean minus 2 s.e.
+  - **Demotion.** After each closed event from the 40th on, CW drops to Tier 0 if the mean of the last 40 is below −1 s.e.
+  - **Re-promotion** happens only through a new prospective test.
+
+## 8. Daily paper tracker
+
+- **Command:** `python research/trading/long/cw_paper.py`.
+- **When it runs.** Once per session, after that session's bars are final (close + 30 minutes; 13:30 on a half-day) and both live caches end on it, and before the next open.
+- **What it reads.** The caches the routine refreshes; it pulls no data itself. Its inputs are built as trading-live builds them:
+  - `engine.Prices.load(live=True)`;
+  - model 1's live features;
+  - `signals.rule_features`;
+  - ND1, computed from the same data;
+  - frozen v3's M_pct, reported only.
+- **Before its first live run** it is rehearsed on dev inputs only, because the live loaders read `holdout.parquet`.
+- **Outputs:** append-only JSON lines under `outputs/trading/long/CW/paper/`, for both CW1 and CW2.
+  - `tickets.jsonl`, written at each schedule day's close for the next open. One row per buy, roll and sell, with:
+    - the signal date, ticker, variant, tier 0, the action, and the share count;
+    - the planned entry and exit opens;
+    - a sample tag: countable k/21, practice, or after the sample;
+    - the inputs: MOM, ID, n, the MOM and ID ranks, |U_t|, the number of winners, the CW set's size, β, σ, segment, raw close, dv_med20, the ND1 block flag, and M_pct.
+  - `fills.jsonl`, written at the next close: the open used, or "not entered" (no open, or untradable).
+  - `marks.jsonl`, written at every close. For each open position: its close, its return since entry, β × the basket since the same open, and its excess since entry (entry cost only).
+  - `exits.jsonl`, written at the exit session's close: the exit open, the H-session gross and net returns at 10 and 25 bps, the basket return, β, and the excess.
+  - `session_<date>.json`, written once per session: counts, the next open's actions and the tier. At session 242 it adds the harm decision, and nothing else about the interim.
+- **Append-only rules.**
+  - Every row has an id, the code's SHA-256, `data_through` and its write time.
+  - A row written at or after the next open is marked late.
+  - A correction is a new row that cites the original; nothing is rewritten or deleted.
+  - A session is never written twice.
+- **The record.** The tracker's rows are the issued record. The read recomputes everything from the data by the rule.
+
+## 9. Amendments
+
+- Amendments are allowed only before the read, with a logged reason in `research/trading/long/LOG.md`.
+- The claim, its threshold, the sample's size, the interim rule and the tier rule never change.
+- A change that alters a countable cohort's event set, or any read statistic, restarts the countable cohorts at the first schedule day after the change's commit.
+- Declared closures and exits are corrections of fact, not amendments.
+
+## 10. Risks, disclosed now
+
+1. **Power** (6.5). Only a large edge is likely to be claimed.
+2. **Hindsight-chosen universe.** The 134 names are 2026's AI winners, which biases buy-strength rules up on dev. C3 strips each name's average drift, but not timing luck. Only the prospective test is clean.
+3. **Momentum crashes.** Sudden unwinds of a hot sector and rebounds led by the weakest names hurt momentum (Daniel & Moskowitz 2016). 8 of the 24 dev schedule days had M_pct ≥ 1; the split is reported.
+4. **Segment concentration.** power_cooling is 25% of dev events, against 13% of the universe. CW carries segment momentum (Moskowitz & Grinblatt 1999).
+5. **Contamination.** The designer and the judge read v2's dev results, and CW's continuity direction agrees with v2's post-news theme. The dev test is not independent of v2's search.
+6. **Decay and crowding.** Published anomalies decay (McLean & Pontiff 2016), and AI names are crowded.
+7. **Coupling to ND1** through the block: it removed 7 of 197 dev events.
+8. **Implementation traps:**
+   - using `rule_features.u` instead of `residual_sigma`;
+   - loaders that read `holdout.parquet`;
+   - the ND1 window boundary;
+   - the 2029 NYSE tables, which the tracker needs to date exits from about July 2028. Adding them is operational, not an amendment.
+
+---
+
+*Builder's record, appended at the declaration commit; not part of the judge's text.* Everything above the rule is the judge's declaration, verbatim. `config/trading_long_cw.json` is the judge's config byte for byte (18,414 bytes, one line, no trailing newline; identical to the judge's `logs/config_cw.min.json`). Its SHA-256 is `cf78437c377a4af405aa0b56b9001a10dc093284bc7b5ec770b2520f5f088619`.
