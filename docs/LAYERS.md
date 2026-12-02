@@ -333,6 +333,17 @@ it is missing, and more than 5% missing marks the read as impaired.
 Everything is committed before it is used; nothing below may run from
 uncommitted code (What counts), and the writers refuse it.
 
+From 2026-12-02 the routine runs as three scheduled tasks on New York
+time, every weekday that is an NYSE session:
+- **16:47, the close evaluation:** steps 1-4 and 6 on Yahoo's bars, then
+  the evaluation against the declared rules only.
+- **06:12, the pre-open run:** Robinhood's bars, step 4 again, and step 5
+  with `--source robinhood`. While Robinhood is still publishing, it
+  retries once about 75 minutes later.
+- **08:38, the backstop:** if no forecast is written yet, it calls
+  Robinhood once more, else falls back to `--source yahoo`, before the
+  09:30 open.
+
 0. **Code.** Before the first layers file, and after any change to
    `layers.py`, `earnings_pit.py`, `guard.py`, `livecal.py` or
    `fit_layers.py`: commit the code, run
