@@ -1,14 +1,15 @@
 {
  "what": "CW's lock (research/trading/long/CW.md 6.1): SHA-256 of each locked file, git's tree of src/fearsignal at HEAD, and the environment. It takes effect at the git author time of the commit that adds it.",
  "files": {
-  "research/trading/long/CW.md": "47e807f0cdfb03b649d82bbc2f991a0165155985561c128d7e44956ea6823108",
+  "research/trading/long/CW.md": "9783d563b065de2956df571960c30d0afe5ba3ea3ccaeed05d4edd0cf0b9a96e",
   "config/trading_long_cw.json": "cf78437c377a4af405aa0b56b9001a10dc093284bc7b5ec770b2520f5f088619",
   "research/trading/long/cw.py": "e81e1fc5da43c6c89751ace3d42d85268967fe2156cc9a3ee30f18bf9d2e826d",
-  "research/trading/long/cw_lock.py": "5eb9d54ab451e2c2696393e3e3a807d0928c954f866eeb698e30d4794abc757d",
+  "research/trading/long/cw_lock.py": "99260d1a8056e0e2ad1434393bcd8900e3dbb4fe77be2e035628c2be62fc96e8",
   "research/trading/long/cw_dev.py": "6ab0ea544e81b51d040a359e107c7df3e18ffef73adc62e6accdc9032a2bf2f4",
-  "research/trading/long/cw_paper.py": "4a7571697867ea85a10485666955d5b1e8008b20f666a3aea58099c8c7e26400",
-  "research/trading/long/cw_read.py": "373a96d8716d2292cc4066643058d1749060fa05dadc85a4282a5f302103264b",
-  "tests/test_long_cw.py": "d0867a755ec419206e51087ada11284793149bcd66527794d089dd2016dc49ae"
+  "research/trading/long/cw_paper.py": "7c0959ccc1fdd63d8b2da73eb03775c0f81d445ed0b0c24b9b0dde826c236927",
+  "research/trading/long/cw_read.py": "2b92ad23f3c48f12e2ac12d279966938509281b005fa57c82488c91c0b5543d0",
+  "tests/test_long_cw.py": "78062df703994a624b2906406d6b40a3f5f187f06335078b3c6df3991064a528",
+  "research/live/livecal.py": "d3ae78201f9e4d63e69e5e479f5cee978f2cbbd915b4e1e859bcbc01dca7a45b"
  },
  "src_fearsignal_tree": "e448f96512dda7d6558e7baed4d9671914c0a3ca",
  "environment": {
@@ -21,5 +22,5 @@
    "pyarrow": "26.0.1"
   }
  },
- "made_utc": "2026-12-03T00:21:19Z"
+ "made_utc": "2026-12-03T02:24:09Z"
 }
