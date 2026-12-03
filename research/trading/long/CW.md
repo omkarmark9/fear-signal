@@ -492,3 +492,31 @@ This is a single claim at one-sided α = 0.05. It is not part of model 2's P2-1/
 3. **The read's record.** The read refuses, writing nothing, without the pinned closes or with a session from the anchor through the sample's last missing from the recorded closes.
 4. **Splits.** A session caught up late after a split records its close then (today's close x the declared ratio), once the split is declared in the committed, append-only `config/trading_long_cw_splits.json`; until then the run refuses, writing nothing. A declared data correction records today's close. On-time runs are unchanged.
 5. **Idle runs** write nothing.
+
+*Builder's record, appended on 2026-12-03 before the first countable schedule day (2026-12-07 09:30 New York), after the fourth review (of `770a93e`); not part of the judge's text. Detail, reasons and the operator's step for each refusal: `research/trading/long/LOG.md`, "fourth review's fixes before the first countable schedule day". The rule, the schedule, the claim and the sample are unchanged.*
+
+1. **Operational re-locks keep the read.** A countable session may have recorded src/fearsignal code other than the lock's. The read accepts it only when both hold:
+   - a committed revision of the lock records that code's hash, with a git tree that hashes to it;
+   - the code differs from the code at read time only in the exchange's calendar tables (literal values of `NYSE_HOLIDAYS`, `HALF_DAYS` and `HALF_DAYS_COVER_THROUGH`), with every other statement and file unchanged.
+
+   Otherwise the read refuses, naming the hash, its sessions and the files. The result lists each re-lock. To extend the tables, commit the table edit alone, then the new lock (`cw_lock.py --write`), and log both in LOG.md.
+2. **Crash repair** (this replaces item 1 of the third record above).
+   - Rows of a session that has no session file are provisional. They are never part of the record, and they are cut before the session is written again.
+   - Each cut is recorded first, in `crash_repairs.jsonl`, and the cut bytes are kept whole. A rerun therefore writes the rows its own data and clock give, and the session file lists every repair of the session.
+   - A kill is resolved by rerunning the tracker. Some refusals are not resolved by a rerun: one that names a file changed after the kill, a damaged line, a damaged read file or an inconsistent closing ticket. LOG.md gives the step for each.
+3. **The read's files** are written whole. A damaged read file makes every tracker run refuse, naming the file and the step.
+4. **Declarations** (exits, splits) are replayed per key in declared_utc order:
+   - a repeated declaration is a reported no-op;
+   - a retraction of what does not stand refuses;
+   - a key may be declared again after its retraction.
+5. **Lock scope.** Every run checks:
+   - that the locked modules are loaded from their locked paths;
+   - that src/fearsignal holds only `.py` sources, read from this checkout;
+   - the static config files the inputs depend on (`config/frozen_v3.json`, `config/trading_inputs.json`), now in the lock.
+
+   Session files record the SHA-256 of the declarations files (closures, exits, splits).
+6. **One run at a time.** The tracker and the read each hold an exclusive lock for their whole run.
+7. **Splits.**
+   - A late session's re-based closes record the close, today's close, the factor and the declarations.
+   - The refusal of an undeclared re-scale states the accepted window.
+   - A vendor correction is declared effective on the first session after the last recorded one.

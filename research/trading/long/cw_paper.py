@@ -11,21 +11,32 @@ on it, before the next open. It pulls no data. Its inputs are built as trading-l
 under frozen v3, signals.rule_features); ND1 is computed from the same data by cw.Rule; frozen v3's
 M_pct is reported only. Declared closures come from config/live_closures.json (research/live/livecal.py).
 Declared exits (names that left the market) come from config/trading_long_cw_exits.json: committed,
-append-only, its "exits" (ticker, date = the name's last session, reason, source) less its "retractions"
-(the same keys and declared_utc; a retraction must cite a declared exit), as livecal subtracts retracted
-closures; the read takes the same file. Declared splits come from config/trading_long_cw_splits.json:
-committed, append-only, its "splits" (ticker, effective = the first session on the new basis, ratio =
-new shares per old share, kind "split" or "correction", source, declared_utc) less its "retractions"
-(the same keys and a reason); see "Late sessions after a split" below. On the live path (no injected plan)
-the git history of both files, the working copy included, is checked append-only before anything is read.
+append-only, its "exits" (ticker, date = the name's last session, reason, source, declared_utc) and its
+"retractions" (the same keys); the read takes the same file. Declared splits come from
+config/trading_long_cw_splits.json: committed, append-only, its "splits" (ticker, effective = the first session
+on the new basis, ratio = new shares per old share, kind "split" or "correction", source, declared_utc) and its
+"retractions" (the same keys and a reason); see "Late sessions after a split" below. What stands is the replay of
+both lists, per key (an exit's ticker and date; a re-scale's ticker, effective, ratio and kind), in declared_utc
+order (review finding V3-3, ``replay``): a declaration of a key that stands is a no-op (reported in the session
+file), a retraction of a key that does not stand refuses, a key may be declared again after its retraction, and a
+declaration and a retraction of one key at one declared_utc (a tie: no order) refuse. On the live path (no
+injected plan) the git history of both files, the working copy included, is checked append-only before anything
+is read.
 
 Every run (live, dry run and rehearsal) first checks each locked file's SHA-256 against
-config/trading_long_cw_lock.json, the content hash of src/fearsignal against the lock's
-src_fearsignal_sha256 (cw_lock.src_sha256: git-free, every file but bytecode caches), and that the
-fearsignal package is imported from this checkout's src/fearsignal (cw_lock.check_files: not git, not the
-tree's cleanliness), and refuses, writing nothing, on a mismatch: run the locked code, or replace the lock
-(free before the first countable schedule day; after it an operational re-lock as CW.md's builder record
-defines it, or an amendment logged in LOG.md). It refuses a stale panel (a later session's bars are final but the caches
+config/trading_long_cw_lock.json, the modules loaded (cw, cw_lock, cw_paper, cw_read, cw_dev and livecal each from
+its locked path, every fearsignal module from a .py file under this checkout's src/fearsignal: review findings
+V3-4, V3-5), that src/fearsignal holds no file but .py sources outside __pycache__/, the content hash of
+src/fearsignal against the lock's src_fearsignal_sha256 (cw_lock.src_sha256: git-free, every file but bytecode
+caches in __pycache__/), that the fearsignal package is imported from this checkout's src/fearsignal, and the
+static config files the inputs depend on (config/frozen_v3.json, config/trading_inputs.json) against the lock's
+config_files (cw_lock.check_files: not git, not the tree's cleanliness), and refuses, writing nothing, on a
+mismatch: run the locked code, or replace the lock (free before the first countable schedule day; after it an
+operational re-lock as CW.md's builder record defines it, or an amendment logged in LOG.md). One CW run at a time:
+the tracker (live, dry run, rehearsal) and the read hold an exclusive lock (cw_lock.run_lock, data/raw/cw_run.lock)
+for the whole run, and a second run refuses, writing nothing. A read result in the reads directory that is empty
+or not a complete JSON object refuses every run, naming the file and the operator's step (``read_doc``: review
+finding V3C-1). It refuses a stale panel (a later session's bars are final but the caches
 end earlier), a broken one (price dates that are not the sessions the exchange held from the anchor, or
 usable bars in either cache for fewer than 90% of the universe less the names declared to have left the
 market before the session, never fewer than 75%), a declared exit that is not the name's last usable bar,
@@ -55,19 +66,21 @@ append-only:
                  a correction: the position follows today's calendar); a recorded raw close that today's data
                  put on the other side of $5 (recorded_close, one row per name, a later split); and every
                  difference between the rule's selections recomputed on today's data on a past slot and the
-                 buy and roll tickets issued for it (selection_revised, deduplicated across runs); and every
-                 repair after a kill (crash_repair: a torn last line, with its file, offset and byte count; a
-                 file moved aside; the tickets of a partial run that its rerun did not reproduce);
+                 buy and roll tickets issued for it (selection_revised, deduplicated across runs);
+- crash_repairs.jsonl  every repair after a kill (see "Crash safety"), each recorded before the repair: a cut of
+                 an incomplete session's rows and torn bytes (file, offset, byte count, SHA-256, the ids cut, the
+                 cut bytes saved whole under crash_repairs/), or a file moved aside;
 - session_<date>.json, written once per session, whole and exclusive (``write_new``), last: counts, next
                  open's actions, the tier, the slot it processed (and any slot issued late), the inputs' SHA-256
-                 (the input files and the splits file; the panel through the session and through the previous
-                 session on the same data, audit fields only), the pinned closes' and the lock's SHA-256, the
-                 code's SHA-256 (cw.py, the tracker's files and src/fearsignal's content hash), the environment
-                 (Python and package versions) and, on the live path only, git HEAD, the coverage floor and the
-                 declared exits, every name's raw close at that close (raw_closes; schedule_closes repeats them
-                 on schedule days; a late session after a declared split records the re-based close, listed in
-                 late_raw_closes), the crash repairs it recorded (crash_repair, tickets_not_reproduced), and at
-                 the sample's 242nd session the harm decision only ("continue", or the stop).
+                 (the input files; the declarations files: exits, splits and config/live_closures.json; the panel
+                 through the session and through the previous session on the same data, audit fields only), the
+                 pinned closes' and the lock's SHA-256, the code's SHA-256 (cw.py, the tracker's files and
+                 src/fearsignal's content hash), the environment (Python and package versions) and, on the live path
+                 only, git HEAD, the coverage floor and the declared exits, the declarations' no-ops, every name's
+                 raw close at that close (raw_closes; schedule_closes repeats them on schedule days; a late session
+                 after a declared split records the re-based close, listed in late_raw_closes), every crash repair
+                 recorded for the session, by this run or an earlier partial one (crash_repair), and at the
+                 sample's 242nd session the harm decision only ("continue", or the stop).
 
 Schedule slots. Slot k is the schedule day at session 21k from the anchor on today's calendar (the sessions
 held, every declared closure and retraction applied). Each variant has at most one cohort per slot:
@@ -95,30 +108,43 @@ Late sessions after a split (review finding RV2-2). A missed session caught up l
 from today's data, which a vendor re-scales by every split since. Before it writes anything, a run with a
 late session pending compares each name's close at the last recorded session (t_prev) with today's data's
 close for that date: a difference over 1% is a re-scale. Unless every such name has standing declarations
-(splits file) whose ratios, multiplied, match the detected ratio within 1%, the run refuses, writing
-nothing, naming the name, the detected ratio and the pending sessions: declare the split (or a data
-correction, kind "correction") in config/trading_long_cw_splits.json, commit it, and rerun. A late session
-before a split's effective date records today's close x the product of the declared ratios effective after
-it (its close then); on or after it, today's close; a correction records today's close. The $5 floor of the
-run and of the read uses the recorded values. When only the latest session is pending (an on-time run),
-nothing changes: the re-scale is the recorded_close divergence's case.
+(splits file) effective in the accepted window (after t_prev and on or before the data's last session) whose
+ratios, multiplied, match the detected ratio within 1%, the run refuses, writing nothing, naming the name, the
+detected ratio, the pending sessions, the window and the name's standing declarations outside it: declare the
+split (or a data correction, kind "correction") in config/trading_long_cw_splits.json, commit it, and rerun. A
+vendor correction of a bar at t_prev or earlier is declared with effective = the first session after t_prev (the
+recorded and today's closes are compared at t_prev; a correction effective on or before t_prev is outside the
+window). A late session before a split's effective date records today's close x the product of the declared
+ratios effective after it (its close then); on or after it, today's close; a correction records today's close.
+The $5 floor of the run and of the read uses the recorded values. When only the latest session is pending (an
+on-time run), nothing changes: the re-scale is the recorded_close divergence's case.
 
-Crash safety (review finding F1). The write phase of a session appends divergences, then tickets, fills,
-marks and exits (each one write of whole lines, flushed and fsynced), then writes the session file whole
-(temporary file in the same directory, fsync, hard link to the final name, temporary removed). A kill can
-leave: (i) rows of a partial run of the session but no session file: the rerun ignores every row whose
-data_through is the session (tickets, fills, exits, divergences), computes the session again and appends
-only the ids not yet present, so a rerun on the same data reproduces a clean run's rows and session file id
-for id; a ticket the partial run wrote that the rerun does not reproduce (the data or the calendar changed
-in between) is void (listed in the session file's tickets_not_reproduced, never filled or executed) and
-recorded; (ii) a torn last line (bytes after a file's last newline): no reader parses it; the next session's
-write phase records a crash_repair divergence (file, offset, byte count, the bytes' SHA-256), written first,
-then cuts the tail and appends in its place, and no other writer appends to a torn file; (iii) a leftover
-temporary (.tmp-*): ignored, removed by the next real run; (iv) an empty or partial session file or pin
-(only an earlier version, which wrote them in place, could leave one): the next real run moves it aside to
-.partial-<name>.<sha256 prefix>, records it, and writes it again; a dry run refuses until then. A closing
-ticket that would execute at or before its position's entry open is inconsistent and refuses, writing
-nothing, naming the position and the ticket. In every case the operator's step is to rerun the tracker.
+Crash safety (review findings F1, V3-2, V3C-2, V3C-3). The write phase of a session appends divergences, then
+tickets, fills, marks and exits (each one write of whole lines, flushed and fsynced), then writes the session file
+whole (temporary file in the same directory, fsync, hard link to the final name, temporary removed). Rows are
+provisional until their session's file exists: a row whose data_through is a date without a session file belongs
+to an incomplete session (a kill before its session file), is never read as part of the record (``final_rows``:
+held positions, fills, exits, tickets and divergences are final rows only) and is replaced. Before it appends
+anything, a session's write phase cuts each file's provisional tail, the bytes from its first provisional row (or
+from a torn last line: bytes after the last newline, which no reader parses) to the end of the file: it saves the
+bytes whole (crash_repairs/<file>.<offset>.<sha256 prefix>.bytes, ``write_new``), records the cut in
+crash_repairs.jsonl (file, offset, byte count, SHA-256, the ids cut; the id carries the bytes' SHA-256 prefix, so
+a second tear at the same offset with other bytes is a second record), and only then cuts the file at the offset.
+A kill anywhere in that sequence is repaired by the rerun: an identical saved file is kept, a recorded cut is not
+recorded twice, and a torn record in crash_repairs.jsonl is saved whole and replaced, first thing in the next
+write phase, by a record of kind torn_record that notes it (replaces_torn_record). So the rerun's rows replace the
+partial run's whatever changed in between (the data, the calendar, the clock: late flags), and the record equals a
+clean run's apart from the crash repairs, which the session file lists (every record for the session, earlier
+partial reruns' included) and the read reports. A provisional tail must be contiguous: a complete session's row or
+a correction row after the first provisional row refuses, naming the file and the offsets (the file was changed
+after the kill): restore the file from a copy taken before that change, then rerun. ``correct`` refuses while a
+file has provisional rows or a torn tail (run the tracker first). A leftover temporary (.tmp-*) is ignored by
+every reader and removed by the next real run or rehearsal. An empty or partial session file or pin (only an
+earlier version, which wrote them in place, could leave one): the next real run moves it aside to
+.partial-<name>.<sha256 prefix>, records it, and writes it again; a dry run refuses until then (the step: a real
+run). A closing ticket that would execute at or before its position's entry open is inconsistent and refuses,
+writing nothing, naming the position and the ticket; a rerun does not resolve it (the step: find how the ticket
+came to cite the position, as the refusal says). Every other kill is resolved by rerunning the tracker.
 
 A run with no pending session (before the next session's bars are final, or a second run the same
 evening) writes nothing, the pin included, after checking an existing pin. Every row has an id, the code's
@@ -141,6 +167,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import uuid
 from dataclasses import dataclass, field, replace
@@ -149,8 +176,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# research/trading/long ahead of research/live (review finding V3-4: a cw*.py in research/live never shadows the
+# locked modules; cw_lock.check_modules refuses any module loaded from elsewhere)
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "live"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cw  # noqa: E402
 import cw_lock  # noqa: E402
 import livecal  # noqa: E402
@@ -165,6 +194,7 @@ EXITS = ROOT / "config" / "trading_long_cw_exits.json"
 SPLITS = ROOT / "config" / "trading_long_cw_splits.json"
 PIN = "pinned_closes.json"
 TMP_PREFIX, PARTIAL_PREFIX = ".tmp-", ".partial-"   # never matched by session_*.json, *.jsonl or the pin's name
+REPAIRS = "crash_repairs"          # crash_repairs.jsonl (the records) and crash_repairs/ (the bytes cut, whole)
 RESCALE_TOL = 0.01                 # a recorded raw close and today's differing by more than 1%: a re-scale
 FILES = ("tickets", "fills", "marks", "exits", "divergences")
 PAPER_NOTIONAL = 10_000.0          # USD per position for the paper share count (Tier 0; no money)
@@ -274,17 +304,22 @@ def panel_sha256(rf: signals.RuleFeatures, prices: engine.Prices, D) -> str:
 
 # ------------------------------------------------------------------------------------------ declared exits
 
-_EXIT_KEYS = {"ticker", "date", "reason", "source"}
-_RETRACTION_KEYS = _EXIT_KEYS | {"declared_utc"}
+_EXIT_KEYS = {"ticker", "date", "reason", "source", "declared_utc"}
 
 
-def _exit_entry(path: Path, e: dict, retraction: bool = False) -> tuple[str, pd.Timestamp]:
+def _declared_utc(path: Path, t: str, e: dict) -> pd.Timestamp:
+    try:
+        return livecal.utc(e["declared_utc"])
+    except (ValueError, TypeError, KeyError):
+        raise cw_lock.Refused(f"{path.name}: {t}'s declared_utc {e.get('declared_utc')!r} is not a time") from None
+
+
+def _exit_entry(path: Path, e: dict, retraction: bool = False) -> tuple:
+    """((ticker, date), declared_utc) of an exit or a retraction, both with exactly ticker, date, reason, source and
+    declared_utc."""
     what = "a retraction" if retraction else "an exit"
-    keys_ok = set(e) == _RETRACTION_KEYS if retraction else _EXIT_KEYS <= set(e) <= _RETRACTION_KEYS
-    if not keys_ok:
-        need = "ticker, date, reason, source and declared_utc" if retraction else \
-            "ticker, date, reason and source (and optionally declared_utc)"
-        raise cw_lock.Refused(f"{path.name}: {what} needs exactly {need}: {e}")
+    if not isinstance(e, dict) or set(e) != _EXIT_KEYS:
+        raise cw_lock.Refused(f"{path.name}: {what} needs exactly ticker, date, reason, source and declared_utc: {e}")
     t = str(e["ticker"])
     if t not in universe.tickers():
         raise cw_lock.Refused(f"{path.name}: {t!r} is not a universe ticker")
@@ -296,41 +331,76 @@ def _exit_entry(path: Path, e: dict, retraction: bool = False) -> tuple[str, pd.
         raise cw_lock.Refused(f"{path.name}: {t}'s date {e['date']!r} is not a date") from None
     if str(d.date()) != str(e["date"]) or d < cw.ANCHOR:
         raise cw_lock.Refused(f"{path.name}: {t}'s date must be YYYY-MM-DD on or after {cw.ANCHOR.date()}")
-    if "declared_utc" in e:
-        try:
-            livecal.utc(e["declared_utc"])
-        except (ValueError, TypeError):
-            raise cw_lock.Refused(f"{path.name}: {t}'s declared_utc {e['declared_utc']!r} is not a time") from None
-    return t, d
+    return (t, d), _declared_utc(path, t, e)
 
 
-def load_exits(path: Path | None = None) -> dict:
-    """The declared exits that stand, {ticker: its last session}, from the committed append-only file: its
-    "exits" less its "retractions", as livecal subtracts retracted closures. An exit has exactly ticker, date
-    (YYYY-MM-DD, the name's last session), reason and source, and optionally declared_utc; a retraction has
-    ticker, date, reason, source and declared_utc, and must cite a declared exit (ticker and date). An exit or
-    a retraction listed twice refuses, and a name stands declared at most once."""
+def replay(path: Path, declared: list, retracted: list, lists=("exits", "retractions")) -> tuple[dict, list]:
+    """What stands after replaying a declarations file (review finding V3-3). ``declared`` and ``retracted``: [(key,
+    declared_utc, entry)] in file order. Per key, the events go in declared_utc order: a declaration makes the key
+    stand (a declaration of a key that stands is a no-op, reported), a retraction ends it (a retraction of a key
+    that does not stand refuses), and a key may be declared again after its retraction. A declaration and a
+    retraction of one key at one declared_utc have no order and refuse. Returns ({key: entry} of the keys that
+    stand, the no-ops)."""
+    events = [(k, ts, 0, n, e) for n, (k, ts, e) in enumerate(declared)]
+    events += [(k, ts, 1, n, e) for n, (k, ts, e) in enumerate(retracted)]
+    by: dict = {}
+    for ev in events:
+        by.setdefault(ev[0], []).append(ev)
+    standing, noops = {}, []
+    show = lambda k: "=".join(str(x.date()) if isinstance(x, pd.Timestamp) else f"{x:g}" if isinstance(x, float)
+                              else str(x) for x in k)
+    for key, evs in by.items():
+        evs.sort(key=lambda x: (x[1], x[2], x[3]))
+        kinds: dict = {}
+        for ev in evs:
+            kinds.setdefault(ev[1], set()).add(ev[2])
+        tie = sorted(ts for ts, s in kinds.items() if len(s) == 2)
+        if tie:
+            raise cw_lock.Refused(f"{path.name}: {show(key)} is declared and retracted at one declared_utc "
+                                  f"({livecal.iso(tie[0])}): the two have no order. Append-only, so it stands in the "
+                                  f"committed file: run the tracker's dry run before committing an entry (it reads the "
+                                  f"working copy) and give each entry its own declared_utc")
+        cur = None
+        for k, ts, kind, n, e in evs:
+            if kind == 0:
+                if cur is not None:
+                    noops.append({"list": lists[0], "index": n, "key": show(key), "declared_utc": livecal.iso(ts),
+                                  "note": f"declared while it stands (since {cur[1]}): a no-op"})
+                    continue
+                cur = (e, livecal.iso(ts))
+            else:
+                if cur is None:
+                    raise cw_lock.Refused(f"{path.name}: {lists[1]}[{n}] retracts {show(key)} at {livecal.iso(ts)}, "
+                                          f"which does not stand then (never declared, or already retracted): a "
+                                          f"retraction must cite a declaration that stands. Run the tracker's dry run "
+                                          f"before committing an entry (it reads the working copy) and correct the "
+                                          f"uncommitted entry")
+                cur = None
+        if cur is not None:
+            standing[key] = cur[0]
+    return standing, noops
+
+
+def load_exits(path: Path | None = None, report: list | None = None) -> dict:
+    """The declared exits that stand, {ticker: its last session}, from the committed append-only file: the replay
+    of its "exits" and "retractions" (``replay``). Each entry has exactly ticker, date (YYYY-MM-DD, the name's last
+    session), reason, source and declared_utc; a retraction cites an exit (ticker and date) that stands. A name
+    stands declared at most once. ``report``: a list the no-ops are appended to."""
     path = EXITS if path is None else Path(path)
     if not path.exists():
         return {}
     doc = json.loads(path.read_text())
-    declared = [_exit_entry(path, e) for e in doc.get("exits", [])]
-    retracted = [_exit_entry(path, e, retraction=True) for e in doc.get("retractions", [])]
-    for items, what in ((declared, "declared to exit"), (retracted, "retracted")):
-        twice = sorted({x for x in items if items.count(x) > 1})
-        if twice:
-            raise cw_lock.Refused(f"{path.name}: {twice[0][0]}={twice[0][1].date()} is {what} twice")
-    for t, d in retracted:
-        if (t, d) not in declared:
-            raise cw_lock.Refused(f"{path.name}: the exit {t}={d.date()} is retracted but was never declared")
-    gone = set(retracted)
+    declared = [(*_exit_entry(path, e), e) for e in doc.get("exits", [])]
+    retracted = [(*_exit_entry(path, e, retraction=True), e) for e in doc.get("retractions", [])]
+    standing, noops = replay(path, declared, retracted, ("exits", "retractions"))
     out: dict = {}
-    for t, d in declared:
-        if (t, d) in gone:
-            continue
+    for t, d in sorted(standing):
         if t in out:
-            raise cw_lock.Refused(f"{path.name}: {t} is declared to exit twice")
+            raise cw_lock.Refused(f"{path.name}: {t} stands declared to exit twice ({out[t].date()} and {d.date()}): "
+                                  f"retract one")
         out[t] = d
+    if report is not None:
+        report.extend(noops)
     return out
 
 
@@ -398,42 +468,31 @@ def _split_entry(path: Path, e: dict, retraction: bool = False) -> tuple:
     r = e["ratio"]
     if isinstance(r, bool) or not isinstance(r, (int, float)) or not math.isfinite(r) or r <= 0:
         raise cw_lock.Refused(f"{path.name}: {t}'s ratio must be a positive number, not {r!r}")
-    try:
-        livecal.utc(e["declared_utc"])
-    except (ValueError, TypeError):
-        raise cw_lock.Refused(f"{path.name}: {t}'s declared_utc {e['declared_utc']!r} is not a time") from None
-    return t, d, float(r), e["kind"]
+    return (t, d, float(r), e["kind"]), _declared_utc(path, t, e)
 
 
-def load_splits(path: Path | None = None) -> dict:
+def load_splits(path: Path | None = None, report: list | None = None) -> dict:
     """The declared re-scales that stand, {ticker: [{"effective", "ratio", "kind"}, ...]} in effective order, from
-    the committed append-only config/trading_long_cw_splits.json: its "splits" less its "retractions" (as the
-    exits file). A re-scale has exactly ticker, effective (the first session on the new basis), ratio (new shares
-    per old: a 13:1 split is 13; for a correction, the recorded close over today's), kind ("split" or
-    "correction"), source and declared_utc; a retraction has the same keys and a reason, and must cite a declared
-    re-scale. An entry or a retraction listed twice, or two standing re-scales of a name with one effective date,
-    refuse. Used only for a late session's raw close (``late_closes``)."""
+    the committed append-only config/trading_long_cw_splits.json: the replay of its "splits" and "retractions"
+    (``replay``; the key is ticker, effective, ratio and kind). A re-scale has exactly ticker, effective (the first
+    session on the new basis), ratio (new shares per old: a 13:1 split is 13; for a correction, the recorded close
+    over today's), kind ("split" or "correction"), source and declared_utc; a retraction has the same keys and a
+    reason, and cites a re-scale that stands. Two standing re-scales of a name with one effective date refuse. Used
+    only for a late session's raw close (``late_closes``). ``report``: a list the no-ops are appended to."""
     path = SPLITS if path is None else Path(path)
     if not path.exists():
         return {}
     doc = json.loads(path.read_text())
-    declared = [_split_entry(path, e) for e in doc.get("splits", [])]
-    retracted = [_split_entry(path, e, retraction=True) for e in doc.get("retractions", [])]
-    for items, what in ((declared, "declared"), (retracted, "retracted")):
-        twice = sorted({x for x in items if items.count(x) > 1})
-        if twice:
-            raise cw_lock.Refused(f"{path.name}: {twice[0][0]} {twice[0][1].date()} is {what} twice")
-    for x in retracted:
-        if x not in declared:
-            raise cw_lock.Refused(f"{path.name}: the re-scale {x[0]} {x[1].date()} x{x[2]:g} ({x[3]}) is retracted but "
-                                  f"was never declared")
+    declared = [(*_split_entry(path, e), e) for e in doc.get("splits", [])]
+    retracted = [(*_split_entry(path, e, retraction=True), e) for e in doc.get("retractions", [])]
+    standing, noops = replay(path, declared, retracted, ("splits", "retractions"))
     out: dict = {}
-    for t, d, r, k in declared:
-        if (t, d, r, k) in retracted:
-            continue
+    for t, d, r, k in sorted(standing):
         if any(x["effective"] == d for x in out.get(t, [])):
-            raise cw_lock.Refused(f"{path.name}: {t} has two standing re-scales effective {d.date()}")
+            raise cw_lock.Refused(f"{path.name}: {t} has two standing re-scales effective {d.date()}: retract one")
         out.setdefault(t, []).append({"effective": d, "ratio": r, "kind": k})
+    if report is not None:
+        report.extend(noops)
     return {t: sorted(v, key=lambda x: x["effective"]) for t, v in out.items()}
 
 
@@ -470,7 +529,11 @@ def late_closes(data: Data, todo: list, recorded: pd.DataFrame | None, splits: d
             prod = float(np.prod([x["ratio"] for x in window])) if window else 1.0
             info = {"t_prev": str(tp.date()), "ratio": round(ratio, 6)}
             if not window:
-                undeclared.setdefault(tk, {**info, "sessions": []})["sessions"].append(str(tj.date()))
+                u = undeclared.setdefault(tk, {**info, "sessions": [], "window": [
+                    f"after {tp.date()}", f"on or before {last.date()}"], "standing_outside_window": [
+                    {"effective": str(x["effective"].date()), "ratio": x["ratio"], "kind": x["kind"]}
+                    for x in splits.get(tk, [])]})
+                u["sessions"].append(str(tj.date()))
                 continue
             if abs(ratio / prod - 1) > RESCALE_TOL:
                 mismatch.setdefault(tk, {**info, "declared": round(prod, 6), "sessions": []})["sessions"].append(
@@ -481,14 +544,19 @@ def late_closes(data: Data, todo: list, recorded: pd.DataFrame | None, splits: d
             checked.append({"date": str(tj.date()), "ticker": tk, **info, "declared": used, "factor": factor})
             c = close.at[tj, tk] if tj in close.index else np.nan
             if factor != 1.0 and np.isfinite(c):
+                # what the session's close was then and why (review finding V3C-4): t_prev and the detected ratio depend
+                # on the run that caught the session up (a rerun after a crash can see another t_prev), so the
+                # session's record leaves them out and equals a clean run's
                 adjust.setdefault(str(tj.date()), {})[tk] = {
-                    "raw_close": _full(c * factor), "today_close": _full(c), "factor": factor, "t_prev": info["t_prev"],
-                    "detected_ratio": info["ratio"], "declared": used}
+                    "raw_close": _full(c * factor), "today_close": _full(c), "factor": factor, "declared": used}
     if undeclared:
         raise cw_lock.Refused(
             f"re-scaled since the last recorded close, with late sessions pending: {undeclared} (ratio = recorded / "
-            f"today's close at t_prev): today's close at those sessions is ambiguous. Declare each re-scale in "
-            f"{SPLITS.name} (ticker, effective = the first session on the new basis, ratio = new shares per old, kind "
+            f"today's close at t_prev; window = the effective dates a declaration is accepted in: after t_prev and on "
+            f"or before the data's last session; standing_outside_window = the name's standing declarations, none in "
+            f"the window): today's close at those sessions is ambiguous. Declare each re-scale in {SPLITS.name} "
+            f"(ticker, effective = the first session on the new basis, in the window; a vendor correction of a bar at "
+            f"t_prev or earlier takes effective = the first session after t_prev; ratio = new shares per old, kind "
             f"\"split\" or \"correction\", source, declared_utc), commit it, then rerun")
     if mismatch:
         raise cw_lock.Refused(f"the declared re-scales in {SPLITS.name} do not match the detected ratio within 1% "
@@ -623,10 +691,11 @@ def _split_tail(b: bytes) -> tuple[bytes, bytes]:
 
 
 def read_rows(out: Path, name: str) -> list[dict]:
-    """The rows of ``name``.jsonl: every complete line (one ending in a newline), in file order. Bytes after the
-    last newline are a torn tail (a kill mid-append) and are never read as data; the next session's write phase
-    records and removes them (``torn_tail``). A complete line that is not a JSON object with an id refuses: a
-    kill cannot leave one, so the file is damaged."""
+    """The rows of ``name``.jsonl: every complete line (one ending in a newline), in file order, an incomplete
+    session's provisional rows included (``final_rows`` leaves them out). Bytes after the last newline are a torn
+    tail (a kill mid-append) and are never read as data; the next session's write phase records and removes them
+    (``provisional_tail``). A complete line that is not a JSON object with an id refuses: a kill cannot leave one,
+    so the file is damaged."""
     p = out / f"{name}.jsonl"
     if not p.exists():
         return []
@@ -687,9 +756,9 @@ def _lines(rows: list[dict]) -> bytes:
 
 
 def append_rows(out: Path, name: str, rows: list[dict]) -> int:
-    """Append rows whose id is not already in the file (a rerun after a crash writes no duplicate): one write of
-    whole lines, flushed and fsynced. A file ending in a torn line refuses: only a session's write phase removes
-    a torn tail, after its crash_repair row is written (``cut_and_append``)."""
+    """Append rows whose id is not already in the file (a divergence recorded by an earlier session is not written
+    again): one write of whole lines, flushed and fsynced. A file ending in a torn line refuses: only a session's
+    write phase removes a torn tail, after recording it (``cut_tail``)."""
     new = _new_rows(out, name, rows)
     if new:
         t = torn_tail(out, name)
@@ -704,31 +773,15 @@ def append_rows(out: Path, name: str, rows: list[dict]) -> int:
     return len(new)
 
 
-def cut_and_append(out: Path, name: str, rows: list[dict], torn: dict) -> int:
-    """Remove the torn tail ``torn`` (as found at the session's start) and append the new rows in its place: they
-    are written from the tail's offset, the file is cut at their end, flushed and fsynced. A kill part way leaves
-    a torn tail again (at the same offset, or after the rows already whole), which the rerun records and removes."""
-    if torn_tail(out, name) != torn:
-        raise cw_lock.Refused(f"{torn['file']} changed while the session ran; rerun")
-    new = _new_rows(out, name, rows)
-    with open(out / f"{name}.jsonl", "r+b") as fh:
-        fh.seek(torn["offset"])
-        fh.write(_lines(new))
-        fh.truncate()
-        fh.flush()
-        os.fsync(fh.fileno())
-    return len(new)
-
-
-def write_new(path: Path, text: str) -> None:
-    """Create ``path`` holding ``text`` so that a kill at any point leaves either no file or the whole file under
-    that name: the text goes to a temporary file in the same directory (written, flushed, fsynced), which is then
-    hard-linked to the final name (os.link fails if the name exists: an exclusive create), and the temporary is
-    removed. A leftover temporary (``.tmp-*``) is ignored by every reader and removed by the next real run."""
+def write_new(path: Path, text) -> None:
+    """Create ``path`` holding ``text`` (str or bytes) so that a kill at any point leaves either no file or the whole
+    file under that name: the text goes to a temporary file in the same directory (written, flushed, fsynced), which
+    is then hard-linked to the final name (os.link fails if the name exists: an exclusive create), and the temporary
+    is removed. A leftover temporary (``.tmp-*``) is ignored by every reader and removed by the next real run."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.parent / f"{TMP_PREFIX}{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}"
     with open(tmp, "xb") as fh:
-        fh.write(text.encode())
+        fh.write(text.encode() if isinstance(text, str) else bytes(text))
         fh.flush()
         os.fsync(fh.fileno())
     try:
@@ -738,11 +791,152 @@ def write_new(path: Path, text: str) -> None:
     _fsync_dir(path.parent)
 
 
+# ------------------------------------------------------------------------------------------ provisional rows
+
+_DATA_THROUGH = re.compile(rb'"data_through": "(\d{4}-\d{2}-\d{2})"')
+
+
+def done_sessions(out: Path) -> set:
+    """The dates that have a session file (written last by a session's write phase: its rows are final)."""
+    return {p.name[len("session_"):-len(".json")] for p in out.glob("session_*.json")} if out.exists() else set()
+
+
+def _provisional(r: dict, done: set) -> bool:
+    """A row of an incomplete session: its data_through is a date without a session file (a correction row, which
+    cites another row and has no data_through, is never provisional)."""
+    return "corrects" not in r and r.get("data_through") is not None and r["data_through"] not in done
+
+
+def final_rows(out: Path, name: str, done: set | None = None) -> list[dict]:
+    """The rows of ``name``.jsonl that are part of the record: every complete row but an incomplete session's
+    (provisional rows: a kill before their session file; the session's next run replaces them)."""
+    done = done_sessions(out) if done is None else done
+    return [r for r in read_rows(out, name) if not _provisional(r, done)]
+
+
+def provisional_tail(out: Path, name: str, done: set | None = None) -> dict | None:
+    """The bytes a session's write phase cuts from ``name``.jsonl before it appends (review findings V3-2, V3C-2): from
+    the first provisional row (an incomplete session's) through the end of the file, a torn last line included, or
+    the torn line alone; None when there is neither. Refuses, naming the file and the offsets, when a final row (a
+    complete session's, or a correction) lies after the first provisional row: the tail is not an incomplete
+    session's alone, so the file was changed after the kill; restore it from a copy taken before that change."""
+    done = done_sessions(out) if done is None else done
+    p = out / f"{name}.jsonl"
+    if not p.exists():
+        return None
+    b = p.read_bytes()
+    body, torn = _split_tail(b)
+    start, ids, days, foreign, off = None, [], set(), [], 0
+    for line in body.split(b"\n")[:-1]:
+        n = len(line) + 1
+        m = _DATA_THROUGH.findall(line)
+        if start is None and m and m[-1].decode() in done and b'"corrects"' not in line:
+            off += n                                    # a final row before the tail: not parsed
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            r = None
+        if not isinstance(r, dict) or "id" not in r:
+            raise cw_lock.Refused(f"{p} has a line at byte {off} that is not a JSON row, and it is not a torn last line: "
+                                  f"the file is damaged; restore it from a copy before the next run")
+        if _provisional(r, done):
+            start = off if start is None else start
+            ids.append(r["id"])
+            days.add(r["data_through"])
+        elif start is not None:
+            foreign.append({"offset": off, "id": r["id"],
+                            "row": "a correction" if "corrects" in r else f"a row of {r.get('data_through')}"})
+        off += n
+    if foreign:
+        raise cw_lock.Refused(f"{p.name}: rows that are part of the record lie after the first provisional row (an "
+                              f"incomplete session's, at byte {start}): {foreign[:5]} (byte offsets). The provisional "
+                              f"rows cannot be cut without them, so the file was changed after the kill: restore "
+                              f"{p.name} from a copy taken before that change (or before the kill), then rerun")
+    if start is None and not torn:
+        return None
+    s = len(body) if start is None else start
+    cut = b[s:]
+    return {"file": p.name, "offset": s, "bytes": len(cut), "sha256": hashlib.sha256(cut).hexdigest(),
+            "ids": ids, "sessions": sorted(days), "torn_bytes": len(torn), "_cut": cut}
+
+
+def _save_whole(path: Path, b: bytes) -> None:
+    """``write_new``, where an existing file with exactly these bytes is kept (a rerun of a repair a kill interrupted)."""
+    if path.exists():
+        if path.read_bytes() != b:
+            raise cw_lock.Refused(f"{path} exists with other bytes than the repair it names: the record of the repairs "
+                                  f"is damaged; restore {path.parent} from a copy")
+        return
+    write_new(path, b)
+
+
+def _record_repair(out: Path, rec: dict) -> dict:
+    """Append ``rec`` to crash_repairs.jsonl (fsynced) unless its id is there. A torn last line of that file (a kill
+    while an earlier record was written, before its repair) is saved whole and replaced by this record, which notes
+    it (replaces_torn_record)."""
+    have = {r["id"]: r for r in read_rows(out, REPAIRS)}
+    if rec["id"] in have:
+        return have[rec["id"]]
+    p = out / f"{REPAIRS}.jsonl"
+    t = torn_tail(out, REPAIRS)
+    offset = p.stat().st_size if p.exists() else 0
+    if t is not None:
+        b = p.read_bytes()[t["offset"]:]
+        name = f"{REPAIRS}.jsonl.{t['offset']}.{t['sha256'][:12]}.bytes"
+        _save_whole(out / REPAIRS / name, b)
+        rec = {**rec, "replaces_torn_record": {"offset": t["offset"], "bytes": t["bytes"], "sha256": t["sha256"],
+                                               "saved": f"{REPAIRS}/{name}"}}
+        offset = t["offset"]
+    out.mkdir(parents=True, exist_ok=True)
+    with open(p, "r+b" if p.exists() else "xb") as fh:
+        fh.seek(offset)
+        fh.write(_lines([rec]))
+        fh.truncate()
+        fh.flush()
+        os.fsync(fh.fileno())
+    return rec
+
+
+def cut_tail(out: Path, name: str, tail: dict, D, stamp: dict) -> dict:
+    """Cut ``tail`` (``provisional_tail``, as found at the session's start) from ``name``.jsonl: the bytes are saved
+    whole (crash_repairs/<file>.<offset>.<sha256 prefix>.bytes), the cut is recorded in crash_repairs.jsonl, and only
+    then is the file cut at the offset (flushed and fsynced). Each step is repeatable, so a kill anywhere in it is
+    repaired by the rerun."""
+    p = out / f"{name}.jsonl"
+    with open(p, "rb") as fh:
+        fh.seek(tail["offset"])
+        now_b = fh.read()
+    if hashlib.sha256(now_b).hexdigest() != tail["sha256"]:
+        raise cw_lock.Refused(f"{p.name} changed while the session ran (another writer?): rerun")
+    key = f"{tail['file']}.{tail['offset']}.{tail['sha256'][:12]}"
+    saved = f"{REPAIRS}/{key}.bytes"
+    _save_whole(out / saved, tail["_cut"])
+    rec = {"id": f"R:{D}:{key}", "kind": "cut", "session": str(D), "file": tail["file"], "offset": tail["offset"],
+           "bytes": tail["bytes"], "sha256": tail["sha256"], "torn_bytes": tail["torn_bytes"], "ids": tail["ids"],
+           "sessions_cut": tail["sessions"], "saved": saved,
+           "note": f"{tail['file']}: an incomplete session's rows ({len(tail['ids'])}) and torn bytes "
+                   f"({tail['torn_bytes']}) from byte {tail['offset']} (a kill before the session file): never part of "
+                   f"the record; cut, and the session's rows written again",
+           **{k: stamp[k] for k in ("code_sha256", "written_utc")}}
+    rec = _record_repair(out, rec)
+    with open(p, "r+b") as fh:
+        fh.truncate(tail["offset"])
+        fh.flush()
+        os.fsync(fh.fileno())
+    return rec
+
+
 def correct(out: Path, name: str, original_id: str, fields: dict, reason: str, now=None) -> dict:
-    """A correction: a new row citing the original. Nothing is rewritten or deleted."""
+    """A correction: a new row citing the original. Nothing is rewritten or deleted. Refuses while the file holds an
+    incomplete session's rows or a torn line (run the tracker first: the correction would lie inside the tail its
+    next run cuts)."""
     rows = read_rows(out, name)
     if original_id not in {r["id"] for r in rows}:
         raise cw_lock.Refused(f"{original_id} is not in {name}.jsonl")
+    if provisional_tail(out, name) is not None:
+        raise cw_lock.Refused(f"{name}.jsonl holds an incomplete session's rows or a torn line: run the tracker first, "
+                              f"then append the correction")
     k = sum(1 for r in rows if r.get("corrects") == original_id) + 1
     row = {"id": f"C:{original_id}:{k}", "corrects": original_id, "fields": fields, "reason": reason,
            "code_sha256": code_sha256(), "written_utc": iso(now or livecal.now_utc())}
@@ -816,14 +1010,36 @@ def _position(t: dict, entry, exit_planned, plan: Plan | None = None) -> Positio
                     ticket_slot(t, plan))
 
 
-def positions(out: Path, plan: Plan | None = None, void: set | None = None) -> list[Position]:
-    """The tracker's entered positions, from its own tickets and fills (corrections applied; tickets a rerun after
-    a crash found not reproduced are void, ``voided``)."""
-    void = voided(session_records(out)) if void is None else void
-    tickets = {r["id"]: r for r in read_rows(out, "tickets") if r.get("action") in ("buy", "roll") and r["id"] not in void}
+def positions(out: Path, plan: Plan | None = None, done: set | None = None) -> list[Position]:
+    """The tracker's entered positions, from its own tickets and fills (final rows only: an incomplete session's are
+    provisional; corrections applied)."""
+    done = done_sessions(out) if done is None else done
+    tickets = {r["id"]: r for r in final_rows(out, "tickets", done) if r.get("action") in ("buy", "roll")}
     return [_position(tickets[f["ticket_id"]], f["date"], f.get("exit_planned"), plan)
-            for f in corrected(read_rows(out, "fills"))
+            for f in corrected(final_rows(out, "fills", done))
             if f.get("status") == "entered" and f.get("ticket_id") in tickets]
+
+
+def read_doc(p: Path) -> dict:
+    """A read's result file. The read writes it whole (temporary file, fsync, exclusive link), so one that is empty
+    or not a complete JSON object was never a result (a kill while an earlier version wrote it in place, or damage):
+    a declared refusal naming the file and the operator's step, never a traceback (review finding V3C-1)."""
+    try:
+        doc = json.loads(p.read_bytes())
+    except ValueError:
+        doc = None
+    if not isinstance(doc, dict):
+        raise cw_lock.Refused(f"{p} is empty or not a complete read result (never a result: a kill while it was "
+                              f"written, or damage): move it aside, keeping it (e.g. to {PARTIAL_PREFIX}{p.name}); "
+                              f"restore it from data/raw/cw_reads/{p.name} if that copy's SHA-256 is the one the read "
+                              f"marker's completion record gives, otherwise rerun the read with --rerun-reason; then "
+                              f"rerun the tracker")
+    return doc
+
+
+def reads() -> list[tuple[Path, dict]]:
+    """Every read result in READS, in name (time) order, each checked whole (``read_doc``)."""
+    return [(p, read_doc(p)) for p in (sorted(READS.glob("read_*.json")) if READS.exists() else [])]
 
 
 def stopped(out: Path) -> str | None:
@@ -831,9 +1047,8 @@ def stopped(out: Path) -> str | None:
     for s in session_records(out):
         if (s.get("interim") or {}).get("decision") == "stop for harm":
             return f"interim harm stop at {s['date']}"
-    for p in sorted(READS.glob("read_*.json")) if READS.exists() else []:
-        r = json.loads(p.read_text())
-        if r.get("consequence", {}).get("tracker") == "stops issuing tickets":
+    for p, r in reads():
+        if (r.get("consequence") or {}).get("tracker") == "stops issuing tickets":
             return f"read {p.name}: {r['consequence']['outcome']}"
     return None
 
@@ -843,13 +1058,13 @@ def tier_in_force(D) -> dict:
     Tier 1 and the read finished before that close (CW.md 6.7: Tier 1 for cohorts signalled after the read;
     earlier positions stay paper), else 0. CW2 is never claimed and stays at Tier 0. Sizing a Tier 1 ticket is
     the operational step LOG.md declares."""
-    reads = sorted(READS.glob("read_*.json")) if READS.exists() else []
-    if not reads:
+    found = reads()
+    if not found:
         return {"tier": 0}
-    r = json.loads(reads[-1].read_text())
+    p, r = found[-1]
     done = r.get("completed_utc") or (r.get("start") or {}).get("time_utc")
     if (r.get("consequence") or {}).get("tier") == 1 and done and livecal.close_utc(D) > livecal.utc(done):
-        return {"tier": 1, "read": reads[-1].name, "IR_post": (r.get("IR_post") or {}).get("IR_post"),
+        return {"tier": 1, "read": p.name, "IR_post": (r.get("IR_post") or {}).get("IR_post"),
                 "sizing": "operational step outside the locked code (research/trading/long/LOG.md, CW.md section 7)"}
     return {"tier": 0}
 
@@ -875,12 +1090,6 @@ def session_records(out: Path) -> list[dict]:
                                   f"wrote it): a real tracker run moves it aside and processes {p.name[8:-5]} again")
         recs.append(doc)
     return recs
-
-
-def voided(records: list[dict]) -> set:
-    """Ticket ids that a rerun of a session after a crash did not reproduce (the data or the calendar changed
-    between the partial run and the rerun): listed in that session file, never filled, executed or counted."""
-    return {x for s in records for x in (s.get("tickets_not_reproduced") or [])}
 
 
 def slots_done(records: list[dict], plan: Plan) -> dict:
@@ -1126,26 +1335,18 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
         rid = f"V:{kind}:{key}"
         div.setdefault(rid, {"id": rid, "kind": kind, "date": str(D.date()), **kw, **stamp})
 
-    # crash repairs, recorded before anything else (their rows go first, in divergences.jsonl, which is written
-    # first, so a torn tail is cut only once its record is durable)
-    ours = (lambda r: r.get("data_through") == str(D.date()))
-    recorded_ids = {r["id"] for r in read_rows(out, "divergences") if not ours(r)}
-    moved_files = [m for m in moved_aside(out) if f"V:crash_repair:moved:{m['moved_to']}" not in recorded_ids]
-    for m in moved_files:
-        divergence("crash_repair", f"moved:{m['moved_to']}", **m,
-                   note=f"{m['file']} was empty or not complete (a kill while an earlier version wrote it in place): never "
-                        f"a record; moved aside to {m['moved_to']} and written again")
-    torn = {k: t for k in FILES if (t := torn_tail(out, k)) is not None}
-    for k, t in torn.items():
-        divergence("crash_repair", f"{t['file']}:{t['offset']}", file=t["file"], offset=t["offset"], bytes=t["bytes"],
-                   sha256=t["sha256"], text=t["text"],
-                   note=f"{t['file']} ended in a torn line ({t['bytes']} bytes after its last newline at byte "
-                        f"{t['offset']}: a kill mid-append); never read as data, removed at this session's write, and "
-                        f"the rows it held are appended again by id")
+    # crash repairs (review findings F1, V3-2, V3C-2, V3C-3): an incomplete session's rows (data_through without a
+    # session file: a kill before it) are provisional, never read as part of the record here, and cut (recorded
+    # first) before this session's rows are appended; the cut is planned now, so a non-contiguous tail refuses
+    # before anything is written
+    done_files = done_sessions(out)
+    tails = {k: tl for k in FILES if (tl := provisional_tail(out, k, done_files)) is not None}
+    torn_rec = torn_tail(out, REPAIRS)              # a kill while a record was written: replaced first, and noted
+    have_repairs = {r["id"] for r in read_rows(out, REPAIRS)}
+    moved_files = [m for m in moved_aside(out) if f"R:moved:{m['moved_to']}" not in have_repairs]
     records = session_records(out)
     done = slots_done(records, plan)
     processed = {s["date"] for s in records}
-    void = voided(records)
     # F (RV2-2): a late session's raw closes re-based by declared splits (late_closes); every other name's raw close
     # at this close is today's
     adj = (ctx.get("late_raw") or {}).get(str(D.date()), {})
@@ -1176,13 +1377,10 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
                    note="the raw closes the tracker recorded (pinned before its start, or at each close since) and "
                         "today's data fall on different sides of $5 on these sessions (a split after them); the "
                         "recorded closes decide the $5 floor")
-    # rows an earlier, partial run of this session left (data_through == D; a crash before its session file):
-    # ignored here and regenerated below with the same ids, deduplicated on append (review finding F1)
-    tickets_all = read_rows(out, "tickets")
-    partial = [t for t in tickets_all if ours(t)]
-    tickets = [t for t in tickets_all if not ours(t) and t["id"] not in void]
-    exited = {x["ticket_id"] for x in read_rows(out, "exits") if x.get("ticket_id") and not ours(x)}
-    filled = {f["ticket_id"] for f in corrected(read_rows(out, "fills")) if f.get("ticket_id") and not ours(f)}
+    # the record: final rows only (an incomplete session's provisional rows are replaced by this run's)
+    tickets = final_rows(out, "tickets", done_files)
+    exited = {x["ticket_id"] for x in final_rows(out, "exits", done_files) if x.get("ticket_id")}
+    filled = {f["ticket_id"] for f in corrected(final_rows(out, "fills", done_files)) if f.get("ticket_id")}
     closing = {t["closes_position"]: t for t in tickets
                if t.get("action") in ("sell", "roll") and t.get("closes_position")}
     # 1. fills: every buy or roll ticket written before D without a fill fills at D's open (normally the session
@@ -1223,7 +1421,7 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
         rows["fills"].append(row)
         if entered:
             new_pos.append(_position(t, D, xp, plan))
-    held = {q.ticket_id: q for q in positions(out, plan, void)}
+    held = {q.ticket_id: q for q in positions(out, plan, done_files)}
     for q in new_pos:
         held.setdefault(q.ticket_id, q)
     # 2. exits at today's open, marks at today's close
@@ -1501,7 +1699,7 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
             g = by_slot.setdefault((t["variant"], ticket_slot(t, plan)), {"names": set(), "signal_dates": set()})
             g["names"].add(t["ticker"])
             g["signal_dates"].add(t["signal_date"])
-    old_div = [r for r in read_rows(out, "divergences") if not ours(r)]
+    old_div = final_rows(out, "divergences", done_files)
     kept = {(r.get("variant"), r.get("signal_date") or r.get("date"), r.get("ticker"))
             for r in old_div if r.get("kind") == "held_not_rebought"}
     for k, info in sorted(done.items()):
@@ -1532,14 +1730,6 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
                            side="issued, not selected on today's data",
                            note=f"the tracker issued {tk} for slot {k}; the rule recomputed from the anchor on today's "
                                 f"data does not select it on the slot's day: {cause}")
-    # tickets the partial run wrote that this run does not reproduce (the data or the calendar changed between):
-    # void from now on, listed in this session file, and recorded
-    regen = {r["id"] for r in rows["tickets"]}
-    orphans = sorted(t["id"] for t in partial if t["id"] not in regen)
-    if orphans:
-        divergence("crash_repair", f"not_reproduced:{D.date()}", tickets=orphans,
-                   note=f"an earlier run of {D.date()} stopped before its session file and wrote tickets this run does not "
-                        f"reproduce (the data or the calendar changed in between): void, never filled or executed")
     rows["divergences"] = list(div.values())
     have_div = {r["id"] for r in old_div}
     counts = {k: len(v) for k, v in rows.items()}
@@ -1559,24 +1749,22 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
             "inputs_sha256": {"files": (report or {}).get("input_sha256"),
                               "panel_through_session": panel_sha256(hrf, hp, D),
                               "panel_through_previous_session": panel_sha256(hrf, hp, dates[i - 1]) if i > 0 else None,
-                              "exits_file": ctx.get("exits_sha256")},
+                              "exits_file": ctx.get("exits_sha256"), "splits_file": ctx.get("splits_sha256"),
+                              "closures_file": ctx.get("closures_sha256")},
             "coverage": {"floor": round(floor_names(D, exits), 2), "price_cache": n_px, "model1_returns": n_r,
                          "exits_declared": {t: str(d.date()) for t, d in sorted(exits.items())}},
             "data": {k: v for k, v in (report or {}).items() if k not in ("history_bars_filled", "input_sha256")},
             "slot": slot_rec, "pinned_closes": ctx.get("pin"), "lock_sha256": ctx.get("lock_sha256"),
             "code": {"environment": cw_lock.environment(), "git_head": ctx.get("git_head")},
             **stamp}
-    srec["inputs_sha256"]["splits_file"] = ctx.get("splits_sha256")
+    if ctx.get("declaration_noops"):
+        srec["declarations"] = {"no_ops": ctx["declaration_noops"]}
     if late_slots:
         srec["late_slots"] = late_slots
     if adj:
         srec["late_raw_closes"] = {"what": "names whose raw close at this late session is today's close x the declared "
                                            "splits effective after it (config/trading_long_cw_splits.json)",
                                    "names": adj}
-    if moved_files or torn or orphans:
-        srec["crash_repair"] = {"moved": moved_files, "torn": list(torn.values())}
-    if orphans:
-        srec["tickets_not_reproduced"] = orphans
     if tier["tier"]:
         srec["tier_detail"] = tier
     srec["raw_closes"] = {"what": "every name's raw close at this close, as the tracker read it (full precision); the "
@@ -1589,13 +1777,31 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
     if interim is not None:
         srec["interim"] = interim
     if dry_run:
+        if tails or moved_files or torn_rec:
+            srec["crash_repair_planned"] = {"cut": [{k: v for k, v in tl.items() if k != "_cut"}
+                                                    for tl in tails.values()], "moved": moved_files,
+                                            "torn_record": torn_rec}
         return {"session": srec, "rows": rows}
     out.mkdir(parents=True, exist_ok=True)
-    for k in ("divergences",) + tuple(x for x in FILES if x != "divergences"):   # the repair records first
-        if k in torn:
-            cut_and_append(out, k, rows[k], torn[k])
-        else:
-            append_rows(out, k, rows[k])
+    if torn_rec is not None:                                # replaced by this record even when no new cut is recorded
+        _record_repair(out, {"id": f"R:{D.date()}:{REPAIRS}.jsonl.{torn_rec['offset']}.{torn_rec['sha256'][:12]}",
+                             "kind": "torn_record", "session": str(D.date()),
+                             "note": f"a torn last line of {REPAIRS}.jsonl ({torn_rec['bytes']} bytes: a kill while a "
+                                     f"record was written): never a record; saved whole and replaced by this record",
+                             "code_sha256": stamp["code_sha256"], "written_utc": stamp["written_utc"]})
+    for m in moved_files:                                   # recorded before the session's rows (crash_repairs.jsonl)
+        _record_repair(out, {"id": f"R:moved:{m['moved_to']}", "kind": "moved", "session": str(D.date()), **m,
+                             "note": f"{m['file']} was empty or not complete (a kill while an earlier version wrote it "
+                                     f"in place): never a record; moved aside to {m['moved_to']} and written again",
+                             "code_sha256": stamp["code_sha256"], "written_utc": stamp["written_utc"]})
+    for k in FILES:                                         # each cut recorded, then made (cut_tail)
+        if k in tails:
+            cut_tail(out, k, tails[k], D.date(), stamp)
+    for k in ("divergences",) + tuple(x for x in FILES if x != "divergences"):
+        append_rows(out, k, rows[k])
+    reps = [r for r in read_rows(out, REPAIRS) if r.get("session") == str(D.date())]
+    if reps:                                                # every repair of this session, earlier partial runs' too
+        srec["crash_repair"] = reps
     write_new(sfile, json.dumps(srec, indent=1, allow_nan=False, default=str) + "\n")   # exclusive and whole
     return srec
 
@@ -1617,7 +1823,8 @@ def repair_plan(out: Path) -> dict:
     bad = [p for p in sess if _session_doc(p) is None]
     recorded = any((_session_doc(p) or {}).get("pinned_closes") for p in sess)
     pin = out / PIN
-    return {"tmp": sorted(out.glob(TMP_PREFIX + "*")), "sessions": bad,
+    tmp = sorted(out.glob(TMP_PREFIX + "*")) + sorted((out / REPAIRS).glob(TMP_PREFIX + "*"))
+    return {"tmp": tmp, "sessions": bad,
             "pin": [pin] if pin.exists() and not recorded and _pin_doc(pin) is None else []}
 
 
@@ -1625,8 +1832,8 @@ def repair(out: Path) -> list[dict]:
     """Set right, before a real run reads the record, what a kill can leave besides torn lines: a leftover
     temporary is removed; an empty or partial session file, or such a pin that no session file records, was never a
     record, so it is moved aside to ``.partial-<name>.<sha256 prefix>`` (kept for audit) and written again: the
-    session is processed again, the pin written again. Idempotent; each file moved aside is recorded as a
-    crash_repair divergence by the next session written (``moved_aside``)."""
+    session is processed again, the pin written again. Idempotent; each file moved aside is recorded in
+    crash_repairs.jsonl (kind moved) by the next session written (``moved_aside``)."""
     found = repair_plan(out)
     for t in found["tmp"]:
         t.unlink(missing_ok=True)
@@ -1639,6 +1846,8 @@ def repair(out: Path) -> list[dict]:
         moved.append(dest.name)
     if found["tmp"] or moved:
         _fsync_dir(out)
+        if (out / REPAIRS).exists():
+            _fsync_dir(out / REPAIRS)
     return moved
 
 
@@ -1654,11 +1863,12 @@ def moved_aside(out: Path) -> list[dict]:
 
 def prepare(data: Data, out: Path, exits: dict, plan: Plan | None = None, dry_run: bool = False,
             lock: dict | None = None, late_raw: dict | None = None, git_head: str | None = None,
-            splits_sha256: str | None = None) -> tuple[cw.Rule, dict]:
+            splits_sha256: str | None = None, noops: list | None = None) -> tuple[cw.Rule, dict]:
     """The rule on the data, with the $5 floor of every recorded session (pinned and per session) from the
     recorded closes, and of every late session from the raw closes it will record (``late_closes``), and the
-    context every session of the run records. With ``plan``, the pinned closes are written first when this is the
-    tracker's first real run (``pinned``)."""
+    context every session of the run records (the declarations files' SHA-256: exits, splits and declared closures,
+    which are not locked, review item F; the declarations' no-ops). With ``plan``, the pinned closes are written
+    first when this is the tracker's first real run (``pinned``)."""
     pin, pin_info = pinned(data, out, plan, dry_run) if plan is not None else load_pin(out)
     rec = recorded_closes(out, pin)
     if late_raw:
@@ -1671,20 +1881,31 @@ def prepare(data: Data, out: Path, exits: dict, plan: Plan | None = None, dry_ru
            "closes_differ": diffs, "pin": pin_info, "lock_sha256": (lock or {}).get("lock_sha256"),
            "recorded": rec, "late_raw": late_raw or {}, "git_head": git_head,
            "splits_sha256": splits_sha256 if splits_sha256 is not None else
-           (cw_lock.sha256(SPLITS) if SPLITS.exists() else None)}
+           (cw_lock.sha256(SPLITS) if SPLITS.exists() else None),
+           "closures_sha256": cw_lock.sha256(livecal.CLOSURES) if Path(livecal.CLOSURES).exists() else None,
+           "declaration_noops": list(noops or [])}
     return cw.Rule(rf, data.prices), ctx
 
 
 def run(data: Data, out: Path, now=None, plan: Plan | None = None, dry_run: bool = False,
         exits: dict | None = None, splits: dict | None = None) -> list[dict]:
-    """Process every pending session in order (each from rows through it only), after the lock check. Without a
-    ``plan`` (the live path, which reads git for the countable start anyway) the declarations' history is checked
-    append-only and the session files record git HEAD; with one (the tests, the rehearsal) git is not read."""
+    """Process every pending session in order (each from rows through it only), after the lock check, holding the
+    run lock (one CW run at a time). Without a ``plan`` (the live path, which reads git for the countable start
+    anyway) the declarations' history is checked append-only and the session files record git HEAD; with one (the
+    tests, the rehearsal) git is not read."""
     lock = cw_lock.check_files()                            # before anything is read or written
+    with cw_lock.run_lock("the tracker" + (" (dry run)" if dry_run else "")):
+        return _run(data, out, lock, now, plan, dry_run, exits, splits)
+
+
+def _run(data: Data, out: Path, lock: dict, now, plan: Plan | None, dry_run: bool, exits: dict | None,
+         splits: dict | None) -> list[dict]:
     live = plan is None
     now = livecal.utc(now) if now is not None else livecal.now_utc()
-    exits = load_exits() if exits is None else exits
-    splits = load_splits() if splits is None else splits
+    noops: list = []
+    exits = load_exits(report=noops) if exits is None else exits
+    splits = load_splits(report=noops) if splits is None else splits
+    reads()                                                 # a damaged read result refuses before anything is written
     head = None
     if live:
         check_history(EXITS, ("exits", "retractions"), worktree=True)
@@ -1711,7 +1932,7 @@ def run(data: Data, out: Path, now=None, plan: Plan | None = None, dry_run: bool
     if not dry_run:
         repair(out)
     late_raw, _ = late_closes(data, [data.prices.dates[k] for k in todo], recorded_closes(out), splits)
-    rule, ctx = prepare(data, out, exits, plan, dry_run, lock, late_raw=late_raw, git_head=head)
+    rule, ctx = prepare(data, out, exits, plan, dry_run, lock, late_raw=late_raw, git_head=head, noops=noops)
     return [session(rule, k, plan, out, now, {"source": data.source, **data.report}, dry_run=dry_run, ctx=ctx)
             for k in todo]
 
@@ -1719,11 +1940,19 @@ def run(data: Data, out: Path, now=None, plan: Plan | None = None, dry_run: bool
 def rehearse(first, last, out: Path, countable_after) -> dict:
     """Replay dev sessions one by one on dev inputs, each with the data cut at that session and a clock
     31 minutes after its close (the rehearsal CW.md section 8 requires; no 2026 data). No exit is declared
-    on dev. The lock is checked first, and the closes before ``first`` are pinned from dev data."""
+    on dev. The lock is checked first, the run lock held, leftover temporaries and partial files a kill left are set
+    right as a real run does (``repair``), and the closes before ``first`` are pinned from dev data."""
     lock = cw_lock.check_files()
     first, last = pd.Timestamp(first), pd.Timestamp(last)
     if last > pd.Timestamp("2025-12-31"):
         raise cw_lock.Refused("the rehearsal runs on dev sessions only")
+    with cw_lock.run_lock("the rehearsal"):
+        return _rehearse(first, last, out, countable_after, lock)
+
+
+def _rehearse(first, last, out: Path, countable_after, lock: dict) -> dict:
+    reads()
+    repair(out)
     full = dev_data()
     plan = make_plan(full.prices.dates, track_from=first, countable_after=countable_after)
     rule, ctx = prepare(full, out, {}, plan, lock=lock)
@@ -1753,8 +1982,9 @@ def main(argv=None, now=None) -> int:
             raise cw_lock.Refused("a rehearsal never writes the live record; pass --out")
         print(json.dumps(rehearse(*a.rehearse_dev, out, a.countable_after), indent=1))
         return 0
-    data = live_data(closed=livecal.closures())
-    res = run(data, out, now=now, dry_run=a.dry_run)
+    with cw_lock.run_lock("the tracker" + (" (dry run)" if a.dry_run else "")):   # held while the data load, too
+        data = live_data(closed=livecal.closures())
+        res = run(data, out, now=now, dry_run=a.dry_run)
     print(json.dumps(res, indent=1, default=str))
     return 0
 

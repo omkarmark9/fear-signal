@@ -22,10 +22,14 @@ It refuses, computing and writing nothing:
 - unless the tracker's pinned closes exist and are the file its first session file records
   (cw_paper.load_pin), and the recorded closes (pin and session files) cover every session from the anchor
   through the sample's last (check_record: an empty or incomplete record names the first missing dates);
-- if any session file from the first countable schedule day on recorded a cw.py hash or a src/fearsignal
-  content hash other than the lock's at read time (tracker_code: the tracker ran other code on a countable
-  session; practice sessions before it may differ). The result lists every distinct lock_sha256, cw_paper.py,
-  cw_lock.py, livecal.py and environment value the session files recorded, with the sessions of each;
+- if any session file from the first countable schedule day through the sample's last recorded a cw.py hash
+  other than the lock's at read time, or a src/fearsignal content hash other than the lock's that is not an
+  operational re-lock (tracker_code, review finding V3-1: the hash must be recorded by a committed revision of the
+  lock on HEAD's history whose src_fearsignal_tree hashes to it, and that code must differ from src/fearsignal at
+  read time in the exchange's calendar tables alone, cw_lock.table_changes; practice sessions before the first
+  countable day and sessions after the sample may differ). The result lists every distinct lock_sha256,
+  cw_paper.py, cw_lock.py, livecal.py, src/fearsignal and environment value the session files recorded, with the
+  sessions of each, and each operational re-lock (the hashes, the sessions, the tables changed);
 - after the tracker's interim harm stop (there is no read);
 - unless the data hold exactly the sessions the exchange held from the 2024-01-02 anchor through the
   sample's last session (the rule's schedule counts the data's own dates from the anchor), no bar on a
@@ -49,16 +53,24 @@ sample's CW1 events only; the pooled dev-and-sample version is reported (LOG.md:
 before the countable start and before any sample data existed, governs in place of CW.md 6.7's wording).
 Also reported: C3 as declared and like for like (the base net of the same round trip), and how the gate
 depends on the book's ramp (the gate over sessions with all three countable cohorts open, the
-cohort-equal-weight series, the share of the gate's sum from the first and last 42 sessions). The result
-goes to outputs/trading/long/CW/prospective/read_<time>.json, a git-ignored copy in data/raw/cw_reads/,
-and a completion record in the marker.
+cohort-equal-weight series, the share of the gate's sum from the first and last 42 sessions). Also reported: the tracker's crash repairs (crash_repairs.jsonl: each cut of an incomplete session's rows and
+moved file, with its session, file, offset, bytes and SHA-256, and whether the saved bytes still hash to it). The
+read counts the tracker's final rows only (an incomplete session's provisional rows are not part of the record).
+
+The result goes to outputs/trading/long/CW/prospective/read_<time>.json and a git-ignored copy in
+data/raw/cw_reads/, each written whole (cw_paper.write_new: temporary file, fsync, exclusive link; review finding
+V3C-1), and a completion record in the marker. The marker and the run log are appended one fsynced line at a
+time; a torn last line (bytes after the last newline: a kill mid-append) is never read as a line, and the next
+append replaces it and records it (replaces_torn_line). The read holds the run lock (cw_lock.run_lock) for its
+whole run: it refuses, writing nothing, while a tracker run or another read holds it.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-import shutil
+import os
 import sys
 from pathlib import Path
 
@@ -66,8 +78,9 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# research/trading/long ahead of research/live (review finding V3-4; cw_lock.check_modules checks what is loaded)
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "live"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cw  # noqa: E402
 import cw_lock  # noqa: E402
 import cw_paper  # noqa: E402
@@ -214,19 +227,47 @@ def prior_reads() -> list[str]:
     return found
 
 
+def _torn(path: Path) -> dict | None:
+    """The torn last line of ``path`` (bytes after its last newline: a kill mid-append), or None."""
+    if not path.exists():
+        return None
+    body, tail = cw_paper._split_tail(path.read_bytes())
+    if not tail:
+        return None
+    return {"offset": len(body), "bytes": len(tail), "sha256": hashlib.sha256(tail).hexdigest(),
+            "text": tail[:240].decode("utf-8", "replace")}
+
+
+def _put_line(path: Path, text: str, torn: dict | None, header: str = "") -> None:
+    """One line at the end of ``path``, in place of its torn last line if it has one (the torn-tail rule: those bytes
+    were never a line), written, flushed and fsynced; ``header`` starts a new file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.exists()
+    with open(path, "xb" if new else "r+b") as fh:
+        off = torn["offset"] if torn else fh.seek(0, 2)
+        fh.seek(off)
+        fh.write(((header if new else "") + text + "\n").encode())
+        fh.truncate()
+        fh.flush()
+        os.fsync(fh.fileno())
+    if new:
+        cw_paper._fsync_dir(path.parent)
+
+
 def _marker(rec: dict) -> None:
-    MARKER.parent.mkdir(parents=True, exist_ok=True)
-    with open(MARKER, "a") as fh:
-        fh.write(json.dumps(rec, default=str) + "\n")
+    torn = _torn(MARKER)
+    if torn:
+        rec = {**rec, "replaces_torn_line": torn}
+    _put_line(MARKER, json.dumps(rec, default=str), torn)
 
 
 def _runlog(line: str, when) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    new = not RUNLOG.exists()
-    with open(RUNLOG, "a") as fh:
-        if new:
-            fh.write("# CW prospective read log (research/trading/long/CW.md 6.3)\n\n")
-        fh.write(f"- {livecal.utc(when).strftime('%Y-%m-%d %H:%M:%S')} UTC: {line}\n")
+    torn = _torn(RUNLOG)
+    text = f"- {livecal.utc(when).strftime('%Y-%m-%d %H:%M:%S')} UTC: {line}"
+    if torn:
+        text += (f" (this line replaces a torn line: {torn['bytes']} bytes at byte {torn['offset']}, SHA-256 "
+                 f"{torn['sha256']}, a kill mid-append)")
+    _put_line(RUNLOG, text, torn, header="# CW prospective read log (research/trading/long/CW.md 6.3)\n\n")
 
 
 def input_sha256() -> dict:
@@ -241,31 +282,67 @@ def harm_stop(paper: Path | None = None) -> str | None:
     return None
 
 
-TRACKED_CODE = ("cw_paper.py", "cw_lock.py", "livecal.py")
+TRACKED_CODE = ("cw_paper.py", "cw_lock.py", "livecal.py", "src_fearsignal")
+OPERATIONAL = ("an operational re-lock (CW.md's first builder's record, item 1: the exchange's calendar tables, "
+               "NYSE_HOLIDAYS in src/fearsignal/trading/calendar.py and HALF_DAYS and HALF_DAYS_COVER_THROUGH in "
+               "src/fearsignal/forecast.py, each a literal table, every other statement unchanged; or a livecal.py "
+               "change that alters no session, closure, finality or session count for a date already covered) is not "
+               "an amendment; any other change, src/fearsignal included, is an amendment under section 9, which states "
+               "its own handling")
 
 
-def tracker_code(paper: Path, smp: dict, lock: dict) -> dict:
-    """The code the tracker's session files record (review finding F2/V2-1). Refuses if any session file from the
-    first countable schedule day on recorded a cw.py or src/fearsignal hash other than the lock's at read time (a
-    change there is an amendment, which states its own handling). Returns, for the lock's SHA-256, cw_paper.py,
-    cw_lock.py, livecal.py and the environment, each distinct value with its session range."""
-    want = {"cw.py": (lock.get("files") or {}).get("research/trading/long/cw.py"),
-            "src_fearsignal": lock.get("src_fearsignal_sha256")}
+def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -> dict:
+    """The code the tracker's session files record (review findings F2/V2-1, V3-1). The sessions from the first
+    countable schedule day through the sample's last must have recorded the lock's cw.py hash, and src/fearsignal
+    code that is the lock's or an operational re-lock's: a recorded src hash other than the lock's passes only if a
+    committed revision of config/trading_long_cw_lock.json on HEAD's history records it and that revision's
+    src_fearsignal_tree hashes to it (cw_lock.committed_src, keyed on the src hash; ``root``: the git repository)
+    and that code differs from src/fearsignal at read time (which must be the lock's) in the exchange's calendar
+    tables alone (cw_lock.table_changes). Otherwise it refuses, naming each hash, its sessions and the files beyond
+    the tables. Sessions before the first countable day (practice) and after the sample's last are not checked.
+    Returns, for the lock's SHA-256, cw_paper.py, cw_lock.py, livecal.py, src/fearsignal and the environment, each
+    distinct value with its session range, and each operational re-lock (the earlier and the current src hash, its
+    sessions, the tables changed per file)."""
+    want_cw, want_src = (lock.get("files") or {}).get("research/trading/long/cw.py"), lock.get("src_fearsignal_sha256")
     recs = cw_paper.session_records(paper)
-    first = smp["cohorts"][0]
-    bad = {}
+    first, last = smp["cohorts"][0], smp["last"]
+    bad_cw, other = [], {}
     for r in recs:
-        if pd.Timestamp(r["date"]) < first:
+        d = pd.Timestamp(r["date"])
+        if d < first or d > last:
             continue
         code = r.get("code_sha256") or {}
-        for k, v in want.items():
-            if code.get(k) != v:
-                bad.setdefault(k, []).append(r["date"])
-    if bad:
-        raise cw_lock.Refused(f"session files from the first countable schedule day ({first.date()}) on recorded a "
-                              f"cw.py or src/fearsignal hash other than the lock's: "
-                              f"{ {k: (v[0], v[-1], len(v)) for k, v in bad.items()} } (first, last, sessions); a change "
-                              f"there is an amendment (CW.md section 9), which states its own handling")
+        if code.get("cw.py") != want_cw:
+            bad_cw.append(r["date"])
+        if code.get("src_fearsignal") != want_src:
+            other.setdefault(code.get("src_fearsignal"), []).append(r["date"])
+    relocks, refused = [], {}
+    if other:
+        now_files = cw_lock.src_contents()
+        if cw_lock.contents_sha256(now_files) != want_src:
+            raise cw_lock.Refused(f"src/fearsignal on disk is not the lock's ({str(want_src)[:12]}...): run the read on "
+                                  f"the locked code")
+        for h, days in other.items():
+            files = cw_lock.committed_src(h, root) if h else None
+            span = (days[0], days[-1], len(days))
+            if files is None:
+                refused[str(h)] = {"sessions": span, "files": "no committed revision of the lock records this hash "
+                                                              "(with a src_fearsignal_tree that hashes to it)"}
+                continue
+            beyond, changed = cw_lock.table_changes(files, now_files)
+            if beyond:
+                refused[str(h)] = {"sessions": span, "files": beyond}
+            else:
+                relocks.append({"src_fearsignal": h, "to": want_src, "first": days[0], "last": days[-1],
+                                "n_sessions": len(days), "changed": changed})
+    if bad_cw or refused:
+        cw_part = (f"a cw.py hash other than the lock's on {len(bad_cw)} session(s) ({bad_cw[0]}..{bad_cw[-1]}); "
+                   if bad_cw else "")
+        raise cw_lock.Refused(f"session files from the first countable schedule day ({first.date()}) through the "
+                              f"sample's last ({last.date()}) recorded code other than the lock's that is not an "
+                              f"operational re-lock: {cw_part}src/fearsignal hashes {refused} (sessions: first, last, "
+                              f"count; files: those that differ from src/fearsignal at read time beyond the calendar "
+                              f"tables). {OPERATIONAL}")
 
     def ranges(get) -> list:
         out = []
@@ -280,7 +357,28 @@ def tracker_code(paper: Path, smp: dict, lock: dict) -> dict:
     for k in TRACKED_CODE:
         res[k] = ranges(lambda r, k=k: (r.get("code_sha256") or {}).get(k))
     res["environment"] = ranges(lambda r: json.dumps((r.get("code") or {}).get("environment"), sort_keys=True))
+    res["operational_relocks"] = relocks
     return res
+
+
+def crash_repairs(paper: Path) -> dict:
+    """The tracker's crash repairs (crash_repairs.jsonl, review findings V3-2, V3C-2, V3C-3), reported: each record's
+    kind, session, file, offset, bytes, SHA-256 and ids cut, and whether its saved bytes (crash_repairs/) still hash
+    to the recorded SHA-256."""
+    rows = cw_paper.read_rows(paper, cw_paper.REPAIRS)
+    out = []
+    for r in rows:
+        x = {k: r.get(k) for k in ("id", "kind", "session", "file", "offset", "bytes", "sha256", "moved_to")
+             if r.get(k) is not None}
+        x["n_ids_cut"] = len(r.get("ids") or [])
+        if r.get("saved"):
+            f = paper / r["saved"]
+            x["saved_sha256_ok"] = bool(f.exists() and hashlib.sha256(f.read_bytes()).hexdigest() == r.get("sha256"))
+        if r.get("replaces_torn_record"):
+            x["replaces_torn_record"] = r["replaces_torn_record"]
+        out.append(x)
+    return {"n": len(out), "by_kind": {k: sum(1 for x in out if x.get("kind") == k) for k in sorted({x.get("kind") for x in out})},
+            "records": out}
 
 
 def check_record(paper: Path, smp: dict, closed) -> tuple:
@@ -528,6 +626,7 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded:
     rep["recorded_closes"] = {"sessions_recorded": int(len(recorded)) if recorded is not None else 0,
                               "corrections_of_fact": closes_fix}
     rep["tracker_vs_read"] = tracker_differences(paper, sigs["CW1"], runs["CW1"].trades)
+    rep["tracker_crash_repairs"] = crash_repairs(paper)
     return {"variants": out, "P_CW": {"gate_t": g["t"], "p_one_sided": float(1 - norm.cdf(g["t"])),
                                       "gate_mean": g["mean_daily"], "event_mean": ev.get("mean"),
                                       "gate_mean_25bps": out["CW1"]["gate_25bps"]["mean_daily"]},
@@ -535,14 +634,15 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded:
 
 
 def tracker_differences(paper: Path, sig: pd.DataFrame, trades: pd.DataFrame) -> dict:
-    """Countable CW1 buys and rolls the tracker issued against the read's event set (the read's data govern)."""
-    void = cw_paper.voided(cw_paper.session_records(paper))
-    t = [r for r in cw_paper.read_rows(paper, "tickets") if r["id"] not in void and
+    """Countable CW1 buys and rolls the tracker issued against the read's event set (the read's data govern). The
+    tracker's final rows only (an incomplete session's provisional rows are not part of its record)."""
+    done = cw_paper.done_sessions(paper)
+    t = [r for r in cw_paper.final_rows(paper, "tickets", done) if
          r["variant"] == "CW1" and r["action"] in ("buy", "roll") and str(r.get("sample", "")).startswith("countable")]
     issued = {(r["signal_date"], r["ticker"]) for r in t}
     read = {(str(pd.Timestamp(d).date()), tk) for d, tk in zip(sig["date"], sig["ticker"])}
     entered = {(str(pd.Timestamp(d).date()), tk) for d, tk in zip(trades["signal_date"], trades["ticker"])}
-    div = cw_paper.read_rows(paper, "divergences")
+    div = cw_paper.final_rows(paper, "divergences", done)
     return {"tracker_countable_tickets": len(issued), "read_signals": len(read), "read_entered": len(entered),
             "in_tracker_not_read": sorted(issued - read), "in_read_not_tracker": sorted(read - issued),
             "tracker_divergence_rows": {k: sum(1 for r in div if r.get("kind") == k)
@@ -552,8 +652,15 @@ def tracker_differences(paper: Path, sig: pd.DataFrame, trades: pd.DataFrame) ->
 def read(rerun_reason=None, env_reason=None, closed=(), calendar_reason=None, exited=(), exit_reason=None,
          now=None, data: cw_paper.Data | None = None, countable_after="git", verify=True,
          paper: Path | None = None, exits_path: Path | None = None) -> dict:
-    """The read. ``now``: an injected clock (every time the read records is then ``now``); by default the wall
-    clock, read at the start and again at completion."""
+    """The read, holding the run lock (one CW run at a time). ``now``: an injected clock (every time the read records
+    is then ``now``); by default the wall clock, read at the start and again at completion."""
+    with cw_lock.run_lock("the read"):
+        return _read(rerun_reason, env_reason, closed, calendar_reason, exited, exit_reason, now, data,
+                     countable_after, verify, paper, exits_path)
+
+
+def _read(rerun_reason, env_reason, closed, calendar_reason, exited, exit_reason, now, data, countable_after, verify,
+          paper, exits_path) -> dict:
     clock = (lambda: livecal.utc(now)) if now is not None else livecal.now_utc
     now = clock()
     closed = pd.DatetimeIndex(sorted(set(pd.to_datetime(list(closed))))) if len(closed) else pd.DatetimeIndex([])
@@ -593,12 +700,12 @@ def read(rerun_reason=None, env_reason=None, closed=(), calendar_reason=None, ex
            "consequence": res["decision"], "data": {"source": data.source,
                                                     **{k: v for k, v in data.report.items() if k != "history_bars_filled"}},
            "completed_utc": livecal.iso(clock())}
-    OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"read_{stamp}.json"
-    with open(path, "x") as fh:
-        fh.write(json.dumps(protocol.jsonable(doc), indent=1, default=str) + "\n")
-    COPIES.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(path, COPIES / path.name)
+    text = json.dumps(protocol.jsonable(doc), indent=1, default=str) + "\n"
+    # whole files, as the tracker writes its session files (temporary file, fsync, exclusive link): a kill leaves no
+    # result file or the whole one, never an empty or partial read_*.json for the tracker to read (V3C-1)
+    cw_paper.write_new(path, text)
+    cw_paper.write_new(COPIES / path.name, text)
     done = clock()
     _marker({"kind": "complete", "time_utc": livecal.iso(done), "result": _rel(path),
              "sha256": cw_lock.sha256(path), "claimed": res["decision"]["claimed"],
