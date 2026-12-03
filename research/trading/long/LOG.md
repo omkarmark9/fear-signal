@@ -1550,3 +1550,81 @@ and this entry.
     and lock hashes, `crash_repairs.jsonl` included: the pin's record has the same id.
   - The read's chain check passes, and its `tracker_code` lists both cw_paper.py versions.
   - The 22e4dfa case is kept and passes.
+
+**After the lock replacement (`fe57176`, 2026-12-03 17:59 UTC).**
+- **The lock holds.** `cw_lock.verify_lock()` passes on the clean tree. It checks:
+  - the committed lock;
+  - the locked files;
+  - the modules loaded (the 6 locked modules and 35 fearsignal modules), none shadowing a protected name from the
+    checkout, and the bytecode caches Python would run for them (`stale_caches()` lists none);
+  - src/fearsignal's content hash `d2194f1a…` and git tree `e448f965…`, both unchanged, and no importable file
+    under src/ outside src/fearsignal;
+  - the static files (`config/frozen_v3.json` `c3804d1f…`, `config/trading_inputs.json` `448cefdb…`,
+    `outputs/trading/long/CW/dev/events_CW1.csv` `22423e7f…`), all unchanged;
+  - the environment.
+
+  The tracker's `check_files()` passes too (lock SHA-256 `7c8dc158…`). So does the live tracker's
+  `check_committed()`: the lock on disk is HEAD's (`fe57176`), the clone is not shallow, a committed revision
+  records src/fearsignal `d2194f1a…`, and HEAD holds every file the lock records, as it records them.
+- **The countable dates are unchanged.** With `--full-history`, the lock's commits on HEAD's history are
+  `fcf9855`, `7e35c6f`, `c7b5c2a`, `59bddc3`, `ef139e8`, `12348f9`, the merge `22e4dfa`, `db0fd2b`, `c37af99` and
+  `fe57176`. `countable_after` is still the first lock commit's author time (`fcf9855`, 2026-12-03 00:04:18 UTC).
+  The 21 cohorts run 2026-12-07..2028-08-09 and the sample 2026-12-08..2028-11-08, 484 sessions.
+- **The rule is unchanged.** cw.py's SHA-256 is the dev result's `rule_code_sha256` (`e81e1fc5…`). cw.py, cw_dev.py,
+  `config/trading_long_cw.json`, livecal.py and src/fearsignal are byte-identical to `be06ba4`. Against round 5's
+  lock, the file hashes changed for CW.md, cw_lock.py, cw_paper.py, cw_read.py and the test only. The static files
+  and the environment are unchanged.
+- **Tests.**
+  - `tests/test_long_cw.py`: 144 passed (10 min 4 s).
+  - With the clock functions patched (`livecal.now_utc`, `cw_lock.utc_now`; a script outside the repository):
+    144 passed at 2026-12-08T15:00Z and 144 passed at 2028-11-09T00:00Z. `livecal.now_utc` was not called
+    during either run. The patched `cw_lock.utc_now` was called 8 times in each, all by `make_lock` in A-1's
+    lock-writing test, for the lock's `made_utc` alone.
+  - `tests/test_trading_engine.py`, `tests/test_trading_pipeline.py` and `tests/test_live_*.py`: 115 passed. The
+    one warning is gates.py's existing sqrt RuntimeWarning in a pipeline test; src/fearsignal is untouched.
+- **The rehearsal ran on the locked tracker** (the command line, `--rehearse-dev 2025-01-02 2025-12-31`, written
+  outside the repository, 62 s):
+  - Its rows carry cw_paper.py `98b9747a…`, cw_lock.py `7ec2ccd3…` and src/fearsignal `d2194f1a…`, the locked
+    hashes.
+  - They equal round 5's rehearsal (after `c37af99`) row for row (ids, order and content) apart from the code
+    hashes: 276 tickets, 194 fills, 14,679 marks and 124 exits, and no divergence. No row has a new field.
+  - All 87 CW1 and 37 CW2 events signalled in 2025 are there, each held H to the dev run's exit session. Their
+    excess at 10 bps is within 1e-6 of the dev events'.
+  - The 250 session files equal round 5's apart from the code and lock hashes, and carry no new field.
+  - No session recorded a declaration no-op or a crash repair. The pin is byte-identical (`aed0e156…`,
+    2024-01-02..2024-12-31, 252 sessions). There is no `crash_repairs.jsonl`, temporary or moved-aside file.
+- **A-1 on a clone of `fe57176`.** The checks used the review's command-line driver: the tracker's command line on
+  synthetic data (the real calendar and tickers, synthetic values) served through a patched `trading/live.state`,
+  with the clock at 2026-12-07T21:31Z. The clone and its record were throwaway, outside the repository.
+  - **The re-lock procedure.** The 2029 tables were committed alone and the lock written.
+    - Not committed, and then staged, the lock refuses the live run and the dry run ("not HEAD's committed
+      lock"), before any data load, writing nothing.
+    - Committed alone, `check_files`, `check_committed` and `verify_lock` pass, and the dry run and the live run
+      go through (3 session files).
+  - **cw_paper.py edited and not committed** (the review's a02 chain).
+    - `cw_lock.py --write` refuses, naming the file; the lock is unchanged.
+    - A lock forced over the edit (make_lock's check patched out) was committed alone. `check_files` passes, and
+      `check_committed` refuses naming cw_paper.py. So do the live run and the dry run, before the data load,
+      writing nothing.
+    - With HEAD's file restored and the lock rewritten and committed alone, every check passes and the dry run
+      goes through.
+  - **events_CW1.csv edited and not committed** (a04). `--write` refuses the same way. With a forced lock
+    committed alone, `check_committed` names the file, `verify_lock` refuses the uncommitted file, and the live run
+    refuses, writing nothing. Restored and re-locked, every check passes and the live run goes through.
+  - **The read's `code_at_git_head`** on that record: 3 sessions checked at their recorded HEAD, no mismatch.
+- **The calendar-table extension, proved on a copy** (a clone of `fe57176`, outside the repository; its commits
+  are the copy's own):
+  - The test module's `_extend_tables` wrote 2029's rows, by NYSE's standing rules, into the copy's tables: ten
+    closures (2029-01-01, 01-15, 02-19, 03-30, 05-28, 06-19, 07-04, 09-03, 11-22, 12-25) and three early closes
+    (07-03, 11-23, 12-24). `cw_lock.table_changes` against the lock found the tables alone changed.
+  - The table edit was committed alone. `cw_lock.py --write` then ran on the clean tree, and the lock was
+    committed alone.
+  - `check_committed`, `check_files` and `verify_lock` passed on the copy's new lock. src/fearsignal's hash
+    became `bb0e00e0…`. The coverage moved to 2029-12-31 (`cw_paper.COVER_END` and livecal's half-day cover). The
+    countable start (`fcf9855`), the 21 cohorts and the 484-session sample were unchanged.
+  - `tests/test_long_cw.py`: 144 passed (11 min 20 s). Then `check_committed` passed again on the copy.
+- **Production, read only.** With ROOT set to the production checkout (nothing there run or written), B-1's module
+  check finds no shadowing module (its venv, `.venv` in the checkout, is excepted as the interpreter's own
+  installation) and its file check finds no importable file under `src/`.
+- **What was not run.** No live run, no 2026 data, and no read on real data. `data/raw/holdout.parquet` is absent
+  from this checkout and from the copies.
