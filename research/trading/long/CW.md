@@ -452,3 +452,25 @@ This is a single claim at one-sided α = 0.05. It is not part of model 2's P2-1/
 ---
 
 *Builder's record, appended at the declaration commit; not part of the judge's text.* Everything above the rule is the judge's declaration, verbatim. `config/trading_long_cw.json` is the judge's config byte for byte (18,414 bytes, one line, no trailing newline; identical to the judge's `logs/config_cw.min.json`). Its SHA-256 is `cf78437c377a4af405aa0b56b9001a10dc093284bc7b5ec770b2520f5f088619`.
+
+*Builder's record, appended on 2026-12-03 before the first countable schedule day (2026-12-07 09:30 New York), after the review of `7e35c6f`; not part of the judge's text. Detail and reasons: `research/trading/long/LOG.md`, "review fixes before the first countable schedule day".*
+
+1. **Countable start.** It is fixed by the first lock commit (`fcf9855`, 2026-12-03 00:04:18 UTC), and 6.1's "the commit of the lock then in force" is read this way. No later lock commit moves it.
+   - A replacement before 2026-12-07 09:30 New York is free.
+   - After that, an operational re-lock is neither an amendment nor a move of the start. Operational means: the exchange's calendar tables (`src/fearsignal/trading/calendar.py`, `forecast.HALF_DAYS`), or a `research/live/livecal.py` change that alters no session, closure, finality or session count for a date already covered. The lock now includes livecal.py.
+   - Any other change is an amendment under section 9, and a restart that section 9 calls for is stated by the amendment itself.
+2. **"No 2026 event"** in 6.7 means no event of section 5's window, 2026-01-02..2026-11-27. The countable cohorts' events, entered from 2026-12-08 on, are sample events.
+3. **IR_post.** It is `sizing.ir_post` over the sample's CW1 events only; the pooled dev-and-sample version that 6.7 names is reported next to it. Decided before the first countable day:
+   - the dev events carry the universe's hindsight;
+   - every claim already implies IR_post > 0, so the tier outcome of a claim is unchanged; only the Tier 1 size can fall.
+4. **Tier 1 sizing.** It is an operational step outside the locked code, which executes section 7's formula unchanged with the inputs LOG.md pins: CW1 only, the read's IR_post, frozen v3's sigma_tilde_i(63) with kappa_40 = 0.9548, NAV = account equity. Adding or running it after the read is not an amendment. The locked tracker marks the tier the read's consequence gives.
+5. **Power.** On dev's 484 invested sessions, se_p is 3.12 bp/day (the formula above gives 2.99). Power is about 0.16 at delta_min and 0.36 at 4 bp/day. These figures are P(t >= 1.645) alone, an upper bound for the three-part claim.
+6. **Data rules as built** (6.2, 8):
+   - **Exits.** Declared exits live in the committed, append-only `config/trading_long_cw_exits.json`, which the tracker's coverage floor and the read both take.
+   - **What the read checks first.** Before its start record, the read checks the price dates and the coverage from the 2024-01-02 anchor through the sample's end, so a refusal writes nothing.
+   - **The $5 floor.** The tracker records every name's raw close on each schedule day. The $5 floor of those days uses the recorded closes, and each disagreement with the read's data is a correction of fact.
+   - **Calendar corrections.** Positions exit at the open planned at their fill. A closure declared or retracted later is a calendar correction, never a stop.
+   - **Held names.** A name a variant still holds is never bought again.
+7. **Reported at the read, in addition to 6.7:**
+   - the gate over sessions with all three countable cohorts open, the cohort-equal-weight series, and the share of the gate's sum from the first and last 42 sample sessions;
+   - C3 like for like, besides C3 as declared.

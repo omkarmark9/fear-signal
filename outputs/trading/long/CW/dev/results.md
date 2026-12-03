@@ -32,3 +32,39 @@ Reported only (4.6): W_H63 gate t +1.43, mean e 1.64%; DW_H63 gate t +0.65, mean
 - CW2: by year 2024 t +0.42, 2025 t +0.70; leave-one-segment-out min t -0.62; leave-one-name-out min t +0.45 (APP); M_pct >= 1: n 53 mean e 14.68%, < 1: n 64 mean e 0.95%; calm |v| >= 3 in t-20..t: n 17 mean e 13.38%, none: n 100 mean e 6.11%; share of the excess by session 21 -0.05; 21 phase shifts: t from +0.78 to +2.46 (median +1.52).
 
 Full detail: dev_result.json. Series: daily.parquet, trial_series.parquet. Events: events_CW1.csv, events_CW2.csv. Run log: RUNLOG.md.
+
+## Review addendum, 2026-12-03 (reported only; the figures above are unchanged)
+
+Added after the review of `7e35c6f`, before the first countable schedule day. The dev gate was not run again, and the verdict, the gates and P-CW are unchanged (CW.md 4.7). The figures come from the committed outputs of this run:
+- `daily.parquet` (`CW1_ct_10`);
+- `events_CW1.csv`;
+- `dev_result.json`.
+
+The cohort-equal series also needs the dev-cut prices (input SHA-256s match `config/trading_inputs.json`). It re-runs each committed cohort alone, and every committed event's excess is reproduced exactly (max difference 0). The function is `cw_read.gate_structure`, the one the read reports on the sample. "Sample" here means dev's 484 invested sessions, 2024-01-03..2025-12-05 (t1+1..t21+64), where the gate is +4.26 bp/day (s.e. 3.12, t +1.37).
+
+F1, the gate's ramp, by the number of CW1 cohorts held at the close:
+
+| cohorts held at the close | sessions | positions held (mean) | gate mean | share of the gate's sum |
+|---|---|---|---|---|
+| 1 | 42 | 11.5 | +18.78 bp/day | 38.3% |
+| 2 | 42 | 19.5 | +14.57 bp/day | 29.7% |
+| 3 (the full book) | 399 | 26.7 | +1.71 bp/day (s.e. 3.13, t +0.55) | 33.1% |
+| 0 (the last exit open only) | 1 | 0 | -22.12 bp/day | -1.1% |
+
+- **The first 21 sessions** (2024-01-03..2024-02-01, cohort 1's 15 names alone) give 35.5% of the sum, at +34.79 bp/day.
+- **Share from the first and last 42 sample sessions:** 42.2% and 18.1% (60.3% together). The 84 sessions with one or two cohorts held give 68.0%.
+- **Cohort-equal-weight series** (the gate's construction with the cohort as the unit; each leg averaged over the cohorts holding it): +2.52 bp/day (t +0.80) on the 484 sessions, and +2.43 bp/day (t +0.82) on the 502.
+
+F3, C3 like for like:
+- **The bias.** The C3 above (-2.56%) subtracts a gross same-stock base from e, which is net of the 10 bps round trip (0.1999%).
+- **Like for like** (the base net of the same round trip, which equals gross e minus the base): -2.36%.
+- **Gate (c) still fails.**
+
+VP-7, the power of P-CW on the invested sessions:
+- **s.e.** On the 484 invested sessions, se_p is 3.12 bp/day, against the declared formula's 2.99 (se_dev x sqrt(502/484)).
+- **Power.** It is 0.158 at delta_min (2 bp/day), 0.359 at 4 bp/day and 0.371 at the dev mean. The formula gave 0.165, 0.379 and 0.393.
+- **An upper bound.** Each figure is P(t >= 1.645) alone, so it bounds the three-part claim from above.
+
+F4, IR_post:
+- **Before.** CW1's dev events alone give IRhat 0.097 over 21 ISO weeks (IR_post 0.0048).
+- **The decision.** Recorded before the first countable day (`research/trading/long/LOG.md`): the read's IR_post uses the sample's events only, and the pooled dev-and-sample version is reported.

@@ -6,23 +6,37 @@
 The sample is the sessions the NYSE holds from the first countable cohort's entry (t1+1) to the 21st
 countable cohort's exit (t21+64): 484 sessions without an unscheduled closure. The countable cohorts are
 the first 21 CW1 schedule days whose 09:30 New York open is later than the declaration commit and the
-lock's commit (cw_lock.countable_after).
+first lock commit (cw_lock.countable_after; LOG.md: a later re-lock never moves them).
 
-It refuses, computing nothing:
+It refuses, computing and writing nothing:
 - before the bars of the sample's last session are final (its close + 30 minutes);
 - unless the locked files, src/fearsignal's tree and the environment match the lock (the environment:
-  unless --env-reason is logged), and with any uncommitted change under research/trading/long or config;
+  unless --env-reason is logged), and with any uncommitted change under research/trading/long, config,
+  src/fearsignal, research/live/livecal.py or the test; unless the committed exits file
+  (config/trading_long_cw_exits.json) only ever grew;
 - if a trace of an earlier read exists (outputs/trading/long/CW/prospective/, its run log, or the
   git-ignored marker data/raw/cw_read_marker.jsonl), unless --rerun-reason is logged;
-- after the tracker's interim harm stop (there is no read).
-Its start (window, last cohort, input SHA-256s) is written to the marker and the run log before any
-outcome is computed. The data must hold every sample session (and no declared closure) with usable bars
-for >= 90% of the universe less declared exits (never < 75%) in both caches.
+- after the tracker's interim harm stop (there is no read);
+- unless the data hold exactly the sessions the exchange held from the 2024-01-02 anchor through the
+  sample's last session (the rule's schedule counts the data's own dates from the anchor), no bar on a
+  declared closure, usable bars for >= 90% of the universe less declared exits (never < 75%) in both
+  caches on every one of those sessions, and every declared exit at the name's last usable bar. The data
+  are loaded and checked before the start record, so a gap that can be fixed spends nothing.
+Declared exits are the committed file's plus the read's --exited (the same ticker must carry the same
+date). Its start (window, last cohort, input SHA-256s, coverage) is then written to the marker and the
+run log before any outcome is computed.
 
 P-CW: CW1 is claimed iff the gate series' (ct_excess_net, 10 bps) SB(20) t >= 1.645 (one-sided p < 0.05,
-so its mean > 0), the per-event mean e > 0, and the gate mean at 25 bps per side > 0. The result goes to
-outputs/trading/long/CW/prospective/read_<time>.json, a git-ignored copy in data/raw/cw_reads/, and a
-completion record in the marker.
+so its mean > 0), the per-event mean e > 0, and the gate mean at 25 bps per side > 0. The $5 floor of each
+schedule day the tracker processed uses the raw closes it recorded at that close (a later split re-scales
+the vendor's close); every name-day where they disagree with the read's data is listed as a correction of
+fact. IR_post, which sets the tier with the claim and sizes Tier 1, is sizing.ir_post over the sample's
+CW1 events only; the pooled dev-and-sample version is reported (LOG.md, decided before the first countable
+day). Also reported: C3 as declared and like for like (the base net of the same round trip), and how the
+gate depends on the book's ramp (the gate over sessions with all three countable cohorts open, the
+cohort-equal-weight series, the share of the gate's sum from the first and last 42 sessions). The result
+goes to outputs/trading/long/CW/prospective/read_<time>.json, a git-ignored copy in data/raw/cw_reads/,
+and a completion record in the marker.
 """
 
 from __future__ import annotations
@@ -55,8 +69,9 @@ MARKER = RAW / "cw_read_marker.jsonl"
 COPIES = RAW / "cw_reads"
 DEV_EVENTS = ROOT / "outputs" / "trading" / "long" / "CW" / "dev" / "events_CW1.csv"
 T_CRIT = 1.645
-MIN_SHARE, EXIT_FLOOR = 0.90, 0.75
+MIN_SHARE, EXIT_FLOOR = cw_paper.MIN_SHARE, cw_paper.EXIT_FLOOR
 N_PLACEBO, PLACEBO_SEED = 1000, 20261202
+N_END = 42                       # F1: the first and last 42 sample sessions (one and two cohorts open)
 
 
 # ------------------------------------------------------------------------------------------ the sample
@@ -90,37 +105,77 @@ def parse_exits(exited) -> dict:
         t, _, d = str(x).partition("=")
         if t not in universe.tickers() or t in out:
             raise cw_lock.Refused(f"declared exit {x!r}: unknown or repeated ticker")
-        out[t] = pd.Timestamp(d)
+        try:
+            out[t] = pd.Timestamp(d)
+        except ValueError:
+            raise cw_lock.Refused(f"declared exit {x!r}: {d!r} is not a date") from None
     return out
 
 
+def all_exits(exited=(), path: Path | None = None) -> dict:
+    """The committed exits file's (config/trading_long_cw_exits.json) plus the read's --exited; a ticker in
+    both must carry the same date."""
+    f, x = cw_paper.load_exits(path), parse_exits(exited)
+    clash = {t: (str(f[t].date()), str(d.date())) for t, d in x.items() if t in f and f[t] != d}
+    if clash:
+        raise cw_lock.Refused(f"--exited disagrees with the committed exits file (file, --exited): {clash}")
+    return {**f, **x}
+
+
+def check_exits_history(path: Path | None = None) -> None:
+    """Every committed revision of the exits file extends the one before it (append-only)."""
+    path = cw_paper.EXITS if path is None else Path(path)
+    rel = str(path.resolve().relative_to(ROOT))
+    prev = None
+    for sha in cw_lock.git("log", "--reverse", "--format=%H", "--", rel).split():
+        try:
+            ents = json.loads(cw_lock.git("show", f"{sha}:{rel}")).get("exits", [])
+        except (cw_lock.Refused, ValueError):
+            raise cw_lock.Refused(f"{rel} is missing or malformed in commit {sha[:10]}") from None
+        if prev is not None and ents[:len(prev)] != prev:
+            raise cw_lock.Refused(f"commit {sha[:10]} rewrote earlier entries of {rel} (it is append-only)")
+        prev = ents
+
+
 def floor(sess: pd.DatetimeIndex, exits: dict) -> pd.Series:
-    n = len(universe.tickers())
-    return pd.Series([max(EXIT_FLOOR * n, MIN_SHARE * (n - sum(d < s for d in exits.values()))) for s in sess],
-                     index=sess)
+    return pd.Series([cw_paper.floor_names(s, exits) for s in sess], index=sess)
 
 
 def check_data(data: cw_paper.Data, smp: dict, closed, exits: dict) -> dict:
-    """Every sample session present (no extra, no declared closure) with enough usable bars in both caches."""
+    """Refuse unless the data hold exactly the sessions held from the anchor through the sample's last one
+    (no extra, none missing, no bar on a declared closure), every declared exit (on or before the sample's
+    end) is the name's last usable bar, and every one of those sessions has usable bars for the floor in both
+    caches. Nothing is written; no outcome is computed."""
     dates = data.prices.dates
     sess = smp["sessions"]
-    have = dates[(dates >= sess[0]) & (dates <= sess[-1])]
     if dates[-1] < sess[-1]:
         raise cw_lock.Refused(f"the data end {dates[-1].date()}, before the sample's last session {sess[-1].date()}")
-    if not have.equals(sess):
-        raise cw_lock.Refused(f"price dates disagree with the sample's sessions: extra "
-                              f"{[str(d.date()) for d in have.difference(sess)][:5]}, missing "
-                              f"{[str(d.date()) for d in sess.difference(have)][:5]}")
+    cal = calendar_sessions(closed)
+    want = cal[cal <= sess[-1]]
+    have = dates[(dates >= cw.ANCHOR) & (dates <= sess[-1])]
+    if not have.equals(want):
+        raise cw_lock.Refused(f"price dates from the anchor ({cw.ANCHOR.date()}) through the sample's last session "
+                              f"disagree with the sessions held: extra {[str(d.date()) for d in have.difference(want)][:5]}, "
+                              f"missing {[str(d.date()) for d in want.difference(have)][:5]} (a scheduled session the "
+                              f"exchange did not hold is declared with --closed DATE --calendar-reason TEXT)")
     opened = pd.DatetimeIndex(pd.to_datetime(list(closed))).intersection(dates)
     if len(opened):
         raise cw_lock.Refused(f"declared closures have bars: {[str(d.date()) for d in opened]}")
-    fl = floor(sess, exits)
-    px = (data.prices.adj_close.notna() & data.prices.adj_open.notna()).reindex(sess).sum(axis=1)
-    pn = data.rf.r.notna().reindex(sess).sum(axis=1)
-    thin = {"price cache": [str(d.date()) for d in sess[px < fl]], "model-1 panel": [str(d.date()) for d in sess[pn < fl]]}
+    used = {t: d for t, d in exits.items() if d <= sess[-1]}
+    cw_paper.check_exits_data(data, used)
+    fl = floor(want, used)
+    px = (data.prices.adj_close.notna() & data.prices.adj_open.notna()).reindex(
+        index=want, columns=universe.tickers(), fill_value=False).sum(axis=1)
+    pn = data.rf.r.notna().reindex(index=want, columns=universe.tickers(), fill_value=False).sum(axis=1)
+    thin = {"price cache": [str(d.date()) for d in want[px < fl]][:10],
+            "model-1 panel": [str(d.date()) for d in want[pn < fl]][:10]}
     if thin["price cache"] or thin["model-1 panel"]:
-        raise cw_lock.Refused(f"sessions with too few names (90% of the universe less exits, never < 75%): {thin}")
-    return {"names_per_session_min": {"price cache": int(px.min()), "model-1 panel": int(pn.min())}}
+        raise cw_lock.Refused(f"sessions with too few names (90% of the universe less declared exits, never < 75%; "
+                              f"from the anchor through the sample's end): {thin}")
+    pre = want < sess[0]
+    return {"names_per_session_min": {"price cache": int(px[~pre].min()), "model-1 panel": int(pn[~pre].min())},
+            "names_per_session_min_before_sample": {"price cache": int(px[pre].min()), "model-1 panel": int(pn[pre].min())},
+            "sessions_checked_from_anchor": int(len(want)), "exits": {t: str(d.date()) for t, d in sorted(used.items())}}
 
 
 # ------------------------------------------------------------------------------------------ records
@@ -157,9 +212,7 @@ def _runlog(line: str) -> None:
 
 
 def input_sha256() -> dict:
-    from fearsignal.trading import prospective
-    return {k: v for k, v in prospective.live_inputs_sha256().items()
-            if k in ("live.parquet", "trade_ohlcv_live.parquet") or k.startswith("archive/")}
+    return cw_paper.input_sha256()
 
 
 def harm_stop(paper: Path | None = None) -> str | None:
@@ -173,7 +226,7 @@ def harm_stop(paper: Path | None = None) -> str | None:
 
 def preflight(now, rerun_reason, env_reason, closed, calendar_reason, exits, exit_reason,
               countable_after="git", verify=True, paper: Path | None = None) -> dict:
-    """Every refusal that needs no data."""
+    """Every refusal that needs no data (``exits``: the read's own --exited, which need a reason)."""
     if len(closed) and not calendar_reason:
         raise cw_lock.Refused("a declared closure needs a logged reason (--calendar-reason)")
     if exits and not exit_reason:
@@ -184,6 +237,8 @@ def preflight(now, rerun_reason, env_reason, closed, calendar_reason, exits, exi
         raise cw_lock.Refused(f"the sample ends {smp['last'].date()}; the read runs once its bars are final "
                               f"(after {livecal.iso(due)}), not at {livecal.iso(now)}")
     lk = cw_lock.verify_lock(env_reason=env_reason) if verify else {}
+    if verify:
+        check_exits_history()
     prior = prior_reads()
     if prior and not rerun_reason:
         raise cw_lock.Refused(f"an earlier read exists ({prior}); a second read needs --rerun-reason")
@@ -216,10 +271,87 @@ def _gate(res, first, last) -> dict:
     return {k: st[k] for k in ("n_days", "mean_daily", "se_daily", "t", "days_invested")}
 
 
-def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None) -> dict:
+def _stats(x: pd.Series) -> dict:
+    if not len(x):
+        return {"n_days": 0}
+    st = gates.variant_stats(x, x.index[0], x.index[-1])
+    return {k: st[k] for k in ("n_days", "mean_daily", "se_daily", "t")}
+
+
+def gate_structure(gate: pd.Series, trades: pd.DataFrame, prices: engine.Prices, beta, first, last,
+                   H: int = 63, n_end: int = N_END, cost_bps: float = cw.BASE_BPS) -> dict:
+    """How the calendar-time gate depends on the book's ramp (review finding F1; reported only).
+
+    ``gate`` is the variant's ct_excess_net and ``trades`` its engine trades (the countable cohorts, entry at
+    the open after the signal). A cohort is held at the close of s when its entry <= s < its exit open.
+    Reported, over the sessions [first, last]:
+    - the sessions by the number of cohorts held at the close, with the gate's mean and share of its sum on
+      each (the full book holds H/21 cohorts);
+    - the gate over the full-book sessions;
+    - the cohort-equal-weight series: the gate's calendar-time construction with the cohort as the unit
+      (each leg, the mean over the cohorts holding it of the cohort's mean position leg excess against beta
+      x its own basket, net of costs; the legs compound; 0 with none);
+    - the share of the gate's sum from the first and the last ``n_end`` sessions."""
+    x = gates.window(gate, first, last).astype(float)
+    sess = x.index
+    full = H // cw.STEP
+    dates = prices.dates
+    ao, ac = prices.adj_open.to_numpy(float), prices.adj_close.to_numpy(float)
+    ok_t = engine.tradable(prices)
+    cols = prices.adj_close.columns
+    tick = {c: j for j, c in enumerate(cols)}
+    pos = {d: k for k, d in enumerate(dates)}
+    B = beta.reindex(index=dates, columns=cols).to_numpy(float) if beta is not None else None
+    c = cost_bps / 1e4
+    T = len(dates)
+    num_on, num_id, k_on, k_id = np.zeros(T), np.zeros(T), np.zeros(T), np.zeros(T)
+    held = np.zeros(len(sess), int)
+    npos = np.zeros(len(sess), int)
+    for d, g in trades.groupby("signal_date"):
+        ent, ex = pd.Timestamp(g["entry"].iloc[0]), pd.Timestamp(g["exit"].iloc[0])
+        at_close = np.asarray((sess >= ent) & (sess < ex), int)
+        held += at_close
+        npos += at_close * len(g)
+        e, xx = pos[ent], pos[ex]
+        t = e - 1
+        J = np.array([tick[tk] for tk in g["ticker"]])
+        univ = np.flatnonzero(ok_t[t] & np.isfinite(ao[e]))
+        vb = engine._half_paths(ao, ac, e, xx, univ).mean(axis=0)
+        vp = engine._half_paths(ao, ac, e, xx, J)
+        lp, lb = vp[:, 1:] / vp[:, :-1] - 1, vb[1:] / vb[:-1] - 1
+        bj = np.ones(len(J)) if B is None else np.nan_to_num(B[t, J], nan=1.0)
+        lex = lp - bj[:, None] * lb[None, :]
+        lex[:, 0] -= c * (1 + lp[:, 0])
+        lex[:, -1] -= c * (1 + lp[:, -1])
+        L = xx - e
+        num_id[e:e + L] += lex[:, 0::2].mean(axis=0)
+        k_id[e:e + L] += 1
+        num_on[e + 1:e + L + 1] += lex[:, 1::2].mean(axis=0)
+        k_on[e + 1:e + L + 1] += 1
+    on = np.where(k_on > 0, num_on / np.maximum(k_on, 1), 0.0)
+    idl = np.where(k_id > 0, num_id / np.maximum(k_id, 1), 0.0)
+    ceq = pd.Series((1 + on) * (1 + idl) - 1, index=dates).reindex(sess).fillna(0.0)
+    tot = float(x.sum())
+    share = (lambda v: float(v / tot) if tot else None)
+    by = {}
+    for k in sorted(set(held.tolist())):
+        xs = x[held == k]
+        by[int(k)] = {"n_sessions": int(len(xs)), "mean_daily": float(xs.mean()), "share_of_gate_sum": share(xs.sum()),
+                      "mean_positions_held": float(npos[held == k].mean())}
+    return {"by_cohorts_held_at_close": by,
+            "gate_full_book": {**_stats(x[held == full]), "n_cohorts": full, "share_of_gate_sum": share(x[held == full].sum())},
+            "cohort_equal_weight": _stats(ceq),
+            "gate": _stats(x),
+            "share_of_gate_sum": {f"first_{n_end}": share(x.iloc[:n_end].sum()), f"last_{n_end}": share(x.iloc[-n_end:].sum()),
+                                  f"first_and_last_{n_end}": share(x.iloc[:n_end].sum() + x.iloc[-n_end:].sum())},
+            "_cohort_equal_series": ceq, "_held": pd.Series(held, index=sess)}
+
+
+def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded: pd.DataFrame | None = None) -> dict:
     import cw_dev
     paper = paper or cw_paper.PAPER
-    rf, p = data.rf, data.prices
+    p = data.prices
+    rf, closes_fix = cw_paper.price_ok_as_recorded(data.rf, recorded, p.close)     # F2: closes as they stood at t
     rule = cw.Rule(rf, p)
     first, last = smp["first"], smp["last"]
     cache: dict = {}
@@ -249,16 +381,23 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None) -> dict:
         out[name] = v
     g = out["CW1"]["gate_10bps"]
     ev = out["CW1"]["events"]
-    dev = pd.read_csv(DEV_EVENTS)
-    allev = pd.concat([dev[["entry", "excess_net"]], runs["CW1"].trades[["entry", "excess_net"]]], ignore_index=True)
-    irp = sizing.ir_post(allev["excess_net"].to_numpy(float), pd.to_datetime(allev["entry"]))
-    irp.update(n_dev_events=int(len(dev)), n_sample_events=int(len(runs["CW1"].trades)))
-    dec = decide(g["t"], g["mean_daily"], ev.get("mean", -1.0), out["CW1"]["gate_25bps"]["mean_daily"], irp["IR_post"])
     tr = runs["CW1"].trades.copy()
+    # IR_post (F4, decided before the first countable day): the sample's events only; pooled reported
+    irp = sizing.ir_post(tr["excess_net"].to_numpy(float), pd.to_datetime(tr["entry"]))
+    irp.update(events="CW1 sample events at 10 bps", n_events=int(len(tr)))
+    dev = pd.read_csv(DEV_EVENTS)
+    allev = pd.concat([dev[["entry", "excess_net"]], tr[["entry", "excess_net"]]], ignore_index=True)
+    pooled = sizing.ir_post(allev["excess_net"].to_numpy(float), pd.to_datetime(allev["entry"]))
+    pooled.update(events="CW1 dev and sample events at 10 bps (CW.md 6.7 as first declared; reported only)",
+                  n_dev_events=int(len(dev)), n_sample_events=int(len(tr)))
+    dec = decide(g["t"], g["mean_daily"], ev.get("mean", -1.0), out["CW1"]["gate_25bps"]["mean_daily"], irp["IR_post"])
     rep = {}
     c1 = F._ols_intercept(tr)
     ss = backtest.same_stock_baseline(rf, p, 63, smp["cohorts"][0], last)
-    c3 = float((tr["excess_net"] - tr["ticker"].map(ss)).mean())
+    base_i = tr["ticker"].map(ss)
+    rt = 1 - (1 - cw.BASE_BPS / 1e4) ** 2
+    c3 = float((tr["excess_net"] - base_i).mean())
+    c3_lfl = float((tr["excess_net"] - (base_i - rt)).mean())          # F3: the base net of the same round trip
     win = rule.all_winners(block=True)
     win = win[pd.to_datetime(win["date"]).isin(smp["cohorts"])]
     wr = engine.run_cohorts(win, p, H=63, cost_bps=cw.BASE_BPS, start=smp["cohorts"][0], end=smp["cohorts"][-1],
@@ -277,7 +416,11 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None) -> dict:
                            np.column_stack([np.ones(len(z)), z["zMOM"], z["zID"]]).astype(float),
                            pd.to_datetime(z["signal_date"]).to_numpy())
     rep["signatures"] = {"C1_intercept": c1["a"], "C1_pass": bool(c1["a"] > 0), "C2_ID_slope": float(r2["b"][2]),
-                         "C2_pass": bool(r2["b"][2] < 0), "C3_mean_e_minus_base": c3, "C3_pass": bool(c3 > 0)}
+                         "C2_pass": bool(r2["b"][2] < 0),
+                         "C3_mean_e_minus_base": c3, "C3_pass_as_declared": bool(c3 > 0),
+                         "C3_like_for_like": c3_lfl, "C3_pass": bool(c3_lfl > 0),
+                         "C3_note": "as declared, e (net of the round trip) minus a gross same-stock base; like for "
+                                    "like, the base net of the same round trip (equivalently gross e minus the base)"}
     rng = np.random.default_rng(PLACEBO_SEED)
     pm = []
     for _ in range(N_PLACEBO):
@@ -293,11 +436,15 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None) -> dict:
     e = tr["excess_net"].to_numpy(float)
     rep["M_pct_split_frozen_v3"] = {"ge_1": {"n": int((mp >= 1).sum()), "mean_e": float(e[mp >= 1].mean()) if (mp >= 1).any() else None},
                                     "lt_1": {"n": int((mp < 1).sum()), "mean_e": float(e[mp < 1].mean()) if (mp < 1).any() else None}}
+    gs = gate_structure(runs["CW1"].daily["ct_excess_net"], tr, p, rf.beta, first, last, H=63)
+    rep["gate_structure"] = {k: v for k, v in gs.items() if not k.startswith("_")}
+    rep["recorded_closes"] = {"schedule_days_recorded": int(len(recorded)) if recorded is not None else 0,
+                              "corrections_of_fact": closes_fix}
     rep["tracker_vs_read"] = tracker_differences(paper, sigs["CW1"], runs["CW1"].trades)
     return {"variants": out, "P_CW": {"gate_t": g["t"], "p_one_sided": float(1 - norm.cdf(g["t"])),
                                       "gate_mean": g["mean_daily"], "event_mean": ev.get("mean"),
                                       "gate_mean_25bps": out["CW1"]["gate_25bps"]["mean_daily"]},
-            "IR_post": irp, "decision": dec, "reported": rep}
+            "IR_post": irp, "IR_post_pooled_dev_and_sample": pooled, "decision": dec, "reported": rep}
 
 
 def tracker_differences(paper: Path, sig: pd.DataFrame, trades: pd.DataFrame) -> dict:
@@ -307,41 +454,51 @@ def tracker_differences(paper: Path, sig: pd.DataFrame, trades: pd.DataFrame) ->
     issued = {(r["signal_date"], r["ticker"]) for r in t}
     read = {(str(pd.Timestamp(d).date()), tk) for d, tk in zip(sig["date"], sig["ticker"])}
     entered = {(str(pd.Timestamp(d).date()), tk) for d, tk in zip(trades["signal_date"], trades["ticker"])}
+    div = cw_paper.read_rows(paper, "divergences")
     return {"tracker_countable_tickets": len(issued), "read_signals": len(read), "read_entered": len(entered),
-            "in_tracker_not_read": sorted(issued - read), "in_read_not_tracker": sorted(read - issued)}
+            "in_tracker_not_read": sorted(issued - read), "in_read_not_tracker": sorted(read - issued),
+            "tracker_divergence_rows": {k: sum(1 for r in div if r.get("kind") == k)
+                                        for k in sorted({r.get("kind") for r in div})}}
 
 
 def read(rerun_reason=None, env_reason=None, closed=(), calendar_reason=None, exited=(), exit_reason=None,
          now=None, data: cw_paper.Data | None = None, countable_after="git", verify=True,
-         paper: Path | None = None) -> dict:
+         paper: Path | None = None, exits_path: Path | None = None) -> dict:
     now = livecal.utc(now) if now is not None else livecal.now_utc()
     closed = pd.DatetimeIndex(sorted(set(pd.to_datetime(list(closed))))) if len(closed) else pd.DatetimeIndex([])
-    exits = parse_exits(exited)
-    pre = preflight(now, rerun_reason, env_reason, closed, calendar_reason, exits, exit_reason,
+    own = parse_exits(exited)
+    pre = preflight(now, rerun_reason, env_reason, closed, calendar_reason, own, exit_reason,
                     countable_after=countable_after, verify=verify, paper=paper)
+    exits = all_exits(exited, exits_path)
     smp = pre["sample"]
+    paper = paper or cw_paper.PAPER
+    # the data are loaded and checked before the start record: a refusal here writes nothing (VP-4, VP-5)
+    sha = input_sha256() if data is None else {"data": data.source}
+    if data is None:
+        data = cw_paper.live_data(closed=livecal.closures().union(closed))
+    cov = check_data(data, smp, closed, exits)
+    recorded = cw_paper.recorded_closes(paper)
     stamp = livecal.iso(now).replace(":", "").replace("-", "")
     start = {"kind": "start", "time_utc": livecal.iso(now), "window": [str(smp["first"].date()), str(smp["last"].date())],
              "first_cohort": str(smp["cohorts"][0].date()), "last_cohort": str(smp["cohorts"][-1].date()),
              "closed": [str(d.date()) for d in closed], "calendar_reason": calendar_reason,
-             "exits": {k: str(v.date()) for k, v in exits.items()}, "exit_reason": exit_reason,
-             "rerun_reason": rerun_reason, "env_reason": env_reason,
-             "inputs_sha256": input_sha256() if data is None else {"data": data.source}}
+             "exits": {k: str(v.date()) for k, v in sorted(exits.items())}, "exits_read_declared": sorted(own),
+             "exit_reason": exit_reason, "rerun_reason": rerun_reason, "env_reason": env_reason,
+             "inputs_sha256": sha, "coverage": cov, "recorded_close_days": int(len(recorded))}
     _marker(start)                                       # before any outcome is computed
     _runlog(f"read started: window {start['window']}, cohorts {start['first_cohort']}..{start['last_cohort']}; "
             f"reason: {rerun_reason or 'first read'}")
-    if data is None:
-        allc = livecal.closures().union(closed)
-        data = cw_paper.live_data(closed=allc)
-    cov = check_data(data, smp, closed, exits)
-    res = compute(data, smp, paper)
+    res = compute(data, smp, paper, recorded)
     doc = {"family": "CW", "claim": "P-CW", **res, "coverage": cov, "start": start,
            "sample": {"first": str(smp["first"].date()), "last": str(smp["last"].date()), "n_sessions": smp["n_sessions"],
                       "cohorts": [str(d.date()) for d in smp["cohorts"]],
                       "countable_after_utc": livecal.iso(smp["countable_after"])},
-           "lock": pre["lock"], "code_sha256": {"cw.py": cw.code_sha256(), "cw_read.py": cw_lock.sha256(Path(__file__))},
+           "lock": pre["lock"], "code_sha256": {"cw.py": cw.code_sha256(), "cw_read.py": cw_lock.sha256(Path(__file__)),
+                                                "cw_paper.py": cw_lock.sha256(Path(cw_paper.__file__)),
+                                                "livecal.py": cw_lock.sha256(Path(livecal.__file__))},
            "consequence": res["decision"], "data": {"source": data.source,
-                                                    **{k: v for k, v in data.report.items() if k != "history_bars_filled"}}}
+                                                    **{k: v for k, v in data.report.items() if k != "history_bars_filled"}},
+           "completed_utc": livecal.iso(livecal.now_utc())}
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"read_{stamp}.json"
     with open(path, "x") as fh:

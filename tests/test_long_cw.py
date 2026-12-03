@@ -1,8 +1,10 @@
 """CW (research/trading/long/CW.md): the rule, execution timing, the gate series, the paper tracker and
-the read's refusals, on synthetic worlds only (no real outcome is computed here)."""
+the read's refusals, on synthetic worlds only (no real outcome is computed here). The tests named after a
+review finding (VP-1..VP-10, F1..F4) cover the fixes made before the first countable day (LOG.md)."""
 
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -60,6 +62,53 @@ def _world(seed=0, end="2025-12-31", hole=None):
 @pytest.fixture(scope="module")
 def world():
     return _world()
+
+
+def _consistent(w):
+    """The world with its $5 floor taken from its own raw closes, as signals.rule_features makes it (the
+    synthetic rf otherwise passes every name)."""
+    return cw_paper.Data(replace(w.rf, price_ok=w.prices.close >= 5.0), w.prices, w.source)
+
+
+@pytest.fixture(scope="module")
+def cworld(world):
+    return _consistent(world)
+
+
+def _drop(w, *days):
+    """The world without the given sessions in any frame (a closure declared for them)."""
+    days = pd.DatetimeIndex(pd.to_datetime(list(days)))
+    keep = lambda fr: fr.drop(days.intersection(fr.index)) if isinstance(fr, (pd.DataFrame, pd.Series)) else fr
+    rf = replace(w.rf, **{f: keep(getattr(w.rf, f)) for f in w.rf.__dataclass_fields__})
+    p = w.prices
+    return cw_paper.Data(rf, engine.Prices(*(keep(getattr(p, f)) for f in ("adj_open", "adj_close", "dollar_volume",
+                                                                          "close", "volume"))), w.source)
+
+
+def _ledger_ok(out, through):
+    """Every entered position has at most one closing ticket and one exit, every position whose planned exit
+    open is on or before ``through`` has exited, and no (variant, ticker) is held twice at once."""
+    through = pd.Timestamp(through)
+    closers, exits = {}, {}
+    for t in cw_paper.read_rows(out, "tickets"):
+        if t["action"] in ("sell", "roll"):
+            closers.setdefault(t["closes_position"], []).append(t)
+    for x in cw_paper.read_rows(out, "exits"):
+        exits.setdefault(x["ticket_id"], []).append(x)
+    pos = cw_paper.positions(out)
+    assert pos
+    spans = {}
+    for q in pos:
+        assert len(closers.get(q.ticket_id, [])) <= 1 and len(exits.get(q.ticket_id, [])) <= 1, q
+        assert q.exit_planned is not None
+        if q.exit_planned <= through:
+            assert len(exits[q.ticket_id]) == 1 and len(closers[q.ticket_id]) == 1, q
+        end = pd.Timestamp(exits[q.ticket_id][0]["exit_open"]) if q.ticket_id in exits else pd.Timestamp.max
+        spans.setdefault((q.variant, q.ticker), []).append((q.entry, end))
+    for k, v in spans.items():
+        v = sorted(v)
+        assert all(b[0] >= a[1] for a, b in zip(v, v[1:])), (k, v)          # a roll exits and enters at one open
+    return pos
 
 
 # ------------------------------------------------------------------------------------------ the rule
@@ -347,6 +396,11 @@ def test_tracker_catches_up_missed_sessions_in_order_marked_late(world, tmp_path
     assert [r["date"] for r in res] == want and "2025-01-09" not in want      # the 2025-01-09 closure
     assert all(r["late"] for r in res[:-1]) and not res[-1]["late"]
     assert any(t["late"] for t in cw_paper.read_rows(tmp_path, "tickets"))
+    # VP-8: a fill carries its ticket's late flag (the ticket was written after the open it fills at)
+    tk = {t["id"]: t for t in cw_paper.read_rows(tmp_path, "tickets")}
+    fills = cw_paper.read_rows(tmp_path, "fills")
+    assert fills and all(f["ticket_late"] == bool(tk[f["ticket_id"]]["late"]) for f in fills)
+    assert any(f["ticket_late"] and "paper reconstruction" in f["note"] for f in fills)
     before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
     assert cw_paper.run(data, tmp_path, now=now, plan=plan) == []               # rerun: nothing new
     assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
@@ -453,16 +507,50 @@ def test_read_runs_end_to_end_on_a_synthetic_sample(tmp_path, monkeypatch):
     ca = "2024-03-01T00:00:00Z"
     smp = cw_read.sample(countable_after=ca)
     assert smp["last"] <= pd.Timestamp("2026-03-31")
+    # F2: the tracker recorded the first countable day's raw closes; one name stood below $5 at that close
+    S = smp["cohorts"][0]
+    picked = cw.Rule(w.rf, w.prices).selected("CW1").loc[S]
+    X = picked.index[picked.to_numpy(bool)][0]
+    rec = {c: round(float(w.prices.close.at[S, c]), 4) for c in w.prices.close.columns}
+    rec[X] = 1.0
+    paper = tmp_path / "paper"
+    paper.mkdir()
+    (paper / f"session_{S.date()}.json").write_text(json.dumps({"date": str(S.date()),
+                                                                "schedule_closes": {"raw_close": rec}}))
     doc = cw_read.read(now=livecal.close_utc(smp["last"]) + pd.Timedelta(hours=2), data=w, countable_after=ca,
-                       verify=False, paper=tmp_path / "nopaper")
+                       verify=False, paper=paper)
     assert doc["P_CW"]["gate_t"] == pytest.approx(doc["variants"]["CW1"]["gate_10bps"]["t"])
     assert doc["variants"]["CW1"]["gate_10bps"]["n_days"] == smp["n_sessions"] == 484
     marks = [json.loads(x) for x in (tmp_path / "marker.jsonl").read_text().splitlines()]
     assert [m["kind"] for m in marks] == ["start", "complete"]
     assert len(list((tmp_path / "pro").glob("read_*.json"))) == 1 and len(list((tmp_path / "copies").iterdir())) == 1
+    rep = doc["reported"]
+    fix = rep["recorded_closes"]["corrections_of_fact"]
+    assert [(x["date"], x["ticker"], x["price_ok_recorded"]) for x in fix] == [(str(S.date()), X, False)]
+    read_sig = {tuple(x) for x in rep["tracker_vs_read"]["in_read_not_tracker"]}
+    assert (str(S.date()), X) not in read_sig and any(d == str(S.date()) for d, _ in read_sig)
+    # F1: the gate's structure over the sample
+    gs = rep["gate_structure"]
+    assert gs["gate"]["mean_daily"] == pytest.approx(doc["variants"]["CW1"]["gate_10bps"]["mean_daily"])
+    assert sum(v["n_sessions"] for v in gs["by_cohorts_held_at_close"].values()) == 484
+    assert gs["by_cohorts_held_at_close"][3]["n_sessions"] == gs["gate_full_book"]["n_days"] == 399
+    assert gs["by_cohorts_held_at_close"][1]["n_sessions"] == gs["by_cohorts_held_at_close"][2]["n_sessions"] == 42
+    assert gs["cohort_equal_weight"]["n_days"] == 484
+    sh = gs["share_of_gate_sum"]
+    assert sh["first_42"] + sh["last_42"] == pytest.approx(sh["first_and_last_42"])
+    # F3: C3 as declared and like for like (the base net of the same round trip)
+    sg = rep["signatures"]
+    assert sg["C3_like_for_like"] == pytest.approx(sg["C3_mean_e_minus_base"] + 1 - (1 - 1e-3) ** 2)
+    # F4: IR_post on the sample's events decides; the pooled dev-and-sample version is reported
+    assert doc["IR_post"]["n_events"] == doc["variants"]["CW1"]["events"]["n_events"]
+    assert doc["IR_post_pooled_dev_and_sample"]["n_dev_events"] == 40
+    g = doc["P_CW"]
+    assert doc["decision"] == cw_read.decide(g["gate_t"], g["gate_mean"], g["event_mean"], g["gate_mean_25bps"],
+                                             doc["IR_post"]["IR_post"])
+    assert doc["completed_utc"] >= doc["start"]["time_utc"]
     with pytest.raises(cw_lock.Refused, match="earlier read"):
         cw_read.read(now=livecal.close_utc(smp["last"]) + pd.Timedelta(hours=3), data=w, countable_after=ca,
-                     verify=False, paper=tmp_path / "nopaper")
+                     verify=False, paper=paper)
 
 
 def test_lock_refuses_changed_files(monkeypatch):
@@ -477,3 +565,265 @@ def test_lock_refuses_changed_files(monkeypatch):
     with pytest.raises(cw_lock.Refused, match="environment"):
         cw_lock.verify_lock(require_clean=False)
     assert cw_lock.verify_lock(env_reason="test", require_clean=False)["env_reason"] == "test"
+
+
+# ------------------------------------------------------------------------------------------ review fixes
+
+def _plan_for(w, track_from="2025-01-02"):
+    return cw_paper.make_plan(w.prices.dates, track_from=track_from, countable_after="2025-01-01T00:00:00Z")
+
+
+def test_vp2_a_closure_declared_after_the_tracker_processed_it_never_stalls_the_tracker(cworld, tmp_path, monkeypatch):
+    """2025-03-07 (the 2025-03-06 cohort's recorded entry) and 2025-03-12, both already processed, and
+    2025-04-07 (the open the 2025-01-02 cohort's sells and rolls were written for) are declared closed after
+    the fact: every later run goes through, each position gets one closing ticket and one exit, and the record
+    carries calendar corrections."""
+    out = tmp_path / "late"
+    _replay(cworld, out, "2025-01-02", "2025-04-04", _plan_for(cworld))
+    closed = pd.DatetimeIndex(["2025-03-07", "2025-03-12", "2025-04-07"])
+    monkeypatch.setattr(livecal, "closures", lambda: closed)
+    w2 = _drop(cworld, *closed)
+    _replay(w2, out, "2025-04-08", "2025-08-29", _plan_for(w2))
+    pos = _ledger_ok(out, "2025-08-29")
+    ex = {x["ticket_id"]: x for x in cw_paper.read_rows(out, "exits")}
+    first = [q for q in pos if q.signal_date == pd.Timestamp("2025-01-02") and q.variant == "CW1"]
+    assert first and all(ex[q.ticket_id]["exit_open"] == "2025-04-08" and "not a session" in
+                         ex[q.ticket_id]["calendar_correction"] for q in first)
+    fills = [f for f in cw_paper.read_rows(out, "fills") if f["signal_date"] == "2025-04-04"]
+    assert fills and all(f["date"] == "2025-04-08" and "planned entry 2025-04-07" in f["calendar_correction"]
+                         for f in fills)
+    cal = [r for r in cw_paper.read_rows(out, "divergences") if r["kind"] == "calendar_correction"]
+    assert any(r["id"].startswith("V:calendar_correction:sell:") for r in cal)        # sells off the moved schedule
+    assert any(r["id"].startswith("V:calendar_correction:exit:") for r in cal)
+    third = [q for q in pos if q.signal_date == pd.Timestamp("2025-03-06")]     # entered on a day later declared closed
+    assert third and all(q.entry == pd.Timestamp("2025-03-07") for q in third)
+    assert all(f"V:calendar_correction:entry:{q.ticket_id}" in {r["id"] for r in cal} for q in third)
+    marks = [m for m in cw_paper.read_rows(out, "marks") if m["ticket_id"] == third[0].ticket_id
+             and m["data_through"] >= "2025-04-08"]
+    assert marks and all(m["entry"] == "2025-03-10" for m in marks)                # valued from the next open
+    sells = [t for t in cw_paper.read_rows(out, "tickets") if t["action"] == "sell" and t.get("calendar_correction")]
+    assert sells and all("not a schedule day" in t["calendar_correction"] for t in sells)
+
+
+def test_vp2_a_retracted_closure_never_stalls_the_tracker(cworld, tmp_path, monkeypatch):
+    """2025-03-12 is declared closed while the tracker runs, then retracted: the restored session is caught up
+    late, the positions dated on the corrected calendar still exit at their planned opens, and no run raises."""
+    out = tmp_path / "retracted"
+    c = pd.Timestamp("2025-03-12")
+    monkeypatch.setattr(livecal, "closures", lambda: pd.DatetimeIndex([c]))
+    w2 = _drop(cworld, c)
+    _replay(w2, out, "2025-01-02", "2025-04-10", _plan_for(w2))
+    monkeypatch.setattr(livecal, "closures", lambda: pd.DatetimeIndex([]))
+    D = pd.Timestamp("2025-04-11")
+    res = cw_paper.run(cw_paper.cut(cworld, D), out, now=livecal.close_utc(D) + pd.Timedelta(minutes=45),
+                       plan=_plan_for(cworld), exits={})
+    assert [r["date"] for r in res] == ["2025-03-12", "2025-04-11"] and res[0]["late"]
+    _replay(cworld, out, "2025-04-14", "2025-08-29", _plan_for(cworld))
+    _ledger_ok(out, "2025-08-29")
+    cal = [r for r in cw_paper.read_rows(out, "divergences") if r["kind"] == "calendar_correction"]
+    assert cal
+    tk = cw_paper.read_rows(out, "tickets")
+    assert any(t["action"] == "sell" and "not a schedule day" in t.get("calendar_correction", "") for t in tk)
+
+
+def _revised(w, tk, through, factor):
+    """The world with ``tk``'s bars on or before ``through`` re-scaled by ``factor`` (a vendor's re-adjustment
+    of past bars)."""
+    def sc(fr):
+        fr = fr.copy()
+        fr.loc[:pd.Timestamp(through), tk] = fr.loc[:pd.Timestamp(through), tk] * factor
+        return fr
+    p = w.prices
+    return cw_paper.Data(w.rf, engine.Prices(sc(p.adj_open), sc(p.adj_close), p.dollar_volume, sc(p.close), p.volume),
+                         w.source)
+
+
+def test_vp1_a_revised_past_bar_never_makes_the_tracker_buy_a_name_it_holds(world, tmp_path):
+    """NVTS is bought in the 2025-01-02 cohort. Its bars through 2024-07-26 are then re-scaled by 1.5, so the
+    rule recomputed from the anchor no longer selects it on 2025-01-02 and selects it again on 2025-02-04,
+    while the tracker still holds it. The tracker does not buy it again, writes a divergence citing the
+    recomputed path, and the session files' panel hashes show the revision."""
+    out = tmp_path / "revised"
+    S1, S2, X = pd.Timestamp("2025-01-02"), pd.Timestamp("2025-02-04"), "NVTS"
+    plan = _plan_for(world)
+    _replay(world, out, "2025-01-02", "2025-02-03", plan)
+    held = [q for q in cw_paper.positions(out) if q.ticker == X and q.variant == "CW1"]
+    assert len(held) == 1 and held[0].signal_date == S1
+    w2 = _revised(world, X, "2024-07-26", 1.5)
+    r2 = cw.Rule(w2.rf, w2.prices)
+    assert not r2.selected("CW1").loc[S1, X] and r2.selected("CW1").loc[S2, X]      # the path moved
+    _replay(w2, out, "2025-02-04", "2025-02-10", plan)
+    _ledger_ok(out, "2025-02-10")
+    assert not [t for t in cw_paper.read_rows(out, "tickets") if t["ticker"] == X and t["signal_date"] == str(S2.date())
+                and t["variant"] == "CW1"]
+    div = [r for r in cw_paper.read_rows(out, "divergences") if r["kind"] == "held_not_rebought"]
+    d = next(r for r in div if r["variant"] == "CW1" and r["ticker"] == X)
+    assert d["date"] == str(S2.date()) and d["ticket_id"] == held[0].ticket_id
+    assert d["recomputed_path"]["selects_on_the_held_signal_date"] is False
+    assert str(S2.date()) in d["recomputed_path"]["selected_on"]
+    s_before = json.loads((out / "session_2025-02-03.json").read_text())
+    s_after = json.loads((out / "session_2025-02-04.json").read_text())
+    assert s_before["inputs_sha256"]["panel_through_session"] == cw_paper.panel_sha256(world.rf, world.prices, "2025-02-03")
+    assert s_after["inputs_sha256"]["panel_through_session"] == cw_paper.panel_sha256(w2.rf, w2.prices, "2025-02-04")
+    assert cw_paper.panel_sha256(w2.rf, w2.prices, "2025-02-03") != s_before["inputs_sha256"]["panel_through_session"]
+    assert d["id"] in s_after["divergences"]
+
+
+def test_vp3_the_tracker_floor_counts_declared_exits(world, tmp_path):
+    """14 names leave the data after 2025-05-30: undeclared, the tracker refuses; declared in the exits file,
+    it runs (a departed held name keeps its last value and exits on time); 34 departures still refuse (75%)."""
+    gone = universe.tickers()[:14]
+    after = pd.Timestamp("2025-06-02")
+
+    def without(w, names):
+        p = w.prices
+        blank = lambda fr: fr.mask(pd.DataFrame(np.repeat((fr.index >= after)[:, None], fr.shape[1], 1), index=fr.index,
+                                                columns=fr.columns) & fr.columns.isin(names)[None, :])
+        rf = replace(w.rf, r=blank(w.rf.r))
+        return cw_paper.Data(rf, engine.Prices(blank(p.adj_open), blank(p.adj_close), p.dollar_volume, blank(p.close),
+                                               p.volume), w.source)
+    w14 = without(world, gone)
+    D = pd.Timestamp("2025-06-03")
+    now = livecal.close_utc(D) + pd.Timedelta(minutes=40)
+    with pytest.raises(cw_lock.Refused, match="usable bars for 120 of 134"):
+        cw_paper.check_data(cw_paper.cut(w14, D), D, now)
+    f = tmp_path / "exits.json"
+    f.write_text(json.dumps({"exits": [{"ticker": t, "date": "2025-05-30", "reason": "test", "source": "synthetic"}
+                                       for t in gone]}))
+    ex = cw_paper.load_exits(f)
+    cov = cw_paper.check_data(cw_paper.cut(w14, D), D, now, ex)
+    assert cov["floor"] == pytest.approx(0.9 * 120) and cov["price_cache"] == 120 and len(cov["exits_before"]) == 14
+    cw_paper.check_exits_data(w14, ex)
+    with pytest.raises(cw_lock.Refused, match="last usable bar"):
+        cw_paper.check_exits_data(w14, {**ex, universe.tickers()[20]: pd.Timestamp("2025-05-30")})   # still trades
+    w34 = without(world, universe.tickers()[:34])
+    ex34 = {t: pd.Timestamp("2025-05-30") for t in universe.tickers()[:34]}
+    with pytest.raises(cw_lock.Refused, match="usable bars for 100 of 134"):
+        cw_paper.check_data(cw_paper.cut(w34, D), D, now, ex34)
+    for bad in ([{"ticker": "ZZZZ", "date": "2025-05-30", "reason": "x", "source": "y"}],
+                [{"ticker": gone[0], "date": "2025-05-30", "reason": "x", "source": "y"}] * 2,
+                [{"ticker": gone[0], "date": "2025-05-30", "reason": "", "source": "y"}],
+                [{"ticker": gone[0], "date": "2025-5-30", "reason": "x", "source": "y"}]):
+        f.write_text(json.dumps({"exits": bad}))
+        with pytest.raises(cw_lock.Refused):
+            cw_paper.load_exits(f)
+    # the tracker runs through the departures with the exits declared; the session files record them
+    out = tmp_path / "exits"
+    plan = _plan_for(w14)
+    rule = cw.Rule(w14.rf, w14.prices)
+    ctx = {"exits": ex, "data": w14}
+    for k, Dk in enumerate(w14.prices.dates):
+        if pd.Timestamp("2025-01-02") <= Dk <= pd.Timestamp("2025-07-15"):
+            nk = livecal.close_utc(Dk) + pd.Timedelta(minutes=31)
+            cw_paper.check_data(cw_paper.cut(w14, Dk), Dk, nk, ex)
+            cw_paper.session(rule, k, plan, out, nk, {"source": "synthetic"}, ctx=ctx)
+    s = json.loads((out / "session_2025-06-03.json").read_text())
+    assert s["coverage"]["price_cache"] == 120 and len(s["coverage"]["exits_declared"]) == 14
+    departed = [q for q in _ledger_ok(out, "2025-07-15") if q.ticker in gone and q.entry < after]
+    assert departed
+    for q in departed:
+        marks = [m for m in cw_paper.read_rows(out, "marks") if m["ticket_id"] == q.ticket_id and m["entry"] == str(q.entry.date())]
+        late = [m for m in marks if pd.Timestamp(m["data_through"]) >= after]
+        assert all(m["ret_since_entry"] == late[0]["ret_since_entry"] for m in late)  # the last value carries
+
+
+def test_f2_the_price_floor_uses_the_recorded_closes(cworld, tmp_path):
+    """The tracker records every name's raw close on schedule days; on those days the $5 floor follows the
+    recorded close where the data's own close now falls on the other side (a later split), and each such
+    name-day is listed."""
+    out = tmp_path / "closes"
+    _replay(cworld, out, "2025-01-02", "2025-01-03", _plan_for(cworld))
+    s = json.loads((out / "session_2025-01-02.json").read_text())
+    assert set(s["schedule_closes"]["raw_close"]) == set(universe.tickers())
+    assert "schedule_closes" not in json.loads((out / "session_2025-01-03.json").read_text())
+    rec = cw_paper.recorded_closes(out)
+    assert list(rec.index) == [pd.Timestamp("2025-01-02")]
+    S = pd.Timestamp("2025-01-02")
+    above = cworld.prices.close.loc[S].drop("NVDA")[lambda c: c >= 5].index[0]
+    rec.loc[S, above] = 2.0                              # it stood at $2 then; a reverse split since lifted it
+    rec.loc[S, "NVDA"] = np.nan                          # no close recorded: the data's own stands
+    rf2, diffs = cw_paper.price_ok_as_recorded(cworld.rf, rec, cworld.prices.close)
+    assert not rf2.price_ok.loc[S, above] and cworld.rf.price_ok.loc[S, above]
+    assert rf2.price_ok.loc[S, "NVDA"] == cworld.rf.price_ok.loc[S, "NVDA"]
+    assert [(d["ticker"], d["price_ok_recorded"], d["price_ok_data"]) for d in diffs] == [(above, False, True)]
+    other = rf2.price_ok.drop(index=S)
+    assert other.equals(cworld.rf.price_ok.drop(index=S))      # only recorded schedule days change
+
+
+def test_vp4_vp5_read_refusals_on_the_data_write_nothing(tmp_path, monkeypatch):
+    """Data that end early, a missing session before the sample, a thin session before the sample and a
+    declared exit that is not the name's last bar each refuse before the start record: nothing is written,
+    and the read on complete data is then a plain first read."""
+    w = _world(seed=1, end="2026-03-31")
+    for k, v in (("OUT", tmp_path / "pro"), ("RUNLOG", tmp_path / "pro" / "RUNLOG.md"),
+                 ("MARKER", tmp_path / "marker.jsonl"), ("COPIES", tmp_path / "copies")):
+        monkeypatch.setattr(cw_read, k, v)
+    stub = {"variants": {}, "P_CW": {"gate_t": 0.0}, "IR_post": {}, "reported": {},
+            "decision": {"claimed": False, "outcome": "stub", "tier": 0, "tracker": "continues"}}
+    monkeypatch.setattr(cw_read, "compute", lambda data, smp, paper=None, recorded=None: stub)
+    ca = "2024-03-01T00:00:00Z"
+    smp = cw_read.sample(countable_after=ca)
+    now = livecal.close_utc(smp["last"]) + pd.Timedelta(hours=2)
+    kw = dict(now=now, countable_after=ca, verify=False, paper=tmp_path / "nopaper")
+
+    def nothing():
+        assert not (tmp_path / "marker.jsonl").exists() and not (tmp_path / "pro").exists()
+    with pytest.raises(cw_lock.Refused, match="before the sample's last session"):
+        cw_read.read(data=cw_paper.cut(w, smp["sessions"][-2]), **kw)
+    nothing()
+    assert pd.Timestamp("2024-02-13") < smp["first"]
+    with pytest.raises(cw_lock.Refused, match="from the anchor"):
+        cw_read.read(data=_drop(w, "2024-02-13"), **kw)
+    nothing()
+    thin = cw_paper.Data(w.rf, engine.Prices(w.prices.adj_open, w.prices.adj_close.copy(), w.prices.dollar_volume,
+                                            w.prices.close, w.prices.volume), "synthetic")
+    thin.prices.adj_close.loc[pd.Timestamp("2024-02-20"), thin.prices.adj_close.columns[:20]] = np.nan
+    with pytest.raises(cw_lock.Refused, match="too few names"):
+        cw_read.read(data=thin, **kw)
+    nothing()
+    with pytest.raises(cw_lock.Refused, match="last usable bar"):
+        cw_read.read(data=w, exited=["NVDA=2025-06-02"], exit_reason="test", **kw)
+    nothing()
+    doc = cw_read.read(data=w, **kw)
+    assert [json.loads(x)["kind"] for x in (tmp_path / "marker.jsonl").read_text().splitlines()] == ["start", "complete"]
+    assert doc["start"]["coverage"]["sessions_checked_from_anchor"] == len(cw_read.calendar_sessions()[
+        cw_read.calendar_sessions() <= smp["last"]])
+    assert doc["start"]["rerun_reason"] is None
+
+
+def test_read_takes_the_committed_exits_and_checks_their_history(tmp_path, monkeypatch):
+    f = tmp_path / "exits.json"
+    f.write_text(json.dumps({"exits": [{"ticker": "NVDA", "date": "2027-03-01", "reason": "test", "source": "x"}]}))
+    assert cw_read.all_exits((), f) == {"NVDA": pd.Timestamp("2027-03-01")}
+    assert cw_read.all_exits(["AMD=2027-04-01"], f) == {"NVDA": pd.Timestamp("2027-03-01"),
+                                                        "AMD": pd.Timestamp("2027-04-01")}
+    with pytest.raises(cw_lock.Refused, match="disagrees"):
+        cw_read.all_exits(["NVDA=2027-03-02"], f)
+    revs = {"a": [], "b": [{"ticker": "NVDA"}], "c": [{"ticker": "NVDA"}, {"ticker": "AMD"}]}
+
+    def fake_git(*args):
+        if args[0] == "log":
+            return "\n".join(revs) + "\n"
+        return json.dumps({"exits": revs[args[1].split(":")[0]]})
+    monkeypatch.setattr(cw_lock, "git", fake_git)
+    cw_read.check_exits_history()
+    revs["d"] = [{"ticker": "AMD"}]                       # an entry removed: not append-only
+    with pytest.raises(cw_lock.Refused, match="append-only"):
+        cw_read.check_exits_history()
+
+
+def test_vp10_tier_follows_the_reads_consequence(tmp_path, monkeypatch):
+    monkeypatch.setattr(cw_paper, "READS", tmp_path)
+    assert cw_paper.tier_in_force("2028-11-09")["tier"] == 0
+    (tmp_path / "read_20281109T013000Z.json").write_text(json.dumps(
+        {"consequence": {"tier": 1, "outcome": "claimed, IR_post > 0"}, "completed_utc": "2028-11-09T01:40:00Z",
+         "IR_post": {"IR_post": 0.006}}))
+    assert cw_paper.tier_in_force("2028-11-08")["tier"] == 0           # signalled before the read: paper
+    t = cw_paper.tier_in_force("2028-11-09")
+    assert t["tier"] == 1 and t["IR_post"] == 0.006 and "operational" in t["sizing"]
+
+
+def test_vp6_livecal_is_locked_and_kept_clean():
+    assert "research/live/livecal.py" in cw_lock.LOCKED and "research/live/livecal.py" in cw_lock.CLEAN_PATHS
+    assert "research/live/livecal.py" in json.loads(cw_lock.LOCK.read_text())["files"]
+    assert "livecal.py" in cw_paper.code_sha256()

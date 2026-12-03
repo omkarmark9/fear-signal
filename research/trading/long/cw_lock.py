@@ -4,10 +4,15 @@ The lock, config/trading_long_cw_lock.json, records each locked file's SHA-256, 
 src/fearsignal at HEAD and the Python, numpy, pandas, scipy and pyarrow versions. It takes effect at
 the git author time of the commit that adds it (the layers lock's convention). The countable cohorts
 are the first 21 CW1 schedule days whose open (09:30 New York) is later than both the declaration
-commit and the first commit of the lock: a later replacement before the first countable day changes
-nothing, and one after it is an amendment (CW.md section 9, logged in LOG.md).
+commit and the first commit of the lock (fcf9855): the countable start is fixed by the first lock
+commit and no later lock commit moves it (LOG.md). A replacement before the first countable day is
+free; after it, an operational re-lock (the exchange's calendar tables, livecal.py) is neither an
+amendment nor a move of the start, and any other change is an amendment (CW.md section 9, logged in
+LOG.md), whose restart, if section 9 calls for one, the amendment itself states.
 
-This file is locked with the rule (it is listed in the lock as well as the files CW.md names).
+This file is locked with the rule (it is listed in the lock as well as the files CW.md names), and so is
+research/live/livecal.py, which supplies the sessions, declared closures, finality and next sessions
+that fix the tracker's and the read's dates (review finding VP-6).
 """
 
 from __future__ import annotations
@@ -26,11 +31,12 @@ ROOT = Path(__file__).resolve().parents[3]
 LOCK = ROOT / "config" / "trading_long_cw_lock.json"
 DECLARATION = "research/trading/long/CW.md"
 CONFIG = "config/trading_long_cw.json"
+LIVECAL = "research/live/livecal.py"
 LOCKED = (DECLARATION, CONFIG, "research/trading/long/cw.py", "research/trading/long/cw_lock.py",
           "research/trading/long/cw_dev.py", "research/trading/long/cw_paper.py",
-          "research/trading/long/cw_read.py", "tests/test_long_cw.py")
+          "research/trading/long/cw_read.py", "tests/test_long_cw.py", LIVECAL)
 ENV_PACKAGES = ("numpy", "pandas", "scipy", "pyarrow")
-CLEAN_PATHS = ("research/trading/long", "config", "src/fearsignal", "tests/test_long_cw.py")
+CLEAN_PATHS = ("research/trading/long", "config", "src/fearsignal", "tests/test_long_cw.py", LIVECAL)
 NY = "America/New_York"
 
 
@@ -99,7 +105,8 @@ def lock_commits() -> list[str]:
 
 def countable_after() -> pd.Timestamp | None:
     """The time a schedule day's open must follow to be countable: the later of the declaration
-    commit's and the first lock commit's author times. None while no lock is committed."""
+    commit's and the first lock commit's author times (fixed by the first lock commit; a later re-lock
+    never moves it). None while no lock is committed."""
     locks = lock_commits()
     if not locks:
         return None

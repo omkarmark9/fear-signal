@@ -1,0 +1,5 @@
+{
+ "what": "Universe names that left the market during CW's paper test (research/trading/long/CW.md 6.2; research/trading/long/LOG.md). The tracker's coverage floor (cw_paper.py) and the read (cw_read.py) both take them: a session needs usable bars for 90% of the universe less the names that exited before it, and never fewer than 75%.",
+ "rule": "Append-only; an entry is never edited or removed. Add a name only when it has left the market (an acquisition, a delisting, a symbol change). Each entry has exactly: ticker, date (YYYY-MM-DD: its last session, which must be its last usable bar in both caches), reason, source (where the record is), and optionally declared_utc. Commit the entry before the next tracker run. A declared exit is a correction of fact, not an amendment.",
+ "exits": []
+}
