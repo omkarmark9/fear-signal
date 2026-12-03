@@ -1,0 +1,52 @@
+# CW log (research/trading/long/CW.md, section 9)
+
+Amendments are logged here with their reason, only before the read. Build notes and corrections of fact
+are logged here too. Newest last.
+
+## 2026-12-03: build (not amendments)
+
+The declaration (`CW.md`, commit `94be5b0`, 2026-12-02 23:40 UTC) was committed with its config before
+any code existed and before any return was computed. The build workflow named generic paths; where they
+differ, the declaration governs (CW.md, "Files"):
+
+| workflow's name | declared name (used) |
+|---|---|
+| `config/trading_long.json` | `config/trading_long_cw.json` (the judge's bytes; SHA-256 `cf78437c…8619`) |
+| `research/trading/long/DECLARATION.md` | `research/trading/long/CW.md` |
+| `research/trading/long/paper.py`, `read.py` | `cw_paper.py`, `cw_read.py` (rule `cw.py`, dev `cw_dev.py`) |
+| `tests/test_long_*.py` | `tests/test_long_cw.py` |
+| `outputs/trading/long/dev/results.json` | `outputs/trading/long/CW/dev/dev_result.json` (+ `results.md`, `RUNLOG.md`) |
+| `outputs/trading/long/paper/ledger.jsonl`, `paper_<date>.json` | `outputs/trading/long/CW/paper/{tickets,fills,marks,exits}.jsonl`, `session_<date>.json` |
+| new registry `outputs/trading/long/trials.jsonl` | the same (CW1, CW2; series in `outputs/trading/long/CW/dev/trial_series.parquet`) |
+
+Choices the declaration leaves open. None changes an event set, a gate or a read statistic:
+
+1. **Finite residuals.** `cw.residual` sets a non-finite u* to NaN, so n counts finite u* as declared. The
+   dev counts reproduce the designer's exactly (CW1 190 / 21 days / 103 + 87 / 87 names; CW2 117 / 18 /
+   80 + 37; CW1 without the ND1 block 197; DW H 63 201), before any return.
+2. **The lock** lists `cw_lock.py` (git, lock and environment helpers that the dev run, the tracker and the
+   read share) besides the files CW.md names: a superset, never fewer.
+3. **C2's z-scores** are taken per signal day across that day's engine-entered winners (days with at
+   least 3), with the sample s.d. (ddof 1).
+4. **Random-name placebo.** One generator per variant, seeded 20261202, 1,000 sequential draws; like model
+   2's placebo it has no re-entry rule. Each draw keeps the real signal days and new-name counts.
+5. **Gate calibration** runs `placebo.gate_once` 300 times in one process on the dev-cut prices, with the
+   generator `[20261202, rep]` that `placebo.calibrate` uses. `placebo.calibrate` itself is not called:
+   its workers load the full trade cache, whose 2026 bars the dev run may not read.
+6. **Paper share counts** use a notional of $10,000 per position (Tier 0, informational only).
+7. **What the tracker tracks.** Its first session is the first session after the declaration commit
+   (2026-12-03). It tracks only the positions it issues; names the rule still holds from earlier cohorts
+   are neither tracked nor marked. So no return of any session in 2026-01-02..2026-11-27 is computed,
+   and the first cohorts are smaller than dev's first, as CW.md 6.1 says.
+8. **The interim look** computes the gate series with `cw.calendar_time`, the engine's calendar-time
+   accounting extended to positions still open at session 242 (their exit cost not yet charged). On
+   closed books it equals `engine.run_cohorts`' `ct_excess_net` (tests).
+9. **Coverage.** The tracker and the read measure a session's usable bars in the price cache (open and
+   close) and in model 1's panel (a return). The read's closures are `config/live_closures.json` plus its
+   `--closed` dates.
+10. **Open positions on dev** (signal side): median 25, at most 31 after any open. The designer's "at most
+    33" counted positions sold and bought at the same open twice.
+11. **Tier 1 sizing** (CW.md section 7) is not implemented in this build. The tracker issues Tier 0 paper
+    tickets; it must be written and locked before any Tier 1 ticket, which can only follow a claim.
+12. **The 2029 NYSE tables.** Until they are added, the tracker writes a planned exit of null when the tables
+    end, and the read refuses (operational, not an amendment; CW.md 10.8).
