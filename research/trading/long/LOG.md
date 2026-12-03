@@ -450,3 +450,22 @@ in place of CW.md 6.7's wording (round 1's item 3 above gives the reasons; `cw_r
     through the previous session) and the exits file's hash, which changed with the file;
   - the pin covers 2024-01-02..2024-12-31 (252 sessions) and leaves the path unchanged: on dev the data's
     floor already equals the raw closes'.
+
+**After the lock replacement (`59bddc3`, 2026-12-03 04:58 UTC).**
+- **The lock holds.** `cw_lock.verify_lock()` passes on the clean tree: the locked files, src/fearsignal's
+  tree `e448f965…` and the environment all match. The tracker's `check_files()` passes too (lock SHA-256
+  `f8ce1589…`).
+- **The countable dates are unchanged.** `countable_after` is still the first lock commit's author time
+  (`fcf9855`, 2026-12-03 00:04:18 UTC), so the cohorts are 2026-12-07..2028-08-09 and the sample
+  2026-12-08..2028-11-08, 484 sessions.
+- **The rule is unchanged.** cw.py's SHA-256 is the dev result's `rule_code_sha256` (`e81e1fc5…`).
+- **Tests.** `tests/test_long_cw.py`: 41 passed. `tests/test_trading_engine.py`, `tests/test_trading_pipeline.py`
+  and `tests/test_live_*.py`: 115 passed.
+- **The rehearsal ran on the locked tracker** (the command line, `--rehearse-dev 2025-01-02 2025-12-31`,
+  written outside the repository):
+  - its rows carry `cw_paper.py` `05a1028a…`, the locked hash;
+  - they equal the rehearsal at `3dd6eec` row for row, apart from the code hashes and the new fields: 276
+    tickets, 194 fills, 14,679 marks and 124 exits, and no divergence;
+  - all 87 CW1 and 37 CW2 events signalled in 2025, each held H to the dev run's exit session;
+  - its session files record the pin (`aed0e156…`, 2024-01-02..2024-12-31), the lock (`f8ce1589…`) and the
+    new exits file's SHA-256 (`30a8479f…`).
