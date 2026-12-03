@@ -1628,3 +1628,325 @@ and this entry.
   installation) and its file check finds no importable file under `src/`.
 - **What was not run.** No live run, no 2026 data, and no read on real data. `data/raw/holdout.parquet` is absent
   from this checkout and from the copies.
+
+## 2026-12-03: seventh review's fixes before the first countable schedule day (not amendments)
+
+The seventh review (of `b89abc3`) confirmed one class of findings, in three reports: `cw_paper.correct` wrote any
+`fields`, and `cw_paper.corrected` applied any of them to the fills the tracker reads (VC6-1, VC6-2, VD6-1). A
+`fields` that is not a JSON object stopped every run, and no later correction could undo it. An unparseable date or
+planned exit stopped every run with a traceback, and a null date dropped the position silently. A `ticket_id`
+correction, which round 6 documented as supported, made the tracker fill the ticket again at every session: it wrote
+no fill row but marked a position entered that day, wrote a calendar correction that no closure caused, and refused
+at the closing ticket's open. An `exit_planned` correction changed no sell or exit and wrote a false `exit_moved`
+divergence. The review also found three minor gaps:
+- a correction refused for a torn last line told the operator to run the tracker, but a run with nothing to process
+  leaves the line (VC6-3);
+- git's index flags (assume-unchanged, skip-worktree) hide an edit from `git status`, so writing the lock and the
+  read's clean-tree check passed over an uncommitted edit of a locked file (B6-1);
+- committed files were hashed as raw blobs, so under an end-of-line attribute or a smudge filter every committed-code
+  check would refuse falsely (VD6-2).
+
+The orchestrating session also asked that a missing git binary be a declared refusal (E), and for continuity with
+the record that `be06ba4`'s tracker starts tonight, a fills drop included (F).
+
+Every change below is to the tracker, the read, the lock check, the tests or the docs, made before the first
+countable schedule day (2026-12-07 09:30 New York). None touches the rule: cw.py, cw_dev.py,
+`config/trading_long_cw.json`, `research/live/livecal.py` and src/fearsignal are byte-identical to `be06ba4`, and
+src/fearsignal's content hash stays `d2194f1a…`. No session file or ledger row gains a field. The read's report gains
+`tracker_torn_tails`, and each listed correction gains `problems`. Nor does any change touch the schedule, the claim or
+the sample, so none is an amendment (CW.md 6.1). The countable start stays fixed by `fcf9855`.
+
+**A. What a correction may say (`cw_paper.py`, `cw_read.py`; VC6-1, VC6-2, VD6-1).**
+- **One check.** `cw_paper.correction_problems(name, fields)` is pure: no I/O, and it never raises. `correct` applies
+  it before it writes a row, and `corrected` before the tracker applies one. The read reports it. A correction's
+  `fields` must meet all of these:
+  - a non-empty dict with string keys, which `json.dumps(fields, allow_nan=False)` writes;
+  - no key that identifies the row or records its provenance (`cw_paper.IDENTITY_KEYS`). Every file has `id`,
+    `corrects`, `fields`, `ticket_id`, `variant`, `ticker`, `signal_date`, `code_sha256`, `written_utc`,
+    `data_through` and `late`. Reading each file's writers added the file's own: a ticket's `action`, `slot`,
+    `closes_position` and `late_cohort`; a fill's `ticket_late`; a divergence's `kind` and `date` (its id is
+    `V:<kind>:<key>`); and a crash repair's record keys;
+  - for `fills.jsonl`, only `status`, `open_adj`, `open_raw`, `note` and `reason` (`cw_paper.FILL_FIELDS`):
+    - `status` exactly "not entered": a drop. "entered" is refused, because a drop is final: once the tracker has
+      acted on it, restoring the fill would need sells and marks it never wrote;
+    - `open_adj` and `open_raw` a finite number > 0 (not a bool), or null;
+    - `note` and `reason` a string, or null.
+
+  A fill's date, planned exit and ticket follow from its ticket, the schedule and the calendar (a closure declared
+  later is the tracker's own calendar correction), so they are never corrected.
+- **What each kind of correction does now** (this replaces round 6's `fills.jsonl` bullet in entry A, "What a
+  correction does, per file").
+  - **A drop** (`fills.jsonl`, `{"status": "not entered"}`). The tracker applies it from its next run on
+    (`positions`).
+    - The position is no longer held: no mark, closing ticket or exit is written for it.
+    - A closing ticket already written stays, and no exit follows it.
+    - A later cohort that selects the name buys it, so a roll that would have closed it is a buy, with no position
+      to close (`closes_position` and `shares_sold` null). Its fill and marks cite that buy.
+    - The dropped fill's ticket stays filled and is never filled again. Rows written before the drop stay as written.
+  - **A price, note or reason on a fill** (`open_adj`, `open_raw`, `note`, `reason`). The tracker applies it to the
+    fill, but no later row reads those values, so it changes nothing the tracker writes.
+  - **A correction of `tickets.jsonl`, `marks.jsonl`, `exits.jsonl`, `divergences.jsonl` or
+    `crash_repairs.jsonl`.** An annotation, as in round 6. No reader applies it, every reader leaves it out, and the
+    tracker writes what it would have written without it.
+  - **The read** applies none. `reported.tracker_corrections` lists every correction row of the five files. Each row
+    shows the row corrected, the fields, the reason and the time; whether the original exists; whether the tracker
+    applies it (`applied_by_tracker`: a fills row that cites an original fill by its id and passes the check); and the
+    check's `problems`.
+- **`correct` refuses, writing nothing**, each time naming the key, the reason and the operator's step:
+  - fields the check refuses;
+  - a `reason` that is not a non-empty string;
+  - a file other than the five and `crash_repairs.jsonl`;
+  - an id not in the file, and a correction row's id (round 6);
+  - a drop of a fill whose status, its corrections applied, is already "not entered";
+  - a drop of a fill whose position's exit is recorded: the position was held and sold, so a note annotates it
+    instead;
+  - the run lock held by another run, and the file states in B.
+- **`corrected` never raises.** It applies a correction row, all of its fields, only when the row cites an original row
+  of the file by its id (a string) and its fields pass the check. It applies nothing of any other row: one written by
+  hand, by `be06ba4`'s or round 6's `correct`, or damaged. Such a row can never stop the tracker or change what it
+  writes. A row whose id is not a string (a hand edit) no longer stops the tracker either: the tracker's id lookups
+  (`_new_rows`, `_record_repair`, the session's crash repairs and divergences) read string ids only, and every id
+  the tracker or `correct` writes is one.
+- **Continuity.** A row that `be06ba4`'s or round 6's `correct` wrote is applied as before when it is a drop, a
+  price, a note or a reason. These are now skipped, and the read lists them with their problems: a date, planned
+  exit, ticket or id correction; a status of "entered"; and fields that are not an object, which stopped every run
+  before. `correct` has no command line: a correction is written only by an operator's call.
+
+**B. A refused correction names the step that works (`cw_paper.py`, `cw_read.py`; VC6-3).**
+- **The gap.** A kill inside `correct` leaves a torn last line and no session pending. The refusal said "run the
+  tracker first", but a run with nothing to process writes nothing and leaves the line, and the correction still
+  refused.
+- **Now** `correct` tells the two states apart:
+  - rows of an incomplete session in any of the five files (a kill before its session file): "run the tracker first
+    (its rerun of that session cuts them), then append the correction";
+  - a torn last line in any of the five files, or in `crash_repairs.jsonl` for a correction of it, with no session's
+    rows pending: "the tracker's next session run (after the next close) records and cuts it …; append the correction
+    after that run".
+- **The read reports** each torn last line of the five files and `crash_repairs.jsonl`
+  (`reported.tracker_torn_tails`: file, offset, bytes, SHA-256). This is a report, not a refusal: no reader parses a
+  torn line, and the tracker's next session run records it and cuts it: a `cut` record with `torn_bytes`, or, in
+  `crash_repairs.jsonl`, a `torn_record` record that replaces the line and notes it (`replaces_torn_record`).
+
+**C. "Committed" is judged by content (`cw_lock.py`, `cw_read.py`; B6-1).**
+- **The gap.** `make_lock` (`cw_lock.py --write`), `verify_lock` and the read's preflight decided "committed" from
+  `git status`. A locked file whose index entry has the assume-unchanged or skip-worktree flag and is edited shows
+  nothing there. `--write` then recorded bytes no commit holds, and the read's preflight passed while running that
+  code. Only the live tracker's `check_committed` compared content.
+- **`cw_lock.not_committed`** compares every LOCKED and CONFIG_LOCKED file on disk with its blob at HEAD, as a
+  checkout writes it (D). A file HEAD lacks, or one missing on disk, is listed. It also compares src/fearsignal's
+  content hash with HEAD's src/fearsignal. It reads no index flag.
+  - `make_lock` refuses on any mismatch, after its `dirty` check.
+  - `verify_lock(require_clean=True)` (the read's clean-tree check) refuses on any mismatch.
+  - The read's preflight, with `verify`, also runs `check_committed` (the lock on disk is HEAD's, and HEAD holds
+    every file it records, as it records them).
+- **`cw_lock.dirty`** also lists every index entry under the paths it checks (CLEAN_PATHS, or the locked paths for
+  `make_lock`) that is flagged assume-unchanged (a lowercase tag in `git ls-files -v`) or skip-worktree (tag S). Each
+  listing names the flag and the command that clears it, so the refusal names the cause.
+- **`cw_lock.py --write`** prints a refusal as "refused: …" and exits 3, as the tracker's and the read's command lines
+  do. It no longer ends in a traceback.
+- **A correction to the sixth review's entry (B).** Its checks say that once the change is undone or committed,
+  `cw_lock.py --write` "makes the lock, which records the committed bytes". The lock records the bytes on disk.
+  Round 6 decided "committed" from `git status`, which an index flag silences, so those bytes could be ones no commit
+  holds. From this round `make_lock` refuses unless the bytes on disk are HEAD's by content, and only then are the
+  bytes it records the committed ones.
+
+**D. What a checkout writes (`cw_lock.py`, `cw_read.py`; VD6-2).**
+- **The gap.** `committed_sha256`, the src/fearsignal tree hash and the read's `code_at_git_head` hashed raw blobs. A
+  checkout with an end-of-line attribute (`*.py text eol=crlf`), `ident` or a smudge filter writes other bytes, so
+  every committed-code check would have refused falsely.
+- **Now** `cw_lock.checkout_bytes` gives each blob's bytes as a checkout writes them: `git cat-file --filters
+  --path=<path> <blob>`, with the attributes in force in the working tree. It is used in `committed_sha256`,
+  `tree_contents` and `tree_sha256`, and so in `committed_src`, `check_committed` and `not_committed`. It is also
+  used in `check_committed`'s comparison of the lock and in the read's `code_at_git_head`.
+- **A filter git cannot apply refuses**, naming the file, its blob and its attributes (`git check-attr -a`), with
+  git's message. Two cases: a required filter that fails (git exits non-zero), and a filter whose program is missing
+  (git prints an error and writes the blob unchanged).
+- **This repository** has no `.gitattributes` and no `core.autocrlf`, so the bytes are the blobs' and every hash is
+  unchanged. Production's checkout has none either (checked read-only: `git check-attr -a` on the locked files is
+  empty, and no index entry under CLEAN_PATHS is flagged).
+
+**E. No git (`cw_lock.py`, and every git call of `cw_paper.py` and `cw_read.py`).** Every git call runs through
+`cw_lock._git_run`. When no git binary is on PATH, the call refuses with "git is not installed or not on PATH:
+install it, then rerun" (`cw_lock.GitMissing`, a `Refused`), never a traceback. The callers that read a git failure
+as an answer let it through: `committed_src`, the declarations' history and the read's `code_at_git_head`. Any other
+failure to start git refuses, naming the command and the directory.
+
+**F. A record that be06ba4's tracker starts is continued by this code (tests).** Round 6's two continuity cases, H
+(`be06ba4`) and K (`22e4dfa`), were rerun on this code. H now also takes a fills drop: after the first countable day
+and its fills, a drop of one of the fills the old code wrote, then the cohort's sells and exits, and an idle rerun.
+The checks below give the result.
+
+**G. Docs.** The docstrings of `cw_lock.py`, `cw_paper.py` (`correct` and `corrected` included) and `cw_read.py`,
+CW.md's builder's record (appended) and this entry. CW.md and LOG.md were only appended to: each old file is a byte
+prefix of the new one.
+
+**Operator's steps for each refusal (new or changed in this round).**
+- **"a correction of <id> in <file>.jsonl cannot be written: <problems>: write one that passes (correct()'s
+  docstring), nothing was written".** Write a correction that passes:
+  - fields a non-empty JSON object that names no identity or provenance key;
+  - for a fill, only `status` ("not entered"), `open_adj` and `open_raw` (a number > 0, or null), and `note` and
+    `reason` (a string, or null);
+  - a non-empty reason;
+  - one of the five files or `crash_repairs.jsonl`.
+
+  A fill's date, planned exit or ticket is never corrected. If the order was never filled, drop the fill. If a fill's
+  record is wrong in any other way, record it with a note and in this log.
+- **"<id> is not in <file>.jsonl: cite a row of the file (nothing was written)".** Cite the id of a row of that file.
+- **"<id>'s status, its corrections applied, is 'not entered': there is no position to drop …".** Nothing to drop.
+  Annotate the fill with a note (`{"note": …}`) if needed.
+- **"<id>: its exit is recorded (<exit id>): the position was held and sold, so it cannot be dropped; annotate it with
+  a note instead …".** Annotate the fill with a note (`{"note": …}`), and record the finding in this log.
+- **"[…] hold an incomplete session's rows (session […]: a kill before its session file): run the tracker first (its
+  rerun of that session cuts them), then append the correction (nothing was written)".** Run the tracker. Its rerun of
+  the named session cuts those rows and writes the session again. Then append the correction.
+- **"[(<file>, <bytes>, <offset>)] (file, bytes, offset) end in a torn last line (…), never part of the record, and no
+  session's rows are pending: the tracker's next session run (after the next close) records and cuts it (…); append
+  the correction after that run (nothing was written)".** Wait for the tracker's run of the next session, after the
+  next close (the routine's run). A run before then has nothing to process and leaves the line. Then append the
+  correction. Until then the read lists the line under `tracker_torn_tails`.
+- **"uncommitted or untracked files: …" with an entry "h (assume-unchanged: git update-index --no-assume-unchanged)
+  <file>" or "S (skip-worktree: git update-index --no-skip-worktree) <file>"**, from the read's clean-tree check, and
+  **"locked files have uncommitted changes (modified, staged or untracked): […]"** with such an entry, from
+  `cw_lock.py --write`. Clear the flag, one flag per command: `git update-index --no-assume-unchanged -- <file>`, then
+  `git update-index --no-skip-worktree -- <file>`. Given together in one command, git clears only the first. Then
+  `git status` shows the edit. Commit it (and replace the lock: commit the edit alone, write the lock, commit it
+  alone), or restore HEAD's (`git checkout -- <file>`), then rerun.
+- **"the locked files (LOCKED, CONFIG_LOCKED, src/fearsignal) on disk are not HEAD's by content (…): […]: …"**, from
+  the read's clean-tree check or `cw_lock.py --write`. Run `git ls-files -v -- <file>` to see whether a flag hides the edit (a
+  lowercase tag, or S). Clear any flag as above, then commit or restore the edit. Write the lock again if the edit is
+  meant, and rerun.
+- **"git cannot write <file> as a checkout would (blob <id>; attributes: …): <git's message>: fix git, or the filter
+  its attributes name (its program, or the attribute), then rerun".** Install or fix the filter program the
+  attributes name, or remove the attribute (a `.gitattributes` change in CLEAN_PATHS is itself a change to commit).
+  Then rerun. Nothing was written.
+- **"git is not installed or not on PATH: install it, then rerun".** Install git, or put it on PATH, then rerun.
+  Nothing was written.
+- **"git <command> cannot be started in <directory> (<error>): fix that, then rerun".** Fix what is named (usually a
+  directory that does not exist, or a permission), then rerun.
+- **`cw_lock.py --write` printing "refused: …" and exiting 3.** Follow the step the refusal names. No lock was written.
+
+**Where the fixes go beyond the review's wording, and why.**
+- **The identity keys (A) include each file's own,** found by reading every writer of the five files and of
+  `crash_repairs.jsonl`. A ticket's `action`, `slot` and `closes_position` decide what the tracker does with it, a
+  divergence's id is made of its `kind`, and a crash repair's keys are the repair. None may be replaced.
+- **A drop of a fill whose exit is recorded is refused (A),** as the task allows: the position was held and sold, and
+  the exit row stands. A drop of a held position is refused while its session is incomplete (B's first step), and
+  accepted after the rerun.
+- **`correct` checks a drop against the fill's status with its corrections applied,** so a second drop of a dropped
+  fill refuses, even when the first was written by hand.
+- **The tracker's id lookups read string ids only (A).** Without that, a hand-written row whose id is a list or an
+  object stopped every run with a TypeError in `_new_rows`. For string ids, every id the tracker or `correct` writes,
+  nothing changes.
+- **A torn line of `crash_repairs.jsonl` blocks only a correction of that file (B).** A correction of another file
+  never touches it, and the tracker's next session run replaces it.
+- **`dirty`'s listing names both flags when both are set,** with one `git update-index` command per flag. Given
+  together, `--no-assume-unchanged --no-skip-worktree` clears only the first (git 2.43, found while testing).
+- **`checkout_bytes` runs one `git cat-file --filters --path=<path>` per file.** git 2.43's `--batch --filters` prints
+  each blob's unfiltered size in its header but writes the filtered bytes, so its output cannot be split.
+  src/fearsignal's 46 files take about 0.1 s, and the whole `not_committed` check about 0.15 s. An undefined filter
+  driver passes the blob through, as a checkout does.
+- **E covers every failure to start git.** A missing binary is `GitMissing`. Any other `OSError` (for example a
+  working directory that does not exist) refuses, naming the command and the directory.
+
+**Checks on this code, before the lock is replaced.**
+- **Tests.** `tests/test_long_cw.py`: 155 passed (11 min 37 s). Of these, 144 are kept from round 6 and 11 are new.
+  - Kept tests changed: H (F, below). The skeptics' three tests were adapted: a fill's date, planned exit and ticket
+    are no longer corrected, and a fill's status is only "not entered".
+  - Two changes came after that run, each with its test: the tracker's id lookups read string ids only, and `dirty`
+    lists both flags of an entry with one command each. The 9 tests they touch passed after them: round 6's five
+    correction tests, VC6-1's two, VC6-3's and B6-1's. The full suite on the locked code is below.
+- **A.**
+  - **The three findings' cases** (the skeptics' tests, adapted). `correct` refused, writing nothing (the record's
+    bytes unchanged):
+    - 34 fills `fields`: JSON text, a list, a number, null, {}, a NaN, a key that is not a string, a value json cannot
+      write, statuses other than "not entered" ("entered" included), dates and planned exits in any form, prices that
+      are not finite numbers > 0 (0, -1, a string, a bool, an infinity, 10**400), a note or reason that is not a
+      string, a key outside the five;
+    - 4 tickets `fields` (the object check holds for every file), 4 reasons that are not non-empty strings, and 3
+      names that are not files a correction can cite;
+    - 6 identity corrections of the fill the roll day sells (its ticket to another filled ticket or an unknown one,
+      its id, its variant, `corrects`, and a status with a ticket);
+    - VD6-1's 20 cases.
+
+    After VC6-2's and VD6-1's refusals the tracker ran through the roll day (2025-04-04) and the exit open
+    (2025-04-07) to 2025-04-08, and its record equals the control's, session files included. Valid corrections are
+    still written, in file order.
+  - **Rows the tracker cannot apply, written by hand** (VC6-1): fields that are JSON text, a list, a date, a ticket,
+    status "entered", and a row citing a list. Also rows whose id is a list or an object, in `fills.jsonl`,
+    `tickets.jsonl`, `divergences.jsonl` and `crash_repairs.jsonl`. `positions()` equals the uncorrected record's. The
+    runs through 2025-04-08 complete, the five files and every session file equal the control's apart from those
+    rows, and so does `tracker_differences`. The read lists each row as not applied by the tracker, with its problems.
+  - **A drop at each point of a hold** (synthetic world, against a control without the drop). The record equals the
+    control with the drop's documented effect (`_drop_expected`: from the next session, no mark, closing ticket or
+    exit of the position; a roll that would close it is a buy), session files included, and the ledger checks hold:
+    - **before the first mark**: the entry session (2025-04-07) was killed between its fills and its marks. The drop
+      refused ("run the tracker first"), writing nothing. After the rerun it was accepted, and from 2025-04-08 no mark
+      was written for the position;
+    - **mid-hold**: a CW2 position (H 126), dropped after 2025-04-03;
+    - **after the sell ticket, before the exit open**: the CW1 position the roll day sells, dropped after 2025-04-04.
+      Its sell ticket stays, and no exit follows;
+    - **after the exit**: refused ("its exit is recorded … annotate it with a note instead"), writing nothing. A note
+      was accepted and changed nothing;
+    - **a position whose cohort rolls**: a CW1 position whose name the roll day's cohort selects again, dropped
+      before the roll day. The roll became a buy with no position to close, and its fill and marks cite the buy;
+    - **a second drop** of a dropped fill refused. The read lists each drop as applied by the tracker.
+  - **Random corrections (property test, seeded).** Between runs on the paths of round 6's every-file test (a
+    non-schedule day, the roll day, the exit open after a dry run, a schedule day declared closed from the start and
+    restored, and a late catch-up of four sessions), random `fields` went through `correct` for rows of every file,
+    `crash_repairs.jsonl` included. The fields were JSON values of every kind, nested, with NaN, infinities, huge
+    numbers, every fill key and identity keys. Each was either refused, writing nothing, or written, and only fields
+    that pass the check were written (no drop). Valid corrections of every file were written too. Random correction
+    rows were also appended by hand, with fields, `corrects` and `reason` of any JSON kind, NaN included, and an
+    unhashable `corrects`. No run, dry run, `positions()` or read part raised or refused. The record equals the
+    control's apart from the correction rows, and the read reports `applied_by_tracker` true exactly for the fills
+    rows the tracker applies.
+- **B.** A kill inside `correct` (20 bytes of a tickets row) left a torn line and no session pending:
+  - the next correction refused, naming the next session's run;
+  - the read reported the line (file, offset, bytes, SHA-256);
+  - an idle run (2025-04-03, nothing to process) wrote nothing, and the correction still refused;
+  - the roll day's run (2025-04-04) recorded the cut (`torn_bytes` 20, no ids) and cut the line, and the correction
+    was then written.
+
+  The same held for `crash_repairs.jsonl` (a kill inside a correction of the cut record): the refusal named the next
+  session's run, and that run replaced the line with a `torn_record` record noting it. A kill inside the 2025-04-07
+  session's run left its rows: the correction refused with "run the tracker first", and after the rerun the five
+  files equal the control's.
+- **C.** In a git repository holding the locked tree, each step a child process run as the operator runs CW
+  (src/ on PYTHONPATH):
+  - `cw_lock.py --write`, the lock committed alone, a LOG.md commit, an output commit, a paper-record commit on a
+    side branch merged into HEAD (a merge commit), and a `.venv` inside the checkout: `verify_lock`,
+    `check_committed`, the read's preflight and `cw_lock.py --write` pass, and the tracker's command line reaches the
+    data load.
+  - cw_read.py, cw_paper.py, src/fearsignal/forecast.py and `events_CW1.csv`, each flagged assume-unchanged and then
+    skip-worktree and then edited (`git status` shows nothing): `--write` refuses (exit 3, the lock unchanged).
+    `verify_lock`, the preflight and `--write` name the flag and the file, and the tracker refuses, writing nothing.
+  - With a lock written by hand over the edit and committed alone (what `--write` wrote before this fix),
+    `check_committed` and the tracker refuse ("HEAD does not hold the files …").
+  - `dirty` lists both flags, each with its command, and `not_committed` reads content, not flags.
+- **D.** In a repository with `*.csv text eol=crlf` and `*.py text eol=crlf` (CRLF on disk, LF blobs), with a lock of
+  the files on disk committed alone:
+  - `check_committed` passes, `not_committed` lists nothing, `committed_src` finds the code, `make_lock` refuses
+    nothing, and the read's `code_at_git_head` matches. The raw blobs would differ.
+  - A required filter that fails, and a filter whose program is missing, each refuse, naming the file and its
+    attributes.
+  - In this repository (no attributes) the bytes are the blobs'.
+- **E.** In a child process whose PATH holds no git, 18 entry points refuse with "git is not installed or not on
+  PATH: install it, then rerun": the lock's git queries, `dirty`, `not_committed`, `make_lock`, `verify_lock`,
+  `check_committed`, the countable start, `committed_src`, the declarations' history, the tracker's command line,
+  `make_plan`, the read's `code_at_git_head`, its search for prior reads and its preflight. `cw_lock.py --write` prints
+  the refusal and exits 3. Nothing is written.
+- **F.** `be06ba4`'s tracker (from `git archive`, in a child process, on synthetic data) started the record: a first
+  run killed after the pin's link, a run on revised data that replaced the pin, and then a schedule day and its
+  fills.
+  - This code continued it through the first countable day (2025-01-02) and its fills, then an idle run. It took a
+    ticket correction of one of the old code's CW1 tickets and a drop of another of its fills (2025-01-04). It then
+    sold and exited that cohort (2025-03-06, 2025-03-07), with an idle rerun after.
+  - Nothing was refused or rewritten. The old bytes are a prefix of every file, the pin and the old session files are
+    unchanged, and the idle runs wrote nothing.
+  - The record equals one this code made from the start with the same runs and corrections, apart from the code and
+    lock hashes, `crash_repairs.jsonl` included. The drop's effect holds: the position was marked through
+    2025-01-03 and never after, with no closing ticket and no exit, while the cohort's other positions were sold and
+    exited.
+  - The read's chain check passes, its `tracker_code` lists both cw_paper.py versions, and its corrections list the
+    drop as applied by the tracker and the ticket correction as not.
+  - The 22e4dfa case (K) passes on this code.

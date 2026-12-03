@@ -4029,12 +4029,14 @@ def test_h_a_record_the_round_5_tracker_started_with_a_pin_replacement_is_contin
     a record on synthetic data: a first run on A killed right after the pin's link; a run on B (a raw close before the
     start revised) that replaces the pin, recording it under round 5's id (R:<session>:pinned_closes.json.<old>.<new>,
     no suffix), and writes the first session file; then the next session. This code continues it through the first
-    countable day and its fill, takes a ticket correction (VC5-1) of the old tracker's CW1 ticket, then sells and
-    exits that cohort: nothing refused or rewritten (each file the old code wrote is a prefix of its file now; the pin
-    and the old session files unchanged), an idle run writes nothing, and the record, crash_repairs.jsonl included,
-    equals one this code made from the start with the same runs and correction, apart from the code and lock hashes
-    (the pin's record has the same id). The read's chain check passes on
-    the round-5 record, and its tracker_code lists both tracker versions."""
+    countable day and its fill, takes a ticket correction (VC5-1) of the old tracker's CW1 ticket and (round 7, F) a
+    fills drop of another of its fills, written by the old code, then sells and exits that cohort: nothing refused or
+    rewritten (each file the old code wrote is a prefix of its file now; the pin and the old session files unchanged),
+    an idle run writes nothing, and the record, crash_repairs.jsonl included, equals one this code made from the start
+    with the same runs and corrections, apart from the code and lock hashes (the pin's record has the same id); the
+    drop's documented effect holds (no mark after it, no closing ticket, no exit for the dropped position; the others
+    sold and exited). The read's chain check passes on the round-5 record, its tracker_code lists both tracker
+    versions, and its corrections list the drop as applied by the tracker and the ticket correction as not."""
     rev = "be06ba4412662e3c6c0e17d0b8aa73fc5ec36178"
     if subprocess.run(["git", "cat-file", "-e", rev + "^{commit}"], cwd=cw_lock.ROOT, capture_output=True).returncode:
         pytest.skip("be06ba4 is not in this repository's history")
@@ -4093,16 +4095,27 @@ def test_h_a_record_the_round_5_tracker_started_with_a_pin_replacement_is_contin
     ch = cw_read.crash_repairs(out)["pin_chain"]
     assert ch["chain_ok"] and ch["effective"] == [old_reps[0]["id"]] and ch["first_session_pin_sha256"] == b
     old_cw1 = {t["id"] for t in _rows(out, "tickets") if t["signal_date"] == d0 and t["variant"] == "CW1"}
-    tid = sorted(old_cw1)[0]
-    for o in (out, ctrl):                               # a ticket correction (VC5-1) of the old tracker's ticket
-        cw_paper.correct(o, "tickets", tid, {"note": "a test correction"}, "a test", now=_iso("2025-01-04"))
+    tid, gone = sorted(old_cw1)[0], sorted(old_cw1)[-1]
+    fill = next(f for f in _rows(out, "fills") if f["ticket_id"] == gone)
+    assert fill["code_sha256"]["cw_paper.py"] == cw_lock.sha256(old / "research" / "trading" / "long" / "cw_paper.py")
+    made = {}
+    for o in (out, ctrl):                               # a ticket correction (VC5-1) of the old tracker's ticket, and
+        made[o] = [cw_paper.correct(o, "tickets", tid, {"note": "a test correction"}, "a test", now=_iso("2025-01-04")),
+                   cw_paper.correct(o, "fills", fill["id"], {"status": "not entered", "reason": "a test: never filled"},
+                                    "a test", now=_iso("2025-01-04"))]       # a drop of its fill (round 7, F)
     for D in ("2025-03-06", "2025-03-07"):              # this code sells and exits what the old one bought
         for o in (out, ctrl):
             _run_at(B, o, pd.Timestamp(D), plan)
     same_as_ctrl()
     assert [r["corrects"] for r in _rows(out, "tickets", True)] == [tid]
-    assert old_cw1 and {(x["ticket_id"], x["exit_open"]) for x in cw_paper.read_rows(out, "exits")} == \
-        {(i, "2025-03-07") for i in old_cw1}
+    assert [r["corrects"] for r in _rows(out, "fills", True)] == [fill["id"]]
+    assert len(old_cw1) > 1 and {(x["ticket_id"], x["exit_open"]) for x in cw_paper.read_rows(out, "exits")} == \
+        {(i, "2025-03-07") for i in old_cw1 - {gone}}
+    assert [m for m in _rows(out, "marks") if m["ticket_id"] == gone]                # marked until the drop
+    assert not [m for m in _rows(out, "marks") if m["ticket_id"] == gone and m["data_through"] > "2025-01-03"]
+    assert not [t for t in _rows(out, "tickets") if t.get("closes_position") == gone]
+    assert [(x["id"], x["applied_by_tracker"]) for x in cw_read.corrections(out)["rows"]] == \
+        [(made[out][0]["id"], False), (made[out][1]["id"], True)]
     _ledger_ok(out, "2025-03-07", plan)
     snap = _snapshot(out)                               # nothing the old code wrote was rewritten; an idle run
     for name, x in snap0.items():
@@ -4114,3 +4127,810 @@ def test_h_a_record_the_round_5_tracker_started_with_a_pin_replacement_is_contin
     assert [(x["value"], x["first"], x["last"]) for x in tc["cw_paper.py"]] == \
         [(old_paper, d0, d1), (cw_lock.sha256(cw_paper.__file__), str(dates[dates.get_loc(D1) + 1].date()), "2025-03-07")]
     assert cw_read.crash_repairs(out)["pin_chain"]["chain_ok"]
+
+
+# ------------------------------------------------------------------------------------------ round 7
+# A (review findings VC6-1, VC6-2, VD6-1): what a correction may say; B (VC6-3): the step a refusal names; C (B6-1):
+# "committed" by content; D (VD6-2): what a checkout writes; E: git missing. The first four tests are the reviewers'
+# (adapted: a fill's date, exit_planned and ticket are no longer corrected, and status is only "not entered").
+
+_BAD_FIELDS = ("status=not entered", json.dumps({"status": "not entered"}), ["status", "not entered"],
+               [["status", "not entered"]], 5, None, "", {}, {"open_adj": float("nan")}, {1: "x"}, {"note": {1, 2}})
+
+
+def test_vc6_1_correct_refuses_fields_the_tracker_cannot_read(crash_base, tmp_path):
+    """VC6-1: correct() refuses, writing nothing, fields that are not a non-empty JSON object (a string, JSON text
+    among them, a list, a number, null, {}, a NaN, a key that is not a string, a value json cannot write) in any file,
+    and a fills correction the tracker cannot read or must not apply: a status other than exactly "not entered"
+    ("entered" included), a date or exit_planned in any form (no longer corrected), a price that is not a finite
+    number > 0, a note or reason that is not a string. A reason that is not a non-empty string and a file other than
+    the five and crash_repairs refuse too. Valid fills corrections are still written, in order."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    f = next(x for x in cw_paper.read_rows(out, "fills") if x["status"] == "entered" and x["exit_planned"])
+    before = _snapshot(out)
+    now = _iso("2025-04-03 23:00")
+    bad = list(_BAD_FIELDS) + [
+        {"status": "cancelled"}, {"status": "entered"}, {"status": "Not Entered"}, {"status": None},
+        {"date": "not a date"}, {"date": "2025-13-02"}, {"date": "2025-02-30"}, {"date": "2025-01-03T14:30:00Z"},
+        {"date": f["date"]}, {"date": None}, {"exit_planned": "soon"}, {"exit_planned": None},
+        {"exit_planned": f["exit_planned"]}, {"open_adj": 0}, {"open_adj": -1.0}, {"open_adj": "1.5"},
+        {"open_raw": True}, {"open_raw": float("inf")}, {"open_raw": 10 ** 400}, {"note": 3}, {"reason": ["x"]},
+        {"calendar_correction": "x"}, {"ticket_late": False}]
+    for fields in bad:
+        with pytest.raises(cw_lock.Refused, match="cannot be written: .*nothing was written"):
+            cw_paper.correct(out, "fills", f["id"], fields, "a test", now=now)
+    for fields in ("a note", ["x"], None, {}):                  # the object check holds for every file
+        with pytest.raises(cw_lock.Refused, match="nothing was written"):
+            cw_paper.correct(out, "tickets", f["ticket_id"], fields, "a test", now=now)
+    for reason in ("", "  ", None, 3):
+        with pytest.raises(cw_lock.Refused, match=r"reason .*a non-empty string.*nothing was written"):
+            cw_paper.correct(out, "fills", f["id"], {"note": "x"}, reason, now=now)
+    for name in ("session_2025-04-03", "pinned_closes", "fill"):
+        with pytest.raises(cw_lock.Refused, match="is not a file a correction can cite.*nothing was written"):
+            cw_paper.correct(out, name, f["id"], {"note": "x"}, "a test", now=now)
+    assert _snapshot(out) == before
+    ok = [cw_paper.correct(out, "fills", f["id"], fields, "a test", now=now)
+          for fields in ({"status": "not entered", "reason": "a test"}, {"open_adj": 1.5, "note": None},
+                         {"open_raw": 2, "reason": None, "note": "after the drop"})]
+    assert [r["id"] for r in ok] == [f"C:{f['id']}:{k}" for k in (1, 2, 3)] and _rows(out, "fills", True) == ok
+    with pytest.raises(cw_lock.Refused, match=r"status, its corrections applied, is 'not entered'.*nothing was written"):
+        cw_paper.correct(out, "fills", f["id"], {"status": "not entered"}, "a test", now=now)
+    assert f["ticket_id"] not in {q.ticket_id for q in cw_paper.positions(out, plan)}
+
+
+def test_vc6_1_a_correction_row_whose_fields_are_not_an_object_never_stops_the_tracker(cworld, crash_base, tmp_path):
+    """VC6-1: fills correction rows the tracker cannot apply (fields that are JSON text, a list, a date or a ticket,
+    and one citing nothing), appended without correct(), as code before its check could write them, of the CW1 fill
+    the roll day sells, are never applied: positions() is the uncorrected record's, the runs through the roll day go
+    through, the five files equal the control's apart from those rows, every session file equals the control's, and
+    the read lists each, not applied by the tracker, with its problems. Rows whose id is not a string (a hand edit: a
+    list, an object) in fills, tickets, divergences and crash_repairs never stop a run either."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    sell = next(t for t in cw_paper.read_rows(ctrl, "tickets") if t["signal_date"] == ROLL and t["action"] == "sell"
+                and t["variant"] == "CW1")
+    f = next(x for x in cw_paper.read_rows(out, "fills") if x["ticket_id"] == sell["closes_position"])
+    vals = (json.dumps({"status": "not entered"}), ["status", "not entered"], {"date": "2025-01-32"},
+            {"ticket_id": "T:CW1:2025-01-02:NOPE:buy"}, {"status": "entered", "note": "x"})
+    rows = [{"id": f"C:{f['id']}:{k}", "corrects": f["id"], "fields": v, "reason": "a test",
+             "code_sha256": cw_paper.code_sha256(), "written_utc": "2025-04-03T23:00:00Z"}
+            for k, v in enumerate(vals, 1)]
+    rows.append({"id": "C:x:1", "corrects": ["F:CW1:x"], "fields": {"status": "not entered"}, "reason": None})
+    cw_paper.append_rows(out, "fills", rows)
+    odd = {"fills": {"id": ["C", 1], "corrects": f["id"], "fields": {"date": "2025-01-32"}, "reason": "a test"},
+           "tickets": {"id": {"C": 2}, "corrects": f["ticket_id"], "fields": {"note": "x"}, "reason": "a test"},
+           "divergences": {"id": ["C", 3], "corrects": "V:x", "fields": "x", "reason": "a test"},
+           cw_paper.REPAIRS: {"id": ["C", 4], "corrects": "R:x", "fields": {"note": "x"}, "reason": "a test"}}
+    for name, r in odd.items():                         # ids that are not strings (a hand edit)
+        with open(out / f"{name}.jsonl", "ab") as fh:
+            fh.write((json.dumps(r) + "\n").encode())
+    assert cw_paper.positions(out, plan) == cw_paper.positions(base, plan)
+    _replay(cworld, out, ROLL, "2025-04-08", plan)
+    for n in cw_paper.FILES:
+        assert _rows(out, n) == cw_paper.read_rows(ctrl, n), n
+    assert _rows(out, "fills", True) == rows + [odd["fills"]]
+    _same_sessions(out, ctrl)
+    got = cw_read.corrections(out)["rows"]
+    fx = [x for x in got if x["file"] == "fills.jsonl"]
+    assert [(x["id"], x["original_found"], x["applied_by_tracker"]) for x in fx] == \
+        [(r["id"], r["id"] != "C:x:1", False) for r in rows + [odd["fills"]]]
+    assert [bool(x["problems"]) for x in fx] == [True] * (len(rows) - 1) + [False, True]
+    assert [(x["file"], x["id"], x["applied_by_tracker"]) for x in got if x["file"] != "fills.jsonl"] == \
+        [("tickets.jsonl", {"C": 2}, False), ("divergences.jsonl", ["C", 3], False)]
+    assert [x["id"] for x in cw_read.crash_repairs(out)["corrections"]] == [["C", 4]]
+    assert cw_read.tracker_differences(out, *_no_signals()) == cw_read.tracker_differences(ctrl, *_no_signals())
+
+
+def test_vc6_2_a_fills_correction_of_its_ticket_or_id_refuses_writing_nothing(cworld, crash_base, tmp_path):
+    """VC6-2: a fill's id derives from its ticket (F:<variant>:<signal date>:<ticker>), so a fills correction of
+    ticket_id or id (to another filled ticket, an unknown one, or with other fields) refuses, writing nothing, naming
+    the keys. Applied, it left the fill's own ticket unfilled in session(): every later run filled it again, marked a
+    position entered that day with a calendar correction no closure caused, and the run at the closing ticket's open
+    refused. Here the record then runs through the exit open (2025-04-07) as the control's, every row and session file
+    equal."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    sell = next(t for t in cw_paper.read_rows(ctrl, "tickets") if t["signal_date"] == ROLL and t["action"] == "sell"
+                and t["variant"] == "CW1")
+    pid = sell["closes_position"]
+    fills = cw_paper.read_rows(out, "fills")
+    f = next(x for x in fills if x["ticket_id"] == pid)
+    g = next(x for x in fills if x["ticket_id"] != pid and x["status"] == "entered")
+    before = _snapshot(out)
+    for fields in ({"ticket_id": g["ticket_id"]}, {"ticket_id": "T:CW1:2025-01-02:NOPE:buy"}, {"id": "F:CW1:x:y"},
+                   {"status": "not entered", "ticket_id": g["ticket_id"]}, {"variant": "CW2"}, {"corrects": g["id"]}):
+        with pytest.raises(cw_lock.Refused, match=r"cannot be written: \[.*\] identify the row or record its "
+                                                  r"provenance.*nothing was written"):
+            cw_paper.correct(out, "fills", f["id"], fields, "a test", now=_iso("2025-04-03 23:00"))
+    assert _snapshot(out) == before
+    _replay(cworld, out, ROLL, "2025-04-08", plan)
+    for n in cw_paper.FILES:
+        assert cw_paper.read_rows(out, n) == cw_paper.read_rows(ctrl, n), n
+    assert [x for x in cw_paper.read_rows(out, "exits") if x["ticket_id"] == pid]
+    _same_sessions(out, ctrl)
+
+
+def test_vd6_1_a_fills_correction_of_another_ticket_or_a_malformed_value_refuses(cworld, crash_base, tmp_path):
+    """VD6-1: a fills correction names only cw_paper.FILL_FIELDS, each in its form. Before, a ticket_id correction left
+    the ticket unfilled (a wrong mark, a false calendar correction, a refusal at its exit open on every rerun); an
+    unparseable date or exit_planned crashed every run; a null date dropped the position silently; a fields that is
+    not a dict crashed every run, which no later correction could undo. Each refuses now, writing nothing; the tracker
+    then runs through the roll day and the exit open and its record equals the control's. A well-formed correction is
+    still written."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    fills = cw_paper.read_rows(out, "fills")
+    held = {q.ticket_id for q in cw_paper.positions(out, plan)}
+    ent = [x for x in fills if x["status"] == "entered" and x["variant"] == "CW1" and x["ticket_id"] in held]
+    f, g = ent[0], ent[1]
+    before = _snapshot(out)
+    bad = [{"ticket_id": g["ticket_id"]}, {"ticket_id": f["ticket_id"] + ":typo"}, {"variant": "CW2"},
+           {"ticker": g["ticker"]}, {"signal_date": "2025-01-03"}, {"date": "2025-01-32"}, {"date": None},
+           {"date": ""}, {"date": "2025-1-3"}, {"date": "2025-01-04"}, {"exit_planned": "2025-04-31"},
+           {"exit_planned": None}, {"status": "filled"}, {"open_adj": float("nan")}, {"open_raw": "12.5"},
+           {"note": 3}, {}, json.dumps({"status": "not entered"}), ["status", "not entered"], None]
+    for fields in bad:
+        with pytest.raises(cw_lock.Refused, match="cannot be written.*nothing was written"):
+            cw_paper.correct(out, "fills", f["id"], fields, "a test", now=_iso("2025-04-03 23:00"))
+    assert _snapshot(out) == before
+    _replay(cworld, out, ROLL, "2025-04-08", plan)
+    _same_record(out, ctrl)
+    ok = cw_paper.correct(out, "fills", g["id"], {"open_adj": 1.0, "note": "a test"}, "a test",
+                          now=_iso("2025-04-08 23:00"))
+    assert _rows(out, "fills", True) == [ok]
+
+
+def _drop_expected(ctrl, tid, after):
+    """The control's rows and session files with a drop's documented effect (cw_paper.correct): from the first session
+    after ``after``, no mark, closing ticket or exit of the position ``tid``; a roll ticket that would have closed it
+    is a buy (no position to close), whose fill and marks cite the buy. Returns ({file: rows}, {session file: doc})."""
+    later = lambda r: str(r.get("data_through")) > after
+    rows, gone, renamed = {}, {}, {}
+    for t in cw_paper.read_rows(ctrl, "tickets"):
+        if t.get("closes_position") == tid and later(t) and t["action"] == "roll":
+            renamed[t["id"]] = t["id"][:-len(":roll")] + ":buy"
+    for n in cw_paper.FILES:
+        rows[n] = []
+        for r in cw_paper.read_rows(ctrl, n):
+            drop = ((n in ("marks", "exits") and r.get("ticket_id") == tid and later(r))
+                    or (n == "tickets" and r.get("closes_position") == tid and later(r) and r["action"] == "sell"))
+            if drop:
+                gone.setdefault((r["data_through"], n), []).append(r)
+                continue
+            if n == "tickets" and r["id"] in renamed:
+                r = {**r, "id": renamed[r["id"]], "action": "buy", "shares_sold": None, "closes_position": None}
+            elif r.get("ticket_id") in renamed:
+                r = {**r, "ticket_id": renamed[r["ticket_id"]]}
+            rows[n].append(r)
+    sessions = {}
+    for p in sorted(ctrl.glob("session_*.json")):
+        doc, d = json.loads(p.read_text()), p.name[8:18]
+        for n in ("tickets", "marks", "exits"):
+            doc["counts"][n] -= len(gone.get((d, n), []))
+        for m in gone.get((d, "marks"), []):
+            doc["counts"]["open_after_close"][m["variant"]] -= 1
+        sold = {(t["variant"], t["ticker"]) for t in gone.get((d, "tickets"), [])}
+        doc["next_open_actions"] = [a for a in doc["next_open_actions"] if (a["variant"], a["ticker"]) not in sold
+                                    or a["action"] != "sell"]
+        for a in doc["next_open_actions"]:
+            if f"T:{a['variant']}:{d}:{a['ticker']}:roll" in renamed:
+                a["action"] = "buy"
+        sessions[p.name] = doc
+    return rows, sessions
+
+
+def _same_as_dropped(out, ctrl, tid, after, corrections):
+    """``out`` equals the control with the drop's documented effect (``_drop_expected``), its correction rows
+    ``corrections`` apart; the session files too."""
+    want, sessions = _drop_expected(ctrl, tid, after)
+    for n in cw_paper.FILES:
+        assert _rows(out, n) == want[n], n
+    assert [r for n in cw_paper.FILES for r in _rows(out, n, True)] == corrections
+    assert sorted(p.name for p in out.glob("session_*.json")) == sorted(sessions)
+    for nm, doc in sessions.items():
+        assert _session_cmp(json.loads((out / nm).read_text())) == doc, nm
+
+
+def test_r7_a_drop_at_each_point_of_a_hold(cworld, crash_base, tmp_path, monkeypatch):
+    """Round 7, A: a fills drop ({"status": "not entered"}, final) at each point of a hold, on the roll day's cohort
+    (entered 2025-04-07) and the first cohort (sold on the roll day, exiting 2025-04-07):
+    - before its first mark: a kill between the entry session's fills and marks leaves the fill provisional, and the
+      drop refuses ("run the tracker first"), writing nothing; after the rerun it is accepted (its first mark written):
+      from the next run no mark is written for it;
+    - after its sell ticket, before the exit open: the ticket stays, and no exit follows it;
+    - after its exit: refused ("its exit is recorded; annotate with a note instead"), writing nothing; a note is
+      accepted and changes nothing;
+    - a second drop of a dropped fill refuses (its status, corrections applied, is already "not entered").
+    Every record equals the control with the drop's documented effect (``_drop_expected``), session files included;
+    _ledger_ok holds, and the read lists each drop as applied by the tracker."""
+    plan, ctrl, base = crash_base
+    # after the sell ticket (written on the roll day), before the exit open (2025-04-07)
+    out = _copy(base, tmp_path / "sold")
+    _replay(cworld, out, ROLL, ROLL, plan)
+    sell = next(t for t in _rows(out, "tickets") if t["signal_date"] == ROLL and t["action"] == "sell")
+    pid = sell["closes_position"]
+    f = next(x for x in _rows(out, "fills") if x["ticket_id"] == pid)
+    c1 = cw_paper.correct(out, "fills", f["id"], {"status": "not entered", "reason": "never filled"}, "a test",
+                          now=_iso("2025-04-04 23:00"))
+    _replay(cworld, out, "2025-04-07", "2025-04-08", plan)
+    _same_as_dropped(out, ctrl, pid, ROLL, [c1])
+    assert sell in _rows(out, "tickets") and not [x for x in _rows(out, "exits") if x["ticket_id"] == pid]
+    _ledger_ok(out, "2025-04-08", plan)
+    # after its exit: refused; a note is accepted and changes nothing
+    x = next(x for x in _rows(out, "exits") if x["exit_open"] == "2025-04-07")
+    g = next(r for r in _rows(out, "fills") if r["ticket_id"] == x["ticket_id"])
+    before = _snapshot(out)
+    with pytest.raises(cw_lock.Refused, match=rf"{re.escape(g['id'])}: its exit is recorded \({re.escape(x['id'])}\).*"
+                                              rf"annotate it with a note instead.*nothing was written"):
+        cw_paper.correct(out, "fills", g["id"], {"status": "not entered"}, "a test", now=_iso("2025-04-08 23:00"))
+    with pytest.raises(cw_lock.Refused, match=r"its corrections applied, is 'not entered': there is no position to "
+                                              r"drop.*nothing was written"):
+        cw_paper.correct(out, "fills", f["id"], {"status": "not entered"}, "a test", now=_iso("2025-04-08 23:00"))
+    assert _snapshot(out) == before
+    c2 = cw_paper.correct(out, "fills", g["id"], {"note": "held and sold as recorded"}, "a test",
+                          now=_iso("2025-04-08 23:01"))
+    assert cw_paper.positions(out, plan) == [q for q in cw_paper.positions(ctrl, plan) if q.ticket_id != pid]
+    assert [(r["id"], r["applied_by_tracker"]) for r in cw_read.corrections(out)["rows"]] == \
+        [(c1["id"], True), (c2["id"], True)]
+    # before the first mark (the entry session killed between its fills and its marks), then after it
+    out = _copy(base, tmp_path / "entry")
+    _replay(cworld, out, ROLL, ROLL, plan)
+    _kill_append(monkeypatch, "marks")
+    with pytest.raises(OSError, match="killed"):
+        _replay(cworld, out, "2025-04-07", "2025-04-07", plan)
+    new = next(r for r in cw_paper.read_rows(out, "fills") if r["date"] == "2025-04-07" and r["status"] == "entered"
+               and r["ticket_id"].endswith(":buy"))
+    before = _snapshot(out)
+    with pytest.raises(cw_lock.Refused, match=r"'fills\.jsonl'.*\] hold an incomplete session's rows .*run the "
+                                              r"tracker first.*nothing was written"):
+        cw_paper.correct(out, "fills", new["id"], {"status": "not entered"}, "a test", now=_iso("2025-04-07 23:00"))
+    assert _snapshot(out) == before
+    _replay(cworld, out, "2025-04-07", "2025-04-07", plan)             # the rerun: the fill and its first mark
+    assert [m for m in _rows(out, "marks") if m["ticket_id"] == new["ticket_id"]]
+    c3 = cw_paper.correct(out, "fills", new["id"], {"status": "not entered"}, "a test", now=_iso("2025-04-07 23:00"))
+    _replay(cworld, out, "2025-04-08", "2025-04-08", plan)
+    _same_as_dropped(out, ctrl, new["ticket_id"], "2025-04-07", [c3])
+    assert not [m for m in _rows(out, "marks") if m["ticket_id"] == new["ticket_id"] and m["data_through"] > "2025-04-07"]
+    _ledger_ok(out, "2025-04-08", plan)
+
+
+def test_r7_a_drop_of_a_cw2_position_and_of_a_position_its_cohort_rolls(cworld, crash_base, tmp_path):
+    """Round 7, A: a drop of a CW2 position mid-hold (H 126: no mark from the next run on, nothing else changes through
+    2025-04-08) and of a CW1 position whose name the roll day's cohort selects again (dropped before the roll day: the
+    roll that would have closed it is a buy, with no position to close, whose fill and marks cite it; no mark or exit
+    of the dropped position). Each record equals the control with the drop's documented effect."""
+    plan, ctrl, base = crash_base
+    cited = {r.get("ticket_id") for r in cw_paper.read_rows(ctrl, "divergences")} | \
+        {t.get("closes_position") for t in cw_paper.read_rows(ctrl, "tickets")}
+    q2 = next(q for q in cw_paper.positions(base, plan) if q.variant == "CW2" and q.ticket_id not in cited)
+    roll = next(t for t in cw_paper.read_rows(ctrl, "tickets") if t["signal_date"] == ROLL and t["action"] == "roll"
+                and t["variant"] == "CW1")
+    for tid, tag in ((q2.ticket_id, "cw2"), (roll["closes_position"], "roll")):
+        out = _copy(base, tmp_path / tag)
+        f = next(x for x in _rows(out, "fills") if x["ticket_id"] == tid)
+        c = cw_paper.correct(out, "fills", f["id"], {"status": "not entered", "note": tag}, "a test",
+                             now=_iso("2025-04-03 23:00"))
+        _replay(cworld, out, ROLL, "2025-04-08", plan)
+        _same_as_dropped(out, ctrl, tid, "2025-04-03", [c])
+        assert not [m for m in _rows(out, "marks") if m["ticket_id"] == tid and m["data_through"] > "2025-04-03"]
+        _ledger_ok(out, "2025-04-08", plan)
+    buy = next(t for t in _rows(out, "tickets") if t["id"] == roll["id"][:-len(":roll")] + ":buy")
+    assert buy["closes_position"] is None and roll["id"] not in {t["id"] for t in _rows(out, "tickets")}
+    assert [r["ticket_id"] for r in _rows(out, "fills") if r["id"] == f"F:CW1:{ROLL}:{roll['ticker']}"] == [buy["id"]]
+
+
+def _rand_json(rng, depth=0):
+    """A random JSON value (NaN and infinities included: json.loads reads them, json.dumps(allow_nan=False) refuses)."""
+    k = int(rng.integers(0, 9 if depth < 2 else 6))
+    if k == 0:
+        return None
+    if k == 1:
+        return bool(rng.integers(0, 2))
+    if k == 2:
+        return int(rng.integers(-5, 10 ** 6))
+    if k == 3:
+        return float(rng.choice([0.0, -1.5, 12.25, float("nan"), float("inf"), 1e300]))
+    if k in (4, 5):
+        return str(rng.choice(["", "x", "not entered", "entered", "2025-01-32", "F:CW1:x", "{\"status\": 1}"]))
+    if k == 6:
+        return [_rand_json(rng, depth + 1) for _ in range(int(rng.integers(0, 3)))]
+    keys = ["status", "note", "reason", "open_adj", "open_raw", "date", "exit_planned", "ticket_id", "id", "fields",
+            "corrects", "kind", "action", "close_adj", "written_utc", "late", "slot", "sha256"]
+    return {str(rng.choice(keys)): _rand_json(rng, depth + 1) for _ in range(int(rng.integers(0, 4)))}
+
+
+def _rand_fields(rng):
+    """Random fields for correct(): malformed or not; a status other than exactly "not entered" (no drop is made:
+    test_r7_a_drop_* cover drops)."""
+    x = _rand_json(rng)
+    if isinstance(x, dict) and x.get("status") == "not entered":
+        x["status"] = "not entered "
+    return x
+
+
+def test_r7_a_random_corrections_never_stop_the_tracker_or_the_read(cworld, tmp_path, monkeypatch):
+    """Round 7, A (property): between the runs of test_vc5_1_corrections_of_every_file_change_nothing_on_any_path's
+    paths (a non-schedule day, the roll day, the exit open with a dry run first, a schedule day declared closed from
+    the start and restored after later sessions, a late catch-up), seeded random fields go through correct() for rows
+    of every file, crash_repairs included (each refused, writing nothing, or written; only fields
+    cw_paper.correction_problems passes are written, and no drop), and random correction rows are appended by hand
+    (fields, corrects and reason of any JSON kind, NaN included; correct() could never write most of them). Never a
+    traceback, never a refusal: every run, the dry run, positions() and the read's corrections, tracker comparison and
+    crash repairs go through, and the record equals a control without corrections apart from the correction rows;
+    the read reports applied_by_tracker true exactly for the fills rows the tracker applies."""
+    rng = np.random.default_rng(7)
+    c, roll = pd.Timestamp("2025-05-06"), pd.Timestamp(ROLL)
+    p = cworld.prices
+    ao = p.adj_open.copy()
+    ao.loc[pd.Timestamp("2025-04-07"), "ICHR"] = np.nan
+    W = cw_paper.Data(cworld.rf, engine.Prices(ao, p.adj_close, p.dollar_volume, p.close, p.volume), cworld.source)
+    plan = _plan_for(W)
+    monkeypatch.setattr(livecal, "closures", lambda: pd.DatetimeIndex([c]))
+    w2 = _drop(W, c)
+    plan2 = _plan_for(w2)
+    out, ctrl = tmp_path / "rec", tmp_path / "ctrl"
+    n_ok, n_refused, n_hand = [0], [0], [0]
+
+    def both(step):
+        return [step(o) for o in (out, ctrl)]
+
+    def noise(when, k=12):
+        for _ in range(k):                                  # through correct()
+            name = str(rng.choice(cw_paper.FILES + (cw_paper.REPAIRS,)))
+            rows = [r for r in cw_paper.read_rows(out, name) if "corrects" not in r]
+            if not rows:
+                continue
+            rid = rows[int(rng.integers(0, len(rows)))]["id"]
+            fields = _rand_fields(rng)
+            before = _snapshot(out)
+            try:
+                row = cw_paper.correct(out, name, rid, fields, str(rng.choice(["a test", "x"])), now=_iso(when))
+            except cw_lock.Refused:
+                n_refused[0] += 1
+                assert _snapshot(out) == before
+                continue
+            n_ok[0] += 1
+            assert not cw_paper.correction_problems(name, row["fields"])
+            assert name != "fills" or "status" not in row["fields"]
+        for name in cw_paper.FILES:                         # and valid ones, which change nothing the tracker does
+            rows = [r for r in cw_paper.read_rows(out, name) if "corrects" not in r]
+            if rows:
+                fields = {"open_adj": 1.25, "note": None} if name == "fills" else {"note": f"a test at {when}"}
+                cw_paper.correct(out, name, rows[int(rng.integers(0, len(rows)))]["id"], fields, "a test",
+                                 now=_iso(when))
+                n_ok[0] += 1
+        for _ in range(k // 2):                             # by hand
+            name = str(rng.choice(cw_paper.FILES))
+            rows = [r for r in cw_paper.read_rows(out, name) if "corrects" not in r]
+            cites = [rows[int(rng.integers(0, len(rows)))]["id"]] if rows else []
+            row = {"id": f"C:hand:{n_hand[0]}", "corrects": rng.choice(cites + [None, 3, "F:CW1:x"]) if cites else None,
+                   "fields": _rand_fields(rng), "reason": _rand_json(rng)}
+            row["corrects"] = row["corrects"].item() if hasattr(row["corrects"], "item") else row["corrects"]
+            if rng.integers(0, 4) == 0:
+                row["corrects"] = [row["corrects"]]          # unhashable
+            fields = row["fields"]
+            if name == "fills" and isinstance(fields, dict) and fields.get("status") == "not entered":
+                fields["status"] = "not entered "
+            with open(out / f"{name}.jsonl", "ab") as fh:
+                fh.write((json.dumps(row) + "\n").encode())   # allow_nan: as a hand edit could
+            n_hand[0] += 1
+
+    def check():
+        assert cw_paper.positions(out, plan) == cw_paper.positions(ctrl, plan)
+        for n in cw_paper.FILES:
+            assert _rows(out, n) == cw_paper.read_rows(ctrl, n), n
+        _same_sessions(out, ctrl)
+        assert cw_read.tracker_differences(out, *_no_signals()) == cw_read.tracker_differences(ctrl, *_no_signals())
+        rep, rep0 = cw_read.crash_repairs(out), cw_read.crash_repairs(ctrl)
+        assert {k: v for k, v in rep.items() if k != "corrections"} == {k: v for k, v in rep0.items() if k != "corrections"}
+        got = cw_read.corrections(out)["rows"]
+        fills = {r["id"] for r in cw_paper.read_rows(out, "fills") if "corrects" not in r}
+        for x in got:
+            applies = (x["file"] == "fills.jsonl" and isinstance(x["corrects"], str) and x["corrects"] in fills
+                       and not cw_paper.correction_problems("fills", x["fields"]))
+            assert x["applied_by_tracker"] == applies, x
+
+    both(lambda o: _replay(w2, o, "2025-01-02", "2025-04-02", plan2))
+    noise("2025-04-02 23:00")
+    both(lambda o: _run_at(w2, o, pd.Timestamp("2025-04-03"), plan2))           # a non-schedule day
+    noise("2025-04-03 23:00")
+    both(lambda o: _run_at(w2, o, roll, plan2))                                 # the roll day: sells, rolls, buys
+    check()
+    noise("2025-04-04 23:00")
+    before = _snapshot(out)
+    assert [r["session"]["date"] for r in _run_at(w2, out, pd.Timestamp("2025-04-07"), plan2, dry_run=True)] == \
+        ["2025-04-07"]
+    assert _snapshot(out) == before
+    both(lambda o: _run_at(w2, o, pd.Timestamp("2025-04-07"), plan2))           # exits, the roll day's fills
+    noise("2025-04-07 23:00")
+    both(lambda o: _replay(w2, o, "2025-04-08", "2025-05-09", plan2))          # the shifted cohort on 2025-05-07
+    noise("2025-05-09 23:00")
+    monkeypatch.setattr(livecal, "closures", lambda: pd.DatetimeIndex([]))      # the closure retracted
+    for res in both(lambda o: _run_at(W, o, pd.Timestamp("2025-05-12"), plan)):
+        assert [r["date"] for r in res] == ["2025-05-06", "2025-05-12"]
+    noise("2025-05-12 23:00")
+    for res in both(lambda o: _run_at(W, o, pd.Timestamp("2025-05-16"), plan)):  # a late catch-up
+        assert [r["date"] for r in res] == ["2025-05-13", "2025-05-14", "2025-05-15", "2025-05-16"]
+    check()
+    _ledger_ok(out, "2025-05-16", plan)
+    assert n_ok[0] >= 5 and n_refused[0] >= 20 and n_hand[0] >= 20, (n_ok, n_refused, n_hand)
+
+
+def test_vc6_3_a_correction_refused_for_a_torn_line_names_the_step_that_works(cworld, crash_base, tmp_path,
+                                                                             monkeypatch):
+    """VC6-3: a kill inside correct() leaves a torn last line in tickets.jsonl and no session's rows pending. A second
+    correction refuses, naming the step that works: the tracker's next session run (after the next close) records and
+    cuts it; append the correction after that run (not "run the tracker first": an idle run, with nothing to process,
+    writes nothing and leaves it, and the correction still refuses). The read reports the torn line (file, offset,
+    bytes, sha256) and refuses nothing. The next session's run cuts it (a cut record, the torn bytes saved), and the
+    correction is then written. The same for crash_repairs.jsonl (a kill inside a correction of a crash repair: the
+    next session's run replaces the torn line). A kill inside a session's run leaves its rows: the correction refuses
+    with "run the tracker first", and after the rerun it is written."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    tid = next(t["id"] for t in _rows(out, "tickets") if t["action"] == "buy")
+    fix = lambda name=("tickets"), rid=tid, when="2025-04-03 23:30": cw_paper.correct(
+        out, name, rid, {"note": "a test correction"}, "a test", now=_iso(when))
+    _kill_append(monkeypatch, "tickets", 20)
+    with pytest.raises(OSError, match="killed"):
+        fix()
+    torn = cw_paper.torn_tail(out, "tickets")
+    assert torn["bytes"] == 20
+    step = (r"end in a torn last line .*no session's rows are pending: the tracker's next session run \(after the "
+            r"next close\) records and cuts it .*append the correction after that run \(nothing was written\)")
+    before = _snapshot(out)
+    with pytest.raises(cw_lock.Refused, match=step):
+        fix()
+    assert cw_read.torn_tails(out) == {"n": 1, "files": [{k: torn[k] for k in ("file", "offset", "bytes", "sha256")}]}
+    assert _run_at(cworld, out, pd.Timestamp("2025-04-03"), plan, minutes=90) == []       # idle: nothing to process
+    assert _snapshot(out) == before
+    with pytest.raises(cw_lock.Refused, match=step):
+        fix()
+    _replay(cworld, out, ROLL, ROLL, plan)                                                  # the next session's run
+    cut = [r for r in cw_paper.read_rows(out, cw_paper.REPAIRS) if r["kind"] == "cut"]
+    assert [(r["file"], r["offset"], r["torn_bytes"], r["ids"], r["session"]) for r in cut] == \
+        [("tickets.jsonl", torn["offset"], 20, [], ROLL)]
+    assert cw_read.torn_tails(out) == {"n": 0, "files": []}
+    row = fix(when=f"{ROLL} 23:30")
+    assert _rows(out, "tickets", True) == [row]
+    # crash_repairs.jsonl: a kill inside a correction of the cut record
+    _kill_append(monkeypatch, cw_paper.REPAIRS, 15)
+    with pytest.raises(OSError, match="killed"):
+        fix(cw_paper.REPAIRS, cut[0]["id"], f"{ROLL} 23:40")
+    with pytest.raises(cw_lock.Refused, match=step):
+        fix(cw_paper.REPAIRS, cut[0]["id"], f"{ROLL} 23:41")
+    assert [x["file"] for x in cw_read.torn_tails(out)["files"]] == ["crash_repairs.jsonl"]
+    assert cw_read.crash_repairs(out)["n"] == 1
+    # a kill inside a session's run: its rows are pending, and the tracker's rerun is the step
+    _kill_append(monkeypatch, "marks")
+    with pytest.raises(OSError, match="killed"):
+        _replay(cworld, out, "2025-04-07", "2025-04-07", plan)
+    with pytest.raises(cw_lock.Refused, match=r"hold an incomplete session's rows \(session \['2025-04-07'\].*run the "
+                                              r"tracker first.*nothing was written"):
+        fix(when="2025-04-07 23:00")
+    _replay(cworld, out, "2025-04-07", "2025-04-07", plan)               # the rerun cuts the tails
+    assert cw_read.torn_tails(out) == {"n": 0, "files": []}
+    assert [r["kind"] for r in cw_paper.read_rows(out, cw_paper.REPAIRS)][-1:] == ["cut"]
+    assert any(r["kind"] == "torn_record" for r in cw_paper.read_rows(out, cw_paper.REPAIRS))
+    fix(when="2025-04-07 23:00")
+    fix(cw_paper.REPAIRS, cut[0]["id"], "2025-04-07 23:01")
+    for n in cw_paper.FILES:
+        assert _rows(out, n) == [r for r in cw_paper.read_rows(ctrl, n) if r["data_through"] <= "2025-04-07"], n
+
+
+_B61_CHILD = """
+import contextlib, io, json, runpy, sys
+from pathlib import Path
+tree, out = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path[:0] = [str(tree / "research" / "trading" / "long"), str(tree / "research" / "live")]
+import pandas as pd
+import cw_lock, cw_paper, cw_read
+assert cw_lock.ROOT == tree.resolve(), cw_lock.ROOT
+
+
+def no_data(closed):
+    raise RuntimeError("reached the data load")
+
+
+cw_paper.live_data = no_data                 # the tracker's command line stops here when every check passes
+res = {}
+
+
+def outcome(f):
+    try:
+        f()
+        return "passes"
+    except cw_lock.Refused as e:
+        return str(e)
+    except RuntimeError as e:
+        return str(e)
+
+
+res["verify_lock"] = outcome(lambda: cw_lock.verify_lock(env_reason="a test"))
+res["check_committed"] = outcome(cw_lock.check_committed)
+res["preflight"] = outcome(lambda: cw_read.preflight(pd.Timestamp("2030-01-02", tz="UTC"), None, "a test",
+                                                     pd.DatetimeIndex([]), None, {}, None))
+res["tracker"] = outcome(lambda: cw_paper.main(["--out", str(out)]))
+argv = list(sys.argv)
+sys.argv = [str(tree / "research/trading/long/cw_lock.py")] + (["--write"] if "--write" in argv else [])
+buf = io.StringIO()
+try:
+    with contextlib.redirect_stdout(buf):
+        runpy.run_path(sys.argv[0], run_name="__main__")
+    res["cli"] = "exit 0"
+except SystemExit as e:
+    res["cli"] = f"exit {e.code}"
+res["cli_out"] = buf.getvalue()[-600:]
+print(json.dumps(res))
+"""
+
+
+def _tree_repo(tmp_path):
+    """A git repository holding a copy of the locked tree (research/trading/long, livecal, src/fearsignal, config, the
+    dev events, the test) and the repository's .gitignore, committed, with data/raw for the run lock; ``g`` runs git in
+    it."""
+    tree = tmp_path / "tree"
+    root = cw_lock.ROOT
+    for d in ("research/trading/long", "src/fearsignal", "config"):
+        shutil.copytree(root / d, tree / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    for f in (cw_lock.LIVECAL, "outputs/trading/long/CW/dev/events_CW1.csv", "tests/test_long_cw.py", ".gitignore"):
+        (tree / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / f, tree / f)
+    (tree / "data" / "raw").mkdir(parents=True)
+    (tree / "data" / "raw" / "cw_run.lock").touch()     # the run lock, as in production
+    g = lambda *a: _g(tree, *a)
+    g("init", "-q")
+    g("add", "-A")
+    g("commit", "-qm", "the locked tree")
+    return tree, g
+
+
+def test_b6_1_index_flags_never_hide_an_edit_from_the_lock_checks(tmp_path):
+    """B6-1: in a real repository holding the locked tree, child processes run CW's entry points as the operator does
+    (src/ on PYTHONPATH): cw_lock.py --write, verify_lock, the read's preflight (which now also runs check_committed)
+    and the tracker's command line (stopped at the data load). After the lock is written (cw_lock.py --write) and
+    committed alone, and after a LOG.md commit, an output and a paper record commit on a side branch merged into HEAD
+    (a merge commit), and a .venv inside the checkout, every check passes (no false refusal). Then, for cw_read.py,
+    cw_paper.py, a src/fearsignal module and the dev run's CW1 events, each flagged assume-unchanged and then
+    skip-worktree (git status shows nothing) and edited: --write, verify_lock, the preflight and the tracker refuse,
+    writing nothing; with a lock written by hand over the edit and committed alone (what --write wrote before this
+    fix), check_committed refuses the tracker too. cw_lock.dirty lists the flags."""
+    tree, g = _tree_repo(tmp_path)
+    script, out = tmp_path / "child.py", tmp_path / "paper"
+    script.write_text(_B61_CHILD)
+    env = {**os.environ, "PYTHONPATH": str(tree / "src")}
+
+    def snapshot():
+        return {str(f.relative_to(tree)): f.read_bytes() for f in sorted(tree.rglob("*"))
+                if f.is_file() and "__pycache__" not in f.parts and ".git" not in f.relative_to(tree).parts}
+
+    def child(*args):
+        before = snapshot()
+        r = subprocess.run([sys.executable, str(script), str(tree), str(out), *args], capture_output=True, text=True,
+                           timeout=600, env=env)
+        assert r.returncode == 0, r.stderr[-3000:]
+        assert snapshot() == before and not out.exists()    # nothing written
+        return json.loads(r.stdout.splitlines()[-1])
+    w = subprocess.run([sys.executable, str(tree / "research/trading/long/cw_lock.py"), "--write"], cwd=tree, env=env,
+                       capture_output=True, text=True, timeout=600)
+    assert w.returncode == 0 and "wrote" in w.stdout, w.stdout + w.stderr[-2000:]
+    g("add", cw_lock.LOCK_REL)
+    g("commit", "-qm", "the lock, alone")
+    (tree / "research/trading/long/LOG.md").write_text("a log entry\n")
+    g("add", "-A")
+    g("commit", "-qm", "LOG.md")
+    g("checkout", "-qb", "side")
+    for f in ("outputs/trading/long/CW/paper/tickets.jsonl", "outputs/live/daily.json"):
+        (tree / f).parent.mkdir(parents=True, exist_ok=True)
+        (tree / f).write_text('{"id": "T:x"}\n')
+    g("add", "-A")
+    g("commit", "-qm", "a paper record and a daily output")
+    g("checkout", "-q", "-")
+    (tree / "outputs" / "trading" / "x.json").parent.mkdir(parents=True, exist_ok=True)
+    (tree / "outputs" / "trading" / "x.json").write_text("{}\n")
+    g("add", "-A")
+    g("commit", "-qm", "another output")
+    g("merge", "-q", "--no-ff", "-m", "a merge", "side")
+    assert len(g("rev-parse", "HEAD^2").split()) == 1                       # HEAD is a merge commit
+    (tree / ".venv" / "lib").mkdir(parents=True)
+    (tree / ".venv" / "lib" / "x.py").write_text("X = 1\n")
+    base = g("rev-parse", "HEAD").strip()
+    got = child()
+    assert {k: got[k] for k in ("verify_lock", "check_committed", "preflight", "cli")} == \
+        {"verify_lock": "passes", "check_committed": "passes", "preflight": "passes", "cli": "exit 0"}, got
+    assert got["tracker"] == "reached the data load", got
+    lock0 = (tree / cw_lock.LOCK_REL).read_bytes()
+    for i, rel in enumerate(("research/trading/long/cw_read.py", "research/trading/long/cw_paper.py",
+                             "src/fearsignal/forecast.py", "outputs/trading/long/CW/dev/events_CW1.csv")):
+        for flag in ("--assume-unchanged", "--skip-worktree"):
+            f = tree / rel
+            g("update-index", flag, "--", rel)
+            f.write_bytes(f.read_bytes() + (b"\n# an edit\n" if rel.endswith(".py") else b"\n"))
+            assert g("status", "--porcelain") == ""                            # git status shows nothing
+            got = child("--write")
+            assert got["cli"] == "exit 3" and got["cli_out"].startswith("refused:"), got
+            assert (tree / cw_lock.LOCK_REL).read_bytes() == lock0
+            for k in ("verify_lock", "preflight", "cli_out"):
+                assert re.search(r"(uncommitted or untracked files|locked files have uncommitted changes).*"
+                                 rf"(assume-unchanged|skip-worktree)[^)]*\) {re.escape(rel)}", got[k]), (k, got[k])
+            assert got["tracker"] != "reached the data load" and re.search(
+                r"differ from|src/fearsignal content hash|config files|config_files|not the lock", got["tracker"]), got
+            if i % 2 == 0:              # a lock written by hand over the edit (as --write did before), committed alone
+                doc = json.loads(lock0)
+                h = hashlib.sha256(f.read_bytes()).hexdigest()
+                if rel.startswith("src/"):
+                    doc["src_fearsignal_sha256"] = cw_lock.src_sha256(tree / "src" / "fearsignal")
+                else:
+                    doc["files" if rel in doc["files"] else "config_files"][rel] = h
+                (tree / cw_lock.LOCK_REL).write_text(json.dumps(doc, indent=1) + "\n")
+                g("commit", "-qm", "a lock over a flagged edit", "--", cw_lock.LOCK_REL)
+                got = child()
+                for k in ("verify_lock", "preflight"):
+                    assert re.search(r"uncommitted or untracked files", got[k]), (k, got[k])
+                assert re.search(r"HEAD does not hold the files|no committed revision", got["check_committed"]), got
+                assert re.search(r"HEAD does not hold the files|no committed revision", got["tracker"]), got["tracker"]
+                assert re.search(r"refused: .*(assume-unchanged|skip-worktree)", got["cli_out"]), got
+            g("update-index", "--no-assume-unchanged", "--", rel)         # one flag per command: given together,
+            g("update-index", "--no-skip-worktree", "--", rel)            # git clears only the first
+            g("reset", "-q", "--hard", base)
+            assert (tree / cw_lock.LOCK_REL).read_bytes() == lock0 and g("status", "--porcelain") == ""
+            assert {x[:2] for x in g("ls-files", "-v").splitlines()} == {"H "}   # no flag left
+    monkey = pytest.MonkeyPatch()
+    try:                                                  # dirty() and not_committed() in-process, on the tree
+        monkey.setattr(cw_lock, "ROOT", tree)
+        monkey.setattr(cw_lock, "SRC", tree / "src" / "fearsignal")
+        assert cw_lock.dirty() == [] and cw_lock.not_committed() == []
+        g("update-index", "--assume-unchanged", "--", "research/trading/long/cw.py")
+        g("update-index", "--skip-worktree", "--", "src/fearsignal/forecast.py")
+        assert cw_lock.flagged() == [
+            "h (assume-unchanged: git update-index --no-assume-unchanged) research/trading/long/cw.py",
+            "S (skip-worktree: git update-index --no-skip-worktree) src/fearsignal/forecast.py"]
+        g("update-index", "--assume-unchanged", "--", "src/fearsignal/forecast.py")      # both flags: one command each
+        assert cw_lock.flagged()[1] == ("s (assume-unchanged and skip-worktree: git update-index --no-assume-unchanged; "
+                                        "git update-index --no-skip-worktree) src/fearsignal/forecast.py")
+        assert cw_lock.not_committed() == []              # flags alone: no content differs
+        f = tree / "src" / "fearsignal" / "forecast.py"
+        f.write_bytes(f.read_bytes() + b"\n")
+        assert cw_lock.not_committed() == ["src/fearsignal"]
+    finally:
+        monkey.undo()
+
+
+def test_vd6_2_a_checkout_writes_crlf_and_no_check_refuses_it(tmp_path, monkeypatch):
+    """VD6-2: in a repository whose attributes make a checkout write CRLF (*.csv and *.py text eol=crlf), the files on
+    disk are CRLF and their blobs LF. Hashing what a checkout writes (cw_lock.checkout_bytes, git cat-file --filters
+    with the path), the lock of the files on disk passes check_committed, make_lock and not_committed refuse nothing,
+    committed_src finds the code, and the read's code_at_git_head matches the hashes recorded; the raw blobs would
+    differ. A filter git cannot apply (a required one that fails, or one whose program is missing) refuses, naming
+    the file and its attribute. Without attributes (this repository) the bytes are the blobs'."""
+    repo, src, relock = _lock_repo(tmp_path)
+    (repo / ".gitattributes").write_text("*.csv text eol=crlf\n*.py text eol=crlf\n")
+    _g(repo, "add", "-A")
+    _g(repo, "commit", "-qm", "attributes")
+    for f in [p for p in repo.rglob("*") if p.is_file() and p.suffix in (".py", ".csv") and ".git" not in p.parts]:
+        f.unlink()
+    _g(repo, "checkout", "--", ".")                     # what a checkout writes
+    py = repo / "research" / "trading" / "long" / "cw.py"
+    blob = subprocess.run(["git", "cat-file", "blob", "HEAD:research/trading/long/cw.py"], cwd=repo, check=True,
+                          capture_output=True).stdout
+    assert b"\r\n" in py.read_bytes() and b"\r\n" not in blob and py.read_bytes().replace(b"\r\n", b"\n") == blob
+    assert _g(repo, "status", "--porcelain") == ""
+    h = cw_lock.src_sha256(src)                         # a lock of the files on disk (CRLF), committed alone
+    lockf = repo / cw_lock.LOCK_REL
+    lockf.write_text(json.dumps({"files": {f: cw_lock.sha256(repo / f) for f in cw_lock.LOCKED},
+                                 "src_fearsignal_sha256": h,
+                                 "config_files": {f: cw_lock.sha256(repo / f) for f in cw_lock.CONFIG_LOCKED},
+                                 "src_fearsignal_tree": cw_lock.git("rev-parse", "HEAD:src/fearsignal", cwd=repo).strip()}))
+    _g(repo, "add", "-A")
+    _g(repo, "commit", "-qm", "lock: over the checkout")
+    assert hashlib.sha256(blob).hexdigest() != cw_lock.sha256(py)           # the raw blob would differ
+    assert cw_lock.check_committed(repo, lockf)["src_fearsignal_sha256"] == h == cw_lock.src_sha256(src)
+    assert cw_lock.not_committed(repo) == [] and cw_lock.committed_src(h, repo) is not None
+    assert cw_lock.committed_sha256(["research/trading/long/cw.py"], "HEAD", repo) == \
+        {"research/trading/long/cw.py": hashlib.sha256(py.read_bytes()).hexdigest()}
+    monkeypatch.setattr(cw_lock, "ROOT", repo)
+    monkeypatch.setattr(cw_lock, "SRC", src)
+    assert cw_lock.make_lock(now="2026-12-03T00:00:00Z")["src_fearsignal_sha256"] == h
+    head = _g(repo, "rev-parse", "HEAD").strip()
+    code = {k: (cw_lock.src_sha256(src) if k == "src_fearsignal" else hashlib.sha256((repo / p).read_bytes()).hexdigest())
+            for k, p in cw_read.CODE_PATHS.items()}
+    rep = cw_read.code_at_git_head([{"date": "2025-01-02", "code_sha256": code, "code": {"git_head": head}}], repo)
+    assert rep["ok"] and rep["sessions_checked"] == 1 and rep["mismatches"] == []
+    _g(repo, "config", "filter.req.smudge", "false")
+    _g(repo, "config", "filter.req.required", "true")
+    (repo / ".gitattributes").write_text("*.csv text eol=crlf\n*.py text eol=crlf\nresearch/trading/long/cw.py filter=req\n")
+    with pytest.raises(cw_lock.Refused, match=r"git cannot write research/trading/long/cw\.py as a checkout would "
+                                              r"\(blob [0-9a-f]{12}; attributes: .*filter: req.*\): .*fix git, or the filter"):
+        cw_lock.committed_sha256(["research/trading/long/cw.py", "research/trading/long/cw_paper.py"], "HEAD", repo)
+    _g(repo, "config", "filter.req.required", "false")
+    _g(repo, "config", "filter.req.smudge", str(tmp_path / "no-such-program"))
+    with pytest.raises(cw_lock.Refused, match=r"git cannot write research/trading/long/cw\.py as a checkout would"):
+        cw_lock.check_committed(repo, lockf)
+    monkeypatch.undo()
+    files = ["research/trading/long/cw.py", "config/trading_long_cw.json", "tests/test_long_cw.py"]
+    objs = cw_lock.git("rev-parse", *[f"HEAD:{f}" for f in files]).split()
+    raw = {f: subprocess.run(["git", "cat-file", "blob", o], cwd=cw_lock.ROOT, check=True, capture_output=True).stdout
+           for f, o in zip(files, objs)}
+    assert cw_lock.checkout_bytes(zip(files, objs)) == raw          # this repository: the blobs' bytes
+    assert cw_lock.git("check-attr", "-a", "--", *files) == ""
+
+
+_E_CHILD = """
+import contextlib, io, json, runpy, sys
+from pathlib import Path
+repo, out, state = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+sys.path[:0] = [str(repo / "research" / "trading" / "long"), str(repo / "research" / "live")]
+import pandas as pd
+import cw_lock, cw_paper, cw_read
+lock = state / "lock.json"
+lock.write_text(json.dumps({"files": {f: cw_lock.sha256(f) for f in cw_lock.LOCKED},
+                            "src_fearsignal_sha256": cw_lock.src_sha256(),
+                            "config_files": {f: cw_lock.sha256(f) for f in cw_lock.CONFIG_LOCKED}}))
+cw_lock.LOCK, cw_lock.RUN_LOCK = lock, state / "cw_run.lock"
+res = {}
+
+
+def outcome(f):
+    try:
+        f()
+        return "passes"
+    except cw_lock.Refused as e:
+        return f"{type(e).__name__}: {e}"
+
+
+calls = {"git": lambda: cw_lock.git("status"), "head": cw_lock.head, "dirty": cw_lock.dirty,
+         "not_committed": cw_lock.not_committed, "make_lock": cw_lock.make_lock,
+         "verify_lock": lambda: cw_lock.verify_lock(env_reason="a test"), "check_committed": cw_lock.check_committed,
+         "countable_after": cw_lock.countable_after, "check_not_shallow": cw_lock.check_not_shallow,
+         "committed_sha256": lambda: cw_lock.committed_sha256(["research/trading/long/cw.py"]),
+         "checkout_bytes": lambda: cw_lock.checkout_bytes([("research/trading/long/cw.py", "HEAD:research/trading/long/cw.py")]),
+         "committed_src": lambda: cw_lock.committed_src("0" * 64),
+         "history": lambda: cw_paper.check_history(cw_paper.EXITS, ("exits", "retractions"), worktree=True),
+         "tracker": lambda: cw_paper.main(["--out", str(out)]),
+         "make_plan": lambda: cw_paper.make_plan(pd.DatetimeIndex(["2025-01-02"])),
+         "code_at_git_head": lambda: cw_read.code_at_git_head([{"date": "2025-01-02", "code": {"git_head": "0" * 40}}]),
+         "prior_reads": cw_read.prior_reads,
+         "preflight": lambda: cw_read.preflight(pd.Timestamp("2030-01-02", tz="UTC"), None, "a test",
+                                                pd.DatetimeIndex([]), None, {}, None)}
+for k, f in calls.items():
+    res[k] = outcome(f)
+sys.argv = [str(repo / "research/trading/long/cw_lock.py"), "--write"]
+buf = io.StringIO()
+try:
+    with contextlib.redirect_stdout(buf):
+        runpy.run_path(sys.argv[0], run_name="__main__")
+    res["cli"] = "exit 0"
+except SystemExit as e:
+    res["cli"] = f"exit {e.code}"
+res["cli_out"] = buf.getvalue()
+print(json.dumps(res))
+"""
+
+
+def test_e_git_missing_is_a_declared_refusal_in_a_child_process(tmp_path):
+    """Round 7, E: with git missing (a child process whose PATH holds no git), every git call of cw_lock, cw_paper and
+    cw_read refuses with "git is not installed or not on PATH: install it, then rerun" (cw_lock.GitMissing), never a
+    traceback, and no caller reads it as an answer (the read's code_at_git_head, the declarations' history, the lock
+    lookups); the tracker's command line and cw_lock.py --write print the refusal (exit 3), writing nothing."""
+    state, out, script = tmp_path / "state", tmp_path / "paper", tmp_path / "child.py"
+    state.mkdir()
+    script.write_text(_E_CHILD)
+    empty = tmp_path / "bin"
+    empty.mkdir()
+    lock0 = cw_lock.LOCK.read_bytes() if cw_lock.LOCK.exists() else None
+    real = (cw_lock.ROOT / cw_lock.LOCK_REL).read_bytes()
+    r = subprocess.run([sys.executable, str(script), str(cw_lock.ROOT), str(out), str(state)], capture_output=True,
+                       text=True, timeout=600, env={**os.environ, "PATH": str(empty),
+                                                    "PYTHONPATH": str(cw_lock.ROOT / "src")})
+    assert r.returncode == 0, r.stderr[-3000:]
+    got = json.loads(r.stdout.splitlines()[-1])
+    msg = "GitMissing: git is not installed or not on PATH: install it, then rerun"
+    for k, v in got.items():
+        if k not in ("cli", "cli_out"):
+            assert v == msg, (k, v)
+    assert got["cli"] == "exit 3" and got["cli_out"] == "refused: git is not installed or not on PATH: install it, " \
+                                                        "then rerun\n"
+    assert not out.exists() and (cw_lock.ROOT / cw_lock.LOCK_REL).read_bytes() == real
+    assert (cw_lock.LOCK.read_bytes() if cw_lock.LOCK.exists() else None) == lock0
+    assert shutil.which("git", path=str(empty)) is None and shutil.which("git")

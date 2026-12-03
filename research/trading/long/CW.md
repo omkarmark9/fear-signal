@@ -554,3 +554,21 @@ This is a single claim at one-sided α = 0.05. It is not part of model 2's P2-1/
 4. **Git failures** are reported with git's own message.
 5. **The pin's records are complete.** Every replacement of a pin that no session file records yet is recorded, also when the data change back and forth between killed first runs. A replacement recorded but never made is cancelled by a record citing it. The read checks that the replacements chain to the pin the first session file records.
 6. **What the lock guards.** The lock guards against accidental drift and makes the record auditable. Code that runs inside the tracker's or the read's process before their checks (a monkeypatch, a fake module entry, a cache deleted after import, a `.pth` file in the environment) is outside what any check in that process can see, since such code could equally write the record files. The accidental routes are covered: a run refuses, writing nothing, when a module loaded from this checkout shadows the standard library, `sitecustomize`, `usercustomize` or an installed package, and when `src/` holds an importable file outside `src/fearsignal`.
+
+
+*Builder's record, appended on 2026-12-03 before the first countable schedule day (2026-12-07 09:30 New York), after the seventh review (of `b89abc3`); not part of the judge's text. Detail, reasons and the operator's step for each refusal: `research/trading/long/LOG.md`, "seventh review's fixes before the first countable schedule day". The rule, the schedule, the claim and the sample are unchanged.*
+
+1. **What a correction may say** (this replaces the `fills.jsonl` bullet of item 1 of the sixth record above).
+   - One check decides it, before a correction is written and again before the tracker applies one. The fields are a non-empty JSON object. They name no key that identifies the row or records its provenance: its id, the row it cites, the keys the tracker's ids are made of, and the code hashes and times every writer stamps.
+   - `fills.jsonl`: a correction names only `status`, `open_adj`, `open_raw`, `note` and `reason`. A fill's date, planned exit and ticket follow from its ticket, the schedule and the calendar, so they are never corrected.
+   - `status` can only be "not entered": a drop (the order was never filled), and final. From the tracker's next run the position is no longer held, so no mark, closing ticket or exit is written for it. A closing ticket already written stays, and no exit follows it. A roll that would have closed it becomes a buy. Rows written before the drop stay as written.
+   - A fill already not entered, or one whose exit is recorded, cannot be dropped; a note annotates it. Prices, notes and reasons change nothing the tracker writes.
+   - A correction row that fails the check (written by hand, or by earlier code) is never applied and never stops the tracker. The read lists it as not applied, with the reason.
+2. **A refused correction names the step that works.**
+   - Rows of an incomplete session: run the tracker first.
+   - A torn last line with no session pending (a kill while a row was written): the tracker's next session run, after the next close, records and cuts it. Append the correction after that run.
+
+   The read reports each torn last line (file, offset, bytes, SHA-256) and refuses nothing for it.
+3. **"Committed" is judged by content** (this qualifies item 2 of the sixth record above). Writing the lock and the read's checks refuse unless every locked file, static file and src/fearsignal on disk equals HEAD's. git's index flags (assume-unchanged, skip-worktree) hide an edit from `git status`, but not from this check, and a flagged file is listed as a change. The read's start also runs the live tracker's committed-lock check.
+4. **What a checkout writes.** A committed file is hashed as a checkout writes it, with git's attributes applied (end-of-line conversion, filters), so a checkout whose attributes write CRLF is not refused. A filter git cannot apply refuses, naming the file and its attributes. This repository has no attributes, so its hashes are unchanged.
+5. **No git** is a declared refusal. Every git call then refuses with "git is not installed or not on PATH: install it, then rerun".
