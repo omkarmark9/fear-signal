@@ -926,3 +926,45 @@ session range; it does not refuse on them.
   refuse, writing nothing. Once the holder is killed, the tracker runs.
 - **H.** `late_raw_closes` keeps the four fields. The undeclared refusal states the window and lists a standing
   declaration outside it. The rehearsal removes leftover temporaries in both directories.
+
+**After the lock replacement (`12348f9`, 2026-12-03 11:01 UTC).**
+- **The lock holds.** `cw_lock.verify_lock()` passes on the clean tree. It checks:
+  - the committed lock;
+  - the locked files;
+  - the modules loaded (the 6 locked modules and 35 fearsignal modules);
+  - src/fearsignal's content hash `d2194f1a…` and git tree `e448f965…`, both unchanged;
+  - the static config files, new in the lock: `config/frozen_v3.json` `c3804d1f…` and
+    `config/trading_inputs.json` `448cefdb…`;
+  - the environment.
+
+  The tracker's `check_files()` passes too (lock SHA-256 `08e14732…`).
+- **The countable dates are unchanged.** `countable_after` is still the first lock commit's author time
+  (`fcf9855`, 2026-12-03 00:04:18 UTC). The 21 cohorts run 2026-12-07..2028-08-09 and the sample
+  2026-12-08..2028-11-08, 484 sessions.
+- **The rule is unchanged.** cw.py's SHA-256 is the dev result's `rule_code_sha256` (`e81e1fc5…`). cw.py, cw_dev.py,
+  `config/trading_long_cw.json`, livecal.py and src/fearsignal are byte-identical to `770a93e`. The lock's file
+  hashes changed for CW.md, cw_lock.py, cw_paper.py, cw_read.py and the test only.
+- **Tests.**
+  - `tests/test_long_cw.py`: 91 passed.
+  - With the clock functions patched (`livecal.now_utc`, `cw_lock.utc_now`; a script outside the repository):
+    91 passed at 2026-12-08T15:00Z and 91 passed at 2028-11-09T00:00Z. The patched clocks were
+    not called during either run.
+  - `tests/test_trading_engine.py`, `tests/test_trading_pipeline.py` and `tests/test_live_*.py`: 115 passed. The
+    one warning is gates.py's existing sqrt RuntimeWarning in a pipeline test; src/fearsignal is untouched.
+- **The rehearsal ran on the locked tracker** (the command line, `--rehearse-dev 2025-01-02 2025-12-31`, written
+  outside the repository, 68 s):
+  - Its rows carry cw_paper.py `2f3810cf…`, cw_lock.py `8fe1e807…` and src/fearsignal `d2194f1a…`, the locked
+    hashes.
+  - They equal round 3's rehearsal (after `ef139e8`) row for row (ids, order and content) apart from the code
+    hashes: 276 tickets, 194 fills, 14,679 marks and 124 exits, and no divergence.
+  - All 87 CW1 and 37 CW2 events signalled in 2025 are there, each held H to the dev run's exit session. Their
+    excess at 10 bps is within 1e-6 of the dev events'.
+  - The 250 session files equal round 3's apart from three things:
+    - the code and lock hashes;
+    - the exits and splits files' SHA-256 (`8e3dff59…`, `5620560f…`), which changed because their rule texts did;
+    - the new `inputs_sha256.closures_file` (`ac7e5e14…`).
+  - No session recorded a declaration no-op or a crash repair.
+  - The pin is byte-identical (`aed0e156…`, 2024-01-02..2024-12-31, 252 sessions). There is no
+    `crash_repairs.jsonl`, temporary or moved-aside file.
+- **What was not run.** No live run, no 2026 data, and no read on real data. `data/raw/holdout.parquet` is absent
+  from this checkout.
