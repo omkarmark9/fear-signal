@@ -273,3 +273,13 @@ footer repeats them.
 - **The same record as at `7e35c6f`.** Its record is row for row the rehearsal's at `7e35c6f`: 276
   tickets, 194 fills, 14,679 marks and 124 exits, with the same ids, values and session decisions. Only the
   code hashes, the write times and the new fields differ. On fixed dev data it writes no divergence.
+
+**After the lock replacement (`c7b5c2a`, 2026-12-03 02:24 UTC).**
+- **The lock holds.** `cw_lock.verify_lock()` passes on the clean tree: the locked files, src/fearsignal's
+  tree `e448f965…` and the environment all match.
+- **The countable dates are unchanged.** `countable_after` is still the first lock commit's author time
+  (`fcf9855`, 2026-12-03 00:04:18 UTC), so the cohorts are 2026-12-07..2028-08-09 and the sample
+  2026-12-08..2028-11-08, 484 sessions.
+- **The rule is unchanged.** cw.py's SHA-256 is the dev result's `rule_code_sha256` (`e81e1fc5…`).
+- **Tests.** `tests/test_long_cw.py`: 31 passed.
+- **The rehearsal ran on the locked tracker.** Its rows carry `cw_paper.py` `7c0959cc…`, the locked hash.
