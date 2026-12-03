@@ -1,17 +1,18 @@
 {
- "what": "CW's lock (research/trading/long/CW.md 6.1): SHA-256 of each locked file, git's tree of src/fearsignal at HEAD, and the environment. It takes effect at the git author time of the commit that adds it.",
+ "what": "CW's lock (research/trading/long/CW.md 6.1): SHA-256 of each locked file, git's tree of src/fearsignal at HEAD, src/fearsignal's git-free content hash (cw_lock.src_sha256), and the environment. It takes effect at the git author time of the commit that adds it.",
  "files": {
-  "research/trading/long/CW.md": "d5885e1e3e904b7b0007f9cab1d24e27676eae362253df64b4305930c8ced8f4",
+  "research/trading/long/CW.md": "4760f3cc55b32f6226e10df02d7b7f3ad1bc74e64e335217acdaa1e4093698aa",
   "config/trading_long_cw.json": "cf78437c377a4af405aa0b56b9001a10dc093284bc7b5ec770b2520f5f088619",
   "research/trading/long/cw.py": "e81e1fc5da43c6c89751ace3d42d85268967fe2156cc9a3ee30f18bf9d2e826d",
-  "research/trading/long/cw_lock.py": "2175544517ca52e718d8c10433f3c3a7a45234565ec8011fc938c4c9523fd89d",
+  "research/trading/long/cw_lock.py": "92505e8a60d57d200b8c867cdc9ed23691ea524ab6d96db891bceee9e183ce98",
   "research/trading/long/cw_dev.py": "6ab0ea544e81b51d040a359e107c7df3e18ffef73adc62e6accdc9032a2bf2f4",
-  "research/trading/long/cw_paper.py": "05a1028a1a8dcc90b50b17e32042ffe08d06566560dc5e03656d4013ee4f76ed",
-  "research/trading/long/cw_read.py": "4345b687cd7dd556a43f7ca9af52954c5090a58930bb02b72264b746d1a6ec62",
-  "tests/test_long_cw.py": "a6b6c0b15aab5ba98daf448efeb0d95fb70ab619ee7bdc8f086090c0349b5a87",
+  "research/trading/long/cw_paper.py": "c18e75390975f1f97de306b7cf649e3bf09d6ca2ba8e710227ffc4a1feaec826",
+  "research/trading/long/cw_read.py": "8b6466a0aaff31f15b1e0842bfb75fd0cb5dbe42827e67828722e0fee7d5db86",
+  "tests/test_long_cw.py": "a73f10df1346c33217b78f3cda85e7cd0aa90e6e92442b044c7d37f36d868171",
   "research/live/livecal.py": "d3ae78201f9e4d63e69e5e479f5cee978f2cbbd915b4e1e859bcbc01dca7a45b"
  },
  "src_fearsignal_tree": "e448f96512dda7d6558e7baed4d9671914c0a3ca",
+ "src_fearsignal_sha256": "d2194f1ae357f8df768da1464404779e5a0a5d274d2734662a4cd5ffff0b5eb2",
  "environment": {
   "python": "3.13",
   "python_full": "3.13.18",
@@ -22,5 +23,5 @@
    "pyarrow": "26.0.1"
   }
  },
- "made_utc": "2026-12-03T04:58:37Z"
+ "made_utc": "2026-12-03T08:03:16Z"
 }
