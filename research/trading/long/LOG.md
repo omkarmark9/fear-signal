@@ -592,3 +592,38 @@ checking an existing pin: it writes nothing, not even the pin.
   - Declared (13, split, effective 2025-03-07), session_2025-03-06 records ALAB at 63.49 (today's 4.8838 x
     13) and both variants buy ALAB: the 2025-03-06 tickets (11 CW1, 7 CW2) equal the on-time run's id for
     id, and the read's floor on the recorded closes selects ALAB on 2025-03-06 in both variants.
+
+**After the lock replacement (`ef139e8`, 2026-12-03 08:03 UTC).**
+- **The lock holds.** `cw_lock.verify_lock()` passes on the clean tree: the locked files, src/fearsignal's
+  content hash `d2194f1a…` (new in the lock) and git tree `e448f965…`, and the environment all match. The
+  tracker's `check_files()` passes too (lock SHA-256 `59af99ae…`).
+- **The countable dates are unchanged.** `countable_after` is still the first lock commit's author time
+  (`fcf9855`, 2026-12-03 00:04:18 UTC), so the cohorts are 2026-12-07..2028-08-09 and the sample
+  2026-12-08..2028-11-08, 484 sessions.
+- **The rule is unchanged.** cw.py's SHA-256 is the dev result's `rule_code_sha256` (`e81e1fc5…`); cw_dev.py
+  (`6ab0ea54…`), the config and livecal.py are byte-identical to the previous lock's.
+- **Tests.** `tests/test_long_cw.py`: 72 passed (the 41 earlier and the 31 new). With the clock functions patched (`livecal.now_utc`,
+  `cw_lock.utc_now`; a script outside the repository): 72 passed at 2026-12-08T15:00Z and 72 passed at
+  2028-11-09T00:00Z, and the patched clocks were not called during either run. `tests/test_trading_engine.py`,
+  `tests/test_trading_pipeline.py` and `tests/test_live_*.py`: 115 passed.
+- **The rehearsal ran on the locked tracker** (the command line, `--rehearse-dev 2025-01-02 2025-12-31`,
+  written outside the repository):
+  - its rows carry `cw_paper.py` `c18e7539…` and src/fearsignal `d2194f1a…`, the locked hashes;
+  - they equal round 2's rehearsal (after `59bddc3`) row for row, ids and order, apart from the code hashes:
+    276 tickets, 194 fills, 14,679 marks and 124 exits, and no divergence;
+  - all 87 CW1 and 37 CW2 events signalled in 2025, each held H to the dev run's exit session;
+  - the 250 session files equal round 2's apart from the code and lock hashes and the new fields: `code`
+    (the environment; git HEAD is null off the live path) and the splits file's SHA-256 (`9a156442…`);
+  - the pin is byte-identical (`aed0e156…`, 2024-01-02..2024-12-31, 252 sessions), and no temporary or
+    moved-aside file is left.
+- **Two precisions on the entry above.**
+  - The 41 earlier tests changed in more than the lock fixture: the end-to-end read test now runs on the
+    synthetic world with its floor from its own closes and a record written directly (`_record`, with a pin
+    and a session file per session, as the read now requires), the VP-4/VP-5 refusal tests pass such a
+    record, and the lock-check test's lock holds the src hash. They test the same things.
+  - The operator's step for an inconsistent closing ticket (one that would execute at or before its
+    position's entry open) is not a rerun: a kill cannot leave one now (a rerun ignores the partial run's
+    tickets), so the refusal means the record was changed; compare the tickets, fills and session files of
+    the ticket's write date with a copy, restore the record, then rerun.
+  - A leftover temporary (`.tmp-*`) is removed by the next run that processes a session; a run with nothing
+    pending touches nothing (G), so it leaves one in place until then. Readers ignore it either way.
