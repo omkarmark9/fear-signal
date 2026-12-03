@@ -8,7 +8,7 @@
   "research/trading/long/cw_dev.py": "6ab0ea544e81b51d040a359e107c7df3e18ffef73adc62e6accdc9032a2bf2f4",
   "research/trading/long/cw_paper.py": "6a1bd3a0c41a1cd608299eeadb434ae790cb626c8457bd3427551a6700b90e47",
   "research/trading/long/cw_read.py": "baa71d0398fdbd928a666c510409ddb06d86557a96508d1aae7d2f71590df52c",
-  "tests/test_long_cw.py": "27c220a4891a0b3fe7060bb4025c69a11e1b58f897b1a3b1b028b4ba9e3f55c0",
+  "tests/test_long_cw.py": "52d0d2ad614a76a371f98ea635a51641bf75324822cc087ce64997b457e89cf7",
   "research/live/livecal.py": "d3ae78201f9e4d63e69e5e479f5cee978f2cbbd915b4e1e859bcbc01dca7a45b"
  },
  "src_fearsignal_tree": "e448f96512dda7d6558e7baed4d9671914c0a3ca",
@@ -28,5 +28,5 @@
    "pyarrow": "26.0.1"
   }
  },
- "made_utc": "2026-12-03T21:13:05Z"
+ "made_utc": "2026-12-03T21:18:16Z"
 }
