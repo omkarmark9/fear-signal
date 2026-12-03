@@ -3216,4 +3216,10 @@ def test_k5_a_record_the_round_4_tracker_started_is_continued_by_this_code(cworl
     assert [(x["value"], x["first"], x["last"]) for x in tc["cw_paper.py"]] == \
         [(old_paper, str(D0.date()), str(D1.date())),
          (cw_lock.sha256(cw_paper.__file__), str(dates[dates.get_loc(D1) + 1].date()), "2025-03-07")]
-    assert [x["value"] for x in tc["src_fearsignal"]] == [cw_lock.src_sha256()] and tc["operational_relocks"] == []
+    # the old tracker's sessions record 22e4dfa's src/fearsignal and this code's the one on disk: one span while the
+    # two are the same, two once an operational re-lock has extended the tables (review finding VD4-3)
+    old_src, src = cw_lock.src_sha256(old / "src" / "fearsignal"), cw_lock.src_sha256()
+    spans = ([(src, str(D0.date()), "2025-03-07")] if old_src == src else
+             [(old_src, str(D0.date()), str(D1.date())), (src, str(dates[dates.get_loc(D1) + 1].date()), "2025-03-07")])
+    assert [(x["value"], x["first"], x["last"]) for x in tc["src_fearsignal"]] == spans
+    assert tc["operational_relocks"] == []

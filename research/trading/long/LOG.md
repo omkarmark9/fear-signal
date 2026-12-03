@@ -1213,3 +1213,21 @@ stays `d2194f1a…`. Nor does any change touch the schedule, the claim or the sa
     a prefix of every file, and the pin and the old session files are unchanged. There is no crash repair, and the
     idle run wrote nothing. The record equals one this code made from the start, apart from the code and lock
     hashes. The read's `tracker_code` passes and lists both cw_paper.py versions.
+
+**After the first lock replacement (`db0fd2b`): the proof on a copy found one test that was not year-agnostic (J).**
+- **What failed.** On a clone of `db0fd2b`, the tables were extended to 2029 by the procedure in A: the table edit
+  committed alone, then the lock written and committed alone. Of the 128 tests, 127 passed. Extended to 2030 the
+  same way, the same 127 passed.
+- **Which test.** `test_k5_a_record_the_round_4_tracker_started_is_continued_by_this_code` failed both times. It
+  expected the record's src/fearsignal hashes to be one value, the code on disk.
+  - The round-4 tracker's two practice sessions record 22e4dfa's src/fearsignal. An operational re-lock leaves
+    that hash behind, so after one there are two values.
+  - The read was right: those sessions come before the first countable day, which it does not check. The test's
+    expectation was wrong.
+- **The fix (`tests/test_long_cw.py` only).** The test now expects one span while 22e4dfa's src/fearsignal is the
+  code on disk. After an operational re-lock it expects two: 22e4dfa's hash for the old tracker's sessions, and
+  the code on disk for this code's.
+  - Run alone, it passes on this repository (one span) and on the copy extended to 2030 (two spans).
+  - The tracker, the read, the lock check, CW.md and the rest of the tests are as committed in `4672ab5`.
+- **The lock is replaced again** in the next commit, alone; only the test's SHA-256 changes. Every check after the
+  lock replacement below was run on that lock, the proof on a copy included.
