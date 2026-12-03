@@ -177,6 +177,19 @@ before the tracker's start is computed.
 Tier: 0 until a completed read's consequence is Tier 1, then 1 for cohorts signalled after the read
 (CW.md 6.7). Tier 1 sizing (CW.md section 7) is not computed here: research/trading/long/LOG.md declares
 it an operational step outside the locked code that executes section 7's formula unchanged.
+
+Round 6 (LOG.md, "sixth review's fixes"):
+- Corrections (review finding VC5-1, ``correct``). A correction annotates the record. The tracker applies a fills
+  correction to its fill (``corrected``, in ``positions`` and ``session``), as it always has; a tickets, marks, exits
+  or divergences correction (or one of crash_repairs.jsonl) changes nothing the tracker does: every reader leaves
+  correction rows out (``session`` reads tickets and exits as written). ``correct`` refuses to correct a correction row
+  (cite the original's id); a second and a third correction of one row apply in file order.
+- The pin's replacement records are a write-ahead log (review finding VC5-2, ``pinned``, ``pin_chain``): a record is
+  skipped only on an immediate retry, a repeated replacement gets a sequence suffix, and a replacement recorded and
+  never made is cancelled by a pin_replacement_not_made record, so the chain of effective records ends at the pin the
+  first session file records.
+- The declarations' history (``check_history``) refuses in a shallow clone (review finding VD5-1), and the live path's
+  cw_lock.check_committed also requires HEAD to hold every locked file as the lock records it (review finding A-1).
 """
 
 from __future__ import annotations
@@ -619,6 +632,7 @@ def late_closes(data: Data, todo: list, recorded: pd.DataFrame | None, splits: d
 def _history_revisions(path: Path, root: Path, worktree: bool) -> list[tuple[str, dict]]:
     rel = str(path.resolve().relative_to(Path(root).resolve()))
     revs = []
+    cw_lock.check_not_shallow(root)               # VD5-1: a shallow clone hides the file's earlier revisions
     for sha in cw_lock.git("log", "--reverse", "--format=%H", "--", rel, cwd=root).split():
         try:
             revs.append((f"commit {sha[:10]}", json.loads(cw_lock.git("show", f"{sha}:{rel}", cwd=root))))
@@ -631,8 +645,9 @@ def _history_revisions(path: Path, root: Path, worktree: bool) -> list[tuple[str
 
 def check_history(path: Path, lists: tuple, root: Path | None = None, worktree: bool = False) -> None:
     """Every committed revision of a declarations file (and, with ``worktree``, the file on disk) extends the one
-    before it: each of ``lists`` keeps every earlier entry, unchanged and in order (append-only). ``root``: the
-    git repository (this one by default)."""
+    before it: each of ``lists`` keeps every earlier entry, unchanged and in order (append-only). Refuses in a shallow
+    clone, whose history cannot show the earlier revisions (review finding VD5-1). ``root``: the git repository (this
+    one by default)."""
     root = ROOT if root is None else Path(root)
     path = Path(path)
     rel = str(path.resolve().relative_to(Path(root).resolve()))
@@ -984,11 +999,26 @@ def correct(out: Path, name: str, original_id: str, fields: dict, reason: str, n
     every rerun would then refuse), so it refuses, writing nothing, while a tracker run, the read or another
     correction holds it. It refuses while any of the five files (tickets, fills, marks, exits, divergences) holds an
     incomplete session's rows or a torn line (run the tracker first: the correction would lie inside the tail its
-    next run cuts)."""
+    next run cuts).
+
+    What a correction does (review finding VC5-1). It annotates the record: its row is {id C:<original id>:<k>,
+    corrects, fields, reason, code_sha256, written_utc}, the k-th correction of that row (a second and a third apply in
+    file order), and it never cites a correction row (refused, writing nothing: cite the original's id). The tracker's
+    state applies corrections only where it always has: a fills correction is applied to its fill (``corrected``, in
+    ``positions`` and ``session``: e.g. a status, date, exit_planned or ticket_id it replaces changes the position the
+    tracker holds, marks, sells and exits from the next run on). A tickets, marks, exits or divergences correction (and
+    one of crash_repairs.jsonl) is an annotation: no reader of the tracker applies it, every reader skips it, and the
+    tracker writes what it would have written without it. The read applies none and lists every correction row
+    (cw_read.corrections)."""
     with cw_lock.run_lock("a correction"):
         rows = read_rows(out, name)
-        if original_id not in {r["id"] for r in rows}:
+        orig = next((r for r in rows if r["id"] == original_id), None)
+        if orig is None:
             raise cw_lock.Refused(f"{original_id} is not in {name}.jsonl")
+        if "corrects" in orig:                          # VC5-1: corrections cite the original row only
+            raise cw_lock.Refused(f"{original_id} is a correction row (it corrects {orig['corrects']}): a correction "
+                                  f"cites the original's id; cite {orig['corrects']} (its corrections apply in file "
+                                  f"order), nothing was written")
         done = done_sessions(out)
         busy = [f"{k}.jsonl" for k in FILES if provisional_tail(out, k, done) is not None]
         if busy:
@@ -1231,6 +1261,32 @@ def load_pin(out: Path) -> tuple[pd.DataFrame | None, dict | None]:
     return pin_frame(doc), _pin_info(doc, sha)
 
 
+PIN_KINDS = ("pin_replaced", "pin_replacement_not_made")
+
+
+def pin_chain(rows: list[dict], session: str | None = None) -> dict:
+    """The pin's replacement records in crash_repairs.jsonl (``rows``: its rows) for ``session`` (every session by
+    default), correction rows excepted, read as a write-ahead log (review finding VC5-2). A pin_replacement_not_made
+    record cancels the pin_replaced record it cites (that replacement was recorded and never made: a kill between the
+    record and os.replace, and a rerun whose data gave the pin already on disk); every other pin_replaced record is
+    effective. Records in round 5's id format (R:<session>:pinned_closes.json.<old12>.<new12>, no sequence suffix) are
+    read the same way: ids are never parsed. Returns {"records", "effective", "cancelled" (ids), "current": the last
+    effective record's sha256_new (None without one), "mismatches": each effective record whose sha256 is not the
+    previous effective record's sha256_new, and each cancellation citing no pin_replaced record}."""
+    recs = [r for r in rows if "corrects" not in r and r.get("kind") in PIN_KINDS
+            and (session is None or r.get("session") == session)]
+    ids = {r.get("id") for r in recs if r.get("kind") == "pin_replaced"}
+    cancelled = [r.get("cites") for r in recs if r.get("kind") == "pin_replacement_not_made"]
+    eff = [r for r in recs if r.get("kind") == "pin_replaced" and r.get("id") not in set(cancelled)]
+    mism = [{"id": b.get("id"), "sha256": b.get("sha256"), "previous": a.get("id"),
+             "previous_sha256_new": a.get("sha256_new")}
+            for a, b in zip(eff, eff[1:]) if b.get("sha256") != a.get("sha256_new")]
+    mism += [{"id": r.get("id"), "cites": r.get("cites"), "note": "cites no pin_replaced record"}
+             for r in recs if r.get("kind") == "pin_replacement_not_made" and r.get("cites") not in ids]
+    return {"records": recs, "effective": eff, "cancelled": cancelled,
+            "current": eff[-1].get("sha256_new") if eff else None, "mismatches": mism}
+
+
 def pinned(data: Data, out: Path, plan: Plan, dry_run: bool = False, now=None,
            report: list | None = None) -> tuple[pd.DataFrame, dict]:
     """The pinned closes and their record. Once the first session file records the pin (its SHA-256), the pin is part
@@ -1240,8 +1296,16 @@ def pinned(data: Data, out: Path, plan: Plan, dry_run: bool = False, now=None,
     its bytes are this run's, and otherwise replaced (``_replace_pin``: the old pin saved whole, the replacement
     recorded in crash_repairs.jsonl as kind pin_replaced, for the first session, whose file lists it; then the new
     pin written atomically), so the pin equals a clean first run's on this run's data. A dry run writes nothing.
-    ``now``: the run's clock (the repair record's written_utc); ``report``: a list the planned or made replacement's
-    record is appended to."""
+
+    The records are a faithful write-ahead log (review finding VC5-2; ``pin_chain``): a new pin_replaced record is
+    skipped only on an immediate retry (the latest effective record for this session has this run's old and new
+    SHA-256: recorded, not yet made); otherwise one is appended, with round 5's id when no record has it, else that id
+    with a sequence suffix (.<n>, the n-th pin record of the session), so a flip A->B->A->B over killed first runs
+    records every replacement. When the latest effective record's replacement was never made (its sha256_new is not
+    the pin on disk), a pin_replacement_not_made record citing it is appended first, also when the pin is kept (this
+    run's data give the pin on disk). The chain then ends at the pin the first session file records.
+    ``now``: the run's clock (the repair records' written_utc); ``report``: a list the planned or made records are
+    appended to."""
     pin, info = load_pin(out)
     if session_records(out):
         if pin is None:
@@ -1257,33 +1321,56 @@ def pinned(data: Data, out: Path, plan: Plan, dry_run: bool = False, now=None,
             write_new(out / PIN, text)                      # exclusive and whole
         return pin_frame(doc), new_info
     old = (out / PIN).read_bytes()
-    if old == new:
-        return pin, info                                    # the rerun's data give the same pin: kept
     dates = data.prices.dates[data.prices.dates >= pd.Timestamp(plan.track_from)]
     first = str((dates[0] if len(dates) else pd.Timestamp(plan.track_from)).date())
     old_sha, new_sha = hashlib.sha256(old).hexdigest(), new_info["sha256"]
-    rec = {"id": f"R:{first}:{PIN}.{old_sha[:12]}.{new_sha[:12]}", "kind": "pin_replaced", "session": first,
-           "file": PIN, "bytes": len(old), "sha256": old_sha, "sha256_new": new_sha,
-           "saved": f"{REPAIRS}/{PIN}.{old_sha[:12]}.bytes",
-           "note": f"{PIN} was written by a first run killed before its first session file (so it was never part of "
-                   f"the record) and this run's data give other closes: the old pin is saved whole and replaced by "
-                   f"this run's (review finding V4C-1)",
-           "code_sha256": code_sha256(), "written_utc": iso(now) if now is not None else None}
+    have = read_rows(out, REPAIRS)
+    chain = pin_chain(have, first)
+    eff, n = chain["effective"], len(chain["records"])
+    stamp = {"code_sha256": code_sha256(), "written_utc": iso(now) if now is not None else None}
+    retry = old != new and bool(eff) and eff[-1].get("sha256") == old_sha and eff[-1].get("sha256_new") == new_sha
+    recs = []
+    if not retry and eff and eff[-1].get("sha256_new") != old_sha:   # recorded, never made (VC5-2)
+        n += 1
+        recs.append({"id": f"{eff[-1]['id']}.not_made", "kind": "pin_replacement_not_made", "session": first,
+                     "file": PIN, "cites": eff[-1]["id"], "sha256": old_sha,
+                     "sha256_recorded_new": eff[-1].get("sha256_new"),
+                     "note": f"the replacement {eff[-1]['id']} was recorded and never made (a kill after its record and "
+                             f"before os.replace): {PIN} is still {old_sha[:12]}..., not "
+                             f"{str(eff[-1].get('sha256_new'))[:12]}...; this record cancels it (review finding VC5-2)",
+                     **stamp})
+    if old != new and not retry:
+        n += 1
+        base = f"R:{first}:{PIN}.{old_sha[:12]}.{new_sha[:12]}"
+        recs.append({"id": base if base not in {r.get("id") for r in have} else f"{base}.{n}", "kind": "pin_replaced",
+                     "session": first, "file": PIN, "bytes": len(old), "sha256": old_sha, "sha256_new": new_sha,
+                     "saved": f"{REPAIRS}/{PIN}.{old_sha[:12]}.bytes",
+                     "note": f"{PIN} was written by a first run killed before its first session file (so it was never "
+                             f"part of the record) and this run's data give other closes: the old pin is saved whole and "
+                             f"replaced by this run's (review finding V4C-1)", **stamp})
     if report is not None:
-        report.append(rec)
+        report.extend(recs)
+    if old == new:                                          # the rerun's data give the same pin: kept
+        if not dry_run:
+            for r in recs:
+                _record_repair(out, r)
+        return pin, info
     if not dry_run:
-        _replace_pin(out, old, new, rec)
+        _replace_pin(out, old, new, recs)
     return pin_frame(doc), new_info
 
 
-def _replace_pin(out: Path, old: bytes, new: bytes, rec: dict) -> None:
+def _replace_pin(out: Path, old: bytes, new: bytes, recs: list[dict]) -> None:
     """Replace a pin no session file records yet (``pinned``): the old bytes are saved whole (``_save_whole``, kept if
-    already saved), the replacement is recorded in crash_repairs.jsonl (fsynced; not recorded twice), and only then
-    is the new pin written: a temporary file in the same directory (written, flushed, fsynced), os.replace onto the
-    pin's name (atomic: a kill leaves the old pin or the new one, and at most a temporary the next real run removes),
-    then the directory fsynced. Each step is repeatable, so a kill anywhere in it is repaired by the rerun."""
-    _save_whole(out / rec["saved"], old)
-    _record_repair(out, rec)
+    already saved: crash_repairs/pinned_closes.json.<sha256 prefix>.bytes), the records ``pinned`` decided on (none on
+    an immediate retry) are appended to crash_repairs.jsonl (fsynced), and only then is the new pin written: a
+    temporary file in the same directory (written, flushed, fsynced), os.replace onto the pin's name (atomic: a kill
+    leaves the old pin or the new one, and at most a temporary the next real run removes), then the directory fsynced.
+    Each step is repeatable, so a kill anywhere in it is repaired by the rerun (``pinned`` decides again from the
+    records)."""
+    _save_whole(out / f"{REPAIRS}/{PIN}.{hashlib.sha256(old).hexdigest()[:12]}.bytes", old)
+    for r in recs:
+        _record_repair(out, r)
     tmp = out / f"{TMP_PREFIX}{PIN}.{os.getpid()}.{uuid.uuid4().hex[:8]}"
     with open(tmp, "xb") as fh:
         fh.write(new)
@@ -1480,9 +1567,13 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
                    note="the raw closes the tracker recorded (pinned before its start, or at each close since) and "
                         "today's data fall on different sides of $5 on these sessions (a split after them); the "
                         "recorded closes decide the $5 floor")
-    # the record: final rows only (an incomplete session's provisional rows are replaced by this run's)
-    tickets = final_rows(out, "tickets", done_files)
-    exited = {x["ticket_id"] for x in final_rows(out, "exits", done_files) if x.get("ticket_id")}
+    # the record: final rows only (an incomplete session's provisional rows are replaced by this run's). A correction
+    # row (``correct``: it cites a row and has no variant or action) is not a ticket or an exit: ticket and exit
+    # corrections annotate the record and never change what the tracker does, as in ``positions``; fill corrections
+    # are applied (``corrected``), as before (review finding VC5-1: a ticket correction stopped every schedule day's
+    # run and every rerun with a KeyError)
+    tickets = [t for t in final_rows(out, "tickets", done_files) if "corrects" not in t]
+    exited = {x["ticket_id"] for x in final_rows(out, "exits", done_files) if "corrects" not in x and x.get("ticket_id")}
     filled = {f["ticket_id"] for f in corrected(final_rows(out, "fills", done_files)) if f.get("ticket_id")}
     closing = {t["closes_position"]: t for t in tickets
                if t.get("action") in ("sell", "roll") and t.get("closes_position")}

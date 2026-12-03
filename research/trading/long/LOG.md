@@ -1299,3 +1299,254 @@ stays `d2194f1a…`. Nor does any change touch the schedule, the claim or the sa
     - `tests/test_long_cw.py`: 128 passed.
 - **What was not run.** No live run, no 2026 data, and no read on real data. `data/raw/holdout.parquet` is absent
   from this checkout and from the copy.
+
+## 2026-12-03: sixth review's fixes before the first countable schedule day (not amendments)
+
+The sixth review (of `be06ba4`) confirmed one major finding: a correction row in `tickets.jsonl`, written by the
+supported `cw_paper.correct`, has no variant or action, so the tracker stopped with a KeyError at the next schedule
+day and on every rerun, and the read crashed after its start record (VC5-1). It also found that under a committed
+lock the live tracker could run on locked files that no commit holds (A-1); that a shallow clone's history passed
+the history checks (VD5-1); that `check_committed` reported every git failure as an uncommitted lock (VD5-2); that a
+statement in the fifth entry was wrong (VD5-3); that the pin's replacement records could disagree with the pin
+(VC5-2); and that what the lock guards against code run inside the process needed a narrower statement and checks
+for the accidental routes (B-1). The orchestrating session asked for continuity with the record that the first real
+run starts tonight on `be06ba4` (H).
+
+Every change below is to the tracker, the read, the lock check, the tests or the docs, made before the first
+countable schedule day (2026-12-07 09:30 New York). None touches the rule: cw.py, cw_dev.py,
+`config/trading_long_cw.json`, `research/live/livecal.py` and src/fearsignal are byte-identical to `be06ba4`, and
+src/fearsignal's content hash stays `d2194f1a…`. No session file or ledger row gains a required field: the new
+fields are optional, and every reader handles their absence. Nor does any change touch the schedule, the claim or
+the sample, so none is an amendment (CW.md 6.1). The countable start stays fixed by `fcf9855`.
+
+**A. Corrections annotate the record (`cw_paper.py`, `cw_read.py`; VC5-1).**
+- **The bug.** `session()` built its ticket list from every final row of `tickets.jsonl` and read `t["variant"]`
+  before filtering on the action. A correction row (`{id, corrects, fields, reason, code_sha256, written_utc}`)
+  raised a KeyError on the next schedule day and on every rerun. `cw_read.tracker_differences` did the same after the
+  read's start record.
+- **What a correction does, per file.** Where the tracker already applied corrections, nothing changes.
+  - `fills.jsonl`: applied. `cw_paper.corrected` applies a fill's corrections, in file order, wherever the tracker
+    reads its fills (`positions`, `session`). A corrected `status`, `date`, `exit_planned` or `ticket_id` changes the
+    position the tracker holds, marks, sells and exits, from its next run on. A corrected price or note changes no
+    row the tracker writes later.
+  - `tickets.jsonl`, `marks.jsonl`, `exits.jsonl`, `divergences.jsonl` and `crash_repairs.jsonl`: annotations. No
+    reader applies them, every reader leaves correction rows out, and the tracker writes what it would have written
+    without them.
+  - The read applies none: it reads the tickets and divergences as written and uses no fill. It lists every
+    correction row of the five files (`reported.tracker_corrections`: file, id, the row corrected, fields, reason,
+    time, whether the original exists, whether the tracker applies it), and the correction rows of
+    `crash_repairs.jsonl` with the crash repairs (`corrections`), never as repairs.
+- **The fix.** `session()` leaves correction rows out of the tickets and exits it reads (the skeptic's tested patch,
+  with exits too). `tracker_differences` leaves them out and reads every field with `.get`; its counts by kind are
+  sorted as strings.
+- **The audit.** Every reader of the five files and of `crash_repairs.jsonl` in cw_paper.py and cw_read.py was
+  checked against correction rows, a second and a third correction of one row included:
+  - `positions`: tickets filtered by action, fills corrected (unchanged);
+  - `session`: fixed above; its slot and divergence bookkeeping reads the filtered tickets, or filters on a kind;
+  - `_new_rows` and `_record_repair`: ids only; `final_rows` and `provisional_tail`: a correction is never
+    provisional;
+  - the session file's list of crash repairs: by session, which a correction row lacks;
+  - the pin's chain (F), `tracker_differences` and `crash_repairs`: fixed.
+- **`correct` refuses to correct a correction row**, writing nothing: "cite the original's id". A second and a third
+  correction of one row are `C:<id>:2` and `C:<id>:3`, and apply in file order.
+
+**B. The lock records only code a commit holds (`cw_lock.py`, `cw_read.py`; A-1).**
+- **The gap.** With an uncommitted edit to a locked file (cw_paper.py, or a CONFIG_LOCKED file such as the dev run's
+  events), `cw_lock.py --write` and the lock committed alone, `check_files` and `check_committed` both passed. The
+  live tracker then recorded code that no commit holds.
+- **`check_committed`** also requires HEAD to hold every file the lock records (its `files` and `config_files`) with
+  the SHA-256 the lock records, and HEAD's src/fearsignal to hash to the lock's `src_fearsignal_sha256` (the content
+  hash `committed_src` uses). It refuses naming the files. It passes on a merge commit at HEAD and after the re-lock
+  procedure.
+- **`make_lock` (`cw_lock.py --write`)** refuses while a locked file, a CONFIG_LOCKED file or src/fearsignal has an
+  uncommitted change (modified, staged or untracked), so the procedure's order is enforced: the edit is committed
+  first.
+- **`CLEAN_PATHS`** (the read's clean-tree check) gains `outputs/trading/long/CW/dev/events_CW1.csv`.
+- **The read reports** (`tracker_code.code_at_git_head`), per session file, whether each recorded code hash (cw.py,
+  cw_paper.py, cw_lock.py, livecal.py and src/fearsignal) is the blob at the git HEAD the session recorded. It lists
+  each mismatch and each HEAD this repository does not hold. This is a report, not a refusal: the sessions that
+  be06ba4's tracker writes predate the check, and a refusal at the read could never be repaired. Sessions without a
+  git HEAD (the rehearsal, the tests) are counted, not checked.
+
+**C. A shallow clone refuses (`cw_lock.py`, `cw_paper.py`, `cw_read.py`; VD5-1).**
+- In a shallow clone git shows the boundary commit as a root that adds every file. The declaration commit, the first
+  lock commit and the countable start would all be that commit, and `check_committed` passed.
+- `cw_lock.check_not_shallow` (`git rev-parse --is-shallow-repository`) refuses with "a shallow clone cannot show the
+  declaration or the first lock commit: git fetch --unshallow, then rerun". It runs before every history walk:
+  `commits_touching` (so `lock_commits`, `declaration_commit`, `countable_after` and `committed_src`),
+  `check_committed`, the declarations' history (`cw_paper.check_history`) and the read's search for earlier reads.
+
+**D. A git failure is reported as git's own (`cw_lock.py`; VD5-2).**
+- `check_committed` reported every failure of `git show HEAD:config/trading_long_cw_lock.json` as a lock not
+  committed. When git itself fails (a repository it cannot read, an inherited `GIT_DIR`), it now refuses with git's
+  message (its first 300 characters) and "fix git, then rerun". A lock HEAD does not hold, or one that differs from
+  the file on disk, keeps the old message.
+- Every other git query (`cw_lock.git`) is reported the same way.
+
+**E. A correction to the fifth review's entry (VD5-3).** Item C there says a missing fear-panel file "shows as
+null"; in fact a missing or changed `data/raw/dev.parquet` or `data/raw/holdout.parquet` refuses before any record
+is written, so the recorded hashes are always `config/trading_inputs.json`'s.
+
+**F. The pin's records are a write-ahead log (`cw_paper.py`, `cw_read.py`; VC5-2).**
+- **The gap.** A record was skipped whenever its id existed. When the vendor's data flipped A -> B -> A -> B between
+  killed first runs, the third replacement had the first one's id and went unrecorded. When a replacement was
+  recorded, the run killed before `os.replace`, and the rerun's data gave the pin already on disk, the record of a
+  replacement never made stayed.
+- **Now (`pinned`, `pin_chain`).**
+  - A new `pin_replaced` record is skipped only on an immediate retry: the latest effective record of the session
+    has this run's old and new SHA-256 (recorded, not yet made).
+  - Otherwise one is appended, under round 5's id when no record has it, else under that id with a sequence suffix
+    (`.<n>`, the n-th pin record of the session).
+  - When the latest effective record's replacement was never made (its `sha256_new` is not the pin on disk), a
+    `pin_replacement_not_made` record citing it is appended first, also when the pin is kept.
+  - The chain of effective records then ends at the pin the first session file records.
+- **The read** checks the chain (`tracker_crash_repairs.pin_chain`): each effective record's `sha256` is the previous
+  one's `sha256_new`, the last `sha256_new` is the first session file's pin, and every record belongs to the first
+  session. It reports `chain_ok` and every mismatch (a report). Records in round 5's id format are read the same
+  way: ids are never parsed.
+- **The dry run** reports the planned records of both kinds in `crash_repair_planned.pin_replaced`.
+
+**G. What the lock guards (`cw_lock.py`; B-1, narrowed).**
+- **The statement.** The lock guards against accidental drift and makes the record auditable. Code that runs inside
+  the tracker's or the read's process before their checks (a monkeypatch, a fake `sys.modules` entry, a cache
+  deleted after import, a `.pth` file in the venv) is outside what any in-process check can see, since such code
+  could equally write the record files.
+- **The accidental routes are covered.**
+  - `check_modules` (so `check_files`, `verify_lock` and the read) refuses when a loaded module's top-level name is
+    a standard-library module (`sys.stdlib_module_names`), `sitecustomize` or `usercustomize`, or the import name of
+    an installed distribution (`importlib.metadata.packages_distributions()`, this project's fearsignal excepted),
+    and its file is under ROOT outside the interpreter's own installation (`sys.prefix`, `sys.exec_prefix`, their
+    base prefixes, the site-packages directories). Examples: a stray `research/trading/long/json.py` (the script's
+    directory comes first on `sys.path`), or an untracked `src/sitecustomize.py` (src/ is on PYTHONPATH, ahead of
+    the interpreter's own sitecustomize).
+  - `check_src` (in `check_files` and `verify_lock`; git-free) refuses when an importable file (`.py`, `.pyc` or
+    `.pyo` outside `__pycache__/`, `.so`, `.pyd`, `.pth`) exists anywhere under `ROOT/src` outside `src/fearsignal`.
+- **No false refusal.** The production venv lives inside the checkout (`.venv`), so the interpreter's installation
+  is excepted. No tracked module or package on the tracker's `sys.path` (research/trading/long, research/live, src)
+  has a protected name (a test). Production's `src/` holds only `src/fear_signal.egg-info/` (package metadata, none
+  of these files; checked read-only).
+
+**H. A record that be06ba4's tracker starts is continued by this code (tests).** On synthetic data, be06ba4's
+tracker (from `git archive`, in a child process) starts a record: a first run killed after the pin's link, a run on
+revised data that replaces the pin under round 5's id, then a schedule day and its fills. The checks below give the
+result. The 22e4dfa case is kept.
+
+**I. Docs.** The docstrings of `cw_lock.py`, `cw_paper.py` and `cw_read.py`, CW.md's builder's record (appended)
+and this entry.
+
+**Operator's steps for each refusal (new or changed in this round).**
+- **"HEAD does not hold the files config/trading_long_cw_lock.json records as it records them: […]".** A locked
+  file, a static file or src/fearsignal was edited and not committed when the lock was written. If the edit is
+  meant, commit the named files, then write the lock and commit it alone. Otherwise restore HEAD's
+  (`git checkout -- <file>`), write the lock again (`cw_lock.py --write`) and commit it alone. Then rerun.
+- **"locked files have uncommitted changes (modified, staged or untracked): […]" from `cw_lock.py --write`.**
+  Commit the named files first (the edit alone), then write the lock again and commit it alone. Nothing was written.
+- **"…: a shallow clone cannot show the declaration or the first lock commit: git fetch --unshallow, then rerun".**
+  Run `git fetch --unshallow` (or use a full clone), then rerun.
+- **"git … failed: <git's message>: fix git, then rerun".** Fix what git reports (an inherited `GIT_DIR` or
+  `GIT_WORK_TREE`, a repository git cannot read, a permission), then rerun. Nothing was written.
+- **"<id> is a correction row (it corrects <original>): … cite <original> …, nothing was written".** Append the
+  correction citing the original row's id. Corrections of one row apply in file order.
+- **"modules loaded from files under <ROOT> that shadow the standard library, sitecustomize or usercustomize, or an
+  installed package (review finding B-1): […]".** Remove (or rename) the named files, then rerun. Nothing was
+  written.
+- **"importable files under <ROOT>/src outside src/fearsignal: […]".** Remove them (src/ is on PYTHONPATH), then
+  rerun. Nothing was written.
+- **A `pin_replacement_not_made` record, or a `pin_replaced` id with a `.<n>` suffix.** Nothing to do. It reports a
+  first run killed inside a pin replacement, or data that changed again between killed first runs.
+- **`chain_ok: false` in the read's `tracker_crash_repairs.pin_chain`, or `ok: false` in
+  `tracker_code.code_at_git_head`.** Reported, not refused. Record the finding in this log with the mismatches the
+  read lists.
+
+**Where the fixes go beyond the review's wording, and why.**
+- **The pin record's id (F) keeps round 5's form when that id is free,** and takes the suffix only when it is taken.
+  A record that be06ba4's tracker starts tonight then equals one this code makes from the start (H). A
+  `pin_replacement_not_made` record's id is the cited record's id plus `.not_made`.
+- **`session()` also leaves correction rows out of the exits it reads (A).** An exits correction has no `ticket_id`,
+  so it was already skipped; the filter makes the rule explicit.
+- **The split in D asks `git ls-tree` whether HEAD holds the lock** when `git show` fails: a lock HEAD lacks keeps
+  the old message, with its step; anything else is git's own failure.
+- **`make_lock`'s check (B) counts ignored files too** (as `cw_lock.dirty` does, `__pycache__/` excepted), and covers
+  src/fearsignal whole.
+- **B-1's file check (G) covers `.pyo` and `.pyd` too,** at every depth under src/. Its module check excepts the
+  interpreter's own installation, because the production venv is under ROOT.
+- **The read's `code_at_git_head` (B)** runs one `git rev-parse` per distinct HEAD. A HEAD whose tree lacks one of
+  the files is listed under `heads_not_found`, with git's message.
+
+**Checks on this code, before the lock is replaced.**
+- **Tests.** `tests/test_long_cw.py`: 144 passed (10 min 21 s). Of these, 128 are kept from round 5 and 16 are new.
+  - Kept tests changed: the lock tests' temporary repositories hold the real locked files (`_lock_repo`, the merge
+    test), since `check_committed` now compares HEAD's files with the lock. The ledger helpers skip correction rows.
+    The end-to-end read expects the new reports (`code_at_git_head`, `pin_chain`, `corrections`,
+    `tracker_corrections`).
+- **A.**
+  - **The skeptic's two cases.** A tickets correction before the roll day 2025-04-04, and one before a schedule day
+    that was declared closed and then restored. The tracker completes the day and every rerun, and the read
+    completes.
+  - **Every file, every kind of row.** Note-only corrections were written between runs, then compared with a control
+    that made the same runs without them:
+    - tickets: buys of both variants, three corrections of one row, a sell, a roll, and a ticket the closure shifted;
+    - fills: an entered fill, and one not entered (no open at its entry session);
+    - marks, exits, and divergences (a cohort's calendar correction).
+
+    The runs crossed non-schedule days, the roll day (sells, rolls, buys), the first cohort's exit open, a
+    schedule day declared closed from the start and restored after its cohort was issued late, and a late
+    catch-up of four sessions. Every run completed. The five files equal the control's apart from the correction
+    rows, which are the rows `correct` returned, in file order. Every session file equals the control's, and so
+    do the positions, `tracker_differences` and `crash_repairs`. `corrections` lists every row, with its
+    original found. A correction of a correction refuses, writing nothing.
+  - **A fill correction that changes a value.** Before the roll day, the fill of a CW1 position the roll day sells
+    is corrected to "not entered", and another fill's open price by 1%. From the next run the tracker holds no
+    such position: no sell ticket, no exit, no marks from the roll day. Every other row equals the control's (the
+    price correction changes no later row). `corrections` lists both as applied by the tracker.
+  - **The read on a live-shaped record** (synthetic: from the first countable schedule day through the first CW1
+    cohort's exit open, with a recorded_close divergence, and session files through the sample's last session).
+    The read on a copy with one correction row in each of the five files equals the read on the record, apart
+    from the corrections it lists.
+- **B.** In temporary git repositories holding the real locked files:
+  - `check_committed` refuses three locks, each committed alone: one written over an uncommitted cw_paper.py
+    (staged), one over an uncommitted `events_CW1.csv`, and one that a committed src/fearsignal change outdated
+    (no re-lock followed). Each refusal names the files.
+  - It passes once the edit is committed, after the edit is reverted with the first lock restored, after the
+    re-lock procedure, and on a merge commit at HEAD (the merge test).
+  - `cw_lock.py --write` (`make_lock`) refuses while a locked, static or src/fearsignal file has an uncommitted
+    change: cw_paper.py, CW.md, `config/frozen_v3.json` and `events_CW1.csv` modified, the test and a
+    src/fearsignal module staged, and a new file in src/fearsignal untracked. Each refusal names the file. Once the
+    change is undone or committed it makes the lock, which records the committed bytes.
+  - `code_at_git_head` passes sessions recorded at the lock commit. It lists a session whose git HEAD holds another
+    cw_paper.py, and a git HEAD the repository does not hold. It counts sessions without a HEAD.
+- **C.** In a `git clone --depth 1`, every history walk refuses with the fix (`git fetch --unshallow`): the lock's
+  commits, the declaration, the countable start, `committed_src`, `check_committed`, the declarations' history and
+  the read's search for earlier reads. The full clone passes.
+- **D.** With `GIT_DIR=/nonexistent`, `check_committed` and every git query refuse with git's own message and "fix
+  git, then rerun".
+- **F.**
+  - **k11.** A flip A -> B -> A -> B over killed first runs gives three `pin_replaced` records, the third with
+    the suffix `.3`. They chain to the pin the first session file records, which lists them. The files equal a
+    clean first run's on B apart from the records. A correction of a pin record is listed apart.
+  - **k12.** A run killed after its record and before `os.replace`, then data giving the old pin again. The dry
+    run reports the `pin_replacement_not_made` record and writes nothing. The run appends it and keeps the pin.
+    On a copy of the killed record, data giving the new pin again are an immediate retry: the replacement is made
+    under its existing record, and no record is added.
+  - **A broken chain is reported** (four kinds of mismatch, `chain_ok` false).
+- **G.** In a child process run as the operator runs CW, on a copy of the locked tree:
+  - The clean tree passes.
+  - An untracked `src/sitecustomize.py` (the review's route) and a `research/trading/long/uuid.py` each refuse,
+    naming the file: `check_files`, the command line's live run, dry run and rehearsal, and the read. Nothing is
+    written.
+  - Files under src/ that no import reaches (a `.pth`, a module of another name) refuse the tracker through
+    `check_src`.
+  - No tracked module on the tracker's `sys.path` has a protected name. `stray_modules` finds none in the test
+    process, and production's `src/` holds only package metadata.
+- **H.** be06ba4's tracker (from `git archive`, in a child process, on synthetic data) wrote the pin. Its first run
+  was killed after the pin's link; its second, on revised data, replaced the pin under round 5's id and wrote the
+  first session file (2024-12-02, a schedule day); its third wrote 2024-12-03 (the cohort's fills).
+  - This code continued the record through 2025-01-02 (the first countable day) and its fills on 2025-01-03,
+    then an idle run. It took a ticket correction of the old tracker's CW1 ticket, then sold and exited that
+    cohort (2025-03-06, 2025-03-07).
+  - Nothing was refused or rewritten. The old bytes are a prefix of every file, and the pin and the old session
+    files are unchanged. The idle runs wrote nothing.
+  - The record equals one this code made from the start with the same runs and correction, apart from the code
+    and lock hashes, `crash_repairs.jsonl` included: the pin's record has the same id.
+  - The read's chain check passes, and its `tracker_code` lists both cw_paper.py versions.
+  - The 22e4dfa case is kept and passes.

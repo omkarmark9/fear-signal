@@ -79,6 +79,17 @@ start record and the run log and then removes it, before any outcome is computed
 first, so a kill in between leaves the files named and present for the next read; .gitignore also ignores .tmp-*
 under outputs/trading/long/CW/, so the commit step cannot pick one up). The read holds the run lock (cw_lock.run_lock)
 for its whole run: it refuses, writing nothing, while a tracker run, a correction or another read holds it.
+
+Round 6 (LOG.md, "sixth review's fixes"). The read reads the tracker's tickets and divergences as written: correction
+rows (cw_paper.correct) are left out of the comparison (``tracker_differences``, every field read with .get), and every
+correction row of the five files is listed in the result (``corrections``: file, id, corrects, fields, reason,
+written_utc; reported.tracker_corrections), none applied (review finding VC5-1: a tickets or divergences correction
+crashed the read after its start record). The crash repairs' report checks the pin's replacement records as a chain
+(``pin_chain_report``: each effective record's sha256 is the previous one's sha256_new, the last is the pin the first
+session file records; chain_ok and every mismatch; review finding VC5-2) and lists correction rows of
+crash_repairs.jsonl apart. ``tracker_code`` also reports, per session file, whether the code hashes it recorded are the
+blobs at the git_head it recorded (``code_at_git_head``, review finding A-1: a report, never a refusal). The prior-read
+search refuses in a shallow clone (review finding VD5-1).
 """
 
 from __future__ import annotations
@@ -238,6 +249,7 @@ def prior_reads() -> list[str]:
         rel = str(OUT.resolve().relative_to(ROOT.resolve()))
     except ValueError:
         return found
+    cw_lock.check_not_shallow()                   # VD5-1: a shallow clone hides earlier commits
     log = cw_lock.git("log", "--all", "--format=%H", "--", rel + "/").split()
     if log:
         found.append(f"commits touching {rel}/: {log[:3]}")
@@ -329,6 +341,50 @@ def harm_stop(paper: Path | None = None) -> str | None:
 
 
 TRACKED_CODE = ("cw_paper.py", "cw_lock.py", "livecal.py", "src_fearsignal")
+# the files behind each recorded code hash (code_sha256 of a session file); src_fearsignal is the tree's content hash
+CODE_PATHS = {"cw.py": "research/trading/long/cw.py", "cw_paper.py": "research/trading/long/cw_paper.py",
+              "cw_lock.py": "research/trading/long/cw_lock.py", "livecal.py": "research/live/livecal.py",
+              "src_fearsignal": "src/fearsignal"}
+
+
+def code_at_git_head(recs: list[dict], root: Path | None = None) -> dict:
+    """Whether each session file's recorded code hashes (code_sha256: cw.py, cw_paper.py, cw_lock.py, livecal.py and
+    src/fearsignal's content hash) are those of the blobs at the git_head the session recorded (review finding A-1, 4:
+    a report, never a refusal: the sessions be06ba4's tracker wrote predate cw_lock.check_committed's committed-files
+    check, and a refusal at the read could never be repaired). A session without a git_head (the rehearsal, the
+    tests) is counted, not checked; a git_head this repository does not hold is listed. ``root``: the git repository
+    (this one by default)."""
+    root = cw_lock.ROOT if root is None else Path(root)
+    at: dict = {}
+    out = {"sessions_checked": 0, "sessions_without_git_head": 0, "heads": 0, "heads_not_found": [], "mismatches": [],
+           "ok": True}
+    for r in recs:
+        h = (r.get("code") or {}).get("git_head")
+        code = r.get("code_sha256") or {}
+        if not h:
+            out["sessions_without_git_head"] += 1
+            continue
+        if h not in at:
+            try:
+                ids = cw_lock.git("rev-parse", *[f"{h}:{p}" for p in CODE_PATHS.values()], cwd=root).split()
+                got = {}
+                for (k, p), obj in zip(CODE_PATHS.items(), ids):
+                    got[k] = (cw_lock.tree_sha256(obj, root) if k == "src_fearsignal"
+                              else hashlib.sha256(cw_lock._blob(obj, root)).hexdigest())
+                at[h] = got
+            except cw_lock.Refused as exc:
+                at[h] = None
+                out["heads_not_found"].append({"git_head": h, "first_session": r.get("date"), "error": str(exc)[:200]})
+        if at[h] is None:
+            continue
+        out["sessions_checked"] += 1
+        for k in CODE_PATHS:
+            if k in code and code.get(k) != at[h][k]:
+                out["mismatches"].append({"date": r.get("date"), "git_head": h, "file": k, "recorded": code.get(k),
+                                          "at_git_head": at[h][k]})
+    out["heads"] = len(at)
+    out["ok"] = not out["mismatches"] and not out["heads_not_found"]
+    return out
 OPERATIONAL = ("an operational re-lock (CW.md's first builder's record, item 1: the exchange's calendar tables, "
                "NYSE_HOLIDAYS in src/fearsignal/trading/calendar.py and HALF_DAYS and HALF_DAYS_COVER_THROUGH in "
                "src/fearsignal/forecast.py, each a literal table, every other statement unchanged; or a livecal.py "
@@ -348,7 +404,8 @@ def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -
     the tables. Sessions before the first countable day (practice) and after the sample's last are not checked.
     Returns, for the lock's SHA-256, cw_paper.py, cw_lock.py, livecal.py, src/fearsignal and the environment, each
     distinct value with its session range, and each operational re-lock (the earlier and the current src hash, its
-    sessions, the tables changed per file)."""
+    sessions, the tables changed per file); and, per session file, whether the code hashes it recorded are the blobs
+    at the git_head it recorded (``code_at_git_head``, review finding A-1: reported, never refused)."""
     want_cw, want_src = (lock.get("files") or {}).get("research/trading/long/cw.py"), lock.get("src_fearsignal_sha256")
     recs = cw_paper.session_records(paper)
     first, last = smp["cohorts"][0], smp["last"]
@@ -404,18 +461,46 @@ def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -
         res[k] = ranges(lambda r, k=k: (r.get("code_sha256") or {}).get(k))
     res["environment"] = ranges(lambda r: json.dumps((r.get("code") or {}).get("environment"), sort_keys=True))
     res["operational_relocks"] = relocks
+    res["code_at_git_head"] = code_at_git_head(recs, root)
     return res
 
 
+def pin_chain_report(paper: Path, rows: list[dict]) -> dict:
+    """The pin's replacement records checked as a chain (review finding VC5-2, cw_paper.pin_chain): each effective
+    pin_replaced record's sha256 must be the previous effective record's sha256_new, the last effective sha256_new
+    must be the first session file's pinned_closes SHA-256, and the records must belong to the first session file's
+    session. Reported (chain_ok and every mismatch); records in round 5's id format are read the same way."""
+    recs = cw_paper.session_records(paper)
+    first = recs[0] if recs else None
+    want = ((first or {}).get("pinned_closes") or {}).get("sha256")
+    ch = cw_paper.pin_chain(rows)
+    mism = list(ch["mismatches"])
+    for r in ch["records"]:
+        if first is None or r.get("session") != first.get("date"):
+            mism.append({"id": r.get("id"), "session": r.get("session"),
+                         "note": f"a pin record for a session that is not the first session file's "
+                                 f"({(first or {}).get('date')})"})
+    if ch["effective"] and ch["current"] != want:
+        mism.append({"id": ch["effective"][-1].get("id"), "sha256_new": ch["current"], "first_session_pin_sha256": want,
+                     "note": "the last effective replacement's sha256_new is not the pin the first session file records"})
+    return {"chain_ok": not mism, "n_records": len(ch["records"]),
+            "effective": [r.get("id") for r in ch["effective"]], "cancelled": ch["cancelled"],
+            "last_sha256_new": ch["current"], "first_session_pin_sha256": want, "mismatches": mism}
+
+
 def crash_repairs(paper: Path) -> dict:
-    """The tracker's crash repairs (crash_repairs.jsonl, review findings V3-2, V3C-2, V3C-3, V4C-1), reported: each
-    record's kind, session, file, offset, bytes, SHA-256 (and, for a replaced pin, the new pin's) and ids cut, and
-    whether its saved bytes (crash_repairs/) still hash to the recorded SHA-256."""
+    """The tracker's crash repairs (crash_repairs.jsonl, review findings V3-2, V3C-2, V3C-3, V4C-1, VC5-2), reported:
+    each record's kind, session, file, offset, bytes, SHA-256 (and, for a replaced pin, the new pin's; for a
+    replacement never made, the record it cites) and ids cut, whether its saved bytes (crash_repairs/) still hash to
+    the recorded SHA-256, and the pin's records checked as a chain (``pin_chain_report``). A correction row (cites a
+    record, cw_paper.correct) is not a repair: it is listed apart (``corrections``) and changes nothing here."""
     rows = cw_paper.read_rows(paper, cw_paper.REPAIRS)
     out = []
     for r in rows:
-        x = {k: r.get(k) for k in ("id", "kind", "session", "file", "offset", "bytes", "sha256", "sha256_new", "moved_to")
-             if r.get(k) is not None}
+        if "corrects" in r:
+            continue
+        x = {k: r.get(k) for k in ("id", "kind", "session", "file", "offset", "bytes", "sha256", "sha256_new", "cites",
+                                   "moved_to") if r.get(k) is not None}
         x["n_ids_cut"] = len(r.get("ids") or [])
         if r.get("saved"):
             f = paper / r["saved"]
@@ -423,8 +508,34 @@ def crash_repairs(paper: Path) -> dict:
         if r.get("replaces_torn_record"):
             x["replaces_torn_record"] = r["replaces_torn_record"]
         out.append(x)
-    return {"n": len(out), "by_kind": {k: sum(1 for x in out if x.get("kind") == k) for k in sorted({x.get("kind") for x in out})},
-            "records": out}
+    kinds = sorted({str(x.get("kind")) for x in out})
+    return {"n": len(out), "by_kind": {k: sum(1 for x in out if str(x.get("kind")) == k) for k in kinds},
+            "records": out, "pin_chain": pin_chain_report(paper, rows),
+            "corrections": [_correction(cw_paper.REPAIRS, r) for r in rows if "corrects" in r]}
+
+
+def _correction(name: str, r: dict) -> dict:
+    return {"file": f"{name}.jsonl", "id": r.get("id"), "corrects": r.get("corrects"), "fields": r.get("fields"),
+            "reason": r.get("reason"), "written_utc": r.get("written_utc")}
+
+
+def corrections(paper: Path) -> dict:
+    """Every correction row (cw_paper.correct) of the tracker's five files, in file order: file, id, corrects, fields,
+    reason, written_utc, whether the row it cites exists, and whether the tracker applies it (review finding VC5-1: a
+    fills correction changes the tracker's state, its fill, from the run after it; every other correction annotates the
+    record). The read applies none: it reads the tickets and divergences as written (``tracker_differences``) and
+    uses no fill. Final rows only, as everywhere in the read."""
+    done = cw_paper.done_sessions(paper)
+    out = []
+    for name in cw_paper.FILES:
+        rows = cw_paper.final_rows(paper, name, done)
+        ids = {r.get("id") for r in rows if "corrects" not in r}
+        for r in rows:
+            if "corrects" in r:
+                out.append({**_correction(name, r), "original_found": r.get("corrects") in ids,
+                            "applied_by_tracker": name == "fills" and r.get("corrects") in ids})
+    return {"n": len(out), "by_file": {f"{n}.jsonl": sum(1 for x in out if x["file"] == f"{n}.jsonl")
+                                       for n in cw_paper.FILES}, "rows": out}
 
 
 def check_record(paper: Path, smp: dict, closed) -> tuple:
@@ -676,6 +787,7 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded:
                               "corrections_of_fact": closes_fix}
     rep["tracker_vs_read"] = tracker_differences(paper, sigs["CW1"], runs["CW1"].trades)
     rep["tracker_crash_repairs"] = crash_repairs(paper)
+    rep["tracker_corrections"] = corrections(paper)                # VC5-1: listed, none applied
     return {"variants": out, "P_CW": {"gate_t": g["t"], "p_one_sided": float(1 - norm.cdf(g["t"])),
                                       "gate_mean": g["mean_daily"], "event_mean": ev.get("mean"),
                                       "gate_mean_25bps": out["CW1"]["gate_25bps"]["mean_daily"]},
@@ -685,18 +797,21 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded:
 
 def tracker_differences(paper: Path, sig: pd.DataFrame, trades: pd.DataFrame) -> dict:
     """Countable CW1 buys and rolls the tracker issued against the read's event set (the read's data govern). The
-    tracker's final rows only (an incomplete session's provisional rows are not part of its record)."""
+    tracker's final rows only (an incomplete session's provisional rows are not part of its record), as written:
+    correction rows (cw_paper.correct: no variant, action or kind) are left out and listed by ``corrections``, and
+    every field is read with .get (review finding VC5-1: a tickets or divergences correction crashed the read after
+    its start record)."""
     done = cw_paper.done_sessions(paper)
-    t = [r for r in cw_paper.final_rows(paper, "tickets", done) if
-         r["variant"] == "CW1" and r["action"] in ("buy", "roll") and str(r.get("sample", "")).startswith("countable")]
-    issued = {(r["signal_date"], r["ticker"]) for r in t}
+    t = [r for r in cw_paper.final_rows(paper, "tickets", done) if "corrects" not in r and r.get("variant") == "CW1"
+         and r.get("action") in ("buy", "roll") and str(r.get("sample", "")).startswith("countable")]
+    issued = {(str(r.get("signal_date")), str(r.get("ticker"))) for r in t}
     read = {(str(pd.Timestamp(d).date()), tk) for d, tk in zip(sig["date"], sig["ticker"])}
     entered = {(str(pd.Timestamp(d).date()), tk) for d, tk in zip(trades["signal_date"], trades["ticker"])}
-    div = cw_paper.final_rows(paper, "divergences", done)
+    div = [r for r in cw_paper.final_rows(paper, "divergences", done) if "corrects" not in r]
+    kinds = sorted({str(r.get("kind")) for r in div})
     return {"tracker_countable_tickets": len(issued), "read_signals": len(read), "read_entered": len(entered),
             "in_tracker_not_read": sorted(issued - read), "in_read_not_tracker": sorted(read - issued),
-            "tracker_divergence_rows": {k: sum(1 for r in div if r.get("kind") == k)
-                                        for k in sorted({r.get("kind") for r in div})}}
+            "tracker_divergence_rows": {k: sum(1 for r in div if str(r.get("kind")) == k) for k in kinds}}
 
 
 def read(rerun_reason=None, env_reason=None, closed=(), calendar_reason=None, exited=(), exit_reason=None,
