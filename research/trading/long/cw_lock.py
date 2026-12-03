@@ -13,6 +13,11 @@ LOG.md), whose restart, if section 9 calls for one, the amendment itself states.
 This file is locked with the rule (it is listed in the lock as well as the files CW.md names), and so is
 research/live/livecal.py, which supplies the sessions, declared closures, finality and next sessions
 that fix the tracker's and the read's dates (review finding VP-6).
+
+Two checks use the lock. ``check_files`` is the tracker's, before every run (live, dry run and
+rehearsal): each locked file's SHA-256 against the lock, nothing else (no git, no tree cleanliness), so
+the tracker refuses, writing nothing, when it is not the locked code. ``verify_lock`` is the read's: the
+files, src/fearsignal's tree at HEAD, the environment, the lock committed and the tree clean.
 """
 
 from __future__ import annotations
@@ -44,8 +49,9 @@ class Refused(RuntimeError):
     """A declared refusal: nothing was computed or written."""
 
 
-def git(*args: str) -> str:
-    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+def git(*args: str, cwd=None) -> str:
+    """git's output in ``cwd`` (the repository by default)."""
+    r = subprocess.run(["git", *args], cwd=ROOT if cwd is None else cwd, capture_output=True, text=True)
     if r.returncode != 0:                 # a failed query never reads as a clean or empty answer
         raise Refused(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
     return r.stdout
@@ -117,8 +123,9 @@ def open_utc(day) -> pd.Timestamp:
     return pd.Timestamp(f"{pd.Timestamp(day).date()} 09:30").tz_localize(NY).tz_convert("UTC")
 
 
-def make_lock() -> dict:
-    """The lock's content, from the files on disk. Refuses on a dirty src/fearsignal."""
+def make_lock(now=None) -> dict:
+    """The lock's content, from the files on disk. Refuses on a dirty src/fearsignal. ``now``: an injected
+    clock for made_utc (the wall clock by default)."""
     if [x for x in dirty(("src/fearsignal",))]:
         raise Refused("src/fearsignal has uncommitted changes")
     return {"what": "CW's lock (research/trading/long/CW.md 6.1): SHA-256 of each locked file, git's tree of "
@@ -127,13 +134,28 @@ def make_lock() -> dict:
             "files": {f: sha256(f) for f in LOCKED},
             "src_fearsignal_tree": src_tree(),
             "environment": environment(),
-            "made_utc": utc_now().strftime("%Y-%m-%dT%H:%M:%SZ")}
+            "made_utc": (utc_now() if now is None else pd.Timestamp(now)).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 def load_lock() -> dict:
     if not LOCK.exists():
         raise Refused(f"{LOCK.relative_to(ROOT)} does not exist: the code is not locked")
     return json.loads(LOCK.read_text())
+
+
+def check_files() -> dict:
+    """The tracker's check before every run (live, dry run and rehearsal): every file CW locks is in the lock
+    and its SHA-256 on disk equals the lock's. Neither git nor the tree's cleanliness is checked here (the read
+    checks both with verify_lock). A mismatch refuses before anything is read or written."""
+    lock = load_lock()
+    files = lock.get("files") or {}
+    missing = [f for f in LOCKED if f not in files]
+    bad = sorted(f for f, h in files.items() if sha256(f) != h)
+    if missing or bad:
+        raise Refused(f"the locked files differ from {LOCK.name} (changed: {bad}; not in the lock: {missing}): run the "
+                      f"locked code, or replace the lock (free before the first countable day, CW.md 6.1; an amendment "
+                      f"after it, section 9)")
+    return {"lock_sha256": sha256(LOCK), "files": len(files)}
 
 
 def verify_lock(env_reason: str | None = None, require_clean: bool = True) -> dict:

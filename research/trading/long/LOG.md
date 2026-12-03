@@ -283,3 +283,170 @@ footer repeats them.
 - **The rule is unchanged.** cw.py's SHA-256 is the dev result's `rule_code_sha256` (`e81e1fc5…`).
 - **Tests.** `tests/test_long_cw.py`: 31 passed.
 - **The rehearsal ran on the locked tracker.** Its rows carry `cw_paper.py` `7c0959cc…`, the locked hash.
+
+## 2026-12-03: second review's fixes before the first countable schedule day (not amendments)
+
+The second review (of `3dd6eec`) asked for items A-G in the tracker, the read, the lock module and the
+tests, and for record H. Every change below is committed before 09:30 New York on 2026-12-07, while CW.md
+6.1 still lets the lock be replaced freely. The countable cohorts stay 2026-12-07..2028-08-09 and the
+sample 2026-12-08..2028-11-08: they follow the first lock commit (`fcf9855`). `cw.py` (SHA-256
+`e81e1fc5…826d`) and `cw_dev.py` are unchanged, so the dev result stands; the dev gate was not run again.
+CW.md's builder footer has a new record that replaces round 1's data-rule bullets.
+
+**A. One cohort per slot (`cw_paper.py`).** Slot k is the schedule day at session 21k from the anchor on
+today's calendar (the sessions held, every declared closure and retraction applied). Every buy and roll
+ticket records its slot (`slot`), and every session file records the slot it processed (`slot`: index,
+day, status) and any slot it issued late (`late_slots`). Slots are keyed by these recorded indexes, not by
+dates, so a slot keeps its identity when a later closure or retraction moves its day; a record without
+them (an earlier version) counts by its schedule day. Each variant has at most one cohort per slot:
+- **A restored schedule day whose slot already has its cohort** (a closure on it retracted after later
+  sessions ran, so the slot's cohort was issued on the shifted day) issues nothing. One
+  `calendar_correction` per variant (`cohort:<variant>:<day>`) cites that cohort: the day it was processed,
+  its signal dates and names, and the names the rule selects on the restored day, not bought. Round 1's
+  backstop stays: positions entered after the restored day count as held, so no name is held twice.
+- **A slot whose day was already processed as a non-schedule day** (a closure retracted after that day ran
+  but before the shifted schedule day's run) and has no cohort gets it at the next session: the rule's
+  selections on the slot's day (the signal date), tickets flagged late with a `late_cohort` record, a
+  `calendar_correction`, fills at the next open. The cohort exits at its slot's exit open (B), so it is held
+  fewer than H sessions, flagged at the exit.
+- Nothing is dropped silently: every schedule day is either its slot's cohort, a correction citing the
+  slot's cohort, or (stopped) a session file saying why.
+
+**B. Exits on today's calendar (`cw_paper.py`).** A position's exit open is the session 21k + 1 + H from the
+anchor on today's calendar, k its slot: entry + H for an on-time fill. The sell or roll ticket is written at
+the close before that open, so a closure declared or retracted before the sell moves the exit with the
+calendar: exactly H sessions, no correction. The fill's `exit_planned` stays on the fill and the exit row;
+each cohort whose exit open moved after its fill gets one `exit_moved` divergence (not a correction). If
+that close has already passed when the calendar moves, the sell goes at the next open with a
+`calendar_correction` (`sell:<ticket>`). A closing ticket once written executes at the first session after
+its write date in today's data. An exit beyond the NYSE tables (after 2028-12-31) no longer raises at the
+fill: `exit_planned` is null and the position stays open and marked; the tracker refuses cleanly only at a
+session whose next session the tables do not cover (`check_fresh` too, which raised a ValueError before).
+Round 1 exited at the open planned at the fill, so a closure declared before the sell gave 62- or
+64-session exits flagged as corrections (the second review's v01 EXIT_EARLY).
+
+**C. Pinned closes (`cw_paper.py`, `cw_read.py`).** The tracker's first real run (the one writing its first
+session file) writes `pinned_closes.json`, exclusive create: every name's raw close on every session from
+the 2024-01-02 anchor through the last session before `track_from`, at full precision. Its SHA-256 is in
+that first session file and in every later one, and a run (and the read) refuses when the file is missing
+or changed. Every session file now records every name's raw close at its close (`raw_closes`, full
+precision; `schedule_closes` stays on schedule days). `recorded_closes()` merges the pin and the session
+files (a session file's close wins), and both $5 floors use it: the tracker's recomputation and the read's
+event set. Round 1 used the schedule days' closes from the tracker's start only, but the floor also enters
+ND1's block on every day and the CW set on the schedule days before the start that the rule's no-re-entry
+looks back to, so a split after the start could still change the path (the review's r07 AMAT 13:1 and v06
+GLW cases). Disagreements are `recorded_close` divergences in the tracker and corrections of fact at the
+read. A dry run writes nothing; a rerun never rewrites the pin; the rehearsal pins from dev data.
+
+**D. Exit retractions (`config/trading_long_cw_exits.json`, `cw_paper.py`, `cw_read.py`).** The exits file
+gains an append-only `retractions` list (ticker, date, reason, source, declared_utc). `load_exits` returns
+the exits less the retractions, as livecal subtracts retracted closures. A retraction of an exit never
+declared, an exit or a retraction listed twice, and a retraction without exactly those keys refuse; a
+ticker stands declared at most once. The read's `check_exits_history` checks both lists append-only over
+the file's committed revisions. Round 1 had no way to withdraw an exit declared in error: a name whose bars
+resumed (the review's v07 AAOI case) refused every run for good.
+
+**E. Revision visibility (`cw_paper.py`).** Every session compares the rule recomputed on today's data
+(recorded closes applied) on every past slot the tracker issued with the buy and roll tickets issued for
+it: one `selection_revised` divergence per name and side ("selected on today's data, not issued" or
+"issued, not selected on today's data"), with ids deduplicated across runs; names recorded as
+`held_not_rebought` when issued are not repeated. Each session file records the panel's SHA-256 through
+the session and through the previous session on the same data (`panel_through_previous_session`), as audit
+fields; a hash change alone writes nothing. Round 1's docstring said the panel hash changes only when a past
+bar changes: it changes at every session (it covers the new bar) and with every dividend re-adjustment of
+the live caches, so it cannot signal a revision; the docstring is corrected.
+
+**F. Lock check (`cw_lock.py`, `cw_paper.py`).** Every tracker run (live, dry run and rehearsal) first runs
+`cw_lock.check_files()`: each locked file's SHA-256 against `config/trading_long_cw_lock.json` (neither git
+nor the tree's cleanliness) and refuses, writing nothing, on a mismatch or a locked file missing from the
+lock. The command line checks before loading any data. The read keeps `verify_lock` (files, src/fearsignal's
+tree, the environment, a clean tree).
+
+**G. Wall clock.** Every time-dependent path takes an injected `now`: the tracker's `run`, `session`,
+`check_data`, `check_fresh`, `correct` and `main`, the read's `read`, `preflight` and `main`, and
+`cw_lock.make_lock` (made_utc). The read's run-log lines now take the read's clock (they read the wall
+clock even when a clock was injected), and its search for an earlier read consults git only when it writes
+into this repository. The tests inject every clock, declare no closure unless a test does, and keep the
+tracker's and the read's state, the exits file and the lock they check in temporary files.
+
+**H. IR_post (F4).** F4 was accepted by the orchestrating session on 2026-12-03, before the countable start
+(2026-12-07 09:30 New York) and before any sample data existed: IR_post is `sizing.ir_post` over the
+sample's CW1 events only, and the pooled dev-and-sample version is reported next to it. It governs the read
+in place of CW.md 6.7's wording (round 1's item 3 above gives the reasons; `cw_read.py` computes it so).
+
+**Checks on this code, before the lock is replaced.**
+- **CW tests.** `tests/test_long_cw.py` has 41 tests, all passing. The 10 new ones:
+  - A: a schedule day closed from the start and retracted mid-holding (no double hold, one cohort per
+    slot, a clean ledger); a slot whose day ran as a non-schedule day gets its cohort late.
+  - B: a closure declared before it moves the exits (exactly H, no correction); a planned exit open
+    declared closed before its sell ticket; an exit beyond the tables stays open, and the tracker refuses
+    only when the next session is not covered.
+  - C: the pin is written once and checked; a split after the start leaves the tracker's path and the
+    read's countable event set unchanged.
+  - D, E, F: an exit declared in error refuses until retracted; a revised past bar gives selection_revised
+    rows and a hash change alone gives none; every run checks the lock first and writes nothing on a
+    mismatch.
+
+  Changed tests: the read's exits-history test now uses a real multi-commit git repository in a temporary
+  directory. `_ledger_ok` checks one cohort per slot and each closing ticket against the slot's exit open
+  on today's calendar. The tracker tests run on the synthetic world with its $5 floor taken from its own raw
+  closes, as `signals.rule_features` builds it. With the pin the tracker's floor follows the raw closes, and
+  the plain synthetic world passes every name although 4 names close below $5.
+- **Wall clock.** By inspection, the only wall-clock reads in `cw.py`, `cw_paper.py`, `cw_read.py` and
+  `cw_lock.py` are `livecal.now_utc` and `cw_lock.utc_now`, each behind an injectable `now` default.
+  `cw_dev.py` reads the wall clock only for its own run log and runtime. The suite also ran with both
+  functions patched (scripts outside the repository, no package added):
+  - at 2026-12-08T15:00Z and at 2028-11-09T00:00Z, 41 passed each time;
+  - the patched clocks were not called once during either run.
+- **A on dev 2025** (dev inputs cut at 2025-12-31; closures simulated in memory; every run the tracker's
+  entry point on the data cut at that session; track_from 2025-01-02, through 2025-07-31; written outside
+  the repository). In all five cases no name is held twice, every position has one closing ticket and one
+  exit, and each variant has one cohort per slot.
+  - **2025-04-04 retracted nine sessions later.** The restored day issues nothing. One correction per
+    variant cites slot 15's cohort, issued on 2025-04-07 (10 and 7 names not bought). The 2025-04-07
+    cohort exits at the slot's exit open, held 62, flagged.
+  - **2025-05-06 retracted before the 2025-05-08 run.** The same, citing the 2025-05-07 cohort. The
+    2025-02-04 cohort's sells, written at 2025-05-07's close for 2025-05-08 before the retraction, execute
+    there: held 64, flagged.
+  - **2025-03-06 retracted after two shifted schedule days** (2025-03-07 and 2025-04-07). One correction
+    per variant cites the 2025-03-07 cohort. Both shifted cohorts exit at their slots' exit opens, held 62,
+    flagged.
+  - **The non-schedule control** (2025-03-12 retracted after the 2025-04-07 run). No cohort is added or
+    dropped.
+  - **The gap** (2025-03-12 retracted before the 2025-04-07 run). That run issues slot 15's cohort late:
+    2025-04-04's selections, 7 buys and 3 rolls in CW1 and 7 buys in CW2, flagged late, filled at
+    2025-04-08, exiting at the slot's exit open (held 62, flagged). The 2025-01-02 CW1 cohort's exit open
+    (2025-04-07) had passed without a sell when the calendar moved, so its 7 positions leave at 2025-04-08,
+    each with a `sell` correction.
+- **B on dev 2025** (the second review's v01 scenarios: track_from 2025-02-03, through 2025-08-29).
+  - **EXIT_EARLY.** 2025-05-07, the 2025-02-04 CW1 cohort's planned exit open, is declared closed on
+    2025-04-30, before its sell. It gives 48 exits, all held exactly H, with no calendar correction and 4
+    `exit_moved` rows; round 1 gave 62- and 64-session exits there.
+  - **All seven scenarios** (LATE_A, R_A, R_B, SELLPEND, ENTRY_0307, PROMPT_0306 and EXIT_EARLY). No double
+    hold, no ledger problem, one cohort per slot. Every exit held other than H carries its reason: a cohort
+    that entered after its slot's entry open (H - 1 on the rule's exit date), or a sell written before the
+    calendar moved (H + 1).
+- **C, the split cases.**
+  - **v06 GLW (dev).** P = 2025-03-06, tracker start S = 2025-04-04, a 10:1 split simulated on 2025-05-12.
+    The rule at t does not select GLW at S (it holds it from P). With round 1's recorded closes the
+    recomputation would select it at S. With the pin it does not, and the path equals the rule at t through
+    the day before the split. The tracker, run daily from S through the split, does not buy it, writes one
+    `recorded_close` row (GLW, 317 sessions) and no `selection_revised`.
+  - **r07 AMAT (synthetic, the real countable start).** AMAT is selected on the practice day 2026-11-05
+    and so not on 2026-12-07. After 13:1 AMAT and 46:1 NVDA splits in 2027, every session's closes from
+    the tracker's start alone (more than round 1 recorded) would still select AMAT on 2026-12-07 and change
+    that cohort (AMAT, FLEX). With the pin the countable set is unchanged through 2027-01-14.
+- **D, v07 AAOI (dev).** AAOI's exit is declared at 2025-05-30 and its bars resume on 2025-06-16. The runs
+  of 2025-06-16 and 2025-06-17 refuse; after the retraction the 2025-06-18 run catches up all three
+  sessions. A retraction of an exit never declared refuses.
+- **Dev rehearsal on this code** (scratch lock of the files on disk; 2025-01-02..2025-12-31, 250
+  sessions):
+  - every row equals the rehearsal at `3dd6eec`, id for id and in order: 276 tickets, 194 fills, 14,679
+    marks and 124 exits, apart from the code hashes and the new fields (`slot` on tickets, `exit_planned`
+    on exits);
+  - no divergence;
+  - all 87 CW1 and 37 CW2 events signalled in 2025, the same exit sessions, each held H;
+  - the session files differ only in the new fields (slot, pin and lock SHA-256, raw closes, the panel hash
+    through the previous session) and the exits file's hash, which changed with the file;
+  - the pin covers 2024-01-02..2024-12-31 (252 sessions) and leaves the path unchanged: on dev the data's
+    floor already equals the raw closes'.

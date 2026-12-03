@@ -12,28 +12,35 @@ It refuses, computing and writing nothing:
 - before the bars of the sample's last session are final (its close + 30 minutes);
 - unless the locked files, src/fearsignal's tree and the environment match the lock (the environment:
   unless --env-reason is logged), and with any uncommitted change under research/trading/long, config,
-  src/fearsignal, research/live/livecal.py or the test; unless the committed exits file
-  (config/trading_long_cw_exits.json) only ever grew;
-- if a trace of an earlier read exists (outputs/trading/long/CW/prospective/, its run log, or the
-  git-ignored marker data/raw/cw_read_marker.jsonl), unless --rerun-reason is logged;
+  src/fearsignal, research/live/livecal.py or the test; unless both lists of the committed exits file
+  (config/trading_long_cw_exits.json), its "exits" and its "retractions", only ever grew;
+- if a trace of an earlier read exists (outputs/trading/long/CW/prospective/, its run log, the git-ignored
+  marker data/raw/cw_read_marker.jsonl, or a commit touching the prospective directory), unless
+  --rerun-reason is logged;
+- unless the tracker's pinned closes are the file its first session file records (cw_paper.load_pin);
 - after the tracker's interim harm stop (there is no read);
 - unless the data hold exactly the sessions the exchange held from the 2024-01-02 anchor through the
   sample's last session (the rule's schedule counts the data's own dates from the anchor), no bar on a
   declared closure, usable bars for >= 90% of the universe less declared exits (never < 75%) in both
   caches on every one of those sessions, and every declared exit at the name's last usable bar. The data
   are loaded and checked before the start record, so a gap that can be fixed spends nothing.
-Declared exits are the committed file's plus the read's --exited (the same ticker must carry the same
-date). Its start (window, last cohort, input SHA-256s, coverage) is then written to the marker and the
-run log before any outcome is computed.
+Declared exits are the committed file's (its exits less its retractions, cw_paper.load_exits) plus the
+read's --exited (the same ticker must carry the same date). Its start (window, last cohort, input SHA-256s,
+coverage, the pinned closes' record) is then written to the marker and the run log before any outcome is
+computed. Every time it records (start, completion, the run log's lines) comes from one clock: the wall
+clock, or the ``now`` a caller injects (the tests), so no result depends on the date it is run.
 
 P-CW: CW1 is claimed iff the gate series' (ct_excess_net, 10 bps) SB(20) t >= 1.645 (one-sided p < 0.05,
-so its mean > 0), the per-event mean e > 0, and the gate mean at 25 bps per side > 0. The $5 floor of each
-schedule day the tracker processed uses the raw closes it recorded at that close (a later split re-scales
-the vendor's close); every name-day where they disagree with the read's data is listed as a correction of
-fact. IR_post, which sets the tier with the claim and sizes Tier 1, is sizing.ir_post over the sample's
-CW1 events only; the pooled dev-and-sample version is reported (LOG.md, decided before the first countable
-day). Also reported: C3 as declared and like for like (the base net of the same round trip), and how the
-gate depends on the book's ramp (the gate over sessions with all three countable cohorts open, the
+so its mean > 0), the per-event mean e > 0, and the gate mean at 25 bps per side > 0. The $5 floor of every
+session the tracker recorded uses the raw closes it recorded (cw_paper.recorded_closes: the closes pinned by
+its first run, from the 2024-01-02 anchor through the session before its start, and each session file's
+closes since), because a later split re-scales the vendor's close and the floor enters the CW set on schedule
+days and ND1's block on every day; every name-day where they disagree with the read's data is listed as a
+correction of fact. IR_post, which sets the tier with the claim and sizes Tier 1, is sizing.ir_post over the
+sample's CW1 events only; the pooled dev-and-sample version is reported (LOG.md: F4, accepted on 2026-12-03
+before the countable start and before any sample data existed, governs in place of CW.md 6.7's wording).
+Also reported: C3 as declared and like for like (the base net of the same round trip), and how the gate
+depends on the book's ramp (the gate over sessions with all three countable cohorts open, the
 cohort-equal-weight series, the share of the gate's sum from the first and last 42 sessions). The result
 goes to outputs/trading/long/CW/prospective/read_<time>.json, a git-ignored copy in data/raw/cw_reads/,
 and a completion record in the marker.
@@ -122,18 +129,24 @@ def all_exits(exited=(), path: Path | None = None) -> dict:
     return {**f, **x}
 
 
-def check_exits_history(path: Path | None = None) -> None:
-    """Every committed revision of the exits file extends the one before it (append-only)."""
+def check_exits_history(path: Path | None = None, root: Path | None = None) -> None:
+    """Every committed revision of the exits file extends the one before it: its "exits" and its "retractions"
+    each keep every earlier entry, unchanged and in order (append-only). ``root``: the git repository (this one
+    by default)."""
+    root = ROOT if root is None else Path(root)
     path = cw_paper.EXITS if path is None else Path(path)
-    rel = str(path.resolve().relative_to(ROOT))
+    rel = str(path.resolve().relative_to(Path(root).resolve()))
     prev = None
-    for sha in cw_lock.git("log", "--reverse", "--format=%H", "--", rel).split():
+    for sha in cw_lock.git("log", "--reverse", "--format=%H", "--", rel, cwd=root).split():
         try:
-            ents = json.loads(cw_lock.git("show", f"{sha}:{rel}")).get("exits", [])
-        except (cw_lock.Refused, ValueError):
+            doc = json.loads(cw_lock.git("show", f"{sha}:{rel}", cwd=root))
+            ents = {k: list(doc.get(k, [])) for k in ("exits", "retractions")}
+        except (cw_lock.Refused, ValueError, AttributeError, TypeError):
             raise cw_lock.Refused(f"{rel} is missing or malformed in commit {sha[:10]}") from None
-        if prev is not None and ents[:len(prev)] != prev:
-            raise cw_lock.Refused(f"commit {sha[:10]} rewrote earlier entries of {rel} (it is append-only)")
+        for k, now in ents.items():
+            if prev is not None and now[:len(prev[k])] != prev[k]:
+                raise cw_lock.Refused(f"commit {sha[:10]} rewrote or removed earlier {k} of {rel} (it is append-only; "
+                                      f"an exit declared in error is withdrawn by a retraction)")
         prev = ents
 
 
@@ -188,11 +201,17 @@ def _rel(p: Path) -> str:
 
 
 def prior_reads() -> list[str]:
+    """Traces of an earlier read: result files, the run log, the marker, and (when the read writes into this
+    repository) commits touching its directory. A read pointed elsewhere (the tests) checks that directory only."""
     found = [_rel(p) for p in sorted(OUT.glob("read_*.json"))] if OUT.exists() else []
     found += [str(p) for p in (RUNLOG, MARKER) if p.exists()]
-    log = cw_lock.git("log", "--all", "--format=%H", "--", "outputs/trading/long/CW/prospective/").split()
+    try:
+        rel = str(OUT.resolve().relative_to(ROOT.resolve()))
+    except ValueError:
+        return found
+    log = cw_lock.git("log", "--all", "--format=%H", "--", rel + "/").split()
     if log:
-        found.append(f"commits touching outputs/trading/long/CW/prospective/: {log[:3]}")
+        found.append(f"commits touching {rel}/: {log[:3]}")
     return found
 
 
@@ -202,13 +221,13 @@ def _marker(rec: dict) -> None:
         fh.write(json.dumps(rec, default=str) + "\n")
 
 
-def _runlog(line: str) -> None:
+def _runlog(line: str, when) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     new = not RUNLOG.exists()
     with open(RUNLOG, "a") as fh:
         if new:
             fh.write("# CW prospective read log (research/trading/long/CW.md 6.3)\n\n")
-        fh.write(f"- {cw_lock.utc_now().strftime('%Y-%m-%d %H:%M:%S')} UTC: {line}\n")
+        fh.write(f"- {livecal.utc(when).strftime('%Y-%m-%d %H:%M:%S')} UTC: {line}\n")
 
 
 def input_sha256() -> dict:
@@ -347,12 +366,20 @@ def gate_structure(gate: pd.Series, trades: pd.DataFrame, prices: engine.Prices,
             "_cohort_equal_series": ceq, "_held": pd.Series(held, index=sess)}
 
 
+def read_rule(data: cw_paper.Data, recorded: pd.DataFrame | None) -> tuple[cw.Rule, list]:
+    """The rule the read recomputes on its data, with the $5 floor of every session the tracker recorded taken from
+    the recorded raw closes (pinned and per session: review findings F2, N2, R2), and the corrections of fact (each
+    name-day where they disagree with the data)."""
+    rf, fix = cw_paper.price_ok_as_recorded(data.rf, recorded, data.prices.close)
+    return cw.Rule(rf, data.prices), fix
+
+
 def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded: pd.DataFrame | None = None) -> dict:
     import cw_dev
     paper = paper or cw_paper.PAPER
     p = data.prices
-    rf, closes_fix = cw_paper.price_ok_as_recorded(data.rf, recorded, p.close)     # F2: closes as they stood at t
-    rule = cw.Rule(rf, p)
+    rule, closes_fix = read_rule(data, recorded)                    # F2: closes as they stood at t
+    rf = rule.rf
     first, last = smp["first"], smp["last"]
     cache: dict = {}
     out, sigs, runs = {}, {}, {}
@@ -438,7 +465,7 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded:
                                     "lt_1": {"n": int((mp < 1).sum()), "mean_e": float(e[mp < 1].mean()) if (mp < 1).any() else None}}
     gs = gate_structure(runs["CW1"].daily["ct_excess_net"], tr, p, rf.beta, first, last, H=63)
     rep["gate_structure"] = {k: v for k, v in gs.items() if not k.startswith("_")}
-    rep["recorded_closes"] = {"schedule_days_recorded": int(len(recorded)) if recorded is not None else 0,
+    rep["recorded_closes"] = {"sessions_recorded": int(len(recorded)) if recorded is not None else 0,
                               "corrections_of_fact": closes_fix}
     rep["tracker_vs_read"] = tracker_differences(paper, sigs["CW1"], runs["CW1"].trades)
     return {"variants": out, "P_CW": {"gate_t": g["t"], "p_one_sided": float(1 - norm.cdf(g["t"])),
@@ -464,7 +491,10 @@ def tracker_differences(paper: Path, sig: pd.DataFrame, trades: pd.DataFrame) ->
 def read(rerun_reason=None, env_reason=None, closed=(), calendar_reason=None, exited=(), exit_reason=None,
          now=None, data: cw_paper.Data | None = None, countable_after="git", verify=True,
          paper: Path | None = None, exits_path: Path | None = None) -> dict:
-    now = livecal.utc(now) if now is not None else livecal.now_utc()
+    """The read. ``now``: an injected clock (every time the read records is then ``now``); by default the wall
+    clock, read at the start and again at completion."""
+    clock = (lambda: livecal.utc(now)) if now is not None else livecal.now_utc
+    now = clock()
     closed = pd.DatetimeIndex(sorted(set(pd.to_datetime(list(closed))))) if len(closed) else pd.DatetimeIndex([])
     own = parse_exits(exited)
     pre = preflight(now, rerun_reason, env_reason, closed, calendar_reason, own, exit_reason,
@@ -477,17 +507,19 @@ def read(rerun_reason=None, env_reason=None, closed=(), calendar_reason=None, ex
     if data is None:
         data = cw_paper.live_data(closed=livecal.closures().union(closed))
     cov = check_data(data, smp, closed, exits)
-    recorded = cw_paper.recorded_closes(paper)
+    pin, pin_info = cw_paper.load_pin(paper)              # refuses a pin changed after the tracker recorded it
+    recorded = cw_paper.recorded_closes(paper, pin)
     stamp = livecal.iso(now).replace(":", "").replace("-", "")
     start = {"kind": "start", "time_utc": livecal.iso(now), "window": [str(smp["first"].date()), str(smp["last"].date())],
              "first_cohort": str(smp["cohorts"][0].date()), "last_cohort": str(smp["cohorts"][-1].date()),
              "closed": [str(d.date()) for d in closed], "calendar_reason": calendar_reason,
              "exits": {k: str(v.date()) for k, v in sorted(exits.items())}, "exits_read_declared": sorted(own),
              "exit_reason": exit_reason, "rerun_reason": rerun_reason, "env_reason": env_reason,
-             "inputs_sha256": sha, "coverage": cov, "recorded_close_days": int(len(recorded))}
+             "inputs_sha256": sha, "coverage": cov, "recorded_close_sessions": int(len(recorded)),
+             "pinned_closes": pin_info}
     _marker(start)                                       # before any outcome is computed
     _runlog(f"read started: window {start['window']}, cohorts {start['first_cohort']}..{start['last_cohort']}; "
-            f"reason: {rerun_reason or 'first read'}")
+            f"reason: {rerun_reason or 'first read'}", now)
     res = compute(data, smp, paper, recorded)
     doc = {"family": "CW", "claim": "P-CW", **res, "coverage": cov, "start": start,
            "sample": {"first": str(smp["first"].date()), "last": str(smp["last"].date()), "n_sessions": smp["n_sessions"],
@@ -498,21 +530,23 @@ def read(rerun_reason=None, env_reason=None, closed=(), calendar_reason=None, ex
                                                 "livecal.py": cw_lock.sha256(Path(livecal.__file__))},
            "consequence": res["decision"], "data": {"source": data.source,
                                                     **{k: v for k, v in data.report.items() if k != "history_bars_filled"}},
-           "completed_utc": livecal.iso(livecal.now_utc())}
+           "completed_utc": livecal.iso(clock())}
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"read_{stamp}.json"
     with open(path, "x") as fh:
         fh.write(json.dumps(protocol.jsonable(doc), indent=1, default=str) + "\n")
     COPIES.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(path, COPIES / path.name)
-    _marker({"kind": "complete", "time_utc": livecal.iso(livecal.now_utc()), "result": _rel(path),
+    done = clock()
+    _marker({"kind": "complete", "time_utc": livecal.iso(done), "result": _rel(path),
              "sha256": cw_lock.sha256(path), "claimed": res["decision"]["claimed"],
              "outcome": res["decision"]["outcome"]})
-    _runlog(f"read complete: {res['decision']['outcome']} (t {res['P_CW']['gate_t']:+.2f}); {_rel(path)}")
+    _runlog(f"read complete: {res['decision']['outcome']} (t {res['P_CW']['gate_t']:+.2f}); {_rel(path)}", done)
     return doc
 
 
-def main(argv=None) -> int:
+def main(argv=None, now=None) -> int:
+    """The command line. ``now``: an injected clock (the wall clock by default)."""
     ap = argparse.ArgumentParser(description="CW's prospective read (P-CW), once")
     ap.add_argument("--closed", nargs="*", default=[])
     ap.add_argument("--calendar-reason")
@@ -521,7 +555,7 @@ def main(argv=None) -> int:
     ap.add_argument("--rerun-reason")
     ap.add_argument("--env-reason")
     a = ap.parse_args(argv)
-    doc = read(a.rerun_reason, a.env_reason, a.closed, a.calendar_reason, a.exited, a.exit_reason)
+    doc = read(a.rerun_reason, a.env_reason, a.closed, a.calendar_reason, a.exited, a.exit_reason, now=now)
     print(json.dumps(protocol.jsonable({"P_CW": doc["P_CW"], "decision": doc["decision"]}), indent=1))
     return 0
 

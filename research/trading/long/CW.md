@@ -474,3 +474,13 @@ This is a single claim at one-sided α = 0.05. It is not part of model 2's P2-1/
 7. **Reported at the read, in addition to 6.7:**
    - the gate over sessions with all three countable cohorts open, the cohort-equal-weight series, and the share of the gate's sum from the first and last 42 sample sessions;
    - C3 like for like, besides C3 as declared.
+
+*Builder's record, appended on 2026-12-03 before the first countable schedule day (2026-12-07 09:30 New York), after the second review (of `3dd6eec`); not part of the judge's text. Detail and reasons: `research/trading/long/LOG.md`, "second review's fixes before the first countable schedule day". Items 1-5 replace item 6's exits, $5-floor and calendar-correction bullets above.*
+
+1. **One cohort per slot.** Slot k is the schedule day at session 21k from the anchor on today's calendar, and each variant has at most one cohort per slot. A schedule day restored late, whose slot already has its cohort (issued on the shifted day), issues nothing, and a calendar correction cites that cohort. A slot whose day ran as a non-schedule day gets its cohort at the next session, with that day's selections, flagged late.
+2. **Exits on today's calendar.** A position leaves at its slot's exit open on today's calendar, the session 21k + 1 + H from the anchor (entry + H for an on-time fill); the sell is written at the close before it. A move after the fill is recorded (exit_moved). A sell whose close had passed when the calendar moved goes at the next open, as a calendar correction. An exit beyond the NYSE tables stays open until the tables are extended.
+3. **The $5 floor.** The tracker's first run pins every name's raw close on every session from the anchor to the session before its start (written once), and every session file records every name's raw close. The floor of every recorded session uses them, in the tracker and at the read; a disagreement with the read's data is a correction of fact.
+4. **Exits declared in error** are withdrawn by an append-only retraction in `config/trading_long_cw_exits.json`.
+5. **Revisions.** Every session lists each difference between the rule recomputed on today's data on a past slot and the tickets issued for it (selection_revised).
+6. **Lock check.** Every tracker run first checks the locked files' SHA-256 against the lock and refuses, writing nothing, on a mismatch.
+7. **IR_post** (item 3 above) was accepted by the orchestrating session on 2026-12-03, before the countable start and before any sample data existed. It governs the read in place of 6.7's wording.
