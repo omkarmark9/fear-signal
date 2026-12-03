@@ -50,3 +50,30 @@ Choices the declaration leaves open. None changes an event set, a gate or a read
     tickets; it must be written and locked before any Tier 1 ticket, which can only follow a claim.
 12. **The 2029 NYSE tables.** Until they are added, the tracker writes a planned exit of null when the tables
     end, and the read refuses (operational, not an amendment; CW.md 10.8).
+
+## 2026-12-03: the dev run (once)
+
+Run from the lock of commit `fcf9855` on a clean tree, 00:04-00:13 UTC; start logged before any return
+(`outputs/trading/long/CW/dev/RUNLOG.md`). **Not adopted on dev**: gates (a) and (d) pass; (b), (c) and (e)
+fail. CW1 (the 1-SE choice): gate mean +4.10 bp/day, s.e. 2.94, t +1.40; SPA_c calibrated p 0.150; C3 fails
+(mean e - same-stock base -2.56%); StepM does not reject (t +1.40 against a first critical t of 3.15); DSR
+0.098; PBO 0.172; placebo percentile 0.989; per-event CR1 t +1.13. Detail: `results.md`, `dev_result.json`.
+The headline power branch is therefore delta_min (power 0.165). Observations, reported only, with no
+consequence:
+- the 1/H series has t +0.34 against the gate's +1.40 (CW.md 3.5 expected nearly the same t): the gate
+  weights open positions equally at every leg, the 1/H series holds each cohort at buy-and-hold weights,
+  and CW1's events are right-skewed (median -2.70%, mean +2.92%);
+- the random-name placebo's gate means centre at -1.71 bp/day, not 0 (the beta x basket benchmark on U_t's
+  names over dev), so the placebo percentile and the t against 0 measure different things;
+- without power_cooling (48 of 190 events) CW1's gate t is -0.08.
+
+## 2026-12-03: the lock replaced before the first countable schedule day (not an amendment)
+
+The tracker's rehearsal on dev inputs (2025-01-02..2025-12-31, 250 sessions, written outside the repository)
+reproduced the dev run's engine events exactly: all 87 CW1 and 37 CW2 events signalled in 2025, the same
+exit sessions, excess within 1e-6 (the ledger's rounding); its interim look (2025-12-19) wrote only
+"continue". Three robustness fixes to `cw_paper.py` followed, with a test: a session caught up late is
+checked on its own data (coverage, sessions held); a crash between files cannot duplicate a position on the
+rerun; two live caches ending on different sessions refuse cleanly. `cw.py`, `cw_dev.py`, `cw_read.py` and
+the dev result are unchanged. The countable cohorts are unchanged too: they follow the first lock commit
+(`fcf9855`, 2026-12-03 00:04 UTC), so cohorts 2026-12-07..2028-08-09 and sample 2026-12-08..2028-11-08.

@@ -104,7 +104,10 @@ def cut(data: Data, D) -> Data:
 def live_data(closed) -> Data:
     """Model 2's live inputs, as trading-live builds them (reads the live caches; pulls nothing)."""
     from fearsignal.trading import live
-    mk, st, rf, prices, report = live.state(closed=closed)
+    try:
+        mk, st, rf, prices, report = live.state(closed=closed)
+    except RuntimeError as exc:                  # e.g. the two live caches end on different sessions
+        raise cw_lock.Refused(f"live inputs: {exc}") from None
     return Data(rf, prices, "live", report)
 
 
@@ -332,12 +335,14 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
                                   "date": str(D.date()), "status": "entered" if entered else "not entered",
                                   "reason": reason, "open_adj": _f(ao[i, j]) if entered else None,
                                   "open_raw": _f(raw_open), **stamp})
-    held = positions(out)
+    held = {q.ticket_id: q for q in positions(out)}
+    issued = {x["id"]: x for x in read_rows(out, "tickets")}
     for f in rows["fills"]:                            # positions entered at today's open
-        if f["status"] == "entered":
-            t = next(x for x in read_rows(out, "tickets") if x["id"] == f["ticket_id"])
-            held.append(Position(t["variant"], pd.Timestamp(t["signal_date"]), t["ticker"], D,
-                                 float(t["inputs"]["beta"]), int(t["shares"]), t["sample"], t["id"]))
+        if f["status"] == "entered" and f["ticket_id"] not in held:
+            t = issued[f["ticket_id"]]
+            held[t["id"]] = Position(t["variant"], pd.Timestamp(t["signal_date"]), t["ticker"], D,
+                                     float(t["inputs"]["beta"]), int(t["shares"]), t["sample"], t["id"])
+    held = list(held.values())
     # 2. exits at today's open, marks at today's close
     open_now = []
     for q in held:
@@ -466,7 +471,9 @@ def run(data: Data, out: Path, now=None, plan: Plan | None = None, dry_run: bool
     plan = plan or make_plan(data.prices.dates)
     rule = cw.Rule(data.rf, data.prices)
     out_ = []
-    for k in pending(data.prices.dates, plan, out):
+    for k in pending(data.prices.dates, plan, out):         # a missed session is caught up, marked late
+        Dk = data.prices.dates[k]
+        check_data(cut(data, Dk), Dk, now)
         out_.append(session(rule, k, plan, out, now, {"source": data.source, **data.report}, dry_run=dry_run))
     return out_
 

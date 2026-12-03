@@ -337,6 +337,23 @@ def test_tracker_respects_holidays_half_days_and_marks_late_rows(world, tracked)
     assert rec["late"] and all(t["late"] for t in cw_paper.read_rows(late_out, "tickets"))
 
 
+def test_tracker_catches_up_missed_sessions_in_order_marked_late(world, tmp_path):
+    D = pd.Timestamp("2025-01-10")
+    data = cw_paper.cut(world, D)
+    plan = cw_paper.make_plan(data.prices.dates, track_from="2025-01-02", countable_after="2025-01-01T00:00:00Z")
+    now = livecal.close_utc(D) + pd.Timedelta(minutes=45)
+    res = cw_paper.run(data, tmp_path, now=now, plan=plan)
+    want = [str(d.date()) for d in livecal.sessions_between("2025-01-02", D)]
+    assert [r["date"] for r in res] == want and "2025-01-09" not in want      # the 2025-01-09 closure
+    assert all(r["late"] for r in res[:-1]) and not res[-1]["late"]
+    assert any(t["late"] for t in cw_paper.read_rows(tmp_path, "tickets"))
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    assert cw_paper.run(data, tmp_path, now=now, plan=plan) == []               # rerun: nothing new
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+    with pytest.raises(cw_lock.Refused, match="stale"):
+        cw_paper.run(data, tmp_path, now=livecal.close_utc("2025-01-13") + pd.Timedelta(hours=1), plan=plan)
+
+
 def test_tracker_refuses_broken_panels_and_declared_closures(world, monkeypatch):
     D = pd.Timestamp("2025-06-02")
     w = cw_paper.cut(world, D)
