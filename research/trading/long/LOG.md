@@ -968,3 +968,248 @@ session range; it does not refuse on them.
     `crash_repairs.jsonl`, temporary or moved-aside file.
 - **What was not run.** No live run, no 2026 data, and no read on real data. `data/raw/holdout.parquet` is absent
   from this checkout.
+
+## 2026-12-03: fifth review's fixes before the first countable schedule day (not amendments)
+
+The fifth review (of `22e4dfa`) confirmed one finding: the live tracker could record sessions on a lock written
+and not yet committed, so a session could carry a src/fearsignal hash that no committed lock records, and the read
+would refuse it (VD4-1). It also found that a bytecode cache could run in place of a checked source (V4-1); that
+the live data load did not check model 1's fear panel, from which the live rule features are computed (V4-2);
+that the dev events the read pools were outside the lock (V4-3); that a pin left by a first run killed before its
+first session file was kept even when the rerun's data gave other closes (V4C-1); that a correction did not hold
+the run lock and checked only its own file (V4C-2); that the temporaries a killed read leaves were never removed
+(V4C-3); that a kill inside the run log's first write lost its header (V4C-4); that the table-only check accepted
+computed rows such as "now" (VD4-2); and that the tests assumed the tables end in 2028 (VD4-3). The orchestrating
+session added four points (K): the run lock's other failures, the lock's history across merges, a read holding
+the run lock, and a record the round-4 tracker started.
+
+Every change below is to the tracker, the read, the lock check or the tests, made before the first countable
+schedule day (2026-12-07 09:30 New York). None touches the rule: cw.py, cw_dev.py, `config/trading_long_cw.json`,
+`research/live/livecal.py` and src/fearsignal are byte-identical to `22e4dfa`, and src/fearsignal's content hash
+stays `d2194f1a…`. Nor does any change touch the schedule, the claim or the sample, so none is an amendment
+(CW.md 6.1). The countable start stays fixed by `fcf9855`.
+
+**A. The live tracker runs only on HEAD's committed lock (`cw_lock.py`, `cw_paper.py`; VD4-1).**
+- **`cw_lock.check_committed`.** It refuses, writing nothing, unless both hold:
+  - the lock on disk is `git show HEAD:config/trading_long_cw_lock.json`, byte for byte (a lock written and not
+    committed, staged, or changed since its commit all refuse);
+  - a committed revision of the lock on HEAD's history records the lock's `src_fearsignal_sha256`, with a
+    `src_fearsignal_tree` whose files hash to it (`committed_src`, the read's own lookup).
+- **Where it runs.** Only on the live path: the command line calls it under the run lock, before the data load,
+  and `run()` without a plan calls it first, before anything is read. `check_files`, the tests' runs with a plan
+  and the rehearsal stay git-free.
+- **Why.** A session recorded on an uncommitted lock could carry a src hash that no committed lock ever records:
+  the lock rewritten before its commit, or never committed. The read takes a recorded src hash only from a
+  committed lock, so it would refuse that session.
+- **The re-lock procedure (round 4's, step 4 sharpened).**
+  1. Edit only the tables, as round 4's procedure says.
+  2. Check that the change is table-only (round 4's step 2).
+  3. Commit the table edit alone.
+  4. Run `python research/trading/long/cw_lock.py --write` and commit the lock alone, **before any tracker run**.
+     Between the two commits the live tracker refuses ("not HEAD's committed lock").
+  5. Log the re-lock here, then run the tracker as usual.
+
+**B. Bytecode caches (`cw_lock.py`, `cw_read.py`; V4-1).**
+- **The gap.** `check_modules` judged a module by the source it names. Python runs a cache in `__pycache__/` in
+  place of the source whenever importlib's source loader accepts it:
+  - an unchecked hash-based `.pyc`, always;
+  - a checked hash-based `.pyc` whose recorded hash is the source's;
+  - a timestamp `.pyc` whose recorded mtime and size are the source's.
+- **The check (`cw_lock.stale_caches`, in `check_modules`).** For every loaded fearsignal module and every locked
+  module, each cache Python would consult for it (`__spec__.cached`, and `importlib.util.cache_from_source` of the
+  source under the running `sys.pycache_prefix` and optimisation level) that exists and that the loader would
+  accept must hold exactly the code compiled from the source:
+  `marshal.loads(cache[16:]) == compile(source, origin, "exec", dont_inherit=True)`.
+  - Otherwise every run refuses, naming the module and the cache: the tracker (live, dry run, the command line),
+    the rehearsal and the read. The read calls `check_modules` first, even when a caller skips the lock
+    verification.
+  - A cache the loader would ignore passes: a stale timestamp, a checked hash that is not the source's, or another
+    magic number.
+- **Why not `sys.pycache_prefix`.** A prefix set inside cw_paper.py or cw_read.py takes effect only for imports
+  after it. The importing modules themselves, and modules a caller imported before, would still come from the
+  caches the prefix was meant to avoid. So the caches are checked, not avoided.
+- **Speed.** About 0.13 s more per run (one compile per checked module).
+
+**C. Model 1's fear panel is checked before every live data load (`cw_paper.py`; V4-2).**
+- **The check (`cw_paper.check_fear_panel`).** `live_data` (the tracker's and the read's) first compares
+  `data/raw/dev.parquet` and `data/raw/holdout.parquet` with `config/trading_inputs.json`'s SHA-256 for each. A
+  changed or missing file, or no table to compare with, refuses before `trading/live.state` runs, writing nothing.
+- **Recorded.** Both hashes join the input files' SHA-256 (`cw_paper.input_sha256`). Every session file and the
+  read's start record carry them; a missing file shows as null.
+- **Why CW checks them itself.** `trading/live.state` computes the live rule features from them. Model 2's
+  `protocol.check_inputs` checks more files and git as well, so CW checks these two.
+
+**D. The dev events the read pools are locked (`cw_lock.py`, `cw_read.py`; V4-3).**
+- `outputs/trading/long/CW/dev/events_CW1.csv` (written once by the dev run, `ca350c1`) joins the lock's
+  `config_files`, beside `config/frozen_v3.json` and `config/trading_inputs.json`. `check_files` and
+  `verify_lock` refuse when it differs from the lock.
+- The read hashes the bytes it pools for the reported IR_post and records them as `dev_events_sha256`, beside
+  `IR_post_pooled_dev_and_sample`.
+
+**E. A pin no session file records follows the rerun (`cw_paper.py`, `cw_read.py`; V4C-1).**
+- **Before.** A pin left by a first run killed before its first session file was kept, even when the rerun's
+  data gave other closes. The record then differed from a clean first run's on the rerun's data.
+- **Now (`pinned`).** Until a session file records the pin, the pin is the one this run's data give:
+  - the same bytes: it is kept, and nothing is recorded;
+  - other bytes: the old pin is saved whole (`crash_repairs/pinned_closes.json.<sha256 prefix>.bytes`), the
+    replacement is recorded in `crash_repairs.jsonl` (kind `pin_replaced`: the old and new SHA-256, the saved
+    file; for the first session, whose file lists it), and only then is the new pin written: a temporary file,
+    fsync, `os.replace`, then a directory fsync.
+  - A kill anywhere in that sequence is repaired by the rerun: an identical saved file is kept, and the record
+    is not written twice.
+- **Once a session file records the pin, nothing rewrites it,** as before.
+- **The dry run** writes nothing and reports the planned replacement (`crash_repair_planned.pin_replaced`).
+- **The read** reports a replaced pin's new SHA-256 with the crash repairs (`sha256_new`).
+
+**F. A correction holds the run lock (`cw_paper.py`; V4C-2).**
+- `correct` holds `run_lock` for its whole run. It refuses, writing nothing, while a tracker run, the read or
+  another correction holds it.
+- It refuses while any of the five files (tickets, fills, marks, exits, divergences) holds an incomplete
+  session's rows or a torn line, not only the file corrected.
+- **Why.** A correction appended while a tracker run wrote a session could land after that run's provisional
+  rows, and every later run would then refuse that file.
+
+**G. The read removes the temporaries a killed read left (`cw_read.py`, `.gitignore`; V4C-3).**
+- After all its refusals and under the run lock, the read names every `.tmp-read_*` in the result directory and
+  the copies' directory (name, bytes, SHA-256) in its start record (`removed_temporaries`) and the run log, then
+  removes them, before any outcome is computed.
+- **Named first, then removed.** A kill in between leaves the files named and still present; the next read
+  names them again.
+- `.gitignore` ignores `outputs/trading/long/CW/**/.tmp-*`, so the commit step cannot pick up a temporary.
+
+**H. The run log's header after a kill (`cw_read.py`; V4C-4).**
+- A kill inside the run log's first write could leave only part of its header. The next line now completes the
+  header before itself whenever the bytes kept are a proper prefix of it: after a torn line at byte 0 the whole
+  header is written again, and after a kill between the header's two newlines the missing newline is.
+- This goes beyond the review's "torn at offset 0" so that every prefix of the header is covered.
+
+**I. Strict calendar tables (`cw_lock.py`; VD4-2).**
+- A table row must be a string written YYYY-MM-DD (ASCII digits) that pandas parses to a real calendar date,
+  tz-naive, at midnight, whose own YYYY-MM-DD is that string. Each list must be strictly increasing: sorted, no
+  duplicate.
+- "now" and "today" (computed from the clock at import), "NaT" (which turns the coverage guard off), a time, a
+  time zone, an impossible date, an unsorted or duplicated row, a keyword argument or a name each make the change
+  more than an operational re-lock.
+
+**J. Year-agnostic tests (`tests/test_long_cw.py`; VD4-3).**
+- The tests extend the tables by the year after their last year, read from the copy, with every row given by
+  NYSE's standing rules (`_nyse_year`). These reproduce the 2023-2028 tables' rows; 2025-01-09, the national
+  day of mourning, is the one closure no rule gives.
+- `test_b` reads the tables' end from `cw_paper.COVER_END` and livecal, not from a fixed date.
+- **Proved on a copy** (below): the real tables extended to 2029 by the procedure in A, the lock replaced, the
+  full suite run; then 2030 the same way, and the suite run again.
+
+**K. The run lock, the lock's history, a read holding the lock, and compatibility (`cw_lock.py`).**
+1. **The run lock's other failures.** Its file in a missing directory (never created now), a directory in its
+   place, a permission, or a file system without `flock` is a declared refusal naming the file, writing
+   nothing. Before, the first was created silently and the others were tracebacks.
+2. **The lock's history across merges.** `commits_touching`, `lock_commits`, `countable_after` and
+   `committed_src` read HEAD's history with `git log --full-history --topo-order --reverse`. Git's default
+   simplification follows one parent of a merge whose result equals that parent's file. It drops the other
+   side's commits, so a lock revision committed on a side branch whose change the merge did not keep would vanish
+   from the lookup. On this repository the first lock commit is still `fcf9855` (2026-12-03 00:04:18 UTC). The
+   list now also holds the merge `22e4dfa`.
+3. **A read holding the run lock.** Tested: the tracker (run, dry run, the command line, the rehearsal) and a
+   correction refuse while a read in another process holds it.
+4. **Compatibility.** Tested: a record that 22e4dfa's tracker started (the pin and two practice sessions) is
+   continued by this code without refusal or rewrite (below).
+
+**L. Docs.** The docstrings of `cw_lock.py`, `cw_paper.py` and `cw_read.py`, CW.md's builder's record
+(appended) and this entry.
+
+**Operator's steps for each refusal (new or changed in this round).**
+- **"config/trading_long_cw_lock.json on disk is not HEAD's committed lock".** Commit the lock alone (or restore
+  HEAD's with `git checkout -- config/trading_long_cw_lock.json`), then rerun the tracker.
+- **"no committed revision of config/trading_long_cw_lock.json records src/fearsignal …".** The committed lock's
+  src hash is not one its own tree gives. Run `cw_lock.py --write` on the committed src/fearsignal and commit the
+  lock alone, then rerun.
+- **"bytecode caches that do not hold their sources' code".** Delete the named cache files (or the `__pycache__`
+  directories holding them; Python writes them again from the sources), then rerun.
+- **"model 1's fear panel in data/raw is not the locked one".** Restore `data/raw/dev.parquet` and
+  `data/raw/holdout.parquet` as `config/trading_inputs.json` records them, then rerun. A file shown as missing
+  must be restored, not recreated.
+- **"config/trading_inputs.json is missing or has no sha256 table".** Restore it as committed, then rerun.
+- **"the static config files differ from the lock" naming `outputs/trading/long/CW/dev/events_CW1.csv`.**
+  Restore it as committed (the dev run wrote it once). Changing it is not operational: it is an amendment under
+  section 9.
+- **"the run lock … cannot be opened".** Its directory must exist and be writable (`data/raw/`), and the lock
+  must be a regular file. Fix that, then rerun.
+- **"the run lock … cannot be taken" (a file system without locks).** Run with `data/raw` on a local file
+  system, then rerun.
+- **"another CW run holds …" from a correction.** Wait until the tracker run, the read or the other correction
+  ends, then append the correction again.
+- **A correction refused because a file holds an incomplete session's rows.** Run the tracker first (it cuts and
+  writes them again), then append the correction.
+- **A `pin_replaced` record.** Nothing to do. It reports that a first run was killed before its first session
+  file and the rerun's data gave other closes.
+- **`removed_temporaries` in a read's start record.** Nothing to do. It reports what a killed read left.
+
+**Where the fixes go beyond the review's wording, and why.**
+- **The pin is replaced with `os.replace` (E),** not with `write_new`: the pin's name exists, and an exclusive
+  link cannot replace it. The old bytes are saved and recorded first, so the replacement is repeatable.
+- **The header completion covers every prefix of the header (H),** not only a tear at byte 0.
+- **G names the temporaries before removing them,** so a kill between the two leaves a record of what was there.
+- **No `sys.pycache_prefix` (B),** for the reason given there.
+- **The fear panel is checked in CW's own code (C),** not through model 2's `protocol.check_inputs`, which checks
+  more files and git.
+
+**Checks on this code, before the lock is replaced.**
+- **Tests.** `tests/test_long_cw.py`: 128 passed (8 min 56 s). Of these, 91 are kept from round 4 and 37 are new.
+  Five kept tests were extended: the static-files test (the events file), the B4 kill test (G), the A4 table
+  tests (VD4-2's rows, year-agnostic), `test_b` (the tables' end read from COVER_END) and the end-to-end read
+  (`dev_events_sha256`).
+- **A.** All in a real temporary git repository:
+  - `check_committed` passes on HEAD's committed lock.
+  - It refuses a lock written and not committed (after the table edit's own commit), the same lock staged, an
+    uncommitted rewrite of a committed lock, and a committed lock whose src hash no revision's tree hashes to.
+  - The live run and dry run refuse through it, writing nothing. So does the command line, before the data load;
+    with the lock committed, the command line reaches the data load.
+  - The runs with a plan, `rehearse` and the rehearsal's command line never call it.
+- **B.** For a fearsignal module (`trading.signals`) and a locked module (`cw`), three caches were planted where
+  Python looks for them (under a temporary `sys.pycache_prefix`): an unchecked hash-based one, a checked one and a
+  timestamp one, each holding other code that the source loader returns.
+  - Each refuses run, dry run, the command line (live, dry run, rehearsal), `rehearse` and the read, writing
+    nothing.
+  - The cache holding the source's own code passes, and so does one the loader ignores; the run then goes on.
+- **C.** On a synthetic data/raw, the locked panel lets the load go on. A changed or missing `dev.parquet` or
+  `holdout.parquet`, a missing entry and a missing table each refuse the tracker's load and the read before
+  `live.state` runs, writing nothing.
+- **D.** The lock's `config_files` hold the events file, and a changed entry refuses everywhere. The read records
+  the SHA-256 of the dev events it pooled.
+- **E.** A first run is killed right after the pin's link.
+  - A rerun on the same data keeps the pin.
+  - On data with one revised raw close before track_from, the dry run reports the replacement and writes nothing.
+  - The rerun replaces the pin. The pin and every file then equal a clean first run's on the revised data, apart
+    from the one `pin_replaced` record, whose saved bytes are the old pin.
+  - A kill before `os.replace` inside the replacement is repaired by the next rerun, with one record.
+  - Afterwards the original data never replace the pin.
+- **F.** A correction refuses while another process holds the run lock. It also refuses while `fills.jsonl` holds
+  an incomplete session's rows, the correction being to `tickets.jsonl`. Neither writes anything; after the rerun
+  the correction is appended.
+- **G.** In the B4 kill test, the second read's start record names the first kill's torn temporary, and the
+  third's names the temporary a SIGKILL left (1 byte, with its SHA-256). Both are in the run log, none remains,
+  and git ignores them.
+- **H.** A new log gets the header. A first write torn after 1 byte, and one that left only the header's first
+  line, are each completed to one whole header. A torn line after a whole header is replaced as before. The marker
+  has no header.
+- **I.** Of 18 table expressions, the two literal tables pass. "now", "today", "NaT", a time, a zone, an impossible
+  date, an unsorted or duplicated row, full-width digits, a keyword argument, a name and a concatenation each fail.
+  In the A4 test, six such changes to the real tables refuse the read.
+- **J.** `_nyse_year` gives every 2023-2028 row of both tables (2025-01-09 apart). Two extensions on a copy are
+  each table-only and move the coverage.
+- **K.**
+  - The run lock in a missing directory, a directory in its place, or ENOLCK each refuse run, dry run, the read
+    and a correction. Each names the file, writes nothing and creates no directory.
+  - The merge test, a `git merge -s ours` of a side-branch lock revision: git's default log lists only the first
+    lock commit. `lock_commits` lists it, the side revision and the merge; `committed_src` finds the side
+    revision's code; and `countable_after` is the first lock commit's time. On this repository's history the first
+    lock commit is `fcf9855` and the declaration `94be5b0`.
+  - While a read in another process holds the run lock, run, dry run, the command line, `rehearse` and a
+    correction refuse, writing nothing.
+  - Compatibility: 22e4dfa's tracker (from `git archive`, in a child process, on synthetic data) wrote the pin and
+    two practice sessions (2024-12-02, a schedule day, and 2024-12-03). This code continued the record through
+    2025-01-02 (the first countable day) and 2025-01-03, then an idle run, then through the exit of the old
+    tracker's CW1 cohort (sold 2025-03-06, exited at the 2025-03-07 open). Nothing was refused. The old bytes are
+    a prefix of every file, and the pin and the old session files are unchanged. There is no crash repair, and the
+    idle run wrote nothing. The record equals one this code made from the start, apart from the code and lock
+    hashes. The read's `tracker_code` passes and lists both cw_paper.py versions.

@@ -2,8 +2,9 @@
 
 The lock, config/trading_long_cw_lock.json, records each locked file's SHA-256, git's tree of
 src/fearsignal at HEAD, src/fearsignal's git-free content hash (src_fearsignal_sha256, below), the SHA-256
-of the static config files CW's inputs depend on (config_files: CONFIG_LOCKED) and the Python, numpy,
-pandas, scipy and pyarrow versions. It takes effect at
+of the static files CW's inputs depend on (config_files: CONFIG_LOCKED, the two config files and, since review
+finding V4-3, the dev run's CW1 events the read pools) and the Python, numpy, pandas, scipy and pyarrow
+versions. It takes effect at
 the git author time of the commit that adds it (the layers lock's convention). The countable cohorts
 are the first 21 CW1 schedule days whose open (09:30 New York) is later than both the declaration
 commit and the first commit of the lock (fcf9855): the countable start is fixed by the first lock
@@ -19,14 +20,32 @@ that fix the tracker's and the read's dates (review finding VP-6).
 Two checks use the lock. ``check_files`` is the tracker's, before every run (live, dry run and
 rehearsal): each locked file's SHA-256 against the lock; the modules actually loaded (``check_modules``:
 cw, cw_lock, cw_paper, cw_read, cw_dev and livecal each from its locked path under ROOT, and every loaded
-fearsignal.* module from a .py file under ROOT/src/fearsignal: review findings V3-4, V3-5); every file under
-src/fearsignal outside __pycache__/ a .py file (``src_foreign``); the content hash of src/fearsignal
-(``src_sha256``, the lock's "src_fearsignal_sha256") and the place the fearsignal package is imported from
-(ROOT/src/fearsignal, not another checkout or a stale install); and the static config files
-(``check_config``); no git and no tree cleanliness, so the tests and the rehearsal check the same things the
-live run does. The tracker refuses, writing nothing, when any of them is not the locked code. ``verify_lock``
-is the read's: the same, plus src/fearsignal's git tree at HEAD, the environment, the lock committed and the
-tree clean.
+fearsignal.* module from a .py file under ROOT/src/fearsignal: review findings V3-4, V3-5; and, for each of these
+modules, a bytecode cache Python would run in place of the source must hold the code compiled from that source:
+review finding V4-1, below); every file under src/fearsignal outside __pycache__/ a .py file (``src_foreign``);
+the content hash of src/fearsignal (``src_sha256``, the lock's "src_fearsignal_sha256") and the place the
+fearsignal package is imported from (ROOT/src/fearsignal, not another checkout or a stale install); and the
+static files the inputs depend on (``check_config``: CONFIG_LOCKED, the lock's config_files); no git and no tree
+cleanliness, so the tests and the rehearsal check the same things the live run does. The tracker refuses, writing
+nothing, when any of them is not the locked code. On its live path (run and dry run, no injected plan) the tracker
+also requires the lock on disk to be HEAD's committed lock, whose src hash a committed revision records
+(``check_committed``, review finding VD4-1: a session recorded on a lock written and not yet committed could carry
+a src hash that no committed lock ever records, which the read refuses). ``verify_lock`` is the read's: the same
+as ``check_files``, plus src/fearsignal's git tree at HEAD, the environment, the lock committed and the tree clean.
+
+Bytecode caches (review finding V4-1). ``check_modules`` judges a module by the source it names (``__spec__.origin``,
+``__file__``), but Python runs a module's cache in __pycache__/ in place of its source whenever importlib's source
+loader accepts that cache: an unchecked hash-based .pyc always; a checked hash-based .pyc whose recorded source hash
+is the source's (unless check_hash_based_pycs is "never"); a timestamp .pyc whose recorded mtime and size are the
+source's. For every loaded fearsignal module and every locked module, each cache file Python would consult for it
+(``__spec__.cached`` and ``importlib.util.cache_from_source`` of its source under the running sys.pycache_prefix
+and optimisation level) that exists and that the loader would accept must hold exactly the code compiled from the
+source (``marshal.loads(cache[16:]) == compile(source, origin, "exec", dont_inherit=True)``, at the interpreter's
+optimisation level); otherwise the run refuses, naming the module and the cache. A cache the loader would ignore
+(a stale timestamp, a checked hash that is not the source's, a wrong magic number) is never run and passes. The
+caches are checked, not avoided: sys.pycache_prefix is not set (a prefix set inside cw_paper.py or cw_read.py
+takes effect only for imports after it, so the importing modules themselves, and modules a caller imported
+before, would still come from the caches the prefix was meant to avoid).
 
 ``src_sha256`` is git-free. Byte layout: every regular file under src/fearsignal, at any depth, except files
 inside a ``__pycache__`` directory, sorted by its path relative to src/fearsignal in POSIX form (Python's
@@ -42,26 +61,43 @@ HALF_DAYS_COVER_THROUGH in forecast.py), so extending them changes the src hash,
 the lock is replaced. ``table_changes`` tells such a change from any other: no file added, removed or changed
 except those two, and in them the top-level statements (``ast.dump``; the module docstring dropped, comments
 never seen) identical apart from the assignments to those names, whose values must be literal tables
-(``pd.to_datetime([string, ...])`` or ``pd.Timestamp(string)``). ``committed_src`` finds the code a recorded
-src hash stood for among the committed revisions of the lock on HEAD's history (keyed on the src hash, not on
-the lock file's bytes) and checks that the files of that revision's src_fearsignal_tree hash to it. The read
-(cw_read.tracker_code) takes a countable session recorded on such code as an operational re-lock.
+(``pd.to_datetime([string, ...])`` or ``pd.Timestamp(string)``, each string a real calendar date written
+YYYY-MM-DD, and each list strictly increasing: sorted, no duplicate; review finding VD4-2: a string such as "now",
+"today", "NaT", a time or a time zone is computed or not a date, and passes no more). ``committed_src`` finds the
+code a recorded src hash stood for among the committed revisions of the lock on HEAD's history (keyed on the src
+hash, not on the lock file's bytes) and checks that the files of that revision's src_fearsignal_tree hash to it.
+The read (cw_read.tracker_code) takes a countable session recorded on such code as an operational re-lock.
 
-One run at a time (G). The tracker (live, dry run, rehearsal) and the read hold ``run_lock`` for their whole
-run: an exclusive, non-blocking fcntl.flock on RUN_LOCK, data/raw/cw_run.lock (git-ignored, like all of
-data/raw, so the commit step cannot pick it up; never under outputs/). A second run while one holds it refuses,
-writing nothing; the kernel releases it when the holder's process ends, a crash included.
+HEAD's history is read with ``git log --full-history`` (``commits_touching``, ``committed_src``; review round 5,
+K): git's default history simplification follows only one parent of a merge whose result equals that parent's
+file, so a lock revision committed on a side branch whose change the merge did not keep would vanish from the
+lookup, and so could the first lock commit. With --full-history every commit on HEAD's history that changed the
+file is listed (oldest first in ``--topo-order --reverse``): ``lock_commits``, ``countable_after`` (still the
+first lock commit's author time, fcf9855) and ``committed_src`` see them all.
+
+One run at a time (G). The tracker (live, dry run, rehearsal), the read and a correction (cw_paper.correct,
+review finding V4C-2) hold ``run_lock`` for their whole run: an exclusive, non-blocking fcntl.flock on RUN_LOCK,
+data/raw/cw_run.lock (git-ignored, like all of data/raw, so the commit step cannot pick it up; never under
+outputs/). A second run while one holds it refuses, writing nothing; the kernel releases it when the holder's
+process ends, a crash included. Any other failure to open or lock that file (its directory missing, a
+permission, a file system without locks) is a declared refusal naming the file, writing nothing (round 5, K);
+the lock's directory is never created here.
 """
 
 from __future__ import annotations
 
+import _imp
 import ast
+import errno
 import fcntl
 import hashlib
 import importlib
 import importlib.metadata as md
+import importlib.util
 import json
+import marshal
 import os
+import re
 import subprocess
 import sys
 import types
@@ -72,19 +108,23 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[3]
-LOCK = ROOT / "config" / "trading_long_cw_lock.json"
+LOCK_REL = "config/trading_long_cw_lock.json"
+LOCK = ROOT / LOCK_REL
 DECLARATION = "research/trading/long/CW.md"
 CONFIG = "config/trading_long_cw.json"
 LIVECAL = "research/live/livecal.py"
 LOCKED = (DECLARATION, CONFIG, "research/trading/long/cw.py", "research/trading/long/cw_lock.py",
           "research/trading/long/cw_dev.py", "research/trading/long/cw_paper.py",
           "research/trading/long/cw_read.py", "tests/test_long_cw.py", LIVECAL)
-# static config files the tracker's and the read's inputs depend on (review item F; LOG.md lists the evidence):
+# static files the tracker's and the read's inputs depend on (review item F; LOG.md lists the evidence):
 # model 1's frozen v3 spec (the live features' M_pct and the fear signals ND1's block is computed from:
-# pipeline._live_state) and the dev inputs' hashes (cw_dev.input_hashes: the rehearsal's data). Declaration and
-# state files (config/live_closures.json, the exits and splits files) are not locked: every session file records
-# their SHA-256.
-CONFIG_LOCKED = ("config/frozen_v3.json", "config/trading_inputs.json")
+# pipeline._live_state), the dev inputs' hashes (cw_dev.input_hashes: the rehearsal's data; and the entries for
+# data/raw/dev.parquet and holdout.parquet, which the tracker's live data load checks: review finding V4-2), and the
+# dev run's CW1 events (written once by the single dev run, ca350c1), which the read pools with the sample's for the
+# reported IR_post (review finding V4-3; the read also records the SHA-256 of the bytes it read). The lock's key is
+# config_files, as before. Declaration and state files (config/live_closures.json, the exits and splits files) are
+# not locked: every session file records their SHA-256.
+CONFIG_LOCKED = ("config/frozen_v3.json", "config/trading_inputs.json", "outputs/trading/long/CW/dev/events_CW1.csv")
 ENV_PACKAGES = ("numpy", "pandas", "scipy", "pyarrow")
 CLEAN_PATHS = ("research/trading/long", "config", "src/fearsignal", "tests/test_long_cw.py", LIVECAL)
 NY = "America/New_York"
@@ -183,16 +223,39 @@ def src_sha256(root: Path | None = None) -> str:
 TABLES = {"trading/calendar.py": ("NYSE_HOLIDAYS",), "forecast.py": ("HALF_DAYS", "HALF_DAYS_COVER_THROUGH")}
 
 
+_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def _table_day(x) -> pd.Timestamp | None:
+    """A table row: a str constant written YYYY-MM-DD (ASCII digits, nothing else) that pandas parses to a real
+    calendar date, tz-naive and at midnight, whose own YYYY-MM-DD is that string; None otherwise (review finding
+    VD4-2: "now" and "today" take the clock at import, "NaT" turns the coverage guard off, a time zone changes the
+    table's dtype)."""
+    if not (isinstance(x, ast.Constant) and isinstance(x.value, str) and _DAY.fullmatch(x.value)):
+        return None
+    try:
+        t = pd.Timestamp(x.value)
+    except (ValueError, TypeError, OverflowError):
+        return None
+    if pd.isna(t) or t.tzinfo is not None or t != t.normalize() or t.strftime("%Y-%m-%d") != x.value:
+        return None
+    return t
+
+
 def _literal_table(v) -> bool:
-    """A literal table: pd.to_datetime([string, ...]) or pd.Timestamp(string), nothing computed."""
+    """A literal table, nothing computed: pd.to_datetime([string, ...]) whose strings are table rows (``_table_day``)
+    in strictly increasing order (sorted, no duplicate), or pd.Timestamp(string) of one table row."""
     if not (isinstance(v, ast.Call) and isinstance(v.func, ast.Attribute) and isinstance(v.func.value, ast.Name)
             and v.func.value.id == "pd" and v.func.attr in ("to_datetime", "Timestamp") and len(v.args) == 1
             and not v.keywords):
         return False
     a = v.args[0]
     if v.func.attr == "to_datetime":
-        return isinstance(a, ast.List) and all(isinstance(x, ast.Constant) and isinstance(x.value, str) for x in a.elts)
-    return isinstance(a, ast.Constant) and isinstance(a.value, str)
+        if not isinstance(a, ast.List):
+            return False
+        days = [_table_day(x) for x in a.elts]
+        return all(d is not None for d in days) and all(x < y for x, y in zip(days, days[1:]))
+    return _table_day(a) is not None
 
 
 def _statements(text: bytes, names) -> tuple[list[str], dict[str, str]] | None:
@@ -263,12 +326,13 @@ def tree_contents(tree: str, root: Path | None = None) -> dict[str, bytes]:
 def committed_src(h: str, root: Path | None = None) -> dict[str, bytes] | None:
     """The src/fearsignal files whose content hash is ``h``, from a committed revision of the lock on HEAD's history
     that records it (keyed on the src hash; that revision's src_fearsignal_tree must hash to ``h``); None when no
-    committed lock records it. ``root``: the git repository (this one by default)."""
+    committed lock records it. Every commit on HEAD's history that changed the lock is searched, on a side branch
+    too, whatever a merge kept (``commits_touching``: --full-history). ``root``: the git repository (this one by
+    default)."""
     root = ROOT if root is None else Path(root)
-    path = "config/trading_long_cw_lock.json"
-    for c in [x for x in git("log", "--format=%H", "--", path, cwd=root).split() if x]:
+    for c in reversed(commits_touching(LOCK_REL, root)):          # the latest first
         try:
-            lk = json.loads(git("show", f"{c}:{path}", cwd=root))
+            lk = json.loads(git("show", f"{c}:{LOCK_REL}", cwd=root))
         except (Refused, ValueError):
             continue
         if isinstance(lk, dict) and lk.get("src_fearsignal_sha256") == h and lk.get("src_fearsignal_tree"):
@@ -276,6 +340,32 @@ def committed_src(h: str, root: Path | None = None) -> dict[str, bytes] | None:
             if contents_sha256(files) == h:
                 return files
     return None
+
+
+def check_committed(root: Path | None = None, lock: Path | None = None) -> dict:
+    """The live tracker's check (run and dry run, no plan; review finding VD4-1), after ``check_files``: the lock on
+    disk is HEAD's committed lock, byte for byte (a lock takes effect at the commit that adds it, CW.md 6.1), and a
+    committed revision of it on HEAD's history records its src_fearsignal_sha256 with a src_fearsignal_tree that
+    hashes to it (``committed_src``, the read's lookup for a recorded src hash other than its lock's). A session
+    recorded on a lock written and not yet committed could carry a src hash that no committed lock ever records (the
+    lock written again before its commit, or never committed), and the read would refuse it. Refuses otherwise,
+    writing nothing. ``root``, ``lock``: the git repository and the lock file (ROOT and LOCK by default)."""
+    root = ROOT if root is None else Path(root)
+    lock = LOCK if lock is None else Path(lock)
+    r = subprocess.run(["git", "show", f"HEAD:{LOCK_REL}"], cwd=root, capture_output=True)
+    if r.returncode != 0 or not lock.exists() or r.stdout != lock.read_bytes():
+        raise Refused(f"{LOCK_REL} on disk is not HEAD's committed lock (written and not committed, staged, or changed "
+                      f"since its commit): a lock takes effect at the commit that adds it (CW.md 6.1), and the read takes "
+                      f"a session's src/fearsignal hash only from a committed lock: commit the lock alone (or restore "
+                      f"HEAD's with git checkout -- {LOCK_REL}), then rerun")
+    try:
+        h = json.loads(r.stdout).get("src_fearsignal_sha256")
+    except (ValueError, AttributeError):
+        h = None
+    if not h or committed_src(h, root) is None:
+        raise Refused(f"no committed revision of {LOCK_REL} records src/fearsignal {str(h)[:12]}... with a "
+                      f"src_fearsignal_tree that hashes to it, so the read could not rebuild this code: {RELOCK}")
+    return {"lock_commit": commits_touching(LOCK_REL, root)[-1], "src_fearsignal_sha256": h}
 
 
 def imported_src() -> Path:
@@ -297,34 +387,40 @@ def dirty(paths=CLEAN_PATHS) -> list[str]:
     return out + [f"?? (ignored) {x}" for x in extra if not any(x in o for o in out)]
 
 
-def author_time(commit: str) -> pd.Timestamp:
-    return pd.Timestamp(git("show", "-s", "--format=%aI", commit).strip()).tz_convert("UTC")
+def author_time(commit: str, root: Path | None = None) -> pd.Timestamp:
+    return pd.Timestamp(git("show", "-s", "--format=%aI", commit, cwd=root).strip()).tz_convert("UTC")
 
 
-def commits_touching(path: str) -> list[str]:
-    """Commits on HEAD's history that changed ``path``, oldest first."""
-    return [c for c in git("log", "--format=%H", "--reverse", "--", path).split() if c]
+def commits_touching(path: str, root: Path | None = None) -> list[str]:
+    """Commits on HEAD's history that changed ``path``, oldest first (parents before children: --topo-order
+    --reverse). --full-history: every such commit, on each side of a merge, whatever the merge kept (git's default
+    simplification follows one parent of a merge whose result equals that parent's file, and drops the other side's
+    commits; review round 5, K); a merge whose result differs from a parent's file is listed too. ``root``: the git
+    repository (this one by default)."""
+    return [c for c in git("log", "--full-history", "--topo-order", "--reverse", "--format=%H", "--", path,
+                           cwd=root).split() if c]
 
 
-def declaration_commit() -> str:
-    c = commits_touching(DECLARATION)
+def declaration_commit(root: Path | None = None) -> str:
+    c = commits_touching(DECLARATION, root)
     if not c:
         raise Refused(f"{DECLARATION} is not committed")
     return c[0]
 
 
-def lock_commits() -> list[str]:
-    return commits_touching(str(LOCK.relative_to(ROOT)))
+def lock_commits(root: Path | None = None) -> list[str]:
+    return commits_touching(LOCK_REL, root)
 
 
-def countable_after() -> pd.Timestamp | None:
+def countable_after(root: Path | None = None) -> pd.Timestamp | None:
     """The time a schedule day's open must follow to be countable: the later of the declaration
-    commit's and the first lock commit's author times (fixed by the first lock commit; a later re-lock
-    never moves it). None while no lock is committed."""
-    locks = lock_commits()
+    commit's and the first lock commit's author times (fixed by the first lock commit, fcf9855; a later re-lock
+    never moves it, and neither does a merge or a side branch: ``commits_touching``). None while no lock is
+    committed. ``root``: the git repository (this one by default)."""
+    locks = lock_commits(root)
     if not locks:
         return None
-    return max(author_time(declaration_commit()), author_time(locks[0]))
+    return max(author_time(declaration_commit(root), root), author_time(locks[0], root))
 
 
 def open_utc(day) -> pd.Timestamp:
@@ -338,8 +434,9 @@ def make_lock(now=None) -> dict:
         raise Refused("src/fearsignal has uncommitted changes")
     return {"what": "CW's lock (research/trading/long/CW.md 6.1): SHA-256 of each locked file, git's tree of "
                     "src/fearsignal at HEAD, src/fearsignal's git-free content hash (cw_lock.src_sha256), the SHA-256 "
-                    "of the static config files CW's inputs depend on (cw_lock.CONFIG_LOCKED), and the environment. "
-                    "It takes effect at the git author time of the commit that adds it.",
+                    "of the static files CW's inputs depend on (cw_lock.CONFIG_LOCKED: config files and the dev run's "
+                    "CW1 events), and the environment. It takes effect at the git author time of the commit that adds "
+                    "it; commit it alone, before any tracker run (cw_lock.check_committed).",
             "files": {f: sha256(f) for f in LOCKED},
             "src_fearsignal_tree": src_tree(),
             "src_fearsignal_sha256": src_sha256(),
@@ -370,12 +467,82 @@ def fearsignal_origins() -> dict[str, str | None]:
     return out
 
 
+def _cache_used(origin: Path, cache: Path) -> bytes | None:
+    """The bytes of ``cache`` when importlib's source loader would run it in place of the source ``origin``
+    (SourceLoader.get_code's rules): this interpreter's magic number, at least 16 bytes and no unknown flag; then a
+    hash-based cache whenever it is unchecked, or check_hash_based_pycs is "never", and a checked one (or any, under
+    "always") only when its recorded hash is the source's; a timestamp cache when its recorded mtime (int, low 32
+    bits) and size (low 32 bits) are the source's. None when it does not exist or the loader would ignore it."""
+    try:
+        data = cache.read_bytes()
+        st = origin.stat()
+    except OSError:
+        return None
+    if data[:4] != importlib.util.MAGIC_NUMBER or len(data) < 16:
+        return None
+    flags = int.from_bytes(data[4:8], "little")
+    if flags & ~0b11:
+        return None
+    if flags & 0b1:                                         # hash-based
+        mode = _imp.check_hash_based_pycs
+        if mode != "never" and (flags & 0b10 or mode == "always"):
+            try:
+                if data[8:16] != importlib.util.source_hash(origin.read_bytes()):
+                    return None
+            except OSError:
+                return None
+        return data
+    if int.from_bytes(data[8:12], "little") != (int(st.st_mtime) & 0xFFFFFFFF) \
+            or int.from_bytes(data[12:16], "little") != (st.st_size & 0xFFFFFFFF):
+        return None
+    return data
+
+
+def stale_caches(modules=None) -> list[str]:
+    """The bytecode caches Python would run in place of a checked module's source although they do not hold the code
+    compiled from it (review finding V4-1). ``modules``: {name: module} (by default every loaded fearsignal module and
+    every locked module). For each, the caches Python would consult (``__spec__.cached`` and
+    ``importlib.util.cache_from_source`` of its source at the running sys.pycache_prefix and optimisation level) that
+    exist and that the loader would accept (``_cache_used``) must unmarshal to a code object equal to
+    compile(source, origin, "exec", dont_inherit=True) at the interpreter's optimisation level."""
+    if modules is None:
+        modules = {n: m for n, m in list(sys.modules.items())
+                   if m is not None and (n in LOCKED_MODULES or n == "fearsignal" or n.startswith("fearsignal."))}
+    bad = []
+    for name, m in sorted(modules.items()):
+        spec = getattr(m, "__spec__", None)
+        origin = getattr(spec, "origin", None) or getattr(m, "__file__", None)
+        if not origin or not str(origin).endswith(".py"):
+            continue                                        # check_modules refuses a module not loaded from a .py
+        src = Path(origin)
+        caches = {str(getattr(spec, "cached", None) or "")}
+        try:
+            caches.add(importlib.util.cache_from_source(str(src)))
+        except (NotImplementedError, ValueError):
+            pass
+        for c in sorted(x for x in caches if x):
+            data = _cache_used(src, Path(c))
+            if data is None:
+                continue
+            try:
+                code = marshal.loads(data[16:])
+                ok = code == compile(src.read_bytes(), str(src), "exec", dont_inherit=True)
+            except Exception:                               # unreadable, not code, a source that does not compile
+                ok = False
+            if not ok:
+                bad.append(f"{name}: {c} is a bytecode cache Python would run in place of {src}, and it does not hold "
+                           f"that source's code")
+    return bad
+
+
 def check_modules() -> dict:
-    """The modules the process runs (review findings V3-4, V3-5): each of cw, cw_lock, cw_paper, cw_read, cw_dev and
-    livecal (imported here if not yet loaded) from its locked path under ROOT, so is every reference one of them
-    holds to another (e.g. cw_paper.cw) and the running script; and every loaded fearsignal module (the ones the
+    """The modules the process runs (review findings V3-4, V3-5, V4-1): each of cw, cw_lock, cw_paper, cw_read, cw_dev
+    and livecal (imported here if not yet loaded) from its locked path under ROOT, so is every reference one of them
+    holds to another (e.g. cw_paper.cw) and the running script; every loaded fearsignal module (the ones the
     tracker and the read use are imported first) from a .py file under the directory the fearsignal package was
-    imported from, which ``check_src`` requires to be ROOT/src/fearsignal. Refuses otherwise."""
+    imported from, which ``check_src`` requires to be ROOT/src/fearsignal; and no bytecode cache Python would run in
+    place of any of those sources unless it holds the code compiled from it (``stale_caches``; a cache Python would
+    ignore passes). Refuses otherwise."""
     bad = []
 
     def where(m) -> Path | None:
@@ -414,6 +581,11 @@ def check_modules() -> dict:
         raise Refused(f"modules loaded from outside the locked tree (a shadowing file, a bytecode or extension module, "
                       f"another checkout): {bad[:6]}: remove the shadowing files and run the locked code from this "
                       f"checkout (PYTHONPATH={ROOT / 'src'})")
+    stale = stale_caches()
+    if stale:
+        raise Refused(f"bytecode caches that do not hold their sources' code, which Python would run in place of the "
+                      f"locked sources (review finding V4-1): {stale[:6]}: delete those cache files (or the __pycache__ "
+                      f"directories holding them; Python writes them again from the sources), then rerun")
     return {"modules": len(LOCKED_MODULES), "fearsignal_modules": len(fearsignal_origins())}
 
 
@@ -439,7 +611,8 @@ def check_src(lock: dict) -> str:
 
 
 def check_config(lock: dict) -> dict:
-    """The static config files (CONFIG_LOCKED) against the lock's config_files."""
+    """The static files (CONFIG_LOCKED: the two config files and the dev run's CW1 events) against the lock's
+    config_files."""
     want = lock.get("config_files")
     if not isinstance(want, dict):
         raise Refused(f"{LOCK.name} has no config_files: {RELOCK}")
@@ -513,8 +686,10 @@ _RUN = {"fd": None, "depth": 0, "what": None}
 @contextmanager
 def run_lock(what: str):
     """Hold the exclusive run lock (RUN_LOCK, fcntl.flock, non-blocking) for the body: one CW run at a time (the
-    tracker live, its dry run, the rehearsal, the read). Re-entrant within one process (main() calls run()). Refuses,
-    writing nothing, when another run holds it. The kernel releases it when the process ends, a crash included."""
+    tracker live, its dry run, the rehearsal, the read, a correction: cw_paper.correct). Re-entrant within one process
+    (main() calls run()). Refuses, writing nothing, when another run holds it. The kernel releases it when the process
+    ends, a crash included. Any other failure to open or lock RUN_LOCK (its directory missing, a permission, a file
+    system without locks) is a declared refusal naming the file (round 5, K): the directory is never created here."""
     if _RUN["depth"]:
         _RUN["depth"] += 1
         try:
@@ -523,14 +698,21 @@ def run_lock(what: str):
             _RUN["depth"] -= 1
         return
     p = Path(RUN_LOCK)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(p, os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        fd = os.open(p, os.O_RDWR | os.O_CREAT, 0o644)
+    except OSError as exc:
+        raise Refused(f"the run lock {p} cannot be opened ({exc.strerror or exc}; its directory must exist and be "
+                      f"writable, and the lock must be a regular file): fix that, then rerun ({what} wrote "
+                      f"nothing)") from None
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
+    except OSError as exc:
         os.close(fd)
-        raise Refused(f"another CW run holds {p} (one run at a time: the tracker, its dry run, the rehearsal and the "
-                      f"read): wait until it ends, then rerun ({what} wrote nothing)") from None
+        if exc.errno in (errno.EWOULDBLOCK, errno.EAGAIN):
+            raise Refused(f"another CW run holds {p} (one run at a time: the tracker, its dry run, the rehearsal, the "
+                          f"read and a correction): wait until it ends, then rerun ({what} wrote nothing)") from None
+        raise Refused(f"the run lock {p} cannot be taken ({exc.strerror or exc}; a file system without flock?): run "
+                      f"with data/raw on a local file system, then rerun ({what} wrote nothing)") from None
     _RUN.update(fd=fd, depth=1, what=what)
     try:
         yield

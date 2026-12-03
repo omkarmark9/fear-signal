@@ -20,21 +20,30 @@ both lists, per key (an exit's ticker and date; a re-scale's ticker, effective, 
 order (review finding V3-3, ``replay``): a declaration of a key that stands is a no-op (reported in the session
 file), a retraction of a key that does not stand refuses, a key may be declared again after its retraction, and a
 declaration and a retraction of one key at one declared_utc (a tie: no order) refuse. On the live path (no
-injected plan) the git history of both files, the working copy included, is checked append-only before anything
-is read.
+injected plan) the lock on disk must be HEAD's committed lock, whose src hash a committed revision records
+(cw_lock.check_committed, review finding VD4-1: a session recorded on a lock written and not committed could carry
+a src hash the read can never find; the command line checks it before the data load, and run() first thing), and
+the git history of both files, the working copy included, is checked append-only before anything is read.
 
 Every run (live, dry run and rehearsal) first checks each locked file's SHA-256 against
 config/trading_long_cw_lock.json, the modules loaded (cw, cw_lock, cw_paper, cw_read, cw_dev and livecal each from
 its locked path, every fearsignal module from a .py file under this checkout's src/fearsignal: review findings
-V3-4, V3-5), that src/fearsignal holds no file but .py sources outside __pycache__/, the content hash of
-src/fearsignal against the lock's src_fearsignal_sha256 (cw_lock.src_sha256: git-free, every file but bytecode
-caches in __pycache__/), that the fearsignal package is imported from this checkout's src/fearsignal, and the
-static config files the inputs depend on (config/frozen_v3.json, config/trading_inputs.json) against the lock's
-config_files (cw_lock.check_files: not git, not the tree's cleanliness), and refuses, writing nothing, on a
+V3-4, V3-5; and no bytecode cache that Python would run in place of one of those sources unless it holds the code
+compiled from it: review finding V4-1), that src/fearsignal holds no file but .py sources outside __pycache__/,
+the content hash of src/fearsignal against the lock's src_fearsignal_sha256 (cw_lock.src_sha256: git-free, every
+file but bytecode caches in __pycache__/), that the fearsignal package is imported from this checkout's
+src/fearsignal, and the static files the inputs depend on (config/frozen_v3.json, config/trading_inputs.json and
+the dev run's outputs/trading/long/CW/dev/events_CW1.csv, which the read pools: review finding V4-3) against the
+lock's config_files (cw_lock.check_files: not git, not the tree's cleanliness), and refuses, writing nothing, on a
 mismatch: run the locked code, or replace the lock (free before the first countable schedule day; after it an
-operational re-lock as CW.md's builder record defines it, or an amendment logged in LOG.md). One CW run at a time:
-the tracker (live, dry run, rehearsal) and the read hold an exclusive lock (cw_lock.run_lock, data/raw/cw_run.lock)
-for the whole run, and a second run refuses, writing nothing. A read result in the reads directory that is empty
+operational re-lock as CW.md's builder record defines it, or an amendment logged in LOG.md). Every live data load
+(``live_data``: the tracker's and the read's) first checks model 1's fear panel, data/raw/dev.parquet and
+data/raw/holdout.parquet, which the live rule features are computed from, against config/trading_inputs.json's
+SHA-256 for each (review finding V4-2), and refuses, writing nothing, when either differs or is missing; both
+hashes are among the input files' SHA-256 every session file and the read's start record carry. One CW run at a
+time: the tracker (live, dry run, rehearsal), the read and a correction (``correct``) hold an exclusive lock
+(cw_lock.run_lock, data/raw/cw_run.lock) for the whole run, and a second run refuses, writing nothing. A read
+result in the reads directory that is empty
 or not a complete JSON object refuses every run, naming the file and the operator's step (``read_doc``: review
 finding V3C-1). It refuses a stale panel (a later session's bars are final but the caches
 end earlier), a broken one (price dates that are not the sessions the exchange held from the anchor, or
@@ -44,11 +53,17 @@ a session whose bars are not final yet, and a session whose next session the NYS
 (extend them: operational, CW.md 10.8). It writes only under outputs/trading/long/CW/paper/ (or --out),
 append-only:
 
-- pinned_closes.json  written once, by the tracker's first real run (the one writing its first session
-                 file), whole and exclusive (``write_new``): every name's raw close on every session from the 2024-01-02 anchor
-                 through the last session before the tracker's start, as that run's data give them. Its
-                 SHA-256 is in every session file; a run refuses if it changed or is missing. A dry run writes
-                 nothing; a rerun never rewrites it (the rehearsal pins from dev data);
+- pinned_closes.json  written by the tracker's first real run (the one writing its first session file), whole and
+                 exclusive (``write_new``): every name's raw close on every session from the 2024-01-02 anchor
+                 through the last session before the tracker's start, as that run's data give them. It is part of
+                 the record once the first session file records its SHA-256 (in every session file); from then on
+                 a run refuses if it changed or is missing, and nothing rewrites it. Until then it follows the
+                 rerun (review finding V4C-1): a pin left by a first run killed before its first session file is
+                 recomputed from the rerun's data and, if its bytes differ, saved whole under crash_repairs/,
+                 recorded (crash_repairs.jsonl, kind pin_replaced: the old and new SHA-256 and the saved file; the
+                 first session file lists it) and replaced (temporary file, fsync, os.replace, directory fsync), so
+                 the pin equals a clean first run's on the rerun's data. A dry run writes nothing (it reports a
+                 planned replacement); the rehearsal pins from dev data;
 - tickets.jsonl  at each schedule day's close: every buy, roll and sell for the next open, per variant; each
                  buy and roll records its schedule slot; a name the variant still holds is never bought again;
 - fills.jsonl    at the next session's close: the open used, or "not entered" (no open, or untradable at
@@ -69,7 +84,8 @@ append-only:
                  buy and roll tickets issued for it (selection_revised, deduplicated across runs);
 - crash_repairs.jsonl  every repair after a kill (see "Crash safety"), each recorded before the repair: a cut of
                  an incomplete session's rows and torn bytes (file, offset, byte count, SHA-256, the ids cut, the
-                 cut bytes saved whole under crash_repairs/), or a file moved aside;
+                 cut bytes saved whole under crash_repairs/), a file moved aside, or a pin that no session file
+                 recorded yet replaced by the rerun's (pin_replaced; the old pin saved whole);
 - session_<date>.json, written once per session, whole and exclusive (``write_new``), last: counts, next
                  open's actions, the tier, the slot it processed (and any slot issued late), the inputs' SHA-256
                  (the input files; the declarations files: exits, splits and config/live_closures.json; the panel
@@ -132,13 +148,16 @@ crash_repairs.jsonl (file, offset, byte count, SHA-256, the ids cut; the id carr
 a second tear at the same offset with other bytes is a second record), and only then cuts the file at the offset.
 A kill anywhere in that sequence is repaired by the rerun: an identical saved file is kept, a recorded cut is not
 recorded twice, and a torn record in crash_repairs.jsonl is saved whole and replaced, first thing in the next
-write phase, by a record of kind torn_record that notes it (replaces_torn_record). So the rerun's rows replace the
-partial run's whatever changed in between (the data, the calendar, the clock: late flags), and the record equals a
-clean run's apart from the crash repairs, which the session file lists (every record for the session, earlier
-partial reruns' included) and the read reports. A provisional tail must be contiguous: a complete session's row or
-a correction row after the first provisional row refuses, naming the file and the offsets (the file was changed
-after the kill): restore the file from a copy taken before that change, then rerun. ``correct`` refuses while a
-file has provisional rows or a torn tail (run the tracker first). A leftover temporary (.tmp-*) is ignored by
+write phase, by a record of kind torn_record that notes it (replaces_torn_record). A pin no session file records
+yet follows the rerun's data the same way (``pinned``, kind pin_replaced, review finding V4C-1). So the rerun's rows
+(and, on the tracker's first session, its pin) replace the partial run's whatever changed in between (the data, the
+calendar, the clock: late flags), and the record equals a clean run's apart from the crash repairs, which the
+session file lists (every record for the session, earlier partial reruns' included) and the read reports. A
+provisional tail must be contiguous: a complete session's row or a correction row after the first provisional row
+refuses, naming the file and the offsets (the file was changed after the kill): restore the file from a copy taken
+before that change, then rerun. ``correct`` holds the run lock for its whole run (review finding V4C-2: it refuses,
+writing nothing, while a tracker run, the read or another correction holds it) and refuses while any of the five
+files has provisional rows or a torn tail (run the tracker first). A leftover temporary (.tmp-*) is ignored by
 every reader and removed by the next real run or rehearsal. An empty or partial session file or pin (only an
 earlier version, which wrote them in place, could leave one): the next real run moves it aside to
 .partial-<name>.<sha256 prefix>, records it, and writes it again; a dry run refuses until then (the step: a real
@@ -184,7 +203,7 @@ import cw  # noqa: E402
 import cw_lock  # noqa: E402
 import livecal  # noqa: E402
 
-from fearsignal import universe  # noqa: E402
+from fearsignal import data as fs_data, universe  # noqa: E402
 from fearsignal.trading import calendar, engine, gates, signals  # noqa: E402
 
 ROOT = cw.ROOT
@@ -192,6 +211,11 @@ PAPER = ROOT / "outputs" / "trading" / "long" / "CW" / "paper"
 READS = ROOT / "outputs" / "trading" / "long" / "CW" / "prospective"
 EXITS = ROOT / "config" / "trading_long_cw_exits.json"
 SPLITS = ROOT / "config" / "trading_long_cw_splits.json"
+# model 1's fear panel, which trading/live.state computes the live rule features from (review finding V4-2): checked
+# against config/trading_inputs.json before every live data load, and hashed with the other input files
+RAW = fs_data.RAW
+INPUTS_LOCK = ROOT / "config" / "trading_inputs.json"
+FEAR_PANEL = ("dev.parquet", "holdout.parquet")
 PIN = "pinned_closes.json"
 TMP_PREFIX, PARTIAL_PREFIX = ".tmp-", ".partial-"   # never matched by session_*.json, *.jsonl or the pin's name
 REPAIRS = "crash_repairs"          # crash_repairs.jsonl (the records) and crash_repairs/ (the bytes cut, whole)
@@ -248,17 +272,44 @@ def cut(data: Data, D) -> Data:
 
 def input_sha256() -> dict:
     """SHA-256 of the live input files CW's data come from (prospective.live_inputs_sha256() less model 2's
-    own files): model 1's live panel, the trading price cache and the archive."""
+    own files): model 1's live panel, the trading price cache and the archive; and model 1's fear panel,
+    data/raw/dev.parquet and data/raw/holdout.parquet (review finding V4-2; None for a missing file)."""
     from fearsignal.trading import prospective
-    return {k: v for k, v in prospective.live_inputs_sha256().items()
-            if k in ("live.parquet", "trade_ohlcv_live.parquet") or k.startswith("archive/")}
+    out = {k: v for k, v in prospective.live_inputs_sha256().items()
+           if k in ("live.parquet", "trade_ohlcv_live.parquet") or k.startswith("archive/")}
+    for f in FEAR_PANEL:
+        out[f] = _sha(RAW / f) if (RAW / f).exists() else None
+    return out
+
+
+def check_fear_panel(sha: dict) -> dict:
+    """Model 1's fear panel (data/raw/dev.parquet and data/raw/holdout.parquet: trading/live.state computes the live
+    rule features from them) against config/trading_inputs.json (review finding V4-2). ``sha``: ``input_sha256()``.
+    Refuses, writing nothing, when either file is missing or its SHA-256 is not the one that file records. Model 2's
+    protocol.check_inputs checks more files and git as well, so CW checks these two itself."""
+    try:
+        want = json.loads(INPUTS_LOCK.read_text())["sha256"]
+    except (OSError, ValueError, KeyError, TypeError):
+        want = None
+    if not isinstance(want, dict):
+        raise cw_lock.Refused(f"{INPUTS_LOCK} is missing or has no sha256 table: restore it as committed, then rerun")
+    bad = {f: {"locked": want.get(f), "on_disk": sha.get(f)} for f in FEAR_PANEL
+           if not want.get(f) or sha.get(f) != want.get(f)}
+    if bad:
+        raise cw_lock.Refused(f"model 1's fear panel in {RAW} is not the locked one ({bad}; on_disk None: the file is "
+                              f"missing): the live rule features are computed from it, so nothing was loaded or "
+                              f"written: restore dev.parquet and holdout.parquet as config/trading_inputs.json records "
+                              f"them, then rerun")
+    return {f: sha[f] for f in FEAR_PANEL}
 
 
 def live_data(closed) -> Data:
     """Model 2's live inputs, as trading-live builds them (reads the live caches; pulls nothing). The input
-    files are hashed before and after loading; a refresh in between refuses."""
+    files are hashed before and after loading; a refresh in between refuses. Model 1's fear panel is checked against
+    config/trading_inputs.json first (``check_fear_panel``), before anything is loaded."""
     from fearsignal.trading import live
     sha = input_sha256()
+    check_fear_panel(sha)
     try:
         mk, st, rf, prices, report = live.state(closed=closed)
     except RuntimeError as exc:                  # e.g. the two live caches end on different sessions
@@ -928,20 +979,26 @@ def cut_tail(out: Path, name: str, tail: dict, D, stamp: dict) -> dict:
 
 
 def correct(out: Path, name: str, original_id: str, fields: dict, reason: str, now=None) -> dict:
-    """A correction: a new row citing the original. Nothing is rewritten or deleted. Refuses while the file holds an
+    """A correction: a new row citing the original. Nothing is rewritten or deleted. It holds the run lock for its
+    whole run (review finding V4C-2: a correction racing a tracker run could follow that run's provisional rows, and
+    every rerun would then refuse), so it refuses, writing nothing, while a tracker run, the read or another
+    correction holds it. It refuses while any of the five files (tickets, fills, marks, exits, divergences) holds an
     incomplete session's rows or a torn line (run the tracker first: the correction would lie inside the tail its
     next run cuts)."""
-    rows = read_rows(out, name)
-    if original_id not in {r["id"] for r in rows}:
-        raise cw_lock.Refused(f"{original_id} is not in {name}.jsonl")
-    if provisional_tail(out, name) is not None:
-        raise cw_lock.Refused(f"{name}.jsonl holds an incomplete session's rows or a torn line: run the tracker first, "
-                              f"then append the correction")
-    k = sum(1 for r in rows if r.get("corrects") == original_id) + 1
-    row = {"id": f"C:{original_id}:{k}", "corrects": original_id, "fields": fields, "reason": reason,
-           "code_sha256": code_sha256(), "written_utc": iso(now or livecal.now_utc())}
-    append_rows(out, name, [row])
-    return row
+    with cw_lock.run_lock("a correction"):
+        rows = read_rows(out, name)
+        if original_id not in {r["id"] for r in rows}:
+            raise cw_lock.Refused(f"{original_id} is not in {name}.jsonl")
+        done = done_sessions(out)
+        busy = [f"{k}.jsonl" for k in FILES if provisional_tail(out, k, done) is not None]
+        if busy:
+            raise cw_lock.Refused(f"{busy} hold an incomplete session's rows or a torn line: run the tracker first, "
+                                  f"then append the correction (nothing was written)")
+        k = sum(1 for r in rows if r.get("corrects") == original_id) + 1
+        row = {"id": f"C:{original_id}:{k}", "corrects": original_id, "fields": fields, "reason": reason,
+               "code_sha256": code_sha256(), "written_utc": iso(now or livecal.now_utc())}
+        append_rows(out, name, [row])
+        return row
 
 
 def corrected(rows: list[dict]) -> list[dict]:
@@ -1153,7 +1210,8 @@ def _pin_doc(path: Path) -> dict | None:
 def load_pin(out: Path) -> tuple[pd.DataFrame | None, dict | None]:
     """(closes, record) of the pinned closes in ``out``, checked against the SHA-256 the first session file
     records; (None, None) when there is no pin and no session file records one. A pin that is missing or
-    changed after the first session file recorded it refuses."""
+    changed after the first session file recorded it refuses. A pin no session file records yet is returned as it
+    stands (``pinned`` decides whether the run keeps it)."""
     path = out / PIN
     recs = session_records(out)
     want = (recs[0].get("pinned_closes") or {}).get("sha256") if recs else None
@@ -1173,21 +1231,66 @@ def load_pin(out: Path) -> tuple[pd.DataFrame | None, dict | None]:
     return pin_frame(doc), _pin_info(doc, sha)
 
 
-def pinned(data: Data, out: Path, plan: Plan, dry_run: bool = False) -> tuple[pd.DataFrame, dict]:
-    """The pinned closes and their record. The tracker's first real run (no session file yet) writes them from
-    its data, exclusive create; later runs read and check them. A dry run writes nothing, and a rerun never
-    rewrites the pin (one left by a run that stopped before its first session file is kept)."""
+def pinned(data: Data, out: Path, plan: Plan, dry_run: bool = False, now=None,
+           report: list | None = None) -> tuple[pd.DataFrame, dict]:
+    """The pinned closes and their record. Once the first session file records the pin (its SHA-256), the pin is part
+    of the record: later runs read and check it (``load_pin``), and nothing rewrites it. Until then the pin is the
+    one this run's data give (``pin_doc``; review finding V4C-1, "the pin follows the rerun"): the tracker's first
+    real run writes it, exclusive create; a pin left by a first run killed before its first session file is kept if
+    its bytes are this run's, and otherwise replaced (``_replace_pin``: the old pin saved whole, the replacement
+    recorded in crash_repairs.jsonl as kind pin_replaced, for the first session, whose file lists it; then the new
+    pin written atomically), so the pin equals a clean first run's on this run's data. A dry run writes nothing.
+    ``now``: the run's clock (the repair record's written_utc); ``report``: a list the planned or made replacement's
+    record is appended to."""
     pin, info = load_pin(out)
-    if pin is not None:
+    if session_records(out):
+        if pin is None:
+            raise cw_lock.Refused(f"{out} has session files but no {PIN}: a record written before the closes were "
+                                  f"pinned")
         return pin, info
-    if out.exists() and any(out.glob("session_*.json")):
-        raise cw_lock.Refused(f"{out} has session files but no {PIN}: a record written before the closes were pinned")
     doc = pin_doc(data, plan.track_from)
     text = json.dumps(doc, allow_nan=False) + "\n"
-    info = _pin_info(doc, hashlib.sha256(text.encode()).hexdigest())
+    new = text.encode()
+    new_info = _pin_info(doc, hashlib.sha256(new).hexdigest())
+    if pin is None:
+        if not dry_run:
+            write_new(out / PIN, text)                      # exclusive and whole
+        return pin_frame(doc), new_info
+    old = (out / PIN).read_bytes()
+    if old == new:
+        return pin, info                                    # the rerun's data give the same pin: kept
+    dates = data.prices.dates[data.prices.dates >= pd.Timestamp(plan.track_from)]
+    first = str((dates[0] if len(dates) else pd.Timestamp(plan.track_from)).date())
+    old_sha, new_sha = hashlib.sha256(old).hexdigest(), new_info["sha256"]
+    rec = {"id": f"R:{first}:{PIN}.{old_sha[:12]}.{new_sha[:12]}", "kind": "pin_replaced", "session": first,
+           "file": PIN, "bytes": len(old), "sha256": old_sha, "sha256_new": new_sha,
+           "saved": f"{REPAIRS}/{PIN}.{old_sha[:12]}.bytes",
+           "note": f"{PIN} was written by a first run killed before its first session file (so it was never part of "
+                   f"the record) and this run's data give other closes: the old pin is saved whole and replaced by "
+                   f"this run's (review finding V4C-1)",
+           "code_sha256": code_sha256(), "written_utc": iso(now) if now is not None else None}
+    if report is not None:
+        report.append(rec)
     if not dry_run:
-        write_new(out / PIN, text)                          # exclusive and whole: written once
-    return pin_frame(doc), info
+        _replace_pin(out, old, new, rec)
+    return pin_frame(doc), new_info
+
+
+def _replace_pin(out: Path, old: bytes, new: bytes, rec: dict) -> None:
+    """Replace a pin no session file records yet (``pinned``): the old bytes are saved whole (``_save_whole``, kept if
+    already saved), the replacement is recorded in crash_repairs.jsonl (fsynced; not recorded twice), and only then
+    is the new pin written: a temporary file in the same directory (written, flushed, fsynced), os.replace onto the
+    pin's name (atomic: a kill leaves the old pin or the new one, and at most a temporary the next real run removes),
+    then the directory fsynced. Each step is repeatable, so a kill anywhere in it is repaired by the rerun."""
+    _save_whole(out / rec["saved"], old)
+    _record_repair(out, rec)
+    tmp = out / f"{TMP_PREFIX}{PIN}.{os.getpid()}.{uuid.uuid4().hex[:8]}"
+    with open(tmp, "xb") as fh:
+        fh.write(new)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, out / PIN)
+    _fsync_dir(out)
 
 
 def recorded_closes(out: Path, pin: pd.DataFrame | None = None) -> pd.DataFrame:
@@ -1777,10 +1880,11 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
     if interim is not None:
         srec["interim"] = interim
     if dry_run:
-        if tails or moved_files or torn_rec:
+        pin_rep = [r for r in ctx.get("pin_replace") or [] if r.get("session") == str(D.date())]
+        if tails or moved_files or torn_rec or pin_rep:
             srec["crash_repair_planned"] = {"cut": [{k: v for k, v in tl.items() if k != "_cut"}
                                                     for tl in tails.values()], "moved": moved_files,
-                                            "torn_record": torn_rec}
+                                            "torn_record": torn_rec, "pin_replaced": pin_rep}
         return {"session": srec, "rows": rows}
     out.mkdir(parents=True, exist_ok=True)
     if torn_rec is not None:                                # replaced by this record even when no new cut is recorded
@@ -1863,13 +1967,15 @@ def moved_aside(out: Path) -> list[dict]:
 
 def prepare(data: Data, out: Path, exits: dict, plan: Plan | None = None, dry_run: bool = False,
             lock: dict | None = None, late_raw: dict | None = None, git_head: str | None = None,
-            splits_sha256: str | None = None, noops: list | None = None) -> tuple[cw.Rule, dict]:
+            splits_sha256: str | None = None, noops: list | None = None, now=None) -> tuple[cw.Rule, dict]:
     """The rule on the data, with the $5 floor of every recorded session (pinned and per session) from the
     recorded closes, and of every late session from the raw closes it will record (``late_closes``), and the
     context every session of the run records (the declarations files' SHA-256: exits, splits and declared closures,
     which are not locked, review item F; the declarations' no-ops). With ``plan``, the pinned closes are written
-    first when this is the tracker's first real run (``pinned``)."""
-    pin, pin_info = pinned(data, out, plan, dry_run) if plan is not None else load_pin(out)
+    first when this is the tracker's first real run, or replaced when a first run killed before its first session
+    file left a pin this run's data do not give (``pinned``; ``now``: the run's clock, for that record)."""
+    pin_rep: list = []
+    pin, pin_info = pinned(data, out, plan, dry_run, now=now, report=pin_rep) if plan is not None else load_pin(out)
     rec = recorded_closes(out, pin)
     if late_raw:
         extra = pd.DataFrame({pd.Timestamp(d): {tk: a["raw_close"] for tk, a in v.items()}
@@ -1883,7 +1989,7 @@ def prepare(data: Data, out: Path, exits: dict, plan: Plan | None = None, dry_ru
            "splits_sha256": splits_sha256 if splits_sha256 is not None else
            (cw_lock.sha256(SPLITS) if SPLITS.exists() else None),
            "closures_sha256": cw_lock.sha256(livecal.CLOSURES) if Path(livecal.CLOSURES).exists() else None,
-           "declaration_noops": list(noops or [])}
+           "declaration_noops": list(noops or []), "pin_replace": pin_rep}
     return cw.Rule(rf, data.prices), ctx
 
 
@@ -1891,8 +1997,9 @@ def run(data: Data, out: Path, now=None, plan: Plan | None = None, dry_run: bool
         exits: dict | None = None, splits: dict | None = None) -> list[dict]:
     """Process every pending session in order (each from rows through it only), after the lock check, holding the
     run lock (one CW run at a time). Without a ``plan`` (the live path, which reads git for the countable start
-    anyway) the declarations' history is checked append-only and the session files record git HEAD; with one (the
-    tests, the rehearsal) git is not read."""
+    anyway) the lock on disk must be HEAD's committed lock (cw_lock.check_committed, review finding VD4-1), the
+    declarations' history is checked append-only and the session files record git HEAD; with one (the tests, the
+    rehearsal) git is not read."""
     lock = cw_lock.check_files()                            # before anything is read or written
     with cw_lock.run_lock("the tracker" + (" (dry run)" if dry_run else "")):
         return _run(data, out, lock, now, plan, dry_run, exits, splits)
@@ -1901,6 +2008,8 @@ def run(data: Data, out: Path, now=None, plan: Plan | None = None, dry_run: bool
 def _run(data: Data, out: Path, lock: dict, now, plan: Plan | None, dry_run: bool, exits: dict | None,
          splits: dict | None) -> list[dict]:
     live = plan is None
+    if live:
+        cw_lock.check_committed()                           # VD4-1: HEAD's committed lock, before anything is read
     now = livecal.utc(now) if now is not None else livecal.now_utc()
     noops: list = []
     exits = load_exits(report=noops) if exits is None else exits
@@ -1931,8 +2040,11 @@ def _run(data: Data, out: Path, lock: dict, now, plan: Plan | None, dry_run: boo
                               f"writes them again")
     if not dry_run:
         repair(out)
-    late_raw, _ = late_closes(data, [data.prices.dates[k] for k in todo], recorded_closes(out), splits)
-    rule, ctx = prepare(data, out, exits, plan, dry_run, lock, late_raw=late_raw, git_head=head, noops=noops)
+    # the closes the run records against: the pin as this run will hold it (on the tracker's first session, the one
+    # its data give, which replaces a killed first run's: review finding V4C-1), computed without writing anything
+    pin_now, _ = pinned(data, out, plan, dry_run=True)
+    late_raw, _ = late_closes(data, [data.prices.dates[k] for k in todo], recorded_closes(out, pin_now), splits)
+    rule, ctx = prepare(data, out, exits, plan, dry_run, lock, late_raw=late_raw, git_head=head, noops=noops, now=now)
     return [session(rule, k, plan, out, now, {"source": data.source, **data.report}, dry_run=dry_run, ctx=ctx)
             for k in todo]
 
@@ -1955,8 +2067,9 @@ def _rehearse(first, last, out: Path, countable_after, lock: dict) -> dict:
     repair(out)
     full = dev_data()
     plan = make_plan(full.prices.dates, track_from=first, countable_after=countable_after)
-    rule, ctx = prepare(full, out, {}, plan, lock=lock)
     days = [k for k, d in enumerate(full.prices.dates) if first <= d <= last]
+    now0 = livecal.close_utc(full.prices.dates[days[0]]) + pd.Timedelta(minutes=31) if days else None
+    rule, ctx = prepare(full, out, {}, plan, lock=lock, now=now0)
     log = []
     for k in days:
         D = full.prices.dates[k]
@@ -1983,6 +2096,7 @@ def main(argv=None, now=None) -> int:
         print(json.dumps(rehearse(*a.rehearse_dev, out, a.countable_after), indent=1))
         return 0
     with cw_lock.run_lock("the tracker" + (" (dry run)" if a.dry_run else "")):   # held while the data load, too
+        cw_lock.check_committed()                           # VD4-1: HEAD's committed lock, before the data load
         data = live_data(closed=livecal.closures())
         res = run(data, out, now=now, dry_run=a.dry_run)
     print(json.dumps(res, indent=1, default=str))

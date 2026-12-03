@@ -9,9 +9,14 @@ the first 21 CW1 schedule days whose 09:30 New York open is later than the decla
 first lock commit (cw_lock.countable_after; LOG.md: a later re-lock never moves them).
 
 It refuses, computing and writing nothing:
+- unless the modules loaded are the locked ones (cw_lock.check_modules, first, also when a caller skips the lock
+  verification: each from its locked path, and no bytecode cache Python would run in place of a locked or fearsignal
+  source unless it holds that source's code, review finding V4-1);
 - before the bars of the sample's last session are final (its close + 30 minutes);
 - unless the locked files, src/fearsignal's content hash (src_fearsignal_sha256) and git tree, the place
-  fearsignal is imported from and the environment match the lock (the environment: unless --env-reason is
+  fearsignal is imported from, the static files the inputs depend on (the lock's config_files: the two config
+  files and outputs/trading/long/CW/dev/events_CW1.csv, the dev events the pooled IR_post uses, review finding
+  V4-3) and the environment match the lock (the environment: unless --env-reason is
   logged), and with any uncommitted change under research/trading/long, config, src/fearsignal,
   research/live/livecal.py or the test; unless both lists of the committed exits file
   (config/trading_long_cw_exits.json), its "exits" and its "retractions", and both lists of the committed
@@ -35,7 +40,9 @@ It refuses, computing and writing nothing:
   sample's last session (the rule's schedule counts the data's own dates from the anchor), no bar on a
   declared closure, usable bars for >= 90% of the universe less declared exits (never < 75%) in both
   caches on every one of those sessions, and every declared exit at the name's last usable bar. The data
-  are loaded and checked before the start record, so a gap that can be fixed spends nothing.
+  are loaded and checked before the start record, so a gap that can be fixed spends nothing; the live data load
+  (cw_paper.live_data) first checks model 1's fear panel, data/raw/dev.parquet and holdout.parquet, against
+  config/trading_inputs.json (review finding V4-2), and the start record's input SHA-256s include both.
 Declared exits are the committed file's (its exits less its retractions, cw_paper.load_exits) plus the
 read's --exited (the same ticker must carry the same date). Its start (window, last cohort, input SHA-256s,
 coverage, the pinned closes' record) is then written to the marker and the run log before any outcome is
@@ -50,7 +57,9 @@ closes since), because a later split re-scales the vendor's close and the floor 
 days and ND1's block on every day; every name-day where they disagree with the read's data is listed as a
 correction of fact. IR_post, which sets the tier with the claim and sizes Tier 1, is sizing.ir_post over the
 sample's CW1 events only; the pooled dev-and-sample version is reported (LOG.md: F4, accepted on 2026-12-03
-before the countable start and before any sample data existed, governs in place of CW.md 6.7's wording).
+before the countable start and before any sample data existed, governs in place of CW.md 6.7's wording), with
+the SHA-256 of the dev events' bytes it read (dev_events_sha256, beside IR_post_pooled_dev_and_sample; the file is
+in the lock's config_files: review finding V4-3).
 Also reported: C3 as declared and like for like (the base net of the same round trip), and how the gate
 depends on the book's ramp (the gate over sessions with all three countable cohorts open, the
 cohort-equal-weight series, the share of the gate's sum from the first and last 42 sessions). Also reported: the tracker's crash repairs (crash_repairs.jsonl: each cut of an incomplete session's rows and
@@ -61,14 +70,22 @@ The result goes to outputs/trading/long/CW/prospective/read_<time>.json and a gi
 data/raw/cw_reads/, each written whole (cw_paper.write_new: temporary file, fsync, exclusive link; review finding
 V3C-1), and a completion record in the marker. The marker and the run log are appended one fsynced line at a
 time; a torn last line (bytes after the last newline: a kill mid-append) is never read as a line, and the next
-append replaces it and records it (replaces_torn_line). The read holds the run lock (cw_lock.run_lock) for its
-whole run: it refuses, writing nothing, while a tracker run or another read holds it.
+append replaces it and records it (replaces_torn_line); the run log's header is written with its first line, and
+what a kill inside that first write left of it is completed by the next line (a torn line at byte 0: the whole
+header again; review finding V4C-4). A kill while
+a result was written leaves at most a temporary (.tmp-read_*) in the result directory or the copies' directory;
+the next read, under the run lock and after its refusals, names every such temporary (name, bytes, SHA-256) in its
+start record and the run log and then removes it, before any outcome is computed (review finding V4C-3; named
+first, so a kill in between leaves the files named and present for the next read; .gitignore also ignores .tmp-*
+under outputs/trading/long/CW/, so the commit step cannot pick one up). The read holds the run lock (cw_lock.run_lock)
+for its whole run: it refuses, writing nothing, while a tracker run, a correction or another read holds it.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import sys
@@ -240,18 +257,47 @@ def _torn(path: Path) -> dict | None:
 
 def _put_line(path: Path, text: str, torn: dict | None, header: str = "") -> None:
     """One line at the end of ``path``, in place of its torn last line if it has one (the torn-tail rule: those bytes
-    were never a line), written, flushed and fsynced; ``header`` starts a new file."""
+    were never a line), written, flushed and fsynced; ``header`` starts a new file, and what a kill inside the file's
+    first write left of it is completed (review finding V4C-4): when the bytes kept (those before the torn line, or
+    the whole file) are a proper prefix of the header, as after a tear at byte 0 (the whole header written again) or
+    between the header's two newlines, the rest of the header is written before the line."""
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
+    hb = header.encode()
     with open(path, "xb" if new else "r+b") as fh:
         off = torn["offset"] if torn else fh.seek(0, 2)
+        kept = b""
+        if not new and 0 < off < len(hb):                   # what an earlier first write left of the header
+            fh.seek(0)
+            kept = fh.read(off)
+        lead = hb[len(kept):] if off < len(hb) and hb.startswith(kept) else b""
         fh.seek(off)
-        fh.write(((header if new else "") + text + "\n").encode())
+        fh.write(lead + (text + "\n").encode())
         fh.truncate()
         fh.flush()
         os.fsync(fh.fileno())
     if new:
         cw_paper._fsync_dir(path.parent)
+
+
+def leftover_temporaries() -> list[dict]:
+    """The temporaries a kill while the read wrote a result can leave (cw_paper.write_new's .tmp-read_*), in the
+    result directory and the copies' directory: each one's path, bytes and SHA-256 (review finding V4C-3)."""
+    found = []
+    for d in (OUT, COPIES):
+        for p in sorted(d.glob(cw_paper.TMP_PREFIX + "read_*")) if d.exists() else []:
+            if p.is_file():
+                b = p.read_bytes()
+                found.append({"file": _rel(p), "path": p, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()})
+    return found
+
+
+def remove_temporaries(found: list[dict]) -> None:
+    """Remove the temporaries ``leftover_temporaries`` found (after the start record names them)."""
+    for x in found:
+        Path(x["path"]).unlink(missing_ok=True)
+    for d in {Path(x["path"]).parent for x in found}:
+        cw_paper._fsync_dir(d)
 
 
 def _marker(rec: dict) -> None:
@@ -362,13 +408,13 @@ def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -
 
 
 def crash_repairs(paper: Path) -> dict:
-    """The tracker's crash repairs (crash_repairs.jsonl, review findings V3-2, V3C-2, V3C-3), reported: each record's
-    kind, session, file, offset, bytes, SHA-256 and ids cut, and whether its saved bytes (crash_repairs/) still hash
-    to the recorded SHA-256."""
+    """The tracker's crash repairs (crash_repairs.jsonl, review findings V3-2, V3C-2, V3C-3, V4C-1), reported: each
+    record's kind, session, file, offset, bytes, SHA-256 (and, for a replaced pin, the new pin's) and ids cut, and
+    whether its saved bytes (crash_repairs/) still hash to the recorded SHA-256."""
     rows = cw_paper.read_rows(paper, cw_paper.REPAIRS)
     out = []
     for r in rows:
-        x = {k: r.get(k) for k in ("id", "kind", "session", "file", "offset", "bytes", "sha256", "moved_to")
+        x = {k: r.get(k) for k in ("id", "kind", "session", "file", "offset", "bytes", "sha256", "sha256_new", "moved_to")
              if r.get(k) is not None}
         x["n_ids_cut"] = len(r.get("ids") or [])
         if r.get("saved"):
@@ -407,6 +453,7 @@ def preflight(now, rerun_reason, env_reason, closed, calendar_reason, exits, exi
         raise cw_lock.Refused("a declared closure needs a logged reason (--calendar-reason)")
     if exits and not exit_reason:
         raise cw_lock.Refused("declared exits need a logged reason (--exit-reason)")
+    cw_lock.check_modules()                    # V4-1: the locked modules, and no cache in place of their code
     smp = sample(closed, countable_after)
     due = livecal.close_utc(smp["last"]) + pd.Timedelta(minutes=30)
     if livecal.utc(now) < due:
@@ -570,11 +617,13 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded:
     # IR_post (F4, decided before the first countable day): the sample's events only; pooled reported
     irp = sizing.ir_post(tr["excess_net"].to_numpy(float), pd.to_datetime(tr["entry"]))
     irp.update(events="CW1 sample events at 10 bps", n_events=int(len(tr)))
-    dev = pd.read_csv(DEV_EVENTS)
+    dev_bytes = DEV_EVENTS.read_bytes()                  # V4-3: hashed as read (the file is in the lock's config_files)
+    dev = pd.read_csv(io.BytesIO(dev_bytes))
     allev = pd.concat([dev[["entry", "excess_net"]], tr[["entry", "excess_net"]]], ignore_index=True)
     pooled = sizing.ir_post(allev["excess_net"].to_numpy(float), pd.to_datetime(allev["entry"]))
     pooled.update(events="CW1 dev and sample events at 10 bps (CW.md 6.7 as first declared; reported only)",
-                  n_dev_events=int(len(dev)), n_sample_events=int(len(tr)))
+                  n_dev_events=int(len(dev)), n_sample_events=int(len(tr)), dev_events=_rel(DEV_EVENTS))
+    dev_sha = hashlib.sha256(dev_bytes).hexdigest()
     dec = decide(g["t"], g["mean_daily"], ev.get("mean", -1.0), out["CW1"]["gate_25bps"]["mean_daily"], irp["IR_post"])
     rep = {}
     c1 = F._ols_intercept(tr)
@@ -630,7 +679,8 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded:
     return {"variants": out, "P_CW": {"gate_t": g["t"], "p_one_sided": float(1 - norm.cdf(g["t"])),
                                       "gate_mean": g["mean_daily"], "event_mean": ev.get("mean"),
                                       "gate_mean_25bps": out["CW1"]["gate_25bps"]["mean_daily"]},
-            "IR_post": irp, "IR_post_pooled_dev_and_sample": pooled, "decision": dec, "reported": rep}
+            "IR_post": irp, "IR_post_pooled_dev_and_sample": pooled, "dev_events_sha256": dev_sha, "decision": dec,
+            "reported": rep}
 
 
 def tracker_differences(paper: Path, sig: pd.DataFrame, trades: pd.DataFrame) -> dict:
@@ -677,6 +727,9 @@ def _read(rerun_reason, env_reason, closed, calendar_reason, exited, exit_reason
     cov = check_data(data, smp, closed, exits)
     pin, pin_info, recorded = check_record(paper, smp, closed)
     code = tracker_code(paper, smp, cw_lock.load_lock())
+    # V4C-3: leftover temporaries of a killed read's result, named in the start record and the run log, then removed
+    # (after every refusal, before any outcome is computed; named first, so a kill in between leaves them named)
+    tmps = leftover_temporaries()
     stamp = livecal.iso(now).replace(":", "").replace("-", "")
     start = {"kind": "start", "time_utc": livecal.iso(now), "window": [str(smp["first"].date()), str(smp["last"].date())],
              "first_cohort": str(smp["cohorts"][0].date()), "last_cohort": str(smp["cohorts"][-1].date()),
@@ -684,10 +737,14 @@ def _read(rerun_reason, env_reason, closed, calendar_reason, exited, exit_reason
              "exits": {k: str(v.date()) for k, v in sorted(exits.items())}, "exits_read_declared": sorted(own),
              "exit_reason": exit_reason, "rerun_reason": rerun_reason, "env_reason": env_reason,
              "inputs_sha256": sha, "coverage": cov, "recorded_close_sessions": int(len(recorded)),
-             "pinned_closes": pin_info, "tracker_code": code}
+             "pinned_closes": pin_info, "tracker_code": code,
+             "removed_temporaries": [{k: v for k, v in x.items() if k != "path"} for x in tmps]}
     _marker(start)                                       # before any outcome is computed
+    removed = (f"; removed leftover temporaries of a killed read: "
+               f"{[(x['file'], x['bytes'], x['sha256']) for x in tmps]}" if tmps else "")
     _runlog(f"read started: window {start['window']}, cohorts {start['first_cohort']}..{start['last_cohort']}; "
-            f"reason: {rerun_reason or 'first read'}", now)
+            f"reason: {rerun_reason or 'first read'}{removed}", now)
+    remove_temporaries(tmps)
     res = compute(data, smp, paper, recorded)
     doc = {"family": "CW", "claim": "P-CW", **res, "coverage": cov, "start": start,
            "sample": {"first": str(smp["first"].date()), "last": str(smp["last"].date()), "n_sessions": smp["n_sessions"],

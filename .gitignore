@@ -14,3 +14,6 @@ data/raw/
 # Scratch
 *.log
 .DS_Store
+
+# CW: temporaries a kill can leave (cw_paper.write_new, the pin replacement); the next run or read removes them
+outputs/trading/long/CW/**/.tmp-*

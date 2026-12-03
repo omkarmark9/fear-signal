@@ -520,3 +520,24 @@ This is a single claim at one-sided α = 0.05. It is not part of model 2's P2-1/
    - A late session's re-based closes record the close, today's close, the factor and the declarations.
    - The refusal of an undeclared re-scale states the accepted window.
    - A vendor correction is declared effective on the first session after the last recorded one.
+
+*Builder's record, appended on 2026-12-03 before the first countable schedule day (2026-12-07 09:30 New York), after the fifth review (of `22e4dfa`); not part of the judge's text. Detail, reasons and the operator's step for each refusal: `research/trading/long/LOG.md`, "fifth review's fixes before the first countable schedule day". The rule, the schedule, the claim and the sample are unchanged.*
+
+1. **The live tracker runs only on the committed lock.** A live run or dry run refuses, writing nothing, unless both hold:
+   - the lock on disk is HEAD's committed lock, byte for byte;
+   - a committed revision of the lock records its src/fearsignal hash, with a git tree that hashes to it.
+
+   A re-lock is therefore four steps: commit the table edit alone, write the lock (`cw_lock.py --write`), commit the lock alone, and only then run the tracker. The tests and the rehearsal read no git.
+2. **Bytecode caches.** A tracker run, the rehearsal and the read refuse when Python would run a bytecode cache in place of a locked or fearsignal source and the cache does not hold that source's code. A cache Python would ignore passes. The operator deletes the cache.
+3. **Inputs.**
+   - Every live data load first checks model 1's fear panel (`data/raw/dev.parquet`, `data/raw/holdout.parquet`) against `config/trading_inputs.json`. The session files and the read's start record carry both hashes.
+   - The lock's static files now include the dev run's CW1 events, which the read pools for the reported IR_post. The read records the SHA-256 of the bytes it pooled.
+4. **The pin** (this qualifies item 3 of the second record above). It is written once it is part of the record, that is, once a session file records it. A pin left by a first run killed before its first session file is replaced by the rerun's when the bytes differ. The old pin is kept whole, and the replacement is recorded as `pin_replaced`, which the first session file lists.
+5. **Corrections** hold the run lock. They refuse while any ledger file holds an incomplete session's rows.
+6. **The read's files.**
+   - The read names the temporaries a killed read left (in its start record and the run log), then removes them.
+   - A kill inside the run log's first write leaves the header to the next line.
+7. **Calendar tables and the lock's history.**
+   - An operational re-lock's tables hold real calendar dates, written YYYY-MM-DD, in increasing order.
+   - The lock's history is read in full, across merges. The countable start is still fixed by the first lock commit (`fcf9855`).
+8. **The run lock.** A run lock that cannot be opened or taken is a declared refusal naming the file.
