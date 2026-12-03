@@ -7,6 +7,6 @@ Built by `research/live/extra_scores.py` from the write-once files in `outputs/l
 | 2026-11-27 | stressed (0.050, 0.58) |  |  |
 | 2026-11-30 | stressed (0.023, 0.59) |  |  |
 | 2026-12-01 | uneasy (0.071, 0.48) |  |  |
-| 2026-12-02 |  |  |  |
+| 2026-12-02 | uneasy (0.026, 0.57) |  |  |
 
-Sessions with a band outcome: 3; mean RPS 0.048. Calm-within-5 outcomes: 0. Volatility outcomes: 0.
+Sessions with a band outcome: 4; mean RPS 0.043. Calm-within-5 outcomes: 0. Volatility outcomes: 0.
