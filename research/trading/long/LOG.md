@@ -469,3 +469,126 @@ in place of CW.md 6.7's wording (round 1's item 3 above gives the reasons; `cw_r
   - all 87 CW1 and 37 CW2 events signalled in 2025, each held H to the dev run's exit session;
   - its session files record the pin (`aed0e156…`, 2024-01-02..2024-12-31), the lock (`f8ce1589…`) and the
     new exits file's SHA-256 (`30a8479f…`).
+
+## 2026-12-03: third review's fixes before the first countable schedule day (not amendments)
+
+The third review (of `23f43cd`) found that a crash on a roll day could leave a record the rerun refused with
+an IndexError (F1), that the tracker's lock check left src/fearsignal unchecked (V2-1), that a restored
+schedule day's record hid its slot from the revision check (V2-2), that the lock refusal's wording did not
+match CW.md, that the read accepted an empty or incomplete record (RV2-1), that a late session caught up
+after a split recorded re-scaled closes (RV2-2), and that a run with nothing pending still pinned the closes
+(F4). Every change below is to the tracker, the read or the lock check, made before the first countable
+schedule day (2026-12-07 09:30 New York); none touches the rule (cw.py and cw_dev.py are byte-identical), the
+schedule, the claim or the sample, so none is an amendment (CW.md 6.1; the countable start stays fixed by
+`fcf9855`).
+
+**A. Crash repair (`cw_paper.py`; F1).**
+- **A partial run of the session is ignored.** A rerun of session D ignores every row an earlier, partial
+  run of D left (data_through == D) when it computes the tickets, the exited and filled sets and the
+  divergences already recorded, regenerates them with the same ids, and appends only the ids not yet
+  present (the skeptic's patch, without putting ticket ids in the fill ids). On the same data the rerun
+  reproduces a clean run's five files and session file id for id. A ticket the partial run wrote that the
+  rerun does not reproduce (the data or the calendar changed in between) is void: listed in the session
+  file's `tickets_not_reproduced`, recorded (`V:crash_repair:not_reproduced:<D>`), never filled, held or
+  executed.
+- **An inconsistent closing ticket refuses.** A closing ticket that would execute at or before its
+  position's entry open (the shape round 2's crash left, which raised an IndexError) is a declared refusal
+  naming the position and the ticket; nothing is written.
+- **Whole files.** The session file and `pinned_closes.json` are written through a temporary file in the
+  same directory (written, flushed, fsynced), hard-linked to the final name (`os.link`: exclusive) and the
+  temporary removed; the directory is fsynced. A kill leaves no file or the whole file. A leftover
+  temporary (`.tmp-*`) is ignored by every reader and removed by the next real run.
+- **Torn lines.** Each append is one write of whole lines, flushed and fsynced; a kill mid-append can leave
+  bytes after the file's last newline (a torn tail). The rule: no reader parses a torn tail (`read_rows`
+  reads complete lines only; a complete line that is not a JSON row refuses, since a kill cannot leave
+  one); no plain append is made to a torn file; the next session's write phase records a `crash_repair`
+  divergence (`V:crash_repair:<file>:<offset>`: the file, the offset of the tail, its byte count, its
+  SHA-256 and its first 240 characters), written first (divergences.jsonl is now the first file written),
+  then writes its rows from the torn offset and cuts the file at their end. A second kill leaves a torn
+  tail again, which the next rerun records the same way, so the repair record survives any kill.
+- **Files an earlier version left.** An empty or partial session file, or such a pin that no session file
+  records (an earlier version wrote them in place), is never a record: the next real run moves it aside to
+  `.partial-<name>.<sha256 prefix>` (kept for audit), records it (`V:crash_repair:moved:<name>`) and writes
+  it again (the session is processed again, the pin written again). A dry run refuses until then.
+- **Operator step for every crash refusal:** rerun the tracker (`python research/trading/long/cw_paper.py`)
+  with the same code; the rerun resolves it. A refusal naming a damaged line that is not a torn tail is not
+  a kill's: restore the file from a copy (the record is append-only), then rerun.
+
+**B. src/fearsignal in the tracker's lock check (`cw_lock.py`, `cw_paper.py`, `cw_read.py`; V2-1).**
+`cw_lock.src_sha256()` is a git-free SHA-256 over every file under src/fearsignal except `__pycache__/`
+and `*.pyc`, sorted by relative POSIX path; for each file, its path (UTF-8), a NUL byte, its size as 8
+bytes big-endian and its bytes (`cw_lock.py`'s docstring). The lock gains `src_fearsignal_sha256`.
+`check_files` (every tracker run: live, dry run, rehearsal, the command line) refuses before any data are
+loaded or anything is written when the lock lacks the hash, when the tree's hash differs, or when the
+fearsignal package is imported from anywhere but this checkout's src/fearsignal. Every row's `code_sha256`
+and every session file record the src hash; session files also record the environment and, on the live
+path only, git HEAD. `verify_lock` (the read) checks the src hash too. The read refuses, writing nothing,
+if any session file from the first countable schedule day on recorded a cw.py hash or a src hash other
+than the lock's at read time; its result lists every distinct lock_sha256, cw_paper.py, cw_lock.py,
+livecal.py and environment value the session files recorded, each with its sessions.
+**Operator step:** restore the locked code (or run with `PYTHONPATH=<this checkout>/src`), or replace the
+lock: free before the first countable day; after it, an operational re-lock (CW.md's builder record item 1)
+logged here, and any other change, src/fearsignal included, is an amendment under section 9.
+
+**C. slots_done (`cw_paper.py`; V2-2).** A restored schedule day's record ("already processed on <day>")
+only points back to the processing that holds the slot, so `slots_done` skips it; by date it sorted first
+and hid the slot from the revision check.
+
+**D. The lock refusal's wording (`cw_lock.py`).** It now says what CW.md's builder record says: a
+replacement is free before the first countable schedule day; after it, an operational re-lock (the
+exchange's calendar tables, or a livecal.py change that alters no session, closure, finality or session
+count for a date already covered) is not an amendment, and any other change, src/fearsignal included, is
+an amendment under section 9, logged here.
+
+**E. The read's record check (`cw_read.py`; RV2-1).** The read refuses, writing nothing, when the paper
+directory has no pin, or when the recorded closes (pin and session files) miss any session from the anchor
+through the sample's last; it names the first missing dates. **Operator step:** the tracker's record is
+the read's input: find the missing session files (a copy of the paper directory), or run the tracker for
+the missing sessions if their data are still final; a gap that cannot be filled is an amendment question,
+not a read.
+
+**F. Late sessions after a split (`cw_paper.py`, `cw_read.py`, new `config/trading_long_cw_splits.json`;
+RV2-2).** Before it writes anything, a run with late sessions pending compares each name's close at the
+last recorded session (t_prev) with today's data's close for that date; a difference over 1% is a
+re-scale. It refuses, naming the name, the detected ratio and the pending sessions, until every re-scale
+is declared in the new committed, append-only `config/trading_long_cw_splits.json`: `"splits"` entries
+{ticker, effective (the first session on the new basis), ratio (new shares per old), kind ("split" or
+"correction"), source, declared_utc} less `"retractions"` (the same keys and a reason). The product of a
+name's standing ratios effective after t_prev must match the detected ratio within 1%, or the run refuses.
+A late session before the effective date records today's close x the ratio (its close then); on or after
+it, today's close; a correction records today's close. The tracker's and the read's $5 floor use the
+recorded values. The file's history (both lists, the working copy included on the live path) is checked
+append-only by the tracker and the read. When only the latest session is pending (on time), nothing
+changes (the recorded_close divergence's case). **Operator step:** confirm the split (or the vendor's
+correction) from a primary source, append its entry, commit, and rerun; a wrong entry is withdrawn by a
+retraction plus a new entry, never by editing.
+
+**G. Idle runs (`cw_paper.py`; F4).** A run with no pending session returns before `prepare`, after
+checking an existing pin: it writes nothing, not even the pin.
+
+**H. Docs.** The module docstrings of `cw_paper.py`, `cw_read.py` and `cw_lock.py`, CW.md's builder record
+(appended) and this entry.
+
+**Checks on this code, before the lock is replaced.**
+- **Tests.** `tests/test_long_cw.py` gains 31 tests (the a3..g3 tests: A at five write points and five
+  files x three byte offsets, B, C, E, F and G); the 41 earlier tests pass unchanged apart from the lock
+  fixture, which now holds the src hash.
+  - A: a crash on 2025-04-04, the suite world's first roll day, before the divergences, tickets, fills or
+    marks are written or before the session file: each rerun, then the next two sessions, equals a clean
+    run's five files row for row (ids, order, content) and every session file, apart from the repair's own
+    records. A torn last line in tickets, marks, fills or exits (1 byte in, half way, all but the newline),
+    and a torn divergences.jsonl left by a second kill during the repair, are recorded with file, offset and
+    byte count, never read, and removed. An empty or half session file, a partial pin and a leftover
+    temporary are moved aside or removed and written again. A closing ticket at its own entry open
+    refuses, writing nothing. A ticket a rerun on revised data no longer issues is void.
+  - B: on a temporary copy of src/fearsignal, a modified file, an added file, fearsignal imported from
+    another path and a lock without the hash each refuse run, dry run, rehearse and the command line before
+    any data are loaded, writing nothing; bytecode caches do not count.
+- **F on dev 2025 (the round-2 verifier's r12 case; dev inputs cut at 2025-12-31, written outside the
+  repository).** ALAB 13:1 effective 2025-03-07; 2025-03-05 and 2025-03-06 (a schedule day) missed and
+  caught up at the 2025-03-07 run on the split data.
+  - Undeclared, the run refuses ("ALAB ... t_prev 2025-03-04, ratio 13.0, sessions 2025-03-05,
+    2025-03-06"), writing nothing; a declared ratio 5% off refuses the same way.
+  - Declared (13, split, effective 2025-03-07), session_2025-03-06 records ALAB at 63.49 (today's 4.8838 x
+    13) and both variants buy ALAB: the 2025-03-06 tickets (11 CW1, 7 CW2) equal the on-time run's id for
+    id, and the read's floor on the recorded closes selects ALAB on 2025-03-06 in both variants.

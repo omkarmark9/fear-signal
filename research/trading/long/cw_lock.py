@@ -1,7 +1,8 @@
 """Git, lock and environment helpers for CW (research/trading/long/CW.md, 6.1 and 6.3).
 
 The lock, config/trading_long_cw_lock.json, records each locked file's SHA-256, git's tree of
-src/fearsignal at HEAD and the Python, numpy, pandas, scipy and pyarrow versions. It takes effect at
+src/fearsignal at HEAD, src/fearsignal's git-free content hash (src_fearsignal_sha256, below) and the
+Python, numpy, pandas, scipy and pyarrow versions. It takes effect at
 the git author time of the commit that adds it (the layers lock's convention). The countable cohorts
 are the first 21 CW1 schedule days whose open (09:30 New York) is later than both the declaration
 commit and the first commit of the lock (fcf9855): the countable start is fixed by the first lock
@@ -15,9 +16,19 @@ research/live/livecal.py, which supplies the sessions, declared closures, finali
 that fix the tracker's and the read's dates (review finding VP-6).
 
 Two checks use the lock. ``check_files`` is the tracker's, before every run (live, dry run and
-rehearsal): each locked file's SHA-256 against the lock, nothing else (no git, no tree cleanliness), so
-the tracker refuses, writing nothing, when it is not the locked code. ``verify_lock`` is the read's: the
-files, src/fearsignal's tree at HEAD, the environment, the lock committed and the tree clean.
+rehearsal): each locked file's SHA-256 against the lock, the content hash of src/fearsignal
+(``src_sha256``, the lock's "src_fearsignal_sha256") and the place the fearsignal package is imported from
+(ROOT/src/fearsignal, not another checkout or a stale install); no git and no tree cleanliness, so the tests
+and the rehearsal check the same things the live run does. The tracker refuses, writing nothing, when any
+of them is not the locked code. ``verify_lock`` is the read's: the files, src/fearsignal's content hash and
+its git tree at HEAD, the environment, the lock committed and the tree clean.
+
+``src_sha256`` is git-free. Byte layout: every regular file under src/fearsignal, at any depth, except files
+inside a ``__pycache__`` directory and files whose name ends in ``.pyc``, sorted by its path relative to
+src/fearsignal in POSIX form (Python's string order, i.e. by code point); for each file in that order the
+hash takes the relative path encoded as UTF-8, one NUL byte, the file's size as an 8-byte big-endian
+unsigned integer, and the file's bytes. The SHA-256 of that stream, as 64 lowercase hex digits, is the
+value. An added, removed, renamed or modified file (a .py or any other) changes it.
 """
 
 from __future__ import annotations
@@ -77,6 +88,37 @@ def head() -> str:
     return git("rev-parse", "HEAD").strip()
 
 
+SRC = ROOT / "src" / "fearsignal"
+
+
+def src_files(root: Path | None = None) -> list[tuple[str, Path]]:
+    """(relative POSIX path, path) of every file ``src_sha256`` covers, in its order."""
+    root = SRC if root is None else Path(root)
+    out = []
+    for p in root.rglob("*"):
+        rel = p.relative_to(root).as_posix()
+        if "__pycache__" in p.relative_to(root).parts or p.name.endswith(".pyc") or not p.is_file():
+            continue
+        out.append((rel, p))
+    return sorted(out, key=lambda x: x[0])
+
+
+def src_sha256(root: Path | None = None) -> str:
+    """The git-free content hash of src/fearsignal (the module docstring gives the byte layout)."""
+    h = hashlib.sha256()
+    for rel, p in src_files(root):
+        b = p.read_bytes()
+        h.update(rel.encode("utf-8") + b"\0" + len(b).to_bytes(8, "big"))
+        h.update(b)
+    return h.hexdigest()
+
+
+def imported_src() -> Path:
+    """Where the running process imported the fearsignal package from."""
+    import fearsignal
+    return Path(fearsignal.__file__).resolve().parent
+
+
 def src_tree(rev: str = "HEAD") -> str:
     return git("rev-parse", f"{rev}:src/fearsignal").strip()
 
@@ -129,10 +171,11 @@ def make_lock(now=None) -> dict:
     if [x for x in dirty(("src/fearsignal",))]:
         raise Refused("src/fearsignal has uncommitted changes")
     return {"what": "CW's lock (research/trading/long/CW.md 6.1): SHA-256 of each locked file, git's tree of "
-                    "src/fearsignal at HEAD, and the environment. It takes effect at the git author time of the "
-                    "commit that adds it.",
+                    "src/fearsignal at HEAD, src/fearsignal's git-free content hash (cw_lock.src_sha256), and the "
+                    "environment. It takes effect at the git author time of the commit that adds it.",
             "files": {f: sha256(f) for f in LOCKED},
             "src_fearsignal_tree": src_tree(),
+            "src_fearsignal_sha256": src_sha256(),
             "environment": environment(),
             "made_utc": (utc_now() if now is None else pd.Timestamp(now)).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
@@ -143,25 +186,50 @@ def load_lock() -> dict:
     return json.loads(LOCK.read_text())
 
 
+RELOCK = ("replace the lock: free before the first countable schedule day (CW.md 6.1); after it, an operational "
+          "re-lock as CW.md's builder record item 1 defines it (the exchange's calendar tables, or a livecal.py change "
+          "that alters no session, closure, finality or session count for a date already covered; CW.md 10.8) is not "
+          "an amendment, and any other change, src/fearsignal included, is an amendment (section 9, logged in LOG.md)")
+
+
+def check_src(lock: dict) -> str:
+    """The lock's src/fearsignal content hash against the files on disk, and the imported package's place."""
+    want = lock.get("src_fearsignal_sha256")
+    where, root = imported_src(), SRC.resolve()
+    if where != root:
+        raise Refused(f"the fearsignal package is imported from {where}, not {root} (a run from another checkout or a "
+                      f"stale install): run with PYTHONPATH={ROOT / 'src'} from this checkout")
+    if not want:
+        raise Refused(f"{LOCK.name} has no src_fearsignal_sha256: {RELOCK}")
+    have = src_sha256()
+    if have != want:
+        raise Refused(f"src/fearsignal ({have[:12]}...) is not the locked tree ({want[:12]}...): run the locked code, "
+                      f"or {RELOCK}")
+    return have
+
+
 def check_files() -> dict:
-    """The tracker's check before every run (live, dry run and rehearsal): every file CW locks is in the lock
-    and its SHA-256 on disk equals the lock's. Neither git nor the tree's cleanliness is checked here (the read
-    checks both with verify_lock). A mismatch refuses before anything is read or written."""
+    """The tracker's check before every run (live, dry run and rehearsal): every file CW locks is in the lock and
+    its SHA-256 on disk equals the lock's; src/fearsignal's content hash equals the lock's src_fearsignal_sha256
+    (``src_sha256``); and the fearsignal package is imported from this checkout's src/fearsignal. git and the
+    tree's cleanliness are not consulted here (the read checks both with verify_lock). A mismatch refuses before
+    anything is read or written."""
     lock = load_lock()
     files = lock.get("files") or {}
     missing = [f for f in LOCKED if f not in files]
     bad = sorted(f for f, h in files.items() if sha256(f) != h)
     if missing or bad:
         raise Refused(f"the locked files differ from {LOCK.name} (changed: {bad}; not in the lock: {missing}): run the "
-                      f"locked code, or replace the lock (free before the first countable day, CW.md 6.1; an amendment "
-                      f"after it, section 9)")
-    return {"lock_sha256": sha256(LOCK), "files": len(files)}
+                      f"locked code, or {RELOCK}")
+    src = check_src(lock)
+    return {"lock_sha256": sha256(LOCK), "files": len(files), "src_fearsignal_sha256": src}
 
 
 def verify_lock(env_reason: str | None = None, require_clean: bool = True) -> dict:
-    """Refuse unless the committed lock matches: every locked file's bytes, src/fearsignal's tree at
-    HEAD and (unless ``env_reason`` is logged) the environment; and, with ``require_clean``, unless the
-    tree under research/trading/long, config, src/fearsignal and the test is clean."""
+    """Refuse unless the committed lock matches: every locked file's bytes, src/fearsignal's content hash (and
+    the place fearsignal is imported from) and its tree at HEAD, and (unless ``env_reason`` is logged) the
+    environment; and, with ``require_clean``, unless the tree under research/trading/long, config,
+    src/fearsignal and the test is clean."""
     lock = load_lock()
     if not lock_commits():
         raise Refused("the lock is not committed")
@@ -172,6 +240,7 @@ def verify_lock(env_reason: str | None = None, require_clean: bool = True) -> di
     bad = {f: (h, sha256(f)) for f, h in lock["files"].items() if sha256(f) != h}
     if bad:
         raise Refused(f"locked files differ from the lock: {sorted(bad)}")
+    src = check_src(lock)
     if src_tree() != lock["src_fearsignal_tree"]:
         raise Refused(f"src/fearsignal tree {src_tree()[:12]} is not the locked {lock['src_fearsignal_tree'][:12]}")
     env, want = environment(), lock["environment"]
@@ -183,7 +252,7 @@ def verify_lock(env_reason: str | None = None, require_clean: bool = True) -> di
         raise Refused(f"environment differs from the lock {diff}; install the locked versions or log a reason "
                       f"(--env-reason)")
     return {"lock_sha256": sha256(LOCK), "lock_commit": lock_commits()[-1], "first_lock_commit": lock_commits()[0],
-            "declaration_commit": declaration_commit(), "head": head(), "src_tree": src_tree(),
+            "declaration_commit": declaration_commit(), "head": head(), "src_tree": src_tree(), "src_sha256": src,
             "environment": env, "environment_differs": diff, "env_reason": env_reason}
 
 

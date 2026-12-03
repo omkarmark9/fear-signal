@@ -1,15 +1,17 @@
 """CW (research/trading/long/CW.md): the rule, execution timing, the gate series, the paper tracker and
 the read's refusals, on synthetic worlds only (no real outcome is computed here). The tests named after a
-review finding (VP-1..VP-10, F1..F4; round 2: A..G) cover the fixes made before the first countable day
-(LOG.md).
+review finding (VP-1..VP-10, F1..F4; round 2: A..G; round 3: A3..G3) cover the fixes made before the first
+countable day (LOG.md).
 
 No test depends on the date it runs or on the repository's live state: every clock is injected (the tracker's
 and the read's ``now``), declared closures are none unless a test declares some, and the tracker's and the read's
 record directories, the exits file and the reads the tracker consults are temporary (the module fixture
-``_isolated``). The lock the tracker checks before every run is one made from the files on disk at the start;
-the check itself is tested against a mismatched lock."""
+``_isolated``), and so are the declared re-scales. The lock the tracker checks before every run is one made from
+the files on disk and src/fearsignal's content hash at the start; the check itself is tested against a mismatched
+lock and a changed copy of src/fearsignal."""
 
 import json
+import shutil
 import subprocess
 import sys
 from dataclasses import replace
@@ -73,10 +75,12 @@ def _isolated(tmp_path_factory):
     mp = pytest.MonkeyPatch()
     tmp = tmp_path_factory.mktemp("cw_state")
     lock = tmp / "lock.json"
-    lock.write_text(json.dumps({"files": {f: cw_lock.sha256(f) for f in cw_lock.LOCKED}}))
+    lock.write_text(json.dumps({"files": {f: cw_lock.sha256(f) for f in cw_lock.LOCKED},
+                                "src_fearsignal_sha256": cw_lock.src_sha256()}))
     mp.setattr(cw_lock, "LOCK", lock)
     mp.setattr(livecal, "closures", lambda: pd.DatetimeIndex([]))
-    for k, v in (("READS", tmp / "reads"), ("PAPER", tmp / "paper"), ("EXITS", tmp / "exits.json")):
+    for k, v in (("READS", tmp / "reads"), ("PAPER", tmp / "paper"), ("EXITS", tmp / "exits.json"),
+                 ("SPLITS", tmp / "splits.json")):
         mp.setattr(cw_paper, k, v)
     for k, v in (("OUT", tmp / "pro"), ("RUNLOG", tmp / "pro" / "RUNLOG.md"), ("MARKER", tmp / "marker.jsonl"),
                  ("COPIES", tmp / "copies")):
@@ -548,8 +552,25 @@ def test_read_decision_rule():
     assert cw_read.decide(-0.5, -1e-4, 0.01, -1e-4, 0.02)["tracker"] == "stops issuing tickets"
 
 
+def _record(w, paper, track_from, last, edit=None):
+    """A tracker record the read relies on, written directly (no tracker run): the pin of ``w``'s raw closes from the
+    anchor through the session before ``track_from``, and a session file for every session from ``track_from``
+    through ``last`` with that session's raw closes and this code's hashes. ``edit``: {date: {ticker: close}}."""
+    paper.mkdir(parents=True, exist_ok=True)
+    cw_paper.write_new(paper / cw_paper.PIN, json.dumps(cw_paper.pin_doc(w, track_from), allow_nan=False) + "\n")
+    pin, code = {"sha256": cw_lock.sha256(paper / cw_paper.PIN)}, cw_paper.code_sha256()
+    close = w.prices.close
+    for d in close.index[(close.index >= pd.Timestamp(track_from)) & (close.index <= pd.Timestamp(last))]:
+        rc = {c: float(v) for c, v in close.loc[d].items()}
+        rc.update((edit or {}).get(str(d.date()), {}))
+        doc = {"date": str(d.date()), "raw_closes": {"raw_close": rc}, "pinned_closes": pin, "code_sha256": code,
+               "lock_sha256": cw_lock.sha256(cw_lock.LOCK), "code": {"environment": cw_lock.environment()}}
+        (paper / f"session_{d.date()}.json").write_text(json.dumps(doc))
+    return paper
+
+
 def test_read_runs_end_to_end_on_a_synthetic_sample(tmp_path, monkeypatch):
-    w = _world(seed=1, end="2026-03-31")                 # synthetic sessions only
+    w = _consistent(_world(seed=1, end="2026-03-31"))    # synthetic sessions only
     for k, v in (("OUT", tmp_path / "pro"), ("RUNLOG", tmp_path / "pro" / "RUNLOG.md"),
                  ("MARKER", tmp_path / "marker.jsonl"), ("COPIES", tmp_path / "copies"),
                  ("N_PLACEBO", 20)):
@@ -565,12 +586,7 @@ def test_read_runs_end_to_end_on_a_synthetic_sample(tmp_path, monkeypatch):
     S = smp["cohorts"][0]
     picked = cw.Rule(w.rf, w.prices).selected("CW1").loc[S]
     X = picked.index[picked.to_numpy(bool)][0]
-    rec = {c: round(float(w.prices.close.at[S, c]), 4) for c in w.prices.close.columns}
-    rec[X] = 1.0
-    paper = tmp_path / "paper"
-    paper.mkdir()
-    (paper / f"session_{S.date()}.json").write_text(json.dumps({"date": str(S.date()),
-                                                                "schedule_closes": {"raw_close": rec}}))
+    paper = _record(w, tmp_path / "paper", S, smp["last"], edit={str(S.date()): {X: 1.0}})
     doc = cw_read.read(now=livecal.close_utc(smp["last"]) + pd.Timedelta(hours=2), data=w, countable_after=ca,
                        verify=False, paper=paper)
     assert doc["P_CW"]["gate_t"] == pytest.approx(doc["variants"]["CW1"]["gate_10bps"]["t"])
@@ -603,7 +619,10 @@ def test_read_runs_end_to_end_on_a_synthetic_sample(tmp_path, monkeypatch):
                                              doc["IR_post"]["IR_post"])
     assert doc["completed_utc"] == doc["start"]["time_utc"] == livecal.iso(livecal.close_utc(smp["last"]) + pd.Timedelta(hours=2))
     assert all(m["time_utc"] == doc["completed_utc"] for m in marks)          # G: one injected clock
-    assert doc["start"]["pinned_closes"] is None
+    assert doc["start"]["pinned_closes"]["sha256"] == cw_lock.sha256(paper / cw_paper.PIN)
+    tc = doc["tracker_code"]                              # B: the code the session files recorded, with session ranges
+    assert [(x["first"], x["last"]) for x in tc["cw_paper.py"]] == [(str(S.date()), str(smp["last"].date()))]
+    assert set(tc) == {"lock_sha256", "cw_paper.py", "cw_lock.py", "livecal.py", "environment"}
     with pytest.raises(cw_lock.Refused, match="earlier read"):
         cw_read.read(now=livecal.close_utc(smp["last"]) + pd.Timedelta(hours=3), data=w, countable_after=ca,
                      verify=False, paper=paper)
@@ -611,7 +630,7 @@ def test_read_runs_end_to_end_on_a_synthetic_sample(tmp_path, monkeypatch):
 
 def test_lock_refuses_changed_files(monkeypatch):
     lock = {"files": {"research/trading/long/cw.py": "0" * 64}, "src_fearsignal_tree": cw_lock.src_tree(),
-            "environment": cw_lock.environment()}
+            "src_fearsignal_sha256": cw_lock.src_sha256(), "environment": cw_lock.environment()}
     monkeypatch.setattr(cw_lock, "load_lock", lambda: lock)
     monkeypatch.setattr(cw_lock, "lock_commits", lambda: ["x"])
     with pytest.raises(cw_lock.Refused, match="differ from the lock"):
@@ -854,7 +873,7 @@ def test_vp4_vp5_read_refusals_on_the_data_write_nothing(tmp_path, monkeypatch):
     ca = "2024-03-01T00:00:00Z"
     smp = cw_read.sample(countable_after=ca)
     now = livecal.close_utc(smp["last"]) + pd.Timedelta(hours=2)
-    kw = dict(now=now, countable_after=ca, verify=False, paper=tmp_path / "nopaper")
+    kw = dict(now=now, countable_after=ca, verify=False, paper=_record(w, tmp_path / "paper", smp["first"], smp["last"]))
 
     def nothing():
         assert not (tmp_path / "marker.jsonl").exists() and not (tmp_path / "pro").exists()
@@ -1302,6 +1321,7 @@ def test_f_every_tracker_run_checks_the_lock_first_and_writes_nothing_on_a_misma
     goes through and records the lock's SHA-256."""
     lock = tmp_path / "lock.json"
     files = {f: cw_lock.sha256(f) for f in cw_lock.LOCKED}
+    src = cw_lock.src_sha256()
     monkeypatch.setattr(cw_lock, "LOCK", lock)
     monkeypatch.setattr(cw_paper, "live_data", lambda closed: pytest.fail("data loaded before the lock check"))
     monkeypatch.setattr(cw_paper, "dev_data", lambda: pytest.fail("data loaded before the lock check"))
@@ -1309,7 +1329,7 @@ def test_f_every_tracker_run_checks_the_lock_first_and_writes_nothing_on_a_misma
     plan = _plan_for(cworld)
     for bad, msg in (({**files, "research/trading/long/cw.py": "0" * 64}, "changed: \\['research/trading/long/cw.py'\\]"),
                      ({f: h for f, h in files.items() if f != "research/live/livecal.py"}, "not in the lock")):
-        lock.write_text(json.dumps({"files": bad}))
+        lock.write_text(json.dumps({"files": bad, "src_fearsignal_sha256": src}))
         for kw in ({}, {"dry_run": True}):
             with pytest.raises(cw_lock.Refused, match=msg):
                 _run_at(cworld, out, pd.Timestamp("2025-01-03"), plan, **kw)
@@ -1320,8 +1340,525 @@ def test_f_every_tracker_run_checks_the_lock_first_and_writes_nothing_on_a_misma
         with pytest.raises(cw_lock.Refused, match=msg):
             cw_paper.rehearse("2025-01-02", "2025-01-03", out, "2025-01-01T00:00:00Z")
         assert not out.exists()
-    lock.write_text(json.dumps({"files": files}))
+    lock.write_text(json.dumps({"files": files, "src_fearsignal_sha256": src}))
     monkeypatch.setattr(cw_lock, "git", lambda *a, **k: pytest.fail("the tracker's lock check reads no git state"))
-    assert cw_lock.check_files() == {"lock_sha256": cw_lock.sha256(lock), "files": len(cw_lock.LOCKED)}
+    assert cw_lock.check_files() == {"lock_sha256": cw_lock.sha256(lock), "files": len(cw_lock.LOCKED),
+                                     "src_fearsignal_sha256": src}
     res = _run_at(cworld, out, pd.Timestamp("2025-01-03"), plan)
     assert [r["date"] for r in res] == ["2025-01-02", "2025-01-03"] and res[0]["lock_sha256"] == cw_lock.sha256(lock)
+
+
+# ------------------------------------------------------------------------------------------ round-3 review fixes
+
+ROLL = "2025-04-04"                       # the suite world's first CW1 exit day: rolls, buys and sells for 04-07
+
+
+@pytest.fixture(scope="module")
+def crash_base(cworld, tmp_path_factory):
+    """A clean control through 2025-04-08 and a record through 2025-04-03 that each crash case copies."""
+    plan = _plan(cworld)
+    ctrl = tmp_path_factory.mktemp("crash_ctrl")
+    _replay(cworld, ctrl, "2025-01-02", "2025-04-08", plan)
+    assert [t for t in cw_paper.read_rows(ctrl, "tickets") if t["action"] == "roll" and t["signal_date"] == ROLL]
+    base = tmp_path_factory.mktemp("crash_base")
+    _replay(cworld, base, "2025-01-02", "2025-04-03", plan)
+    return plan, ctrl, base
+
+
+def _copy(base, dst):
+    shutil.copytree(base, dst)
+    return dst
+
+
+def _session_cmp(doc):
+    """A session file without the crash repair's own records (its crash_repair fields and listed ids)."""
+    doc = {k: v for k, v in doc.items() if k not in ("crash_repair", "tickets_not_reproduced")}
+    rep = [x for x in doc.get("divergences", []) if x.startswith("V:crash_repair:")]
+    doc["divergences"] = [x for x in doc.get("divergences", []) if x not in rep]
+    doc["counts"] = {**doc["counts"], "divergences": doc["counts"]["divergences"] - len(rep)}
+    return doc
+
+
+def _same_record(out, ctrl, ignore=()):
+    """The five files row for row (ids, order and content) and every session file equal to the control's, apart
+    from the crash repair's own records (and the session fields ``ignore`` names: the lock's SHA-256, which run()
+    records and the test's direct replay does not)."""
+    for n in cw_paper.FILES:
+        a = [r for r in cw_paper.read_rows(out, n) if r.get("kind") != "crash_repair"]
+        assert a == cw_paper.read_rows(ctrl, n), n
+    names = sorted(p.name for p in ctrl.glob("session_*.json"))
+    assert sorted(p.name for p in out.glob("session_*.json")) == names
+    for nm in names:
+        a, b = _session_cmp(json.loads((out / nm).read_text())), json.loads((ctrl / nm).read_text())
+        for k in ignore:
+            a.pop(k, None), b.pop(k, None)
+        assert a == b, nm
+    assert not list(out.glob(cw_paper.TMP_PREFIX + "*"))
+    return [r for r in cw_paper.read_rows(out, "divergences") if r["kind"] == "crash_repair"]
+
+
+def _kill_append(monkeypatch, name, offset=None):
+    """The next append to ``name`` dies: before writing (offset None) or after its first ``offset`` bytes (a negative
+    offset counts from the end of what it would write)."""
+    real = cw_paper.append_rows
+
+    def dying(out, n, rows):
+        if n != name:
+            return real(out, n, rows)
+        monkeypatch.setattr(cw_paper, "append_rows", real)
+        if offset is not None:
+            b = cw_paper._lines(cw_paper._new_rows(out, n, rows))
+            k = offset if offset >= 0 else len(b) + offset
+            assert 0 < k < len(b)
+            with open(out / f"{n}.jsonl", "ab") as fh:
+                fh.write(b[:k])
+        raise OSError("killed")
+    monkeypatch.setattr(cw_paper, "append_rows", dying)
+
+
+@pytest.mark.parametrize("where", ["divergences", "tickets", "fills", "marks", "session_file"])
+def test_a3_a_crash_between_files_on_a_roll_day_is_repaired_on_the_rerun(cworld, crash_base, tmp_path, monkeypatch,
+                                                                         where):
+    """F1: a crash on the first roll day before the given write (every earlier write done; the session file not
+    written). The rerun ignores the rows its partial run left (data_through == the session), regenerates them with
+    the same ids, and the record equals a clean run's row for row and file for file (the skeptic's s03, with every
+    session file compared in full)."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    if where == "session_file":
+        real = cw_paper.write_new
+        monkeypatch.setattr(cw_paper, "write_new", lambda p, t: (_ for _ in ()).throw(OSError("killed"))
+                            if p.name.startswith("session_") else real(p, t))
+        with pytest.raises(OSError):
+            _replay(cworld, out, ROLL, ROLL, plan)
+        monkeypatch.setattr(cw_paper, "write_new", real)
+        assert not (out / f"session_{ROLL}.json").exists() and not list(out.glob(cw_paper.TMP_PREFIX + "*"))
+    else:
+        _kill_append(monkeypatch, where)
+        with pytest.raises(OSError):
+            _replay(cworld, out, ROLL, ROLL, plan)
+    _replay(cworld, out, ROLL, "2025-04-08", plan)          # the rerun, then the next sessions
+    assert _same_record(out, ctrl) == []
+
+
+@pytest.mark.parametrize("name,day", [("tickets", ROLL), ("marks", ROLL), ("fills", "2025-04-07"),
+                                      ("exits", "2025-04-07")])
+@pytest.mark.parametrize("offset", [1, 0.5, -1])
+def test_a3_a_torn_last_line_is_recorded_and_removed_by_the_next_write(cworld, crash_base, tmp_path, monkeypatch,
+                                                                     name, day, offset):
+    """A kill mid-append leaves bytes after the file's last newline (here 1 byte in, half way, or all but the final
+    newline). Readers never parse them; the rerun records a crash_repair divergence naming the file, its offset and
+    byte count, cuts the tail and appends the rows again: the record equals a clean run's."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    if day != ROLL:
+        _replay(cworld, out, ROLL, ROLL, plan)
+    size = (out / f"{name}.jsonl").stat().st_size if (out / f"{name}.jsonl").exists() else 0
+    b = cw_paper._lines([r for r in cw_paper.read_rows(ctrl, name) if r["data_through"] == day])
+    k = int(len(b) * offset) if 0 < offset < 1 else offset
+    _kill_append(monkeypatch, name, k)
+    with pytest.raises(OSError):
+        _replay(cworld, out, day, day, plan)
+    t = cw_paper.torn_tail(out, name)
+    assert t["offset"] == size + (b[:k if k > 0 else len(b) + k].rfind(b"\n") + 1) and t["bytes"] > 0
+    rows = cw_paper.read_rows(out, name)                     # the torn tail is never read as data
+    assert all(r["id"] in {x["id"] for x in cw_paper.read_rows(ctrl, name)} for r in rows)
+    with pytest.raises(cw_lock.Refused, match="torn line"):
+        cw_paper.append_rows(out, name, [{"id": "x"}])        # only a session's write removes it
+    _replay(cworld, out, day, "2025-04-08", plan)
+    rep = _same_record(out, ctrl)
+    assert [(r["file"], r["offset"], r["bytes"]) for r in rep] == [(f"{name}.jsonl", t["offset"], t["bytes"])]
+    assert rep[0]["id"] in json.loads((out / f"session_{day}.json").read_text())["divergences"]
+
+
+@pytest.mark.parametrize("offset", [1, 0.5, -1])
+def test_a3_a_torn_divergences_file_is_repaired_in_place(cworld, crash_base, tmp_path, monkeypatch, offset):
+    """Two kills: one tears tickets.jsonl on the roll day; the rerun dies part way through divergences.jsonl, while
+    writing the repair's own record (divergences are written first). The next rerun records both tails, rewrites
+    divergences.jsonl from the torn offset and cuts tickets.jsonl: the record equals a clean run's."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    _kill_append(monkeypatch, "tickets", 7)
+    with pytest.raises(OSError):
+        _replay(cworld, out, ROLL, ROLL, plan)
+    t1 = cw_paper.torn_tail(out, "tickets")
+    real = cw_paper.append_rows
+    holder = {}
+
+    def dying(o, n, rows):
+        if n == "divergences":
+            b = cw_paper._lines(cw_paper._new_rows(o, n, rows))
+            holder["n"] = len(b)
+            k = int(len(b) * offset) if 0 < offset < 1 else (offset if offset > 0 else len(b) + offset)
+            with open(o / f"{n}.jsonl", "ab") as fh:
+                fh.write(b[:k])
+            raise OSError("killed")
+        return real(o, n, rows)
+    monkeypatch.setattr(cw_paper, "append_rows", dying)
+    with pytest.raises(OSError):
+        _replay(cworld, out, ROLL, ROLL, plan)
+    monkeypatch.setattr(cw_paper, "append_rows", real)
+    t2 = cw_paper.torn_tail(out, "divergences")
+    assert t2 is not None and cw_paper.torn_tail(out, "tickets") == t1
+    _replay(cworld, out, ROLL, "2025-04-08", plan)
+    rep = _same_record(out, ctrl)
+    assert sorted((r["file"], r["offset"]) for r in rep) == sorted([("tickets.jsonl", t1["offset"]),
+                                                                     ("divergences.jsonl", t2["offset"])])
+
+
+def test_a3_an_empty_or_partial_session_file_or_pin_left_by_a_kill(cworld, crash_base, tmp_path):
+    """An earlier version wrote the session file and the pin in place, so a kill could leave them empty or partial
+    (write_new cannot). The next real run moves such a file aside (kept, never a record), records it, and processes
+    the session again, or pins again: the record equals a clean run's. A dry run refuses and changes nothing."""
+    plan, ctrl, base = crash_base
+    for content in (b"", None):
+        out = _copy(base, tmp_path / f"s{content is None}")
+        _replay(cworld, out, ROLL, ROLL, plan)
+        sf = out / f"session_{ROLL}.json"
+        sf.write_bytes(content if content is not None else sf.read_bytes()[:len(sf.read_bytes()) // 2])
+        with pytest.raises(cw_lock.Refused, match="not a complete session record"):
+            cw_paper.session_records(out)
+        before = {p.name: p.read_bytes() for p in out.iterdir()}
+        with pytest.raises(cw_lock.Refused, match="moves them aside"):
+            _run_at(cworld, out, pd.Timestamp(ROLL), plan, minutes=31, dry_run=True)
+        assert {p.name: p.read_bytes() for p in out.iterdir()} == before
+        res = _run_at(cworld, out, pd.Timestamp(ROLL), plan, minutes=31)
+        assert [r["date"] for r in res] == [ROLL]
+        _replay(cworld, out, "2025-04-07", "2025-04-08", plan)
+        rep = _same_record(out, ctrl, ignore=("lock_sha256",))
+        assert [r["file"] for r in rep] == [f"session_{ROLL}.json"]
+        assert (out / rep[0]["moved_to"]).exists()
+    # the pin: a first run killed while it wrote the pin (no session file yet)
+    ctrl2, out2 = tmp_path / "pin_ctrl", tmp_path / "pin_out"
+    D = pd.Timestamp("2025-01-06")
+    _run_at(cworld, ctrl2, D, plan, minutes=31)
+    out2.mkdir()
+    (out2 / cw_paper.PIN).write_bytes((ctrl2 / cw_paper.PIN).read_bytes()[:500])
+    _run_at(cworld, out2, D, plan, minutes=31)
+    assert (out2 / cw_paper.PIN).read_bytes() == (ctrl2 / cw_paper.PIN).read_bytes()
+    rep = _same_record(out2, ctrl2)
+    assert [r["file"] for r in rep] == [cw_paper.PIN]
+    # a leftover temporary is ignored by readers and removed by the next real run
+    (out2 / f"{cw_paper.TMP_PREFIX}session_2025-01-07.json.1.x").write_text("{")
+    _run_at(cworld, out2, pd.Timestamp("2025-01-07"), plan, minutes=31)
+    assert not list(out2.glob(cw_paper.TMP_PREFIX + "*"))
+
+
+def test_a3_an_exit_at_or_before_the_entry_open_refuses(cworld, crash_base, tmp_path):
+    """A closing ticket that would execute at or before its position's entry open (the shape round 2's crash left)
+    is a declared refusal naming the position and the ticket, and nothing is written for the session."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    _replay(cworld, out, ROLL, ROLL, plan)
+    buy = next(t for t in cw_paper.read_rows(out, "tickets") if t["action"] == "buy" and t["data_through"] == ROLL)
+    bad = {**buy, "id": buy["id"].replace(":buy", ":sell"), "action": "sell", "closes_position": buy["id"],
+           "exit_open": "2025-04-07"}
+    cw_paper.append_rows(out, "tickets", [bad])
+    before = {p.name: p.read_bytes() for p in out.iterdir()}
+    with pytest.raises(cw_lock.Refused, match=f"{buy['id']}.*{bad['id']}.*at or before its entry open"):
+        _replay(cworld, out, "2025-04-07", "2025-04-07", plan)
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == before
+
+
+def test_a3_tickets_a_rerun_does_not_reproduce_are_void(cworld, crash_base, tmp_path, monkeypatch):
+    """A crash, then a rerun on changed data (a revised past bar) that no longer selects a name the partial run
+    issued: the orphan ticket is listed in the session file, recorded, and never filled or held."""
+    plan, ctrl, base = crash_base
+    out = _copy(base, tmp_path / "rec")
+    _kill_append(monkeypatch, "fills")                      # tickets and divergences written, then killed
+    with pytest.raises(OSError):
+        _replay(cworld, out, ROLL, ROLL, plan)
+    partial = {t["id"] for t in cw_paper.read_rows(out, "tickets") if t["data_through"] == ROLL}
+    rule = cw.Rule(cworld.rf, cworld.prices)
+    sel = rule.selected("CW1").loc[ROLL]
+    for tk in sel.index[sel.to_numpy(bool)]:
+        w2 = _revised(cworld, tk, "2024-09-30", 1.5)
+        if not cw.Rule(w2.rf, w2.prices).selected("CW1").loc[ROLL, tk]:
+            break
+    else:
+        pytest.skip("no revision drops a selected name")
+    _replay(w2, out, ROLL, "2025-04-08", plan)
+    s = json.loads((out / f"session_{ROLL}.json").read_text())
+    gone = [x for x in s["tickets_not_reproduced"] if f":{tk}:" in x]
+    assert gone and set(s["tickets_not_reproduced"]) <= partial
+    assert f"V:crash_repair:not_reproduced:{ROLL}" in s["divergences"]
+    assert not [f for f in cw_paper.read_rows(out, "fills") if f["ticket_id"] in gone]
+    assert not [q for q in cw_paper.positions(out, plan) if q.ticket_id in gone]
+
+
+def _src_copy(tmp_path):
+    src = tmp_path / "src_copy" / "fearsignal"
+    shutil.copytree(cw_lock.SRC, src, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    assert cw_lock.src_sha256(src) == cw_lock.src_sha256()
+    return src
+
+
+def test_b3_src_fearsignal_is_checked_on_every_tracker_run(cworld, tmp_path, monkeypatch):
+    """B (V2-1): the lock's src_fearsignal_sha256 is a git-free content hash of src/fearsignal. On a temporary copy
+    of it, a modified file and an added file each refuse run, dry run, rehearse and main before any data are loaded
+    or anything is written; so does fearsignal imported from another path; a lock without the hash refuses. Rows and
+    session files record the src hash, session files the environment (git HEAD only on the live path)."""
+    src = _src_copy(tmp_path)
+    lock = tmp_path / "lock.json"
+    files = {f: cw_lock.sha256(f) for f in cw_lock.LOCKED}
+    lock.write_text(json.dumps({"files": files, "src_fearsignal_sha256": cw_lock.src_sha256(src)}))
+    monkeypatch.setattr(cw_lock, "LOCK", lock)
+    monkeypatch.setattr(cw_lock, "SRC", src)
+    monkeypatch.setattr(cw_lock, "imported_src", lambda: src.resolve())
+    monkeypatch.setattr(cw_paper, "live_data", lambda closed: pytest.fail("data loaded before the lock check"))
+    monkeypatch.setattr(cw_paper, "dev_data", lambda: pytest.fail("data loaded before the lock check"))
+    monkeypatch.setattr(cw_lock, "git", lambda *a, **k: pytest.fail("the tracker's lock check reads no git state"))
+    out = tmp_path / "paper"
+    plan = _plan_for(cworld)
+    assert cw_lock.check_files()["src_fearsignal_sha256"] == cw_lock.src_sha256(src)
+
+    def refuses(msg):
+        for kw in ({}, {"dry_run": True}):
+            with pytest.raises(cw_lock.Refused, match=msg):
+                _run_at(cworld, out, pd.Timestamp("2025-01-03"), plan, **kw)
+        for argv in (["--out", str(out)], ["--dry-run", "--out", str(out)],
+                     ["--rehearse-dev", "2025-01-02", "2025-01-03", "--out", str(out)]):
+            with pytest.raises(cw_lock.Refused, match=msg):
+                cw_paper.main(argv)
+        with pytest.raises(cw_lock.Refused, match=msg):
+            cw_paper.rehearse("2025-01-02", "2025-01-03", out, "2025-01-01T00:00:00Z")
+        assert not out.exists()
+    f = src / "trading" / "signals.py"
+    good = f.read_bytes()
+    f.write_bytes(good.replace(b"20e6", b"30e6", 1))            # a modified file
+    refuses("src/fearsignal .* is not the locked tree")
+    f.write_bytes(good)
+    (src / "trading" / "extra.py").write_text("X = 1\n")          # an added file
+    refuses("src/fearsignal .* is not the locked tree")
+    (src / "trading" / "extra.py").unlink()
+    (src / "trading" / "__pycache__").mkdir(exist_ok=True)
+    (src / "trading" / "__pycache__" / "x.pyc").write_bytes(b"x")  # bytecode caches are not part of the tree
+    assert cw_lock.src_sha256(src) == json.loads(lock.read_text())["src_fearsignal_sha256"]
+    monkeypatch.setattr(cw_lock, "imported_src", lambda: (tmp_path / "elsewhere" / "fearsignal").resolve())
+    refuses("imported from")                                      # another checkout, or a stale install
+    monkeypatch.setattr(cw_lock, "imported_src", lambda: src.resolve())
+    lock.write_text(json.dumps({"files": files}))
+    refuses("no src_fearsignal_sha256")
+    lock.write_text(json.dumps({"files": files, "src_fearsignal_sha256": cw_lock.src_sha256(src)}))
+    res = _run_at(cworld, out, pd.Timestamp("2025-01-03"), plan)
+    assert [r["date"] for r in res] == ["2025-01-02", "2025-01-03"]
+    assert all(r["code_sha256"]["src_fearsignal"] == cw_lock.src_sha256(src) for r in res)
+    assert all(r["code"] == {"environment": cw_lock.environment(), "git_head": None} for r in res)
+    assert {t["code_sha256"]["src_fearsignal"] for t in cw_paper.read_rows(out, "tickets")} == {cw_lock.src_sha256(src)}
+
+
+def test_b3_the_read_refuses_a_countable_session_recorded_on_other_code(tmp_path, monkeypatch):
+    """B: a session file from the first countable day on that recorded a cw.py or src/fearsignal hash other than the
+    lock's refuses the read, writing nothing; practice sessions may differ, and the result lists each value's range."""
+    w = _world(seed=1, end="2026-03-31")
+    for k, v in (("OUT", tmp_path / "pro"), ("RUNLOG", tmp_path / "pro" / "RUNLOG.md"),
+                 ("MARKER", tmp_path / "marker.jsonl"), ("COPIES", tmp_path / "copies")):
+        monkeypatch.setattr(cw_read, k, v)
+    ca = "2024-03-01T00:00:00Z"
+    smp = cw_read.sample(countable_after=ca)
+    paper = _record(w, tmp_path / "paper", "2024-02-01", smp["last"])
+    lock = cw_lock.load_lock()
+    for day, key in ((smp["cohorts"][0], "src_fearsignal"), (smp["last"], "cw.py")):
+        f = paper / f"session_{day.date()}.json"
+        good = f.read_text()
+        doc = json.loads(good)
+        doc["code_sha256"][key] = "0" * 64
+        f.write_text(json.dumps(doc))
+        with pytest.raises(cw_lock.Refused, match="other than the lock's"):
+            cw_read.tracker_code(paper, smp, lock)
+        f.write_text(good)
+    f = paper / "session_2024-02-01.json"                            # practice: reported, not refused
+    doc = json.loads(f.read_text())
+    doc["code_sha256"]["cw_paper.py"] = doc["code_sha256"]["src_fearsignal"] = "1" * 64
+    f.write_text(json.dumps(doc))
+    tc = cw_read.tracker_code(paper, smp, lock)
+    n = len(list(paper.glob("session_*.json")))
+    assert [(x["first"], x["n_sessions"]) for x in tc["cw_paper.py"]] == [("2024-02-01", 1), ("2024-02-02", n - 1)]
+    assert [x["n_sessions"] for x in tc["environment"]] == [n]
+
+
+def test_c3_a_restored_schedule_day_keeps_its_slot_in_the_revision_check(cworld, tmp_path, monkeypatch):
+    """C (V2-2): 2025-03-06 closed from the start and retracted at the 03-21 run (A(i)); slots_done keeps the
+    shifted day's issuing record, so a later revision of past bars that changes slot j's selection writes
+    selection_revised rows for slot j."""
+    out = tmp_path / "s06"
+    c = pd.Timestamp("2025-03-06")
+    plan = _plan_for(cworld)
+    j = plan.slot_of(c)
+    monkeypatch.setattr(livecal, "closures", lambda: pd.DatetimeIndex([c]))
+    w2 = _drop(cworld, c)
+    _replay(w2, out, "2025-01-02", "2025-03-20", _plan_for(w2))
+    monkeypatch.setattr(livecal, "closures", lambda: pd.DatetimeIndex([]))
+    _run_at(cworld, out, pd.Timestamp("2025-03-21"), plan)
+    done = cw_paper.slots_done(cw_paper.session_records(out), plan)
+    assert done[j] == {"date": "2025-03-07", "status": "issued"}
+    _replay(cworld, out, "2025-03-24", "2025-03-31", plan)
+    wr = _revised(cworld, "ARM", "2024-09-30", 1.5)
+    r0, r1 = cw.Rule(cworld.rf, cworld.prices).selected("CW1"), cw.Rule(wr.rf, wr.prices).selected("CW1")
+    assert not r0.loc[c].equals(r1.loc[c])                     # the revision moves slot j's selection
+    _replay(wr, out, "2025-04-01", "2025-04-02", plan)
+    rows = [x for x in cw_paper.read_rows(out, "divergences") if x["kind"] == "selection_revised" and x["slot"] == j]
+    assert rows and {x["slot_day"] for x in rows} == {"2025-03-06"}
+
+
+def test_e3_the_read_refuses_an_empty_or_incomplete_record(tmp_path, monkeypatch):
+    """E (RV2-1): no pin (an empty paper directory), or recorded closes that miss a session from the anchor through
+    the sample's last, refuse the read before its start record: nothing is written."""
+    w = _world(seed=1, end="2026-03-31")
+    for k, v in (("OUT", tmp_path / "pro"), ("RUNLOG", tmp_path / "pro" / "RUNLOG.md"),
+                 ("MARKER", tmp_path / "marker.jsonl"), ("COPIES", tmp_path / "copies")):
+        monkeypatch.setattr(cw_read, k, v)
+    monkeypatch.setattr(cw_read, "compute", lambda *a, **k: pytest.fail("computed"))
+    ca = "2024-03-01T00:00:00Z"
+    smp = cw_read.sample(countable_after=ca)
+    kw = dict(now=livecal.close_utc(smp["last"]) + pd.Timedelta(hours=2), countable_after=ca, verify=False, data=w)
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(cw_lock.Refused, match="no pinned closes"):
+        cw_read.read(paper=tmp_path / "empty", **kw)
+    paper = _record(w, tmp_path / "paper", smp["first"], smp["last"])
+    gone = smp["sessions"][100]
+    (paper / f"session_{gone.date()}.json").unlink()
+    with pytest.raises(cw_lock.Refused, match=f"miss 1 session.*{gone.date()}"):
+        cw_read.read(paper=paper, **kw)
+    assert not (tmp_path / "marker.jsonl").exists() and not (tmp_path / "pro").exists()
+
+
+def _split_case(cworld):
+    """r12 on the suite world: a name CW1 selects on schedule day S = 2025-03-06 whose close a split effective
+    Z = 2025-03-07 re-scales under $5 (so the rule on the split data drops it at S)."""
+    S, Z = pd.Timestamp("2025-03-06"), pd.Timestamp("2025-03-07")
+    sel = cw.Rule(cworld.rf, cworld.prices).selected("CW1").loc[S]
+    for tk in sel.index[sel.to_numpy(bool)]:
+        r = int(cworld.prices.close.at[S, tk] // 5.0) + 1
+        post = _split(cworld, {tk: r})
+        if not cw.Rule(post.rf, post.prices).selected("CW1").loc[S, tk]:
+            return S, Z, tk, r, post
+    pytest.skip("no selected name to split")
+
+
+def _split_decl(tk, eff, r, kind="split"):
+    return {tk: [{"effective": pd.Timestamp(eff), "ratio": float(r), "kind": kind}]}
+
+
+def test_f3_a_late_session_after_a_split_refuses_until_the_split_is_declared(cworld, tmp_path):
+    """F (RV2-2, the r12 case): 03-05 and 03-06 are missed and caught up at the 03-07 run, after a split effective
+    03-07. Undeclared, the run refuses writing nothing (name, ratio, sessions). Declared, 03-06 records today's close
+    x the ratio (its close then), both variants buy the name as on time, and the tickets equal the on-time run's. A
+    ratio that does not match refuses; a correction records today's close; on time, nothing changes."""
+    S, Z, X, r, post = _split_case(cworld)
+    plan = _plan_for(cworld)
+    base = tmp_path / "base"
+    _replay(cworld, base, "2025-01-02", "2025-03-04", plan)
+    on = _copy(base, tmp_path / "on")                       # on time: the split's data only at Z (the latest)
+    _run_at(cworld, on, pd.Timestamp("2025-03-05"), plan, minutes=31)
+    _run_at(cworld, on, S, plan, minutes=31)
+    _run_at(post, on, Z, plan, minutes=31)
+    on_t = {t["id"] for t in cw_paper.read_rows(on, "tickets") if t["signal_date"] == str(S.date())}
+    assert {f"T:{v}:{S.date()}:{X}:buy" for v in cw.ORDER} <= on_t
+    assert json.loads((on / f"session_{S.date()}.json").read_text())["raw_closes"]["raw_close"][X] == \
+        cworld.prices.close.at[S, X]
+    late = _copy(base, tmp_path / "late")
+    before = {p.name: p.read_bytes() for p in late.iterdir()}
+    with pytest.raises(cw_lock.Refused, match=f"{X}.*'ratio': {round(float(r), 6)}.*2025-03-05.*2025-03-06"):
+        _run_at(post, late, Z, plan, minutes=31, splits={})
+    with pytest.raises(cw_lock.Refused, match="do not match"):
+        _run_at(post, late, Z, plan, minutes=31, splits=_split_decl(X, Z, r * 1.05))
+    assert {p.name: p.read_bytes() for p in late.iterdir()} == before
+    res = _run_at(post, late, Z, plan, minutes=31, splits=_split_decl(X, Z, r))
+    assert [x["date"] for x in res] == ["2025-03-05", str(S.date()), str(Z.date())]
+    s6 = json.loads((late / f"session_{S.date()}.json").read_text())
+    assert s6["raw_closes"]["raw_close"][X] == pytest.approx(cworld.prices.close.at[S, X], rel=1e-12)
+    assert s6["late_raw_closes"]["names"][X]["factor"] == r
+    late_t = {t["id"] for t in cw_paper.read_rows(late, "tickets") if t["signal_date"] == str(S.date())}
+    assert late_t == on_t
+    tk = next(t for t in cw_paper.read_rows(late, "tickets") if t["id"] == f"T:CW1:{S.date()}:{X}:buy")
+    assert tk["inputs"]["raw_close"] == pytest.approx(cworld.prices.close.at[S, X], abs=1e-5)
+    assert tk["shares"] == int(cw_paper.PAPER_NOTIONAL // cworld.prices.close.at[S, X])
+    rec = cw_paper.recorded_closes(late)                     # the read's floor uses the recorded close
+    rl, _ = cw_read.read_rule(post, rec)
+    assert rl.selected("CW1").loc[S, X]
+    # a correction: today's close stands (the name is not bought at S)
+    corr = _copy(base, tmp_path / "corr")
+    _run_at(post, corr, Z, plan, minutes=31, splits=_split_decl(X, Z, r, "correction"))
+    s6c = json.loads((corr / f"session_{S.date()}.json").read_text())
+    assert s6c["raw_closes"]["raw_close"][X] == post.prices.close.at[S, X] and "late_raw_closes" not in s6c
+    assert f"T:CW1:{S.date()}:{X}:buy" not in {t["id"] for t in cw_paper.read_rows(corr, "tickets")}
+
+
+def test_f3_a_restored_day_between_two_recorded_sessions_after_a_split(cworld, tmp_path, monkeypatch):
+    """2025-03-12 is closed from the start; NVDA splits 4:1 effective 2025-03-17; the closure is retracted at the
+    03-21 run, so 03-12 is restored between the recorded 03-11 and 03-13. Undeclared, the run refuses; declared, 03-12
+    records today's close x 4, its close then."""
+    R, Z, X = pd.Timestamp("2025-03-12"), pd.Timestamp("2025-03-17"), "NVDA"
+    post = _split(cworld, {X: 4})
+    monkeypatch.setattr(livecal, "closures", lambda: pd.DatetimeIndex([R]))
+    w2, p2 = _drop(cworld, R), _drop(post, R)
+    out = tmp_path / "restored"
+    plan2 = _plan_for(w2)
+    _replay(w2, out, "2025-01-02", "2025-03-14", plan2)
+    _replay(p2, out, "2025-03-17", "2025-03-20", plan2)
+    monkeypatch.setattr(livecal, "closures", lambda: pd.DatetimeIndex([]))
+    plan = _plan_for(cworld)
+    before = {p.name: p.read_bytes() for p in out.iterdir()}
+    with pytest.raises(cw_lock.Refused, match=f"{X}.*2025-03-11.*2025-03-12"):
+        _run_at(post, out, pd.Timestamp("2025-03-21"), plan, splits={})
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == before
+    res = _run_at(post, out, pd.Timestamp("2025-03-21"), plan, splits=_split_decl(X, Z, 4))
+    assert [x["date"] for x in res] == ["2025-03-12", "2025-03-21"] and res[0]["late"]
+    s = json.loads((out / "session_2025-03-12.json").read_text())
+    assert s["raw_closes"]["raw_close"][X] == pytest.approx(cworld.prices.close.at[R, X], rel=1e-12)
+
+
+def test_f3_the_splits_file_is_validated_and_append_only(tmp_path):
+    e = {"ticker": "NVDA", "effective": "2027-01-15", "ratio": 4, "kind": "split", "source": "test",
+         "declared_utc": "2027-01-16T21:00:00Z"}
+    f = tmp_path / "splits.json"
+    f.write_text(json.dumps({"splits": [e], "retractions": []}))
+    assert cw_paper.load_splits(f) == {"NVDA": [{"effective": pd.Timestamp("2027-01-15"), "ratio": 4.0, "kind": "split"}]}
+    f.write_text(json.dumps({"splits": [e], "retractions": [{**e, "reason": "wrong date"}]}))
+    assert cw_paper.load_splits(f) == {}
+    for bad in ({"splits": [{**e, "kind": "merger"}]}, {"splits": [{**e, "ratio": -1}]}, {"splits": [e, e]},
+                {"splits": [{k: v for k, v in e.items() if k != "source"}]},
+                {"splits": [], "retractions": [{**e, "reason": "x"}]}):
+        f.write_text(json.dumps(bad))
+        with pytest.raises(cw_lock.Refused):
+            cw_paper.load_splits(f)
+    a = {"splits": [], "retractions": []}
+    b = {"splits": [e], "retractions": []}
+    ok = _git_history(tmp_path / "ok", [a, b])
+    g = ok.parent / "trading_long_cw_splits.json"
+    ok.rename(g)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qam",
+                    "x"], cwd=tmp_path / "ok", capture_output=True)
+    for name, versions in (("good", [a, b]), ("bad", [a, b, a])):
+        repo = tmp_path / name
+        repo.mkdir()
+        gg = lambda *x: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c",
+                                        "commit.gpgsign=false", *x], cwd=repo, check=True, capture_output=True)
+        gg("init", "-q")
+        path = repo / "config" / "trading_long_cw_splits.json"
+        path.parent.mkdir()
+        for k, v in enumerate(versions):
+            path.write_text(json.dumps(v))
+            gg("add", "-A")
+            gg("commit", "-q", "-m", f"v{k}")
+        if name == "good":
+            cw_read.check_splits_history(path, root=repo)
+            path.write_text(json.dumps({"splits": [], "retractions": []}))       # an uncommitted rewrite
+            with pytest.raises(cw_lock.Refused, match="working copy"):
+                cw_paper.check_history(path, ("splits", "retractions"), root=repo, worktree=True)
+        else:
+            with pytest.raises(cw_lock.Refused, match="append-only"):
+                cw_read.check_splits_history(path, root=repo)
+
+
+def test_g3_a_run_with_nothing_pending_writes_nothing(cworld, tmp_path):
+    """G (F4): a run before the first session's close (nothing pending) writes nothing, not even the pin, and an idle
+    run on a record leaves it byte-identical."""
+    plan = _plan_for(cworld, track_from="2025-01-03")
+    out = tmp_path / "idle"
+    assert _run_at(cworld, out, pd.Timestamp("2025-01-02"), plan) == [] and not out.exists()
+    _run_at(cworld, out, pd.Timestamp("2025-01-06"), plan)
+    before = {p.name: p.read_bytes() for p in out.iterdir()}
+    assert _run_at(cworld, out, pd.Timestamp("2025-01-06"), plan, minutes=90) == []
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == before

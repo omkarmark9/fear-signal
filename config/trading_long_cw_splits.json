@@ -1,0 +1,6 @@
+{
+ "what": "CW's declared re-scales (research/trading/long/cw_paper.py, load_splits; review finding RV2-2): a split, or a vendor correction, that re-scaled a name's closes after the last session the tracker recorded, declared before the tracker records a late or restored session after it. Committed and append-only: an entry declared in error is withdrawn by a retraction, never edited or removed. The tracker and the read check the file's history.",
+ "rule": "splits: {ticker, effective (YYYY-MM-DD, the first session on the new basis), ratio (new shares per old: a 13:1 split is 13; for a correction, the recorded close over today's close), kind ('split' or 'correction'), source, declared_utc}. retractions: the same keys plus reason, citing a declared entry. A late session before 'effective' records today's close x ratio as its raw close (a split; a correction records today's close); the declared ratios in the window must match the detected ratio (recorded / today's close at the last recorded session) within 1%.",
+ "splits": [],
+ "retractions": []
+}
