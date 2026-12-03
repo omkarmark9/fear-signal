@@ -4420,24 +4420,35 @@ def test_r7_a_drop_of_a_cw2_position_and_of_a_position_its_cohort_rolls(cworld, 
     assert [r["ticket_id"] for r in _rows(out, "fills") if r["id"] == f"F:CW1:{ROLL}:{roll['ticker']}"] == [buy["id"]]
 
 
+# every key a fill row has, identity keys of the other files, and unicode, blank and empty keys (a lone surrogate too)
+_RAND_KEYS = ("status", "note", "reason", "open_adj", "open_raw", "date", "exit_planned", "ticket_id", "id", "fields",
+              "corrects", "variant", "ticker", "signal_date", "code_sha256", "written_utc", "data_through", "late",
+              "ticket_late", "kind", "action", "slot", "closes_position", "close_adj", "sha256", "", " ", "Status",
+              "st\u00e4tus", "status\u00a0", "\u6ce8\u8a18", "\U0001f600", "\u0000", "\ud800")
+_RAND_STR = ("", "x", "not entered", "entered", "Not Entered", "2025-01-32", "F:CW1:x", "{\"status\": 1}",
+             "nicht eingetragen", "\u6ce8\u8a18", "\U0001f600", "\ud800", "x" * 5000)
+_RAND_FLOAT = (0.0, -1.5, 12.25, float("nan"), float("inf"), float("-inf"), 1e300, 5e-324)
+
+
 def _rand_json(rng, depth=0):
-    """A random JSON value (NaN and infinities included: json.loads reads them, json.dumps(allow_nan=False) refuses)."""
+    """A random JSON value: null, a bool, an int (huge ones beyond a float's range included), a float (NaN and
+    infinities included: json.loads reads them, json.dumps(allow_nan=False) refuses), a string (unicode, a lone
+    surrogate, 5,000 characters), a list or an object (nested; every fill key, identity keys, unicode and empty keys)."""
+    pick = lambda xs: xs[int(rng.integers(0, len(xs)))]
     k = int(rng.integers(0, 9 if depth < 2 else 6))
     if k == 0:
         return None
     if k == 1:
         return bool(rng.integers(0, 2))
     if k == 2:
-        return int(rng.integers(-5, 10 ** 6))
+        return pick((int(rng.integers(-5, 10 ** 6)), 10 ** 30, 10 ** 400, -(10 ** 400)))
     if k == 3:
-        return float(rng.choice([0.0, -1.5, 12.25, float("nan"), float("inf"), 1e300]))
+        return pick(_RAND_FLOAT)
     if k in (4, 5):
-        return str(rng.choice(["", "x", "not entered", "entered", "2025-01-32", "F:CW1:x", "{\"status\": 1}"]))
+        return pick(_RAND_STR)
     if k == 6:
         return [_rand_json(rng, depth + 1) for _ in range(int(rng.integers(0, 3)))]
-    keys = ["status", "note", "reason", "open_adj", "open_raw", "date", "exit_planned", "ticket_id", "id", "fields",
-            "corrects", "kind", "action", "close_adj", "written_utc", "late", "slot", "sha256"]
-    return {str(rng.choice(keys)): _rand_json(rng, depth + 1) for _ in range(int(rng.integers(0, 4)))}
+    return {pick(_RAND_KEYS): _rand_json(rng, depth + 1) for _ in range(int(rng.integers(0, 4)))}
 
 
 def _rand_fields(rng):
@@ -4455,7 +4466,8 @@ def test_r7_a_random_corrections_never_stop_the_tracker_or_the_read(cworld, tmp_
     the start and restored after later sessions, a late catch-up), seeded random fields go through correct() for rows
     of every file, crash_repairs included (each refused, writing nothing, or written; only fields
     cw_paper.correction_problems passes are written, and no drop), and random correction rows are appended by hand
-    (fields, corrects and reason of any JSON kind, NaN included; correct() could never write most of them). Never a
+    (fields, corrects and reason of any JSON kind: NaN and infinities, ints beyond a float's range, unicode, empty and
+    blank keys, a lone surrogate, long strings, nesting; correct() could never write most of them). Never a
     traceback, never a refusal: every run, the dry run, positions() and the read's corrections, tracker comparison and
     crash repairs go through, and the record equals a control without corrections apart from the correction rows;
     the read reports applied_by_tracker true exactly for the fills rows the tracker applies."""
