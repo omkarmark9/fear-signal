@@ -2717,3 +2717,185 @@ round; where an earlier entry says otherwise, this list governs).
   - Two of round 8's damaged-line cases, a divergence and a crash-repair record whose kind is a list, passed in round
     8. They now refuse as damaged, naming the field.
   - Round 8's B filter test builds its keyword at run time, and `_relock` takes a commit date.
+
+**The checks after the lock replacement (`99bc5d7`, 2026-12-04 05:13 UTC).** The fixes are `0163908`. `99bc5d7`
+replaced the lock alone, over a clean tree. Against `34c00a2`'s lock, only the hashes of CW.md, cw_lock.py,
+cw_paper.py, cw_read.py and the test changed (and the time the lock was made).
+- **The lock holds.** `cw_lock.verify_lock()` (with `require_clean=True`, its default) passes on the clean tree. Its
+  checks cover:
+  - the committed lock;
+  - the locked files on disk, which, with the static files and src/fearsignal, are HEAD's by content
+    (`not_committed()` lists nothing), with no index entry flagged (`dirty()` and `flagged()` list nothing);
+  - the modules loaded (the 6 locked modules and 35 fearsignal modules) and their bytecode caches
+    (`stale_caches()` lists none);
+  - src/fearsignal's content hash `d2194f1a…` and git tree `e448f965…`, both unchanged;
+  - the static files (`config/frozen_v3.json` `c3804d1f…`, `config/trading_inputs.json` `448cefdb…`,
+    `outputs/trading/long/CW/dev/events_CW1.csv` `22423e7f…`), all unchanged;
+  - the environment (no difference).
+
+  The tracker's `check_files()` passes (lock SHA-256 `27254af5…`). So does the live tracker's `check_committed()`:
+  the lock on disk is HEAD's (`99bc5d7`), and HEAD holds every file the lock records. The locked hashes are
+  cw_paper.py `74315187…`, cw_lock.py `87a5a255…`, cw_read.py `b522ff97…`, CW.md `63c2166c…` and the test
+  `65ea5cf5…`. Those of cw.py `e81e1fc5…`, cw_dev.py `6ab0ea54…`, livecal.py `d3ae7820…` and
+  `config/trading_long_cw.json` `cf78437c…` are unchanged.
+- **The countable dates are unchanged.** With `--full-history`, the lock's commits on HEAD's history are
+  `fcf9855`, `7e35c6f`, `c7b5c2a`, `59bddc3`, `ef139e8`, `12348f9`, the merge `22e4dfa`, `db0fd2b`, `c37af99`,
+  `fe57176`, `d2b265f`, `20cf12f`, `34c00a2` and `99bc5d7`. `countable_after` is still the first lock commit's
+  author time (`fcf9855`, 2026-12-03 00:04:18 UTC). The 21 cohorts run 2026-12-07..2028-08-09, and the sample runs
+  2026-12-08..2028-11-08, 484 sessions. The declaration commit is `94be5b0`.
+- **The rule is unchanged.** cw.py's SHA-256 is the dev result's `rule_code_sha256` (`e81e1fc5…`). cw.py,
+  cw_dev.py, `config/trading_long_cw.json`, livecal.py and src/fearsignal are byte-identical to `be06ba4` and
+  `3203621`.
+- **Tests.**
+  - `tests/test_long_cw.py`: 176 passed (18 min 16 s; round 8 had 166). Before the lock, on the final tree, 176
+    passed too. The ten new tests take about 1.5 min. `check_rows` on the rehearsal's whole record (250 session
+    files, 15,273 rows) takes 0.24 s, against 0.20 s for round 8's.
+  - With the clock functions patched (`livecal.now_utc`, `cw_lock.utc_now`; a script outside the repository):
+    176 passed at 2026-12-08T15:00Z (18 min 18 s) and 176 passed at 2028-11-09T00:00Z (19 min 22 s).
+    `livecal.now_utc` was not called during either run. The patched `cw_lock.utc_now` was called 8 times in each,
+    as in round 8.
+  - `tests/test_trading_engine.py`, `tests/test_trading_pipeline.py` and `tests/test_live_*.py`: 115 passed
+    (6 min 6 s). The one warning is gates.py's existing sqrt RuntimeWarning in a pipeline test. src/fearsignal is
+    untouched.
+- **The rehearsal ran on the locked tracker** (the command line, `--rehearse-dev 2025-01-02 2025-12-31`, written
+  outside the repository, 76 s).
+  - Its rows carry cw_paper.py `74315187…`, cw_lock.py `87a5a255…` and src/fearsignal `d2194f1a…`, the locked
+    hashes. Its session files carry the lock's SHA-256 `27254af5…`.
+  - They equal round 8's rehearsal row for row (ids, order and content) apart from the code hashes: 276 tickets, 194
+    fills, 14,679 marks and 124 exits, and no divergence. No row has a new field.
+  - All 87 CW1 and 37 CW2 events signalled in 2025 are there, each held H to the dev run's exit session. Their
+    excess at 10 bps is within 1e-6 of the dev events'.
+  - The 250 session files equal round 8's apart from the code and lock hashes, and carry no new field.
+  - No crash repair, and the pin is byte-identical. There is no `crash_repairs.jsonl`, temporary or moved-aside
+    file.
+  - The read's way of writing its result (`json.dumps(protocol.jsonable(bounded(doc)), indent=1, default=str)`),
+    applied to documents holding the rehearsal's rows, session files and pin (18 MB in one), gives the same bytes
+    with round 8's `bounded` and this round's, which returns each document itself. The marker lines' path gives the
+    same bytes on every session file, and `_listed` returns each of the 275,312 row values as itself. (The read
+    itself cannot run on the rehearsal: its sample needs 2026 data.)
+- **Continuity with production's record** (synthetic data; a script outside the repository, so no locked file
+  changed). Each old tracker runs from `git archive` of its commit, in a child process. After each handover and at
+  the end, every line, session file and pin passes this code's record checks (`check_rows`, `session_records`,
+  `load_pin`), which change nothing.
+  - **V1, as production may stand on 12-07.** `be06ba4` writes the first session (2024-12-02, 12-03's role: 15
+    tickets), round 8 writes the next (2024-12-03, 12-04's role), and this code continues from the session after,
+    through the first countable schedule day (2025-01-02, 12-07's role: 18 buy tickets, each "countable 1/…"), its
+    fills the next session, and the sale and exit of the old cohort (2025-03-06/07). Nothing was refused or
+    rewritten: each file an old tracker wrote is a prefix of its file now, and the pin and old session files are
+    unchanged. An idle run writes nothing. The record equals one this code made from the start, apart from the code
+    and lock hashes. `tracker_code` lists each version for its own sessions.
+  - **V2, round 8's variant.** `be06ba4` writes the first session only. This code continues from the next, through
+    the first countable schedule day and its fills, a ticket correction and a fills drop of the old tracker's rows,
+    and the sale and exit of its cohort, with the same results. The read lists the drop as applied by the tracker
+    and the ticket correction as not.
+
+    2 passed (57 s). Each record grew to 65 sessions.
+  - Cases H and K, in the suite, passed again on the locked code (2 passed, 52 s). In H, `be06ba4` starts the
+    record (a first run killed after the pin's link, a pin replacement, two sessions), and this code continues
+    it through the first countable day, a ticket correction, a fills drop and the cohort's exit. In K, round 4's
+    tracker (`22e4dfa`) starts it.
+- **No real record is refused** (C). This code's record checks (`check_rows`, `session_records`, `load_pin`; they
+  only read, and no file changed) ran over 52 record directories, and all 52 pass every check:
+  - this round's rehearsal, round 8's (twice, the fixer's and the verifier's), and the l20/l22 live-shaped records
+    of round 8's crash review (`be06ba4` running on main, then the merge; 545 tickets and 26,057 marks each);
+  - the k01 records (5) and the c13 records (30) of round 8's crash review, and the four records of its diff review
+    (its simulated production clones and the s02 runs);
+  - the continuity records of V1 and V2 (record and control, 4) and of cases H and K (4).
+
+  Then over every record directory the earlier reviews left (432, from rounds 6, 7 and 8), with round 8's parser
+  beside this one. No check raised a traceback, none passes that round 8's refused, and no file changed. 28
+  directories that round 8's parser passed are now refused, each at a line no tracker version writes:
+  - 21 rows that the reviewers' scripts wrote by hand with four or five fields: no code hashes, and no fill date,
+    ticker or divergence date, which every writer writes (two of them also hold a kind or a session that is a list);
+  - 7 tracker rows that the reviewers damaged on purpose: R8V-3's null signal_date and ticker, and an action, a
+    status and a kind that are lists.
+
+  The 30 other directories that do not pass were refused by round 8's parser as well (damaged on purpose, or a pin
+  removed on purpose); 18 of them now name a more exact field. Every row that a tracker version wrote carries its
+  code hashes (all 69,737 rows of round 8's rehearsal and the l20/l22 records do).
+- **The git routes** (round 8's review script `v02_routes.py`, unchanged, on throwaway clones of `99bc5d7`: 35
+  routes, each setting up a state, then running `cw_lock.py --write` and every check in a child process).
+  - 30 routes give the outcomes of round 8's run, for `--write` and for every check. Among them are R7D-1's
+    (`core.autocrlf=true` after an LF checkout, which passes) and V7-1's and R7D-2's smudge and clean filter pair in
+    each of the four places attributes are read from (refused). The others are a clean filter alone, filters on
+    src/fearsignal and on the dev events, `core.autocrlf=input`, `core.eol`, eol rules in each place, the committed
+    eol rule with a re-lock, the fresh clones, the index flags, the racy edit, the staged and untracked files, the
+    carried and detached edits, and the merge.
+  - `ident_noop@info` ('*.py ident' after an LF checkout) now passes every check, and `--write` exits 0. Round 8's
+    run refused it, on the literal keyword round 8 had put into cw_lock.py.
+  - `ident_md@info` ('*.md ident', which round 8's review ran separately) now passes every check, and `--write`
+    exits 0. CW.md holds the keyword, but the file on disk is its blob. Round 8's run refused it.
+  - `wte_after_checkout@info` (a working-tree-encoding of UTF-16LE on cw_paper.py, set after an LF checkout) now
+    passes every check, and `--write` exits 0. The file on disk is its blob, and `git status` shows nothing: git
+    cannot read this cw_paper.py as UTF-16LE (it has an odd number of bytes), so it compares the bytes themselves.
+    Round 8's cw_paper.py had an even number of bytes. git read it through the encoding and showed it modified, and
+    round 8's run refused it at `--write`, `check_committed`, `not_committed`, `verify_lock`, the read's preflight
+    and `code_at_git_head`. The same still happens to a locked file whose bytes git can read in that encoding.
+    cw_read.py (67,076 bytes) under the same attribute passes `check_committed` and `not_committed`, because it is
+    its blob. But `git status` shows it modified, so `dirty()` lists it and `verify_lock` refuses it as an
+    uncommitted change, as do `--write` and the read's preflight, which run the same check. This is git's own
+    status, as in rounds 6 to 8. It is added to the known limits, two items below.
+  - `smudge_only@info` (V7-1's smudge filter without a clean filter, which writes an edit at checkout) is still
+    refused by `--write`, `check_committed`, `not_committed`, `verify_lock`, the read's preflight and
+    `code_at_git_head`, as in round 8. (`check_files` passes on the lock that the route then forces from the disk,
+    also as in round 8.) In this run, `git status` showed the edit as soon as the route had set it up, so
+    `verify_lock` and the read's preflight refuse it as an uncommitted change, not at the filter. In round 8's run,
+    `git status` showed nothing. Reruns of this route here show it both ways, on `3203621` as on this commit, so the
+    difference is git's own status of a freshly written file, not this code. When `git status` shows nothing,
+    `verify_lock` and the preflight refuse at the filter, as in round 8's run.
+  - `replace_ref` (an edit staged, and HEAD replaced by a commit holding it): `--write` now refuses (exit 3:
+    cw_paper.py has an uncommitted change), where round 8's wrote a lock. The route then forces a lock and commits it
+    with plain git. With the replacement in force, that commit takes its tree from the replacement, so it holds the
+    edit for real (`git --no-replace-objects diff HEAD~1 HEAD` shows the three lines), and every check passes on it,
+    as in round 8.
+- **The replace-ref route** (the review's `v03_replace.py`, unchanged, on a throwaway clone of `99bc5d7`). An edit of
+  cw_paper.py is staged, and HEAD is replaced (`git replace`) by a commit holding it. `cw_lock.py --write` now
+  refuses (exit 3: cw_paper.py has an uncommitted change) and leaves the lock as it was. In round 8 it wrote a lock
+  recording the edit. The script then commits HEAD's real tree with the lock, using plumbing, and replaces that
+  commit by one holding the edit, so `git status` is clean. Every check now sees the real objects:
+  - `check_files` refuses (cw_paper.py differs from the lock);
+  - `verify_lock` and the read's preflight refuse (cw_paper.py modified);
+  - `not_committed` lists cw_paper.py, and `code_at_git_head` reports the mismatch;
+  - `check_committed` passes, because the lock and HEAD's real tree agree (the unedited file). The tracker runs
+    both checks, so it refuses.
+
+  The results are the same with `GIT_NO_REPLACE_OBJECTS=1` and in a fresh clone. In round 8, every check passed
+  with the replacements in force.
+- **An addition to the known limits above** (item 11, from the routes). **A working-tree-encoding attribute set on a
+  locked file after its checkout**, when git can read the file's bytes in that encoding. `git status` then shows the
+  file modified, although it is its blob. So `verify_lock`, which the read runs, and `cw_lock.py --write` refuse it as
+  an uncommitted change. The tracker's run checks the committed code with `check_committed`, which judges by content
+  and passes here. The step: remove the attribute where it is set (`git check-attr -a -- <file>` shows what
+  applies). Production sets no attribute (below).
+- **Bounded work** (round 8's review script `m01_bounded_dag.py`, unchanged; each case runs in a child process with
+  a 20-second limit, and `shared(n)` nests a pair of references to one list n times). The three cases that ran past
+  the limit on round 8's code now return at once: `bounded` of a list holding itself twice gives a list,
+  `bounded(shared(40))` gives a value, and `nests_deeper(shared(30))` gives False (30 levels, under the bound of
+  32). The other three give round 8's results: `nests_deeper` of a list holding itself is True, `bounded` of it is a
+  list, and `correction_problems` refuses `shared(30)` as holding more than 10,000 values. The six child processes
+  took 7 s together, mostly their start-up.
+- **The calendar-table extension, proved on a copy** (a clone of `99bc5d7`, outside the repository; its commits
+  are the copy's own):
+  - The test module's `_extend_tables` wrote 2029's rows, by NYSE's standing rules, into the copy's tables: ten
+    closures (2029-01-01, 01-15, 02-19, 03-30, 05-28, 06-19, 07-04, 09-03, 11-22, 12-25) and three early closes
+    (07-03, 11-23, 12-24). `cw_lock.table_changes` against the lock found the tables alone changed.
+  - The table edit was committed alone. `cw_lock.py --write` then ran on the clean tree, and the lock was committed
+    alone.
+  - `check_committed`, `check_files` and `verify_lock` passed on the copy's new lock. src/fearsignal's hash became
+    `bb0e00e0…`, as in rounds 6 to 8. The coverage moved to 2029-12-31 (`cw_paper.COVER_END` and livecal's
+    half-day cover). The countable start (`fcf9855`), the 21 cohorts and the 484-session sample were unchanged.
+  - `tests/test_long_cw.py` on the copy: 176 passed (20 min 12 s). Then the same checks passed again on the copy,
+    with the same results, and its `git status` showed no change.
+- **After all of the above**, the checks of the first three items passed again on this checkout, with the same
+  results (after the copy's proof and again after the routes), and `git status` showed no change (ignored files
+  only).
+- **Production, read only** (git queries with `--no-optional-locks`; nothing run or written there). Production's
+  HEAD is now `b38f677`, the merge of rounds 6 to 8 (`3203621`) onto main. It has no replace refs (`refs/replace`
+  is empty), no `info/grafts` and no `shallow` file, no `.git/info/attributes` (only `exclude`) and no tracked
+  `.gitattributes`; `git check-attr -a` on the tracked files under research/trading/long, config, livecal.py,
+  src/fearsignal, the test and the dev outputs printed nothing. The system git config defines only `filter.lfs`,
+  which no attribute names. So A and B change nothing that production's checks compute. Production's record
+  (`outputs/trading/long/CW/paper/`) was not read: every shape that `be06ba4`'s and round 8's trackers write passes
+  (V1, V2, H, K and the l20/l22 records above).
+- **What was not run.** No live run, no 2026 data, and no read on real data. `data/raw/holdout.parquet` is absent
+  from this checkout and from the copy.
