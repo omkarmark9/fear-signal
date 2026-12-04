@@ -230,11 +230,31 @@ Round 8 (LOG.md, "eighth review's fixes"):
 - Record content copied into a session file (its crash_repair records) is written with any subtree nested GUARD_NEST
   levels down as JSON text and non-finite numbers as null (``bounded``): a hand-written record can no longer stop the
   session file's write after the session's rows were appended.
+
+Round 9 (LOG.md, "ninth review's fixes"):
+- Kinds and forms (C; review findings R8V-3 and R8V-1 of the crash lens; round 8's not-fixed items 1, 2 and 5). An
+  original row's field that a reader uses (hashes, indexes, compares, sorts, converts or parses as a date) must be of
+  the kind and form every tracker version writes there, and present where every version writes it (FIELD_RULES,
+  ``row_damage``); otherwise the line is damaged, as in round 8. This replaces round 8's KEYED test, which took null
+  where no writer writes one and left kinds and forms out ("Damaged lines" above): a null signal_date, ticker or
+  variant, or a tier that is a list, stopped every run with a traceback. A field no reader uses is free. A complete
+  session file whose field a reader uses is missing or of the wrong kind (``session_damage``), and a complete pin of
+  the wrong kind (``pin_damage``), refuse the same way, naming the file and the field, in ``check_rows`` and wherever
+  they are read. A blank line is skipped by ``read_rows`` and ``provisional_tail`` alike.
+- Bounded work (D; review finding R8V-1 of the diff lens). ``nests_deeper`` and ``bounded`` walk each distinct
+  container once (``_height``), so they end on a structure that contains itself or shares references; for a tree (any
+  parsed JSON) they answer as round 8 did. (Round 8's walked every path: exponential in shared references, and without
+  end in practice on a list that contains itself twice.)
+- git (A; review finding R8V-1 of the fixes lens). Every git call goes through cw_lock._git_run, which now runs git
+  with --no-replace-objects and without the variables that point git at another repository, work tree, index or
+  object store (cw_lock.GIT_REDIRECT); importing cw_lock also removes those from os.environ and sets
+  GIT_NO_REPLACE_OBJECTS=1, for livecal's and src/fearsignal's own git calls in this process. A grafts file refuses.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import itertools
 import json
@@ -294,15 +314,43 @@ DROP = "not entered"                       # the one status a fills correction m
 MAX_NEST = 32                              # how deep a correction's fields may nest objects and lists (VC7-1)
 MAX_VALUES = 10_000                        # how many values a correction's fields may hold (round 8, E)
 GUARD_NEST = 100                           # a written record's subtree this deep is written as its JSON text (A)
-# The fields a reader of the original rows (rows without corrects) uses as a dict key, a set member or an `in` operand,
-# by file (round 8, C; review findings V7-3, VC7-2): each is a string or null where present, as every tracker version
-# writes it (be06ba4, rounds 6 to 8); a tickets row's slot, which int() makes a dict key, is an integer or null.
-KEYED = {"tickets": ("data_through", "closes_position", "ticker", "variant", "signal_date"),
-         "fills": ("data_through", "ticket_id", "date"),
-         "marks": ("data_through",),
-         "exits": ("data_through", "ticket_id"),
-         "divergences": ("data_through", "variant", "signal_date", "date", "ticker"),
-         REPAIRS: ("data_through", "cites")}
+# The fields a reader of the original rows (rows without corrects) uses, by file, and by row kind where the writers
+# differ by kind (round 9, C; review findings R8V-3, R8V-1; round 8's KEYED took null where no writer writes one and
+# left kinds and forms out, so a null signal_date, ticker or variant, or a tier that is a list, stopped every run with
+# a traceback). "Uses": hashes, indexes, compares or sorts it, passes it to int(), float() or arithmetic, or parses it
+# as a date, in cw_paper.py or cw_read.py. Each entry is (field, form, required): the form every tracker version writes
+# there (be06ba4, b89abc3, 3df9df0, 3203621, this round; a form ending in "|null" takes null where some writer writes
+# null); a required field (one every writer writes) must be present; a field present where no entry names it, and
+# every field no reader uses, is free. "inputs.beta": the key beta of the object inputs. Rows written by ``correct``
+# (correction rows, with corrects) are judged by ``correction_problems`` instead.
+_TICKET_OPENS = (("slot", "integer", True), ("entry_open", "day", True), ("sample", "string", True),
+                 ("shares", "integer|null", True), ("inputs", "object", True), ("inputs.beta", "number", True))
+FIELD_RULES = {
+    "tickets": {None: (("id", "string", True), ("action", "action", True), ("variant", "variant", True),
+                       ("ticker", "ticker", True), ("signal_date", "day", True), ("data_through", "day", True),
+                       ("written_utc", "utc", True), ("tier", "integer", True),
+                       ("closes_position", "string|null", False)),
+                "buy": _TICKET_OPENS,
+                "roll": _TICKET_OPENS + (("closes_position", "string", True),),
+                "sell": (("closes_position", "string", True), ("exit_open", "day", True))},
+    "fills": {None: (("id", "string", True), ("ticket_id", "string", True), ("status", "status", True),
+                     ("date", "day", True), ("exit_planned", "day|null", True), ("data_through", "day", True))},
+    "marks": {None: (("id", "string", True), ("data_through", "day", True))},
+    "exits": {None: (("id", "string", True), ("ticket_id", "string", True), ("data_through", "day", True))},
+    "divergences": {None: (("id", "string", True), ("kind", "string", True), ("date", "day", True),
+                           ("data_through", "day", True), ("variant", "string|null", False),
+                           ("signal_date", "string|null", False), ("ticker", "string|null", False)),
+                    "held_not_rebought": (("variant", "variant", True), ("signal_date", "day", True),
+                                          ("ticker", "ticker", True))},
+    REPAIRS: {None: (("id", "string", True), ("kind", "string", True), ("session", "day", True),
+                     ("data_through", "string|null", False), ("cites", "string|null", False),
+                     ("sha256", "string", False)),
+              "pin_replaced": (("sha256", "string", True), ("sha256_new", "string", True)),
+              "pin_replacement_not_made": (("cites", "string", True),)},
+}
+RULE_KEY = {"tickets": "action", "divergences": "kind", REPAIRS: "kind"}   # the field that picks a row kind's rules
+ACTIONS = ("buy", "roll", "sell")              # what the writers write in a ticket's action
+STATUSES = ("entered", "not entered")          # and in a fill's status
 PAPER_NOTIONAL = 10_000.0          # USD per position for the paper share count (Tier 0; no money)
 N_COUNTABLE = {"CW1": 21, "CW2": 18}
 SAMPLE_EXIT = 64                   # the sample ends at the 21st cohort's exit, t21 + 64 sessions
@@ -829,6 +877,8 @@ def _split_tail(b: bytes) -> tuple[bytes, bytes]:
 
 def _kind(x) -> str:
     """What a parsed JSON value is, with a short repr, for a refusal (never raises)."""
+    if x is None:
+        return "null"
     for t, w in ((bool, "a boolean"), (int, "a number"), (float, "a number"), (str, "a string"), (list, "a list"),
                  (dict, "an object")):
         if isinstance(x, t):
@@ -836,27 +886,130 @@ def _kind(x) -> str:
     return _short(x, 60)
 
 
-def row_damage(r, name: str) -> str | None:
+_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_UTC = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+_DAY_SPAN = ("1678-01-01", "2261-12-31")       # inside the days pandas' Timestamp holds
+_DAYS: set = set()                             # the ISO days already found good (a cache: a ledger repeats them)
+
+
+def _day(x) -> bool:
+    """An ISO day as every writer writes one (str(D.date()): YYYY-MM-DD), a real day pandas' Timestamp holds."""
+    if not isinstance(x, str):
+        return False
+    if x in _DAYS:
+        return True
+    if not (_DAY.fullmatch(x) and _DAY_SPAN[0] <= x <= _DAY_SPAN[1]):
+        return False
+    try:
+        datetime.date.fromisoformat(x)
+    except ValueError:
+        return False
+    _DAYS.add(x)
+    return True
+
+
+def _utc(x) -> bool:
+    """A UTC time as every writer writes one (livecal.iso: YYYY-MM-DDTHH:MM:SSZ), a real day and time."""
+    if not (isinstance(x, str) and _UTC.fullmatch(x) and _day(x[:10])):
+        return False
+    try:
+        datetime.time.fromisoformat(x[11:19])
+    except ValueError:
+        return False
+    return True
+
+
+def _number(x) -> bool:
+    """A number (not a boolean) that float() takes: every writer writes a finite one (_f, _full); json also reads NaN
+    and Infinity as numbers, which every reader takes as floats."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return False
+    try:
+        float(x)
+    except OverflowError:                       # an integer too large for a float
+        return False
+    return True
+
+
+_FORMS = {"string": ("a string", lambda x, u: isinstance(x, str)),
+          "integer": ("an integer", lambda x, u: isinstance(x, int) and not isinstance(x, bool)),
+          "number": ("a number", lambda x, u: _number(x)),
+          "object": ("an object", lambda x, u: isinstance(x, dict)),
+          "day": ("an ISO date (YYYY-MM-DD)", lambda x, u: _day(x)),
+          "utc": ("a UTC time (YYYY-MM-DDTHH:MM:SSZ)", lambda x, u: _utc(x)),
+          "action": (f"one of {list(ACTIONS)}", lambda x, u: isinstance(x, str) and x in ACTIONS),
+          "status": (f"one of {list(STATUSES)}", lambda x, u: isinstance(x, str) and x in STATUSES),
+          "variant": (f"one of the variants {list(cw.VARIANTS)}", lambda x, u: isinstance(x, str) and x in cw.VARIANTS),
+          "ticker": ("a ticker of the universe", lambda x, u: isinstance(x, str) and x in u())}
+
+
+class _Universe:
+    """universe.tickers() as a set, made once per caller and only when a ticker is checked (it costs ~0.2 ms)."""
+
+    def __init__(self):
+        self.s = None
+
+    def __call__(self) -> frozenset:
+        if self.s is None:
+            self.s = frozenset(universe.tickers())
+        return self.s
+
+
+def _field(r: dict, k: str):
+    """(present, value) of field ``k`` of ``r``; "a.b" is the key b of the object a (an object, checked before)."""
+    for part in k.split("."):
+        if not isinstance(r, dict) or part not in r:
+            return False, None
+        r = r[part]
+    return True, r
+
+
+def _wrong_kind(r: dict, rules, u) -> str | None:
+    """The first field of ``rules`` (FIELD_RULES' entries) present in ``r`` and not of its form, as the refusal names
+    it; None when there is none."""
+    for k, form, _ in rules:
+        present, v = _field(r, k)
+        if present:
+            null = form.endswith("|null")
+            want, ok = _FORMS[form.removesuffix("|null")]
+            if not ((null and v is None) or ok(v, u)):
+                return f"field {k} is {_kind(v)}, not {want}{' or null' if null else ''}"
+    return None
+
+
+def _missing(r: dict, rules) -> str | None:
+    """The first required field of ``rules`` missing from ``r``; None when there is none."""
+    return next((f"field {k} is missing" for k, _, required in rules if required and not _field(r, k)[0]), None)
+
+
+def _form_damage(r: dict, rules, u) -> str | None:
+    """``_wrong_kind``, then ``_missing``: a field of the wrong kind is named before a missing one."""
+    return _wrong_kind(r, rules, u) or _missing(r, rules)
+
+
+def row_damage(r, name: str, u: _Universe | None = None) -> str | None:
     """Why the parsed line ``r`` of ``name``.jsonl is not a row the tracker's readers take; None when it is one (round
-    8, C; review findings V7-3, VC7-2). Damaged: not a JSON object with an id; or, for an original row (one without
-    corrects), an id that is not a string, a KEYED field present that is neither a string nor null, or a tickets row's
-    slot that is neither an integer nor null (each reader hashes these: a list or an object stopped the tracker, its
-    dry run, positions() and the read with a TypeError). Every row a tracker version (be06ba4, rounds 6 to 8) or
-    ``correct`` writes passes. A correction row (one with corrects) is never damaged here: ``correction_problems``
-    judges it where it is applied or listed, and every reader of original rows leaves it out."""
+    8, C; review findings V7-3, VC7-2; round 9, C, review findings R8V-3, R8V-1). Damaged: not a JSON object with an id;
+    or, for an original row (one without corrects), a field some reader uses that is not of the kind or form the
+    writers write there, or is missing where every writer writes it (FIELD_RULES: the file's rules, then those of the
+    row's action or kind; a field of the wrong kind is named first): an id that is not a string, a null signal_date,
+    ticker or variant of a ticket, a tier that is a list, a date that is not an ISO date, a ticker outside the universe,
+    a beta that is not a number. Every row a tracker version (be06ba4, b89abc3, 3df9df0, 3203621, this round) writes
+    passes. A correction row (one with corrects) is never damaged here: ``correction_problems`` judges it where it is
+    applied or listed, and every reader of original rows leaves it out. ``u``: universe.tickers() as a set, shared by
+    the rows of one file."""
     if not isinstance(r, dict) or "id" not in r:
         return "field id: it is not a JSON object with an id"
     if "corrects" in r:
         return None
-    if not isinstance(r["id"], str):
-        return f"field id is {_kind(r['id'])}, not a string"
-    for k in KEYED.get(name, ("data_through",)):
-        v = r.get(k)
-        if v is not None and not isinstance(v, str):
-            return f"field {k} is {_kind(v)}, neither a string nor null"
-    if name == "tickets" and r.get("slot") is not None and (isinstance(r["slot"], bool) or not isinstance(r["slot"], int)):
-        return f"field slot is {_kind(r['slot'])}, neither an integer nor null"
-    return None
+    u = u if u is not None else _Universe()
+    rules = FIELD_RULES.get(name, {None: (("id", "string", True), ("data_through", "string|null", False))})
+    why = _wrong_kind(r, rules[None], u)
+    if why:
+        return why
+    v = r.get(RULE_KEY[name]) if name in RULE_KEY else None
+    sub = rules.get(v, ()) if isinstance(v, str) else ()        # the row's action or kind: valid by now, or absent
+    return _wrong_kind(r, sub, u) or _missing(r, rules[None]) or _missing(r, sub)
 
 
 DAMAGED = ("{p} line {n} is not a row the tracker writes ({why}), and it is not a torn last line (a kill mid-append "
@@ -865,7 +1018,7 @@ DAMAGED = ("{p} line {n} is not a row the tracker writes ({why}), and it is not 
 _UNREAD = object()
 
 
-def _row(p: Path, n: int, line: bytes, name: str) -> dict:
+def _row(p: Path, n: int, line: bytes, name: str, u: _Universe | None = None) -> dict:
     """Line ``n`` of ``p`` (``name``.jsonl) as a row; a damaged line (``row_damage``, or a line json cannot parse,
     RecursionError included: nested deeper than json reads) is the declared refusal DAMAGED, naming the file, the line,
     the field and the step. The one parser of the tracker's rows (round 8, C): ``read_rows`` and ``provisional_tail``."""
@@ -873,10 +1026,16 @@ def _row(p: Path, n: int, line: bytes, name: str) -> dict:
         r = json.loads(line)
     except (ValueError, RecursionError):
         r = _UNREAD
-    why = "json cannot parse it, or it nests deeper than json reads" if r is _UNREAD else row_damage(r, name)
+    why = "json cannot parse it, or it nests deeper than json reads" if r is _UNREAD else row_damage(r, name, u)
     if why:
         raise cw_lock.Refused(DAMAGED.format(p=p, n=n, why=why, f=p.name))
     return r
+
+
+def _blank(line: bytes) -> bool:
+    """A line holding nothing but whitespace: never a row, skipped by every reader alike (``read_rows`` and
+    ``provisional_tail``; round 9, C). The newline that ends the last line starts no line."""
+    return not line.strip()
 
 
 def read_rows(out: Path, name: str) -> list[dict]:
@@ -884,20 +1043,37 @@ def read_rows(out: Path, name: str) -> list[dict]:
     session's provisional rows included (``final_rows`` leaves them out). Bytes after the last newline are a torn
     tail (a kill mid-append) and are never read as data; the next session's write phase records and removes them
     (``provisional_tail``). A complete damaged line (``_row``: not JSON, not an object with an id, or an original row
-    with a field of the wrong kind) refuses: a kill cannot leave one, so the file is damaged."""
+    with a field missing or of the wrong kind or form, ``row_damage``) refuses: a kill cannot leave one, so the file
+    is damaged. A blank line is skipped (``_blank``)."""
     p = out / f"{name}.jsonl"
     if not p.exists():
         return []
     body, _ = _split_tail(p.read_bytes())
-    return [_row(p, n, x, name) for n, x in enumerate(body.split(b"\n"), 1) if x.strip()]
+    u = _Universe()
+    return [_row(p, n, x, name, u) for n, x in enumerate(body.split(b"\n"), 1) if not _blank(x)]
 
 
 def check_rows(out: Path) -> None:
     """Every complete line of the five files and crash_repairs.jsonl parsed (``read_rows``), so a damaged line refuses
     before a run, a dry run, the rehearsal, a correction or the read writes anything (round 8, C): the readers parse
-    some files only in the write phase (marks.jsonl, when the session's marks are appended)."""
+    some files only in the write phase (marks.jsonl, when the session's marks are appended). Round 9 (C): so does a
+    complete session file, or a complete pin, whose field a reader uses is missing or of the wrong kind
+    (``session_damage``, ``pin_damage``); an empty or partial one (what a kill left while an earlier version wrote it
+    in place) is left to ``repair``, as before. A pin other than the one the first session file records is left to
+    ``load_pin``, whose refusal names that (it is written once and never changed)."""
     for name in FILES + (REPAIRS,):
         read_rows(out, name)
+    docs = []
+    for p in sorted(out.glob("session_*.json")) if out.exists() else []:
+        doc = _session_doc(p)
+        if doc is not None:
+            docs.append(_check_session(p, doc))
+    pin = out / PIN
+    if pin.exists():
+        doc = _pin_doc(pin)
+        want = (docs[0].get("pinned_closes") or {}).get("sha256") if docs else None
+        if doc is not None and (want is None or _sha(pin) == want):
+            _check_pin(pin, doc)
 
 
 def torn_tail(out: Path, name: str) -> dict | None:
@@ -1010,21 +1186,23 @@ def provisional_tail(out: Path, name: str, done: set | None = None) -> dict | No
     the first provisional row (an incomplete session's) through the end of the file, a torn last line included, or
     the torn line alone; None when there is neither. Refuses, naming the file and the offsets, when a final row (a
     complete session's, or a correction) lies after the first provisional row: the tail is not an incomplete
-    session's alone, so the file was changed after the kill; restore it from a copy taken before that change."""
+    session's alone, so the file was changed after the kill; restore it from a copy taken before that change. A blank
+    line is skipped, as ``read_rows`` skips it (round 9, C: it refused here), and is cut with the tail when it lies
+    in it."""
     done = done_sessions(out) if done is None else done
     p = out / f"{name}.jsonl"
     if not p.exists():
         return None
     b = p.read_bytes()
     body, torn = _split_tail(b)
-    start, ids, days, foreign, off = None, [], set(), [], 0
+    start, ids, days, foreign, off, u = None, [], set(), [], 0, _Universe()
     for k, line in enumerate(body.split(b"\n")[:-1], 1):
         n = len(line) + 1
         m = _DATA_THROUGH.findall(line)
-        if start is None and m and m[-1].decode() in done and b'"corrects"' not in line:
-            off += n                                    # a final row before the tail: not parsed here (check_rows)
-            continue
-        r = _row(p, k, line, name)                      # a damaged line refuses (round 8, C)
+        if _blank(line) or (start is None and m and m[-1].decode() in done and b'"corrects"' not in line):
+            off += n                                    # a blank line (as read_rows, round 9, C), or a final row
+            continue                                    # before the tail: not parsed here (check_rows)
+        r = _row(p, k, line, name, u)                   # a damaged line refuses (round 8, C)
         if _provisional(r, done):
             start = off if start is None else start
             ids.append(r["id"])
@@ -1155,21 +1333,66 @@ def _price(x) -> bool:
         return False
 
 
+_CONTAINERS = (dict, list, tuple)
+
+
+def _items(y):
+    return y.values() if isinstance(y, dict) else y
+
+
+def _height(x, cap: int) -> int:
+    """How many levels ``x`` nests dicts, lists and tuples (0 for any other value; a container holding no container is
+    one level), capped at ``cap``; a container met again on its own path (a cycle) counts as ``cap``. Iterative (an
+    explicit stack), each distinct container walked once (heights memoized by id(): shared references are not walked
+    again), and it stops as soon as the height reaches ``cap`` (round 9, D; review finding R8V-1, lens diff)."""
+    if not isinstance(x, _CONTAINERS):
+        return 0
+    if cap <= 1:
+        return cap
+    memo: dict = {}
+    path = {id(x)}
+    stack = [[x, iter(_items(x)), 1]]
+    while stack:
+        fr = stack[-1]
+        for c in fr[1]:
+            if not isinstance(c, _CONTAINERS):
+                continue
+            k = id(c)
+            if k in path:                           # a cycle: deeper than any bound
+                return cap
+            h = memo.get(k)
+            if h is None:                           # walked once, then remembered
+                path.add(k)
+                stack.append([c, iter(_items(c)), 1])
+                if len(stack) >= cap:
+                    return cap
+                break
+            if h + 1 > fr[2]:
+                fr[2] = h + 1
+                if len(stack) - 1 + fr[2] >= cap:
+                    return cap
+        else:
+            stack.pop()
+            path.discard(id(fr[0]))
+            memo[id(fr[0])] = fr[2]
+            if stack and fr[2] + 1 > stack[-1][2]:
+                stack[-1][2] = fr[2] + 1
+                if len(stack) - 1 + stack[-1][2] >= cap:
+                    return cap
+    return min(memo[id(x)], cap)
+
+
 def nests_deeper(x, n: int = MAX_NEST) -> bool:
     """Whether ``x`` nests objects and lists (dicts, lists, tuples) more than ``n`` levels deep: {"note": "x"} is one
     level, {"note": ["x"]} two. Counted with an explicit stack, so it never recurses and never raises at any depth, and
-    it stops at the first container below level ``n`` (a structure that contains itself is deeper than any ``n``).
-    Review finding VC7-1: the read lists every correction's fields in its result, which protocol.jsonable and
-    json.dumps(indent=1) write by recursion, one Python frame per level, so fields about 1,000 levels deep (which
-    json's C encoder and decoder handle) stopped the read after its start record, on every rerun."""
-    stack = [(x, 0)]
-    while stack:
-        y, d = stack.pop()
-        if isinstance(y, (dict, list, tuple)):
-            if d >= n:
-                return True
-            stack.extend((v, d + 1) for v in (y.values() if isinstance(y, dict) else y))
-    return False
+    it stops as soon as a path is deeper than ``n``. Review finding VC7-1: the read lists every correction's fields in
+    its result, which protocol.jsonable and json.dumps(indent=1) write by recursion, one Python frame per level, so
+    fields about 1,000 levels deep (which json's C encoder and decoder handle) stopped the read after its start record,
+    on every rerun. Round 9 (D; review finding R8V-1, lens diff): each distinct container is walked once (``_height``:
+    heights memoized by id()), so the work is linear in the distinct containers and their items, a value whose items
+    share references included, and a structure that contains itself (a container on its own path) is deeper than any
+    ``n``. For a tree (any parsed JSON) the answer is round 8's."""
+    return _height(x, n + 1) > n
 
 
 def holds_more(x, n: int = MAX_VALUES) -> bool:
@@ -1187,44 +1410,138 @@ def holds_more(x, n: int = MAX_VALUES) -> bool:
     return False
 
 
+def _tree(x) -> bool:
+    """Whether no dict, list or tuple is reached twice in ``x`` (no shared reference and no cycle): parsed JSON is
+    always a tree. Iterative; it stops at the first container reached again (round 9, D)."""
+    seen, stack = set(), [x]
+    while stack:
+        y = stack.pop()
+        if isinstance(y, _CONTAINERS):
+            if id(y) in seen:
+                return False
+            seen.add(id(y))
+            stack.extend(_items(y))
+    return True
+
+
+SHARED_TEXT = ("(a value with shared references or a cycle, holding more than 10000 values written out: not written; "
+               "record content is parsed JSON, which has none)")
+
+
 def _json_text(x) -> str:
-    """``x``'s JSON text cut to 4,000 characters, or a fallback when json cannot write it (never raises)."""
+    """``x``'s JSON text cut to 4,000 characters, or a fallback when json cannot write it (never raises). Round 9 (D):
+    a value holding more than MAX_VALUES values written out that is not a tree (shared references, which json.dumps
+    writes out in full, or a cycle) is SHARED_TEXT, so the work stays bounded; a tree is written as before."""
     try:
+        if holds_more(x) and not _tree(x):
+            return SHARED_TEXT
         return json.dumps(x, default=str)[:4000]
     except Exception:                               # noqa: BLE001 - deeper than json's C limit, or circular
         return "(nests too deep for json to write)"
 
 
+def _scan(x, n: int, finite: bool) -> tuple[dict, bool]:
+    """One walk of the distinct dicts, lists and tuples of ``x`` (an explicit stack; each container walked once,
+    memoized by id()): ({id: (height capped at n + 1, values written out capped at MAX_VALUES + 1, whether a float that
+    is not finite is reachable, with ``finite``)}, whether ``x`` is a tree: no container reached twice). A container
+    met again on its own path (a cycle) counts n + 1 levels and MAX_VALUES + 1 values (round 9, D)."""
+    memo: dict = {}
+    tree = True
+    if not isinstance(x, _CONTAINERS):
+        return memo, tree
+    cap_h, cap_v = n + 1, MAX_VALUES + 1
+    path = {id(x)}
+    stack = [[x, iter(_items(x)), 1, len(x), False]]
+    while stack:
+        fr = stack[-1]
+        pushed = False
+        for c in fr[1]:
+            if isinstance(c, _CONTAINERS):
+                k = id(c)
+                if k in memo:                       # a shared reference
+                    tree = False
+                    h, v, b = memo[k]
+                elif k in path:                     # a cycle
+                    tree = False
+                    h, v, b = cap_h, cap_v, False
+                else:
+                    path.add(k)
+                    stack.append([c, iter(_items(c)), 1, len(c), False])
+                    pushed = True
+                    break
+                fr[2] = max(fr[2], min(h + 1, cap_h))
+                fr[3] = min(fr[3] + v, cap_v)
+                fr[4] = fr[4] or b
+            elif finite and isinstance(c, float) and not math.isfinite(c):
+                fr[4] = True
+        if pushed:
+            continue
+        stack.pop()
+        path.discard(id(fr[0]))
+        memo[id(fr[0])] = (fr[2], min(fr[3], cap_v), fr[4])
+        if stack:
+            up = stack[-1]
+            up[2] = max(up[2], min(fr[2] + 1, cap_h))
+            up[3] = min(up[3] + fr[3], cap_v)
+            up[4] = up[4] or fr[4]
+    return memo, tree
+
+
 def bounded(x, n: int = GUARD_NEST, finite: bool = False):
     """``x`` with every dict, list or tuple nested ``n`` levels down (``nests_deeper``'s count) replaced by its JSON
     text (``_json_text``) and, with ``finite``, every float that is not finite replaced by None; ``x`` itself, the same
-    object, when there is none (so what is written from it is byte for byte what it was). Iterative: it never recurses
-    and terminates on a structure that contains itself. Round 8, A (review findings VC7-1, V7-4): the read's result and
-    a session file are written by recursion (protocol.jsonable, json.dumps with indent), which Python's recursion limit
-    stops about 1,000 levels down; record content (a row written by hand) can nest deeper."""
-    stack, change = [(x, 0)], False
-    while stack and not change:
-        y, d = stack.pop()
-        if isinstance(y, (dict, list, tuple)):
-            if d >= n:
-                change = True
-            else:
-                stack.extend((v, d + 1) for v in (y.values() if isinstance(y, dict) else y))
-        elif finite and isinstance(y, float) and not math.isfinite(y):
-            change = True
-    if not change:
+    object, when there is none (so what is written from it is byte for byte what it was). Iterative: it never recurses.
+    Round 8, A (review findings VC7-1, V7-4): the read's result and a session file are written by recursion
+    (protocol.jsonable, json.dumps with indent), which Python's recursion limit stops about 1,000 levels down; record
+    content (a row written by hand) can nest deeper. Round 9 (D; review finding R8V-1, lens diff; this corrects round
+    8's "terminates on a structure that contains itself", which held for a single self-reference only): one walk of the
+    distinct containers decides (``_scan``: heights memoized by id(), so the work is linear in the distinct containers
+    and their items, whatever references they share). A tree (parsed JSON, and the read's result) is rebuilt as round
+    8 rebuilt it, so the output for a tree is unchanged. A value that is not a tree (shared references or a cycle,
+    which no caller passes) is rebuilt with each container written out at its first occurrence only: every later
+    occurrence, a container met on its own path, and a container ``n`` levels down are each written as its JSON text
+    (``_json_text``: SHARED_TEXT for one that is not a tree and holds more than MAX_VALUES values written out). The
+    result is then a tree whose size is bounded by the distinct containers."""
+    if not isinstance(x, _CONTAINERS):
+        return None if finite and isinstance(x, float) and not math.isfinite(x) else x
+    memo, tree = _scan(x, n, finite)
+    h, _, bad = memo[id(x)]
+    if h <= n and not bad:
         return x
     root: list = [None]
     todo = [(root, 0, x, 0)]
+    if tree:                                        # round 8's rebuild, unchanged
+        while todo:
+            parent, key, y, d = todo.pop()
+            if isinstance(y, (dict, list, tuple)):
+                if d >= n:
+                    parent[key] = _json_text(y)
+                    continue
+                if isinstance(y, dict):
+                    c: dict | list = dict.fromkeys(y)
+                    todo.extend((c, k, v, d + 1) for k, v in y.items())
+                else:
+                    c = [None] * len(y)
+                    todo.extend((c, i, v, d + 1) for i, v in enumerate(y))
+                parent[key] = c
+            else:
+                parent[key] = None if finite and isinstance(y, float) and not math.isfinite(y) else y
+        return root[0]
+    texts: dict = {}
+    built: set = set()
     while todo:
         parent, key, y, d = todo.pop()
-        if isinstance(y, (dict, list, tuple)):
-            if d >= n:
-                parent[key] = _json_text(y)
+        if isinstance(y, _CONTAINERS):
+            k = id(y)
+            if d >= n or k in built:                # a later occurrence, a cycle, or n levels down: its text
+                if k not in texts:
+                    texts[k] = _json_text(y)
+                parent[key] = texts[k]
                 continue
+            built.add(k)
             if isinstance(y, dict):
-                c: dict | list = dict.fromkeys(y)
-                todo.extend((c, k, v, d + 1) for k, v in y.items())
+                c = dict.fromkeys(y)
+                todo.extend((c, kk, v, d + 1) for kk, v in y.items())
             else:
                 c = [None] * len(y)
                 todo.extend((c, i, v, d + 1) for i, v in enumerate(y))
@@ -1562,16 +1879,89 @@ def _session_doc(path: Path) -> dict | None:
     return doc if isinstance(doc, dict) and doc.get("date") == path.name[len("session_"):-len(".json")] else None
 
 
+def _slot_damage(x, k: str) -> str | None:
+    """Why a session file's slot record ``x`` (field ``k``) is not the tracker's: {"index": an integer, "status": a
+    string, ...}, as every version writes it (slots_done takes int(index) and compares the status)."""
+    if not isinstance(x, dict):
+        return f"field {k} is {_kind(x)}, not an object"
+    why = _form_damage(x, (("index", "integer", True), ("status", "string", True)), None)
+    return f"field {k}.{why[len('field '):]}" if why else None
+
+
+def session_damage(doc: dict) -> str | None:
+    """Why a complete session file's record (``_session_doc``: a JSON object whose date is its file's) is not one the
+    tracker writes; None when it is (round 9, C; review findings R8V-3, R8V-1). The fields its readers use (stopped,
+    slots_done, load_pin, recorded_closes, the session's processed dates and slots; the read's harm_stop, tracker_code
+    and pin_chain_report), in the kinds every tracker version writes: date an ISO date; interim absent, null or an
+    object with a string decision; slot absent, null or an object with an integer index and a string status;
+    late_slots absent, null or a list of such objects; pinned_closes absent, null or an object with a string sha256;
+    raw_closes and schedule_closes absent, null or an object whose raw_close is an object of numbers or nulls.
+    Every other field is free (the read takes code_sha256, code and lock_sha256 as found, round 8, A)."""
+    if not _day(doc.get("date")):
+        return f"field date is {_kind(doc.get('date'))}, not an ISO date (YYYY-MM-DD)"
+    it = doc.get("interim")
+    if it is not None:
+        if not isinstance(it, dict):
+            return f"field interim is {_kind(it)}, not an object or null"
+        if not isinstance(it.get("decision"), str):
+            return f"field interim.decision is {_kind(it.get('decision'))}, not a string"
+    if doc.get("slot") is not None:
+        why = _slot_damage(doc["slot"], "slot")
+        if why:
+            return why
+    ls = doc.get("late_slots")
+    if ls is not None:
+        if not isinstance(ls, list):
+            return f"field late_slots is {_kind(ls)}, not a list or null"
+        for n, x in enumerate(ls):
+            why = _slot_damage(x, f"late_slots[{n}]")
+            if why:
+                return why
+    pc = doc.get("pinned_closes")
+    if pc is not None:
+        if not isinstance(pc, dict):
+            return f"field pinned_closes is {_kind(pc)}, not an object or null"
+        if not isinstance(pc.get("sha256"), str):
+            return f"field pinned_closes.sha256 is {_kind(pc.get('sha256'))}, not a string"
+    for k in ("raw_closes", "schedule_closes"):
+        v = doc.get(k)
+        if v is None:
+            continue
+        if not isinstance(v, dict):
+            return f"field {k} is {_kind(v)}, not an object or null"
+        rc = v.get("raw_close")
+        if not isinstance(rc, dict):
+            return f"field {k}.raw_close is {_kind(rc)}, not an object"
+        for tk, c in rc.items():
+            if c is not None and not _number(c):
+                return f"field {k}.raw_close.{_short(tk, 40)} is {_kind(c)}, not a number or null"
+    return None
+
+
+SESSION_DAMAGED = ("{p} is not a session record the tracker writes ({why}); it is a complete JSON object, so it is not "
+                   "what a kill leaves (a real run moves an empty or partial session file aside): the file is damaged (a "
+                   "hand edit, or damage): restore {f} from a copy taken before it, then rerun")
+
+
+def _check_session(p: Path, doc: dict) -> dict:
+    why = session_damage(doc)
+    if why:
+        raise cw_lock.Refused(SESSION_DAMAGED.format(p=p, why=why, f=p.name))
+    return doc
+
+
 def session_records(out: Path) -> list[dict]:
     """The session files, in date order. One that is empty or partial refuses (``repair`` moves it aside first in a
-    real run)."""
+    real run). Round 9 (C): one whose field a reader uses is missing or of the wrong kind (``session_damage``) refuses
+    as damaged, naming the file, the field and the step, so every reader of the session files (stopped, slots_done,
+    load_pin, recorded_closes, the read) refuses as declared, never with a traceback."""
     recs = []
     for p in sorted(out.glob("session_*.json")) if out.exists() else []:
         doc = _session_doc(p)
         if doc is None:
             raise cw_lock.Refused(f"{p} is empty or not a complete session record (a kill while an earlier version "
                                   f"wrote it): a real tracker run moves it aside and processes {p.name[8:-5]} again")
-        recs.append(doc)
+        recs.append(_check_session(p, doc))
     return recs
 
 
@@ -1633,11 +2023,56 @@ def _pin_doc(path: Path) -> dict | None:
     return doc if isinstance(doc, dict) and {"dates", "tickers", "raw_close"} <= set(doc) else None
 
 
+def pin_damage(doc: dict) -> str | None:
+    """Why a complete pin (``_pin_doc``: an object with dates, tickers and raw_close) is not one the tracker writes;
+    None when it is (round 9, C). What ``pin_frame`` and ``recorded_closes`` use, in the kinds ``pin_doc`` writes in
+    every tracker version: dates a list of distinct ISO dates; tickers a list of distinct strings; raw_close a list of
+    one row per date, each a list of one number or null per ticker. Every other field is free."""
+    dates, tickers, rc = doc.get("dates"), doc.get("tickers"), doc.get("raw_close")
+    if not isinstance(dates, list):
+        return f"field dates is {_kind(dates)}, not a list"
+    for n, d in enumerate(dates):
+        if not _day(d):
+            return f"field dates[{n}] is {_kind(d)}, not an ISO date (YYYY-MM-DD)"
+    if len(set(dates)) != len(dates):
+        return "field dates holds a date twice"
+    if not isinstance(tickers, list):
+        return f"field tickers is {_kind(tickers)}, not a list"
+    for n, t in enumerate(tickers):
+        if not isinstance(t, str):
+            return f"field tickers[{n}] is {_kind(t)}, not a string"
+    if len(set(tickers)) != len(tickers):
+        return "field tickers holds a ticker twice"
+    if not isinstance(rc, list) or len(rc) != len(dates):
+        return f"field raw_close is {_kind(rc)}, not a list of {len(dates)} rows (one per date)"
+    for n, row in enumerate(rc):
+        if not isinstance(row, list) or len(row) != len(tickers):
+            return f"field raw_close[{n}] is {_kind(row)}, not a list of {len(tickers)} closes (one per ticker)"
+        for m, v in enumerate(row):
+            if v is not None and not _number(v):
+                return f"field raw_close[{n}][{m}] is {_kind(v)}, not a number or null"
+    return None
+
+
+PIN_DAMAGED = ("{p} is not the pin the tracker writes ({why}): the file is damaged (a hand edit, or damage): restore "
+               "{f} from a copy taken before it, then rerun. While no session file records the pin (before the "
+               "tracker's first session file is written) it is not yet part of the record: moving it aside instead "
+               "(keeping a copy) lets the next real run write it again")
+
+
+def _check_pin(p: Path, doc: dict) -> dict:
+    why = pin_damage(doc)
+    if why:
+        raise cw_lock.Refused(PIN_DAMAGED.format(p=p, why=why, f=p.name))
+    return doc
+
+
 def load_pin(out: Path) -> tuple[pd.DataFrame | None, dict | None]:
     """(closes, record) of the pinned closes in ``out``, checked against the SHA-256 the first session file
     records; (None, None) when there is no pin and no session file records one. A pin that is missing or
     changed after the first session file recorded it refuses. A pin no session file records yet is returned as it
-    stands (``pinned`` decides whether the run keeps it)."""
+    stands (``pinned`` decides whether the run keeps it). Round 9 (C): a complete pin whose dates, tickers or closes
+    are of the wrong kind (``pin_damage``) refuses as damaged, naming the file, the field and the step."""
     path = out / PIN
     recs = session_records(out)
     want = (recs[0].get("pinned_closes") or {}).get("sha256") if recs else None
@@ -1654,7 +2089,7 @@ def load_pin(out: Path) -> tuple[pd.DataFrame | None, dict | None]:
         if want is not None:
             raise cw_lock.Refused(f"{PIN} in {out} is not a complete pin")
         return None, None
-    return pin_frame(doc), _pin_info(doc, sha)
+    return pin_frame(_check_pin(path, doc)), _pin_info(doc, sha)      # a field of the wrong kind refuses (round 9, C)
 
 
 PIN_KINDS = ("pin_replaced", "pin_replacement_not_made")

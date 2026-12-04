@@ -3651,13 +3651,19 @@ def test_vd5_1_a_shallow_clone_refuses_every_history_walk(tmp_path, monkeypatch)
 
 
 def test_vd5_2_a_git_failure_is_reported_with_gits_own_message(tmp_path, monkeypatch):
-    """VD5-2: with git unable to read the repository (an inherited GIT_DIR=/nonexistent), check_committed refuses with
-    git's own message and "fix git, then rerun", not as a lock that is not committed; so does every git query
-    (cw_lock.git). Without it, the check passes."""
+    """VD5-2: with git unable to read the repository (its .git/HEAD damaged), check_committed refuses with git's own
+    message and "fix git, then rerun", not as a lock that is not committed; so does every git query (cw_lock.git).
+    Without the damage, the check passes. Round 9 (A): an inherited GIT_DIR=/nonexistent, this test's case before, is
+    never passed to git, so it changes nothing (the check passes)."""
     repo, src, relock = _lock_repo(tmp_path)
     relock("first")
     lockf = repo / cw_lock.LOCK_REL
     monkeypatch.setenv("GIT_DIR", "/nonexistent")
+    assert cw_lock.check_committed(repo, lockf)
+    monkeypatch.delenv("GIT_DIR")
+    head = repo / ".git" / "HEAD"
+    keep = head.read_bytes()
+    head.write_bytes(b"not a ref\n")                  # git no longer takes the directory for a repository
     with pytest.raises(cw_lock.Refused, match=r"git show HEAD:config/trading_long_cw_lock\.json failed in .*not a git "
                                               r"repository.*: fix git, then rerun") as e:
         cw_lock.check_committed(repo, lockf)
@@ -3665,7 +3671,7 @@ def test_vd5_2_a_git_failure_is_reported_with_gits_own_message(tmp_path, monkeyp
     with pytest.raises(cw_lock.Refused, match=r"git rev-parse HEAD failed: .*not a git repository.*: fix git, then "
                                               r"rerun"):
         cw_lock.git("rev-parse", "HEAD", cwd=repo)
-    monkeypatch.delenv("GIT_DIR")
+    head.write_bytes(keep)
     assert cw_lock.check_committed(repo, lockf)
 
 
@@ -5193,6 +5199,12 @@ def test_r8_a_the_reads_guard_changes_nothing_when_nothing_is_deep(tmp_path, mon
                      paper=paper)
 
 
+# a buy ticket with every field a reader uses, in the kinds the tracker writes (round 9, C), for rows written by hand
+_HAND_BUY = {"id": "T:1", "action": "buy", "variant": "CW1", "ticker": "NVDA", "signal_date": "2025-01-02",
+             "data_through": "2025-04-03", "written_utc": "2025-01-02T21:31:00Z", "tier": 0, "slot": 0,
+             "entry_open": "2025-01-03", "sample": "practice", "shares": 1, "inputs": {"beta": 1.0}}
+
+
 def _hand_dir(tmp_path, name, rows, session="2025-04-03"):
     """A paper directory with one session file and the given rows, written by hand."""
     out = tmp_path / name
@@ -5211,8 +5223,9 @@ def test_r8_d_correct_chooses_an_unused_id_and_refuses_what_it_did_not_write(tmp
     lock is taken, writing nothing; a row append_rows does not write refuses, naming its id."""
     now = _iso("2025-04-03 23:00")
     A, B = "F:CW1:2025-01-02:AAA", "F:CW1:2025-01-02:BBB"
-    fa = {"id": A, "ticket_id": "T:1", "status": "entered", "data_through": "2025-04-03"}
-    fb = {"id": B, "ticket_id": "T:2", "status": "entered", "data_through": "2025-04-03"}
+    fa = {"id": A, "ticket_id": "T:1", "status": "entered", "date": "2025-01-03", "exit_planned": None,
+          "data_through": "2025-04-03"}                     # round 9, C: with every field a reader uses (date)
+    fb = {**fa, "id": B, "ticket_id": "T:2"}
     for tag, hand in (("p3", {"id": f"C:{A}:1", "corrects": B, "fields": {"note": "typo"}, "reason": "hand"}),
                       ("p3b", {"id": f"C:{A}:1", "corrects": [A], "fields": {"note": "x"}, "reason": "a list"})):
         out = _hand_dir(tmp_path, tag, {"fills": [fa, fb, hand]})
@@ -5304,9 +5317,10 @@ def test_r8_e_correction_problems_never_raises_and_correct_raises_only_refused(t
     odd = [None, True, False, 0, -1, 10 ** 400, 10 ** 5000, float("nan"), float("inf"), 1.5, "", " ", b"fills",
            ["fills"], {"a": 1}, ("fills",), {"fills"}, frozenset(), _RaisesEq(), _RaisesStr("fills"),
            _RaisesStr("note"), _nest(100_000), loop, object()]
-    out = _hand_dir(tmp_path, "rec", {
-        "fills": [{"id": "F:1", "ticket_id": "T:1", "status": "entered", "data_through": "2025-04-03"}],
-        "tickets": [{"id": "T:1", "action": "buy", "variant": "CW1", "data_through": "2025-04-03"}]})
+    out = _hand_dir(tmp_path, "rec", {                      # round 9, C: rows with every field a reader uses
+        "fills": [{"id": "F:1", "ticket_id": "T:1", "status": "entered", "date": "2025-01-03", "exit_planned": None,
+                   "data_through": "2025-04-03"}],
+        "tickets": [_HAND_BUY]})
     names = ["fills", "tickets", "crash_repairs", "nope"] + odd
     ids = ["F:1", "T:1", "F:nope"] + odd
     fieldss = ([{"note": "x"}, {"status": "not entered"}, {_EqStr("note"): "x"}, {"note": _RaisesStr("x")},
@@ -5362,12 +5376,20 @@ def test_r8_f_crash_repairs_corrections_are_listed_like_the_five_files(tmp_path)
     assert cw_read.crash_repairs(out)["corrections"][-1] == {**cw_read._correction(cw_paper.REPAIRS, row),
                                                             "original_found": True, "applied_by_tracker": False,
                                                             "problems": []}
-    odd = {"id": "R:odd", "kind": ["pin"], "session": "2025-04-03", "ids": 7, "saved": ["x"], "sha256": "a"}
-    cw_paper.append_rows(out, cw_paper.REPAIRS, [odd, {"id": "R:dir", "kind": "cut", "saved": cw_paper.REPAIRS}])
+    odd = {"id": "R:odd", "kind": "cut", "session": "2025-04-03", "ids": 7, "saved": ["x"], "sha256": "a"}
+    cw_paper.append_rows(out, cw_paper.REPAIRS, [odd, {"id": "R:dir", "kind": "cut", "session": "2025-04-03",
+                                                       "saved": cw_paper.REPAIRS}])
     (out / cw_paper.REPAIRS).mkdir()
     recs = cw_read.crash_repairs(out)["records"]
     assert [(r["id"], r["n_ids_cut"], r["saved_sha256_ok"]) for r in recs[1:]] == [("R:odd", None, False),
                                                                                   ("R:dir", 0, False)]
+    # round 9, C: a record whose kind is a list, or without its session, is damaged (the tracker compares both)
+    for i, bad in enumerate(({"id": "R:bad", "kind": ["pin"], "session": "2025-04-03"}, {"id": "R:bad", "kind": "cut"})):
+        o = _copy(out, tmp_path / f"bad{i}")
+        cw_paper.append_rows(o, cw_paper.REPAIRS, [bad])
+        with pytest.raises(cw_lock.Refused, match=r"crash_repairs\.jsonl line 9 is not a row the tracker writes \(field "
+                                                  + ("kind" if i == 0 else "session is missing")):
+            cw_read.crash_repairs(o)
 
 
 def _damaged_cases(base):
@@ -5387,8 +5409,8 @@ def _damaged_cases(base):
         "a02_fills_data_through_list": ("fills", j({**held, "id": "F:CW1:2099-01-02:HAND", "data_through": ["2025-01-03"]}),
                                         "data_through"),
         "a02_divergences_kind_list": ("divergences", j({"id": "V:hand:1", "kind": ["held_not_rebought"],
-                                                        "date": "2025-01-03"}), None),
-        "a02_crash_repairs_kind_list": (R, j({"id": "R:hand:1", "kind": ["pin"]}), None),
+                                                        "date": "2025-01-03"}), "kind"),          # round 9, C
+        "a02_crash_repairs_kind_list": (R, j({"id": "R:hand:1", "kind": ["pin"]}), "kind"),   # round 9, C
         "a02_corr_fills_corrects_list": ("fills", j({"id": "C:hand:1", "corrects": ["F"], "fields": {"status": "not entered"}}),
                                          None),
         "a02_crash_repairs_pin_list_id": (R, j({"id": ["R", "x"], "kind": "pin_replaced", "session": "2025-01-02",
@@ -5423,6 +5445,31 @@ def _damaged_cases(base):
         "r8_repairs_cites_list": (R, j({"id": "R:hand:2", "kind": "pin_replacement_not_made", "cites": ["x"]}), "cites"),
         "r8_deep_repair_of_the_session": (R, j({"id": "R:hand:3", "kind": "cut", "session": ROLL, "note": _nest(1500),
                                                 "bytes": float("nan")}), None),
+        # round 9, C: R8V-3's rows (a null signal_date, ticker or variant: a TypeError in every run) and a tier that is a
+        # list; and, per file, a field of the wrong kind and a missing one that a reader uses
+        "r9_tickets_signal_date_null": ("tickets", j({**tk, "id": "T:CW1:2099-01-01:HAND:buy", "signal_date": None}),
+                                        "signal_date"),
+        "r9_tickets_ticker_null": ("tickets", j({**tk, "id": "T:CW1:2099-01-02:HAND:buy", "ticker": None}), "ticker"),
+        "r9_tickets_variant_null": ("tickets", j({**tk, "id": "T:CW1:2099-01-03:HAND:buy", "variant": None}), "variant"),
+        "r9_tickets_tier_list": ("tickets", j({**tk, "id": "T:CW1:2099-01-04:HAND:buy", "tier": [1]}), "tier"),
+        "r9_tickets_sample_missing": ("tickets", j({k: v for k, v in tk.items() if k != "sample"}
+                                                   | {"id": "T:CW1:2099-01-05:HAND:buy"}), "sample is missing"),
+        "r9_fills_exit_planned_number": ("fills", j({**held, "id": "F:CW1:2099-01-04:HAND", "exit_planned": 20250407}),
+                                         "exit_planned"),
+        "r9_fills_date_missing": ("fills", j({k: v for k, v in held.items() if k != "date"} | {"id": "F:CW1:2099-01-05:HAND"}),
+                                  "date is missing"),
+        "r9_marks_data_through_not_a_day": ("marks", j({"id": "M:hand:2", "data_through": "2025-02-30"}), "data_through"),
+        "r9_marks_data_through_missing": ("marks", j({"id": "M:hand:3"}), "data_through is missing"),
+        "r9_exits_ticket_id_null": ("exits", j({"id": "X:hand:2", "ticket_id": None, "data_through": ROLL}), "ticket_id"),
+        "r9_exits_ticket_id_missing": ("exits", j({"id": "X:hand:3", "data_through": ROLL}), "ticket_id is missing"),
+        "r9_divergences_date_number": ("divergences", j({"id": "V:hand:2", "kind": "late", "date": 20250403,
+                                                         "data_through": ROLL}), "date"),
+        "r9_divergences_ticker_missing": ("divergences", j({"id": "V:hand:3", "kind": "held_not_rebought", "date": ROLL,
+                                                            "data_through": ROLL, "variant": "CW1", "signal_date": ROLL}),
+                                          "ticker is missing"),
+        "r9_repairs_session_number": (R, j({"id": "R:hand:4", "kind": "cut", "session": 7}), "session"),
+        "r9_repairs_sha256_new_missing": (R, j({"id": "R:hand:5", "kind": "pin_replaced", "session": "2025-01-02",
+                                                "sha256": "a"}), "sha256_new is missing"),
     }
 
 
@@ -5568,12 +5615,13 @@ def _r8_child(tmp_path, tree, g):
     return got, wrote
 
 
-def _relock(tree, g, msg):
-    """cw_lock.py --write in a child process, then the lock committed alone."""
+def _relock(tree, g, msg, date=None):
+    """cw_lock.py --write in a child process, then the lock committed alone (``date``: its author and committer date,
+    round 9)."""
     w = subprocess.run([sys.executable, str(tree / "research/trading/long/cw_lock.py"), "--write"], cwd=tree,
                        env={**os.environ, "PYTHONPATH": str(tree / "src")}, capture_output=True, text=True, timeout=600)
     assert w.returncode == 0 and "wrote" in w.stdout, w.stdout + w.stderr[-2000:]
-    g("commit", "-qm", msg, "--", cw_lock.LOCK_REL)
+    _g(tree, "commit", "-qm", msg, "--", cw_lock.LOCK_REL, date=date)
 
 
 def test_r8_b_eol_settings_and_attributes_pass_every_committed_check(tmp_path):
@@ -5626,12 +5674,13 @@ def test_r8_b_filters_beyond_line_endings_refuse_every_committed_check(tmp_path)
     """B (R7D-2, V7-1): a filter that changes a locked file beyond end-of-line conversion refuses not_committed,
     check_committed, cw_lock.py --write (exit 3) and the tracker's command line, writing nothing, naming the file, the
     blob, its attributes and the step: R7D-2's smudge/clean pair hiding an edit of cw_dev.py from git status; V7-1's
-    filter=hide on cw_paper.py; an ident attribute on a locked file holding $Id$. Once the attribute is removed and
-    the file restored as RESTORE says (rm, then git checkout HEAD --), every check passes again."""
+    filter=hide on cw_paper.py; an ident attribute on a locked file holding the keyword ident expands, the file checked
+    out under it. Once the attribute is removed and the file restored as RESTORE says (rm, then git checkout HEAD --),
+    every check passes again. (The keyword is built at run time: this file holds none, round 9, B.)"""
     tree, g = _tree_repo(tmp_path)
     dev = tree / "research" / "trading" / "long" / "cw_dev.py"
-    dev.write_bytes(dev.read_bytes() + b"# $Id$\n")                              # a locked file holding $Id$
-    g("commit", "-qam", "an $Id$ keyword")
+    dev.write_bytes(dev.read_bytes() + b"# $" + b"Id$\n")                       # a locked file holding the keyword
+    g("commit", "-qam", "an ident keyword")
     _relock(tree, g, "the lock, alone")
     info = tree / ".git" / "info" / "attributes"
     info.parent.mkdir(exist_ok=True)
@@ -5660,3 +5709,564 @@ def test_r8_b_filters_beyond_line_endings_refuse_every_committed_check(tmp_path)
         g("checkout", "HEAD", "--", rel)
         got, wrote = _r8_child(tmp_path, tree, g)
         assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote, (rel, attr, got)
+
+
+# ------------------------------------------------------------------------------------------ round 9
+# A: what git is pointed at (replace refs, grafts, inherited GIT_* variables); B: ident set after an LF checkout; C: the
+# kinds and forms of record fields (rows, session files, the pin) and blank lines; D: bounded work on shared references.
+
+_R9_EXTRA = '''
+
+def value(f):
+    try:
+        return f()
+    except (cw_lock.Refused, RuntimeError) as e:
+        return "refused: " + str(e)
+
+
+res["countable_after"] = value(lambda: str(cw_lock.countable_after()))
+res["lock_commits"] = value(cw_lock.lock_commits)
+res["declaration_commit"] = value(cw_lock.declaration_commit)
+res["head"] = value(cw_lock.head)
+res["environ"] = sorted(k for k in os.environ if k in cw_lock.GIT_REDIRECT) + [os.environ.get("GIT_NO_REPLACE_OBJECTS")]
+'''
+_R9_CHILD = (_R8_CHILD.replace("import contextlib, io, json, runpy, sys", "import contextlib, io, json, os, runpy, sys")
+             .replace('sys.argv = [str(tree / "research/trading/long/cw_lock.py"), "--write"]',
+                      _R9_EXTRA + 'sys.argv = [str(tree / "research/trading/long/cw_lock.py"), "--write"]'))
+_R9_LOOKUPS = ("countable_after", "lock_commits", "declaration_commit", "head")
+
+
+def _r9_child(tmp_path, tree, env=None):
+    """_R9_CHILD on ``tree`` (_R8_CHILD's checks, and the history lookups: countable_after, the lock commits, the
+    declaration commit, HEAD) in a child process with the operator's environment: this process's without
+    GIT_NO_REPLACE_OBJECTS (importing cw_lock set it here), with ``env`` added (a value None removes the variable). The
+    lock --write wrote, if it passed, is put back as it was. Returns the outcomes and whether --write wrote; nothing
+    else in the tree, its refs or its HEAD changed, no paper directory was made, and the child's own environment, once
+    cw_lock was imported, held GIT_NO_REPLACE_OBJECTS=1 and no GIT_REDIRECT variable."""
+    script, out = tmp_path / "r9_child.py", tmp_path / "paper"
+    assert _R9_CHILD.count("def value") == 1 and "import contextlib, io, json, os" in _R9_CHILD
+    script.write_text(_R9_CHILD)
+    lockf = tree / cw_lock.LOCK_REL
+    e = {k: v for k, v in os.environ.items() if k != "GIT_NO_REPLACE_OBJECTS"}
+    e["PYTHONPATH"] = str(tree / "src")
+    for k, v in (env or {}).items():
+        if v is None:
+            e.pop(k, None)
+        else:
+            e[k] = v
+
+    def snapshot():
+        files = {str(f.relative_to(tree)): f.read_bytes() for f in sorted(tree.rglob("*"))
+                 if f.is_file() and "__pycache__" not in f.parts and ".git" not in f.relative_to(tree).parts}
+        refs = subprocess.run(["git", "for-each-ref"], cwd=tree, capture_output=True, text=True).stdout
+        return files, refs, (tree / ".git" / "HEAD").read_bytes()
+    before, lock0 = snapshot(), lockf.read_bytes()
+    r = subprocess.run([sys.executable, str(script), str(tree), str(out)], capture_output=True, text=True, timeout=600,
+                       env=e)
+    assert r.returncode == 0, r.stderr[-3000:]
+    got = json.loads(r.stdout.splitlines()[-1])
+    wrote = lockf.read_bytes() != lock0
+    lockf.write_bytes(lock0)
+    assert snapshot() == before and not out.exists()
+    assert got["environ"] == ["1"], got["environ"]
+    return got, wrote
+
+
+def _gr(repo, *a, env=None) -> str:
+    """git in ``repo`` as a test committer with replace refs honoured (without GIT_NO_REPLACE_OBJECTS, which importing
+    cw_lock sets in this process): what the operator's own git shows. ``env``: variables added."""
+    e = {k: v for k, v in os.environ.items() if k != "GIT_NO_REPLACE_OBJECTS"}
+    e.update(env or {})
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a],
+                          cwd=repo, check=True, capture_output=True, text=True, env=e).stdout
+
+
+def test_r9_a_replace_refs_change_nothing_any_check_sees(tmp_path):
+    """A (R8V-1, v03_replace.py's route): an edit of cw_paper.py that the branch's history never holds, put in view by
+    replacement objects. First git replace HEAD with a commit whose tree holds the edit (git status, replace refs
+    honoured, shows nothing); then a lock recording the edit (round 8's cw_lock.py --write wrote it; it now exits 3),
+    committed with plumbing in a commit L that holds HEAD's real files, and git replace L with a commit holding the
+    edit (git status shows nothing, git show HEAD:cw_paper.py shows the edit). Child processes run as the operator
+    does (no GIT_NO_REPLACE_OBJECTS in their environment) and judge the real objects in each state: not_committed lists
+    cw_paper.py; verify_lock(require_clean=True), the read's preflight and the tracker's command line dry run refuse;
+    code_at_git_head reports the mismatch; check_committed refuses the lock that records the edit; cw_lock.py --write
+    exits 3; the history lookups give the real commits; nothing is written."""
+    tree, g = _tree_repo(tmp_path)
+    _relock(tree, g, "the lock, alone")
+    got, wrote = _r9_child(tmp_path, tree)
+    assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote, got
+    real = {k: got[k] for k in _R9_LOOKUPS}
+    cwp, lk = "research/trading/long/cw_paper.py", cw_lock.LOCK_REL
+    f = tree / cwp
+    edited = f.read_bytes() + b"\n# held only by replacement objects\nHIDDEN = True\n"
+    f.write_bytes(edited)
+    _gr(tree, "add", cwp)
+    head = real["head"]
+    rh = _gr(tree, "commit-tree", _gr(tree, "write-tree").strip(), "-p", _gr(tree, "rev-parse", "HEAD^").strip(), "-m",
+             "the lock, alone").strip()
+    _gr(tree, "replace", head, rh)
+    assert _gr(tree, "status", "--porcelain") == "" and "HIDDEN = True" in _gr(tree, "show", f"HEAD:{cwp}")
+    got, wrote = _r9_child(tmp_path, tree)
+    assert got["not_committed"] == [cwp] and got["code_at_git_head"] is False, got
+    assert got["check_committed"] == "passes" and got["committed_src"] is True, got       # HEAD's lock, HEAD's files
+    assert got["verify_lock"].startswith("uncommitted or untracked files") and cwp in got["verify_lock"], got
+    assert got["preflight"] == got["verify_lock"], got
+    assert got["tracker_dry_run"].startswith("the locked files differ from") and cwp in got["tracker_dry_run"], got
+    assert got["write"] == "exit 3" and "locked files have uncommitted changes" in got["write_out"] and not wrote, got
+    assert {k: got[k] for k in _R9_LOOKUPS} == real, got
+    doc = json.loads((tree / lk).read_text())                  # the lock round 8's --write wrote over the edit
+    doc["files"][cwp] = hashlib.sha256(edited).hexdigest()
+    (tree / lk).write_text(json.dumps(doc, indent=1) + "\n")
+    _gr(tree, "add", lk)
+    t_edit = _gr(tree, "write-tree").strip()
+    idx = {"GIT_INDEX_FILE": str(tmp_path / "replace.index")}
+    _gr(tree, "--no-replace-objects", "read-tree", head, env=idx)
+    blob = _gr(tree, "hash-object", "-w", lk).strip()
+    _gr(tree, "--no-replace-objects", "update-index", "--add", "--cacheinfo", f"100644,{blob},{lk}", env=idx)
+    t_real = _gr(tree, "--no-replace-objects", "write-tree", env=idx).strip()
+    L = _gr(tree, "commit-tree", t_real, "-p", head, "-m", "the lock, alone").strip()
+    L2 = _gr(tree, "commit-tree", t_edit, "-p", head, "-m", "the lock, alone").strip()
+    _gr(tree, "replace", L, L2)
+    _gr(tree, "update-ref", _gr(tree, "symbolic-ref", "HEAD").strip(), L)
+    assert _gr(tree, "status", "--porcelain") == "" and "HIDDEN = True" in _gr(tree, "show", f"HEAD:{cwp}")
+    got, wrote = _r9_child(tmp_path, tree)
+    assert got["not_committed"] == [cwp] and got["code_at_git_head"] is False, got
+    assert got["check_committed"].startswith(f"HEAD does not hold the files {lk} records") and cwp in \
+        got["check_committed"], got
+    assert got["verify_lock"].startswith("uncommitted or untracked files") and got["preflight"] == got["verify_lock"]
+    assert got["tracker_dry_run"] == got["check_committed"], got                   # check_files passes, then this
+    assert got["write"] == "exit 3" and not wrote, got
+    assert got["head"] == L and got["lock_commits"] == real["lock_commits"] + [L], got
+    assert {k: got[k] for k in ("countable_after", "declaration_commit")} == \
+        {k: real[k] for k in ("countable_after", "declaration_commit")}, got
+
+
+def test_r9_a_a_graft_changes_no_history_lookup_and_a_grafts_file_refuses(tmp_path):
+    """A (round 8's unchecked routes): git replace --graft makes the re-lock commit (dated 2027-02-01) a root, so git log
+    (replace refs honoured) shows it as the declaration commit and the first lock commit, and the countable start
+    would move to its author time: every check passes and countable_after, the lock commits and the declaration commit
+    stay the real ones. A grafts file (<git dir>/info/grafts, which git honours even with --no-replace-objects) refuses
+    every history walk (check_committed, committed_src, verify_lock, the read's preflight, the tracker's command line,
+    countable_after and the commit lookups), naming the file and the step (remove it), writing nothing; not_committed,
+    code_at_git_head and cw_lock.py --write, which walk no history, pass. Once the file is removed, every check passes
+    again with the real countable start."""
+    tree, g = _tree_repo(tmp_path)
+    _relock(tree, g, "the lock, alone", date="2027-02-01T00:00:00+00:00")
+    got, wrote = _r9_child(tmp_path, tree)
+    assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote, got
+    real = {k: got[k] for k in _R9_LOOKUPS}
+    head = real["head"]
+    assert len(real["lock_commits"]) == 2 and real["lock_commits"][-1] == head and real["declaration_commit"] != head
+    assert pd.Timestamp(real["countable_after"]) < pd.Timestamp("2027-01-01", tz="UTC")
+    _gr(tree, "replace", "--graft", head)
+    assert _gr(tree, "rev-list", "HEAD").split() == [head]                                   # git's view: a root
+    assert _gr(tree, "log", "--format=%H", "--", cw_lock.DECLARATION).split() == [head]
+    got, wrote = _r9_child(tmp_path, tree)
+    assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote, got
+    assert {k: got[k] for k in _R9_LOOKUPS} == real, got
+    _gr(tree, "replace", "-d", head)
+    grafts = tree.resolve() / ".git" / "info" / "grafts"
+    grafts.parent.mkdir(exist_ok=True)
+    grafts.write_text(f"{head}\n")
+    got, wrote = _r9_child(tmp_path, tree)
+    pat = rf"{re.escape(str(grafts))} is a grafts file: .*remove it \(rm {re.escape(str(grafts))};"
+    for k in ("check_committed", "committed_src", "verify_lock", "preflight", "tracker_dry_run", *_R9_LOOKUPS[:3]):
+        assert isinstance(got[k], str) and re.search(pat, got[k]), (k, got[k])
+    assert got["not_committed"] == [] and got["code_at_git_head"] is True and got["write"] == "exit 0" and wrote, got
+    grafts.unlink()                                                              # the step the refusal names
+    got, wrote = _r9_child(tmp_path, tree)
+    assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote and {k: got[k] for k in _R9_LOOKUPS} == real, got
+
+
+def test_r9_a_inherited_git_variables_pointing_elsewhere_change_nothing(tmp_path):
+    """A (round 8's unchecked routes): GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY and
+    GIT_ALTERNATE_OBJECT_DIRECTORIES pointing at another clone, whose HEAD commits an edit of cw_paper.py and a lock
+    recording it, while the tracker runs from this checkout with that edit and that lock uncommitted (git status with
+    those variables shows nothing): each check judges this checkout's own repository, not_committed lists cw_paper.py,
+    check_committed, verify_lock, the read's preflight and the tracker's dry run refuse, --write exits 3, and nothing
+    is written. The same variables while this checkout is clean at its committed lock, and GIT_INDEX_FILE alone naming
+    an index that does not exist (round 8: every file staged as deleted, a false refusal), change nothing: every check
+    passes, with this repository's HEAD and history."""
+    tree, g = _tree_repo(tmp_path)
+    _relock(tree, g, "the lock, alone")
+    got, wrote = _r9_child(tmp_path, tree)
+    assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote, got
+    real = {k: got[k] for k in _R9_LOOKUPS}
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", str(tree), str(other)], check=True, capture_output=True)
+    cwp, lk = "research/trading/long/cw_paper.py", cw_lock.LOCK_REL
+    orig, lock0 = (tree / cwp).read_bytes(), (tree / lk).read_bytes()
+    edited = orig + b"\n# an edit only another clone commits\nHIDDEN = True\n"
+    doc = json.loads(lock0)
+    doc["files"][cwp] = hashlib.sha256(edited).hexdigest()
+    hand = (json.dumps(doc, indent=1) + "\n").encode()
+    (other / cwp).write_bytes(edited)
+    (other / lk).write_bytes(hand)
+    _g(other, "commit", "-qam", "the edit and its lock, in another clone")
+    point = {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(tree), "GIT_INDEX_FILE": str(other / ".git" / "index"),
+             "GIT_OBJECT_DIRECTORY": str(other / ".git" / "objects"),
+             "GIT_ALTERNATE_OBJECT_DIRECTORIES": str(other / ".git" / "objects")}
+    got, wrote = _r9_child(tmp_path, tree, point)                   # this checkout clean: nothing changes
+    assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote and {k: got[k] for k in _R9_LOOKUPS} == real, got
+    (tree / cwp).write_bytes(edited)
+    (tree / lk).write_bytes(hand)
+    seen = subprocess.run(["git", "status", "--porcelain"], cwd=tree, capture_output=True, text=True,
+                          env={**os.environ, **point}).stdout
+    assert seen == ""                                               # what round 8's checks read
+    got, wrote = _r9_child(tmp_path, tree, point)
+    assert got["not_committed"] == [cwp] and got["code_at_git_head"] is False, got
+    assert got["check_committed"].startswith(f"{lk} on disk is not HEAD's committed lock"), got
+    assert got["verify_lock"].startswith("uncommitted or untracked files") and got["preflight"] == got["verify_lock"]
+    assert got["tracker_dry_run"] == got["check_committed"] and got["write"] == "exit 3" and not wrote, got
+    assert {k: got[k] for k in _R9_LOOKUPS} == real, got
+    (tree / cwp).write_bytes(orig)
+    (tree / lk).write_bytes(lock0)
+    assert g("status", "--porcelain") == ""
+    got, wrote = _r9_child(tmp_path, tree, {"GIT_INDEX_FILE": str(tmp_path / "no-such-index")})
+    assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote and {k: got[k] for k in _R9_LOOKUPS} == real, got
+
+
+def test_r9_a_the_harness_git_config_variables_change_nothing(tmp_path, monkeypatch):
+    """A (a control): the variables kept, GIT_CONFIG_COUNT with GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n> as this
+    harness sets them (credential.interactive=false and url.<base>.insteadOf), change nothing: a child process with
+    them and one without any GIT_CONFIG_* variable give the same outcomes, every check passing. _git_env keeps them,
+    drops every GIT_REDIRECT variable and sets GIT_NO_REPLACE_OBJECTS=1."""
+    harness = {k: v for k, v in os.environ.items() if k.startswith("GIT_CONFIG")} or {
+        "GIT_CONFIG_COUNT": "3", "GIT_CONFIG_KEY_0": "credential.interactive", "GIT_CONFIG_VALUE_0": "false",
+        "GIT_CONFIG_KEY_1": "url.https://github.com/.insteadOf", "GIT_CONFIG_VALUE_1": "git@github.com:",
+        "GIT_CONFIG_KEY_2": "url.https://github.com/.insteadOf", "GIT_CONFIG_VALUE_2": "ssh://git@github.com/"}
+    tree, g = _tree_repo(tmp_path)
+    _relock(tree, g, "the lock, alone")
+    kept = _r9_child(tmp_path, tree, harness)
+    none = _r9_child(tmp_path, tree, {k: None for k in harness})
+    assert {k: kept[0][k] for k in _R8_PASS} == _R8_PASS and kept == none, (kept, none)
+    for k, v in {**harness, **{k: "/elsewhere" for k in cw_lock.GIT_REDIRECT}}.items():
+        monkeypatch.setenv(k, v)
+    env = cw_lock._git_env()
+    assert {k: env.get(k) for k in harness} == harness and not set(cw_lock.GIT_REDIRECT) & set(env)
+    assert env["GIT_NO_REPLACE_OBJECTS"] == "1"
+
+
+def test_r9_b_ident_set_after_an_lf_checkout_changes_no_check(tmp_path):
+    """B (R8V-2): "* ident", "*.py ident" and "*.md ident" in .git/info/attributes after an LF checkout, with the keyword
+    ident expands in a locked .py file (cw_dev.py) and in CW.md (whose text names it): a checkout would now write
+    other bytes, but each file on disk is its blob, so every committed check (not_committed, check_committed,
+    committed_src, verify_lock, the read's preflight, code_at_git_head) and the tracker's command line dry run pass and
+    cw_lock.py --write exits 0. CW.md checked out again under "*.md ident" expands the keyword and stays refused (round
+    8's known limit 4, declared), naming the step; after the step (the attribute removed, rm, git checkout HEAD --)
+    every check passes. (The keyword is built at run time: this file holds none.)"""
+    kw = b"$" + b"Id"
+    tree, g = _tree_repo(tmp_path)
+    dev = tree / "research" / "trading" / "long" / "cw_dev.py"
+    dev.write_bytes(dev.read_bytes() + b"# " + kw + b"$\n")
+    g("commit", "-qam", "an ident keyword in a locked file")
+    _relock(tree, g, "the lock, alone")
+    md = tree / cw_lock.DECLARATION
+    assert kw + b"$" in md.read_bytes()
+    info = tree / ".git" / "info" / "attributes"
+    info.parent.mkdir(exist_ok=True)
+    for spec, rel in (("* ident\n", "research/trading/long/cw_dev.py"), ("*.py ident\n", "research/trading/long/cw_dev.py"),
+                      ("*.md ident\n", cw_lock.DECLARATION)):
+        info.write_text(spec)
+        co = cw_lock.checkout_bytes([(rel, f"HEAD:{rel}")], tree)[rel]
+        assert kw + b": " in co and co != (tree / rel).read_bytes()             # a checkout would expand it
+        got, wrote = _r8_child(tmp_path, tree, g)
+        assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote, (spec, got)
+    md.unlink()
+    g("checkout", "--", cw_lock.DECLARATION)                                    # a checkout under the attribute
+    assert kw + b": " in md.read_bytes() and g("status", "--porcelain") == ""
+    got, wrote = _r8_child(tmp_path, tree, g)
+    rel = re.escape(cw_lock.DECLARATION)
+    pat = rf"git's filters change {rel} beyond end-of-line conversion \(blob [0-9a-f]{{12}}; attributes: [^)]*ident[^)]*\)" \
+          rf": .*rm {rel}, then git checkout HEAD -- {rel}"
+    for k in ("not_committed", "check_committed", "write_out"):
+        assert re.search(pat, got[k]), (k, got[k])
+    assert got["write"] == "exit 3" and not wrote and got["tracker_dry_run"] != "reached the data load", got
+    info.unlink()                                                                # the step the refusal names
+    md.unlink()
+    g("checkout", "HEAD", "--", cw_lock.DECLARATION)
+    got, wrote = _r8_child(tmp_path, tree, g)
+    assert {k: got[k] for k in _R8_PASS} == _R8_PASS and wrote, got
+
+
+def _r9_session_slot(out):
+    """A session file of ``out`` whose slot record has an index (a schedule day's), and its record."""
+    for p in sorted(out.glob("session_*.json")):
+        doc = json.loads(p.read_text())
+        if isinstance(doc.get("slot"), dict) and "index" in doc["slot"]:
+            return p, doc
+    raise AssertionError("no session file with a slot")
+
+
+def _r9_damage(out, case):
+    """``out`` with one record file damaged as ``case`` says; returns (the file's name, the field the refusal names)."""
+    if case in ("session_slot_index_string", "session_slot_index_missing"):
+        p, doc = _r9_session_slot(out)
+        if case == "session_slot_index_string":
+            doc["slot"]["index"] = str(doc["slot"]["index"])
+        else:
+            del doc["slot"]["index"]
+        p.write_text(json.dumps(doc, indent=1))
+        return p.name, "slot.index" + (" is missing" if case.endswith("missing") else "")
+    if case == "pin_close_string":                  # every session file then records this pin: it is the record's
+        pin = json.loads((out / cw_paper.PIN).read_text())
+        pin["raw_close"][0][0] = "12.5"
+        (out / cw_paper.PIN).write_text(json.dumps(pin))
+        sha = cw_lock.sha256(out / cw_paper.PIN)
+        for p in sorted(out.glob("session_*.json")):
+            doc = json.loads(p.read_text())
+            doc["pinned_closes"] = {**doc["pinned_closes"], "sha256": sha}
+            p.write_text(json.dumps(doc, indent=1))
+        return cw_paper.PIN, "raw_close[0][0]"
+    if case == "ticket_signal_date_null":           # R8V-3
+        tk = next(t for t in cw_paper.read_rows(out, "tickets") if t["action"] == "buy")
+        cw_paper.append_rows(out, "tickets", [{**tk, "id": "T:CW1:2099-01-01:HAND:buy", "signal_date": None}])
+        return "tickets.jsonl", "signal_date"
+    raise AssertionError(case)
+
+
+def _r9_refusal(name, field):
+    """The declared refusal of a damaged ``name`` (a ledger, a session file or the pin) naming ``field``."""
+    what = {cw_paper.PIN: "the pin the tracker writes"}.get(name, "a session record the tracker writes"
+                                                            if name.startswith("session_") else "a row the tracker writes")
+    return rf"{re.escape(name)}( line \d+)? is not {what} \(.*{re.escape(field)}.*\).*the file is damaged.*restore " \
+           rf"{re.escape(name)} from a copy"
+
+
+def test_r9_c_a_session_file_or_the_pin_of_the_wrong_kind_refuses_where_it_is_read(cworld, crash_base, tmp_path):
+    """C (R8V-1, R8V-3): a session file whose slot index is a string, one whose slot has no index, and a pin with a close
+    that is a string (every session file records that pin, so it is the record's): each call that reads the file (the
+    run of the roll day 2025-04-04, its dry run and its rerun, correct(), stopped(), session_records(), load_pin(),
+    recorded_closes(), the read's harm_stop and crash_repairs, which checks the pin's chain against the first session
+    file) refuses with the declared refusal naming the file, the field and the step, writing nothing; the calls that
+    do not read it pass. The record as written (the control) passes every call."""
+    plan, ctrl, base = crash_base
+    now = livecal.close_utc(pd.Timestamp(ROLL)) + pd.Timedelta(minutes=31)
+    tk = next(t for t in cw_paper.read_rows(base, "tickets") if t["action"] == "buy")
+
+    def calls(out):
+        return {"dry_run": lambda: _run_at(cworld, out, ROLL, plan, minutes=31, dry_run=True),
+                "run": lambda: _run_at(cworld, out, ROLL, plan, minutes=31),
+                "rerun": lambda: _run_at(cworld, out, ROLL, plan, minutes=31),
+                "correct": lambda: cw_paper.correct(out, "tickets", tk["id"], {"note": "x"}, "a test",
+                                                    now=now + pd.Timedelta(hours=1)),
+                "stopped": lambda: cw_paper.stopped(out), "session_records": lambda: cw_paper.session_records(out),
+                "load_pin": lambda: cw_paper.load_pin(out), "recorded_closes": lambda: cw_paper.recorded_closes(out),
+                "harm_stop": lambda: cw_read.harm_stop(out), "crash_repairs": lambda: cw_read.crash_repairs(out),
+                "positions": lambda: cw_paper.positions(out, plan), "corrections": lambda: cw_read.corrections(out)}
+    ctl = _copy(base, tmp_path / "control")
+    got = {k: f() for k, f in calls(ctl).items()}
+    assert got["run"] and got["rerun"] == [] and got["correct"]["corrects"] == tk["id"] and got["stopped"] is None
+    session_readers = {"dry_run", "run", "rerun", "correct", "stopped", "session_records", "load_pin", "recorded_closes",
+                       "harm_stop", "crash_repairs"}
+    pin_readers = {"dry_run", "run", "rerun", "correct", "load_pin", "recorded_closes"}
+    for case in ("session_slot_index_string", "session_slot_index_missing", "pin_close_string"):
+        out = _copy(base, tmp_path / case)
+        name, field = _r9_damage(out, case)
+        before = _snapshot(out)
+        for k, f in calls(out).items():
+            if k in (pin_readers if case.startswith("pin") else session_readers):
+                with pytest.raises(cw_lock.Refused, match=_r9_refusal(name, field)):
+                    f()
+            else:
+                f()
+            assert _snapshot(out) == before, (case, k)
+
+
+def _r9_live_paper(tmp_path, monkeypatch):
+    """test_r8_a_the_reads_guard_changes_nothing_when_nothing_is_deep's synthetic live-shaped record: (world, sample,
+    countable start, paper directory, the read's clock)."""
+    w = _consistent(_world(seed=1, end="2026-03-31"))   # synthetic sessions only
+    monkeypatch.setattr(cw_read, "N_PLACEBO", 20)
+    dev = tmp_path / "dev_events.csv"
+    pd.DataFrame({"entry": pd.bdate_range("2024-01-03", periods=40, freq="W-WED"),
+                  "excess_net": np.linspace(-0.05, 0.06, 40)}).to_csv(dev, index=False)
+    monkeypatch.setattr(cw_read, "DEV_EVENTS", dev)
+    ca = "2024-03-01T00:00:00Z"
+    smp = cw_read.sample(countable_after=ca)
+    S = smp["cohorts"][0]
+    plan = cw_paper.make_plan(w.prices.dates, track_from=str(S.date()), countable_after=ca)
+    paper, dates = tmp_path / "paper", w.prices.dates
+    M = dates[dates.get_loc(S) + 5]
+    _replay(w, paper, S, M, plan)
+    pin, code = {"sha256": cw_lock.sha256(paper / cw_paper.PIN)}, cw_paper.code_sha256()
+    close = w.prices.close
+    for d in close.index[(close.index > M) & (close.index <= smp["last"])]:
+        doc = {"date": str(d.date()), "raw_closes": {"raw_close": {c: float(v) for c, v in close.loc[d].items()}},
+               "pinned_closes": pin, "code_sha256": code, "lock_sha256": cw_lock.sha256(cw_lock.LOCK),
+               "code": {"environment": cw_lock.environment()}}
+        (paper / f"session_{d.date()}.json").write_text(json.dumps(doc))
+    for key, v in (("OUT", tmp_path / "pro"), ("RUNLOG", tmp_path / "pro" / "RUNLOG.md"),
+                   ("MARKER", tmp_path / "marker.jsonl"), ("COPIES", tmp_path / "copies")):
+        monkeypatch.setattr(cw_read, key, v)
+    return w, smp, ca, paper, livecal.close_utc(smp["last"]) + pd.Timedelta(hours=2)
+
+
+def test_r9_c_the_read_refuses_a_damaged_record_before_its_start_record(tmp_path, monkeypatch):
+    """C (R8V-3, R8V-1), the read on the suite's synthetic live-shaped record: a tickets row with a null signal_date, a
+    session file whose slot index is a string, and a pin with a close that is a string (every session file recording
+    it) each refuse the read with the declared refusal naming the file, the field and the step, before its start
+    record: no marker, run log or result is written, and the record is unchanged. The record as written (the control,
+    whose session files hold NaN closes as json reads them) is read through."""
+    w, smp, ca, paper, now = _r9_live_paper(tmp_path, monkeypatch)
+    for case in ("ticket_signal_date_null", "session_slot_index_string", "pin_close_string"):
+        out = _copy(paper, tmp_path / case)
+        name, field = _r9_damage(out, case)
+        before = _snapshot(out)
+        with pytest.raises(cw_lock.Refused, match=_r9_refusal(name, field)):
+            cw_read.read(now=now, data=w, countable_after=ca, verify=False, paper=out)
+        assert _snapshot(out) == before and not (tmp_path / "marker.jsonl").exists()
+        assert not (tmp_path / "pro").exists() and not (tmp_path / "copies").exists()
+    doc = cw_read.read(now=now, data=w, countable_after=ca, verify=False, paper=paper)
+    assert doc["decision"] and len(list((tmp_path / "pro").glob("read_*.json"))) == 1
+
+
+_R9_CLI = """
+import contextlib, io, json, sys
+from pathlib import Path
+tree = Path(sys.argv[1])
+sys.path[:0] = [str(tree / "research" / "trading" / "long"), str(tree / "research" / "live")]
+import cw_lock, cw_paper
+assert cw_lock.ROOT == tree.resolve(), cw_lock.ROOT
+
+
+class NoData:                         # the live data: never loaded; reached only past every record check
+    def __getattr__(self, k):
+        raise RuntimeError("reached past the record checks")
+
+
+cw_paper.live_data = lambda closed: NoData()
+res = {}
+for d in sys.argv[2:]:
+    for extra in ([], ["--dry-run"]):
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                try:                          # the command line's own handling of a refusal (cw_paper.py, __main__)
+                    sys.exit(cw_paper.main(["--out", d] + extra))
+                except cw_lock.Refused as exc:
+                    print("refused:", exc)
+                    sys.exit(3)
+        except SystemExit as e:
+            code = e.code
+        except RuntimeError as e:
+            code = str(e)
+        res[Path(d).name + "".join(" " + x for x in extra)] = [code, buf.getvalue()[-3000:]]
+print(json.dumps(res))
+"""
+
+
+def test_r9_c_the_tracker_command_line_exits_3_on_a_damaged_record(crash_base, tmp_path):
+    """C: the tracker's command line (live path, run and dry run) in a repository holding the locked tree and its
+    committed lock, on a record with a tickets row whose signal_date is null (R8V-3), a session file whose slot index
+    is a string, or a pin with a close that is a string, prints the declared refusal and exits 3, writing nothing; on
+    the record as written it passes every record check and goes on (to the data, which this child never loads)."""
+    plan, ctrl, base = crash_base
+    tree, g = _tree_repo(tmp_path)
+    _relock(tree, g, "the lock, alone")
+    recs, want = [_copy(base, tmp_path / "as_written")], {}
+    for case in ("ticket_signal_date_null", "session_slot_index_string", "pin_close_string"):
+        out = _copy(base, tmp_path / case)
+        want[case] = _r9_damage(out, case)
+        recs.append(out)
+    before = {r.name: _snapshot(r) for r in recs}
+    script = tmp_path / "r9_cli.py"
+    script.write_text(_R9_CLI)
+    r = subprocess.run([sys.executable, str(script), str(tree), *map(str, recs)], capture_output=True, text=True,
+                       timeout=600, env={**os.environ, "PYTHONPATH": str(tree / "src")})
+    assert r.returncode == 0, r.stderr[-3000:]
+    got = json.loads(r.stdout.splitlines()[-1])
+    for k in ("as_written", "as_written --dry-run"):
+        assert got[k][0] == "reached past the record checks", got[k]
+    for case, (name, field) in want.items():
+        for k in (case, f"{case} --dry-run"):
+            assert got[k][0] == 3 and got[k][1].startswith("refused: "), got[k]
+            assert re.search(_r9_refusal(name, field), got[k][1]), got[k]
+    assert {r.name: _snapshot(r) for r in recs} == before
+    assert g("status", "--porcelain") == ""
+
+
+def test_r9_c_blank_lines_are_skipped_alike_by_read_rows_and_provisional_tail(tmp_path):
+    """C: a blank or whitespace-only line, among the final rows or inside the provisional tail, is skipped by read_rows
+    and by provisional_tail alike (provisional_tail refused it as damaged); the tail runs from the first provisional row
+    to the end of the file, the blank lines in it cut with it, and the lines are numbered alike."""
+    out = tmp_path / "rec"
+    out.mkdir()
+    (out / "session_2025-01-02.json").write_text(json.dumps({"date": "2025-01-02"}))
+    m = [json.dumps({"id": f"M:{k}", "data_through": d}) for k, d in
+         enumerate(("2025-01-02", "2025-01-02", "2025-01-03", "2025-01-03"), 1)]
+    body = "\n".join([m[0], "", "   ", m[1], "\t", m[2], "", " ", m[3]]).encode() + b"\n"
+    (out / "marks.jsonl").write_bytes(body)
+    assert [r["id"] for r in cw_paper.read_rows(out, "marks")] == ["M:1", "M:2", "M:3", "M:4"]
+    t = cw_paper.provisional_tail(out, "marks")
+    start = body.index(m[2].encode())
+    assert (t["offset"], t["bytes"], t["ids"], t["sessions"]) == (start, len(body) - start, ["M:3", "M:4"],
+                                                                  ["2025-01-03"])
+    (out / "marks.jsonl").write_bytes(body + b'{"id": "M:5", "data_through": 7}\n')    # numbered alike: line 10
+    for f in (lambda: cw_paper.read_rows(out, "marks"), lambda: cw_paper.provisional_tail(out, "marks")):
+        with pytest.raises(cw_lock.Refused, match=r"marks\.jsonl line 10 is not a row the tracker writes \(field "
+                                                  r"data_through"):
+            f()
+
+
+_R9_D = """
+import json, sys, time
+sys.path[:0] = [sys.argv[1] + "/research/trading/long", sys.argv[1] + "/research/live"]
+import cw_paper, cw_read
+
+
+def shared(n):
+    a = []
+    for _ in range(n):
+        a = [a, a]
+    return a
+
+
+loop1 = []
+loop1.append(loop1)
+loop2 = []
+loop2.append(loop2)
+loop2.append(loop2)
+s40 = shared(40)
+cases = {"nests_deeper(loop1)": lambda: cw_paper.nests_deeper(loop1),
+         "bounded(loop1)": lambda: json.dumps(cw_paper.bounded(loop1))[:200],
+         "bounded(loop2)": lambda: json.dumps(cw_paper.bounded(loop2))[:200],
+         "bounded(shared(40)) is shared(40)": lambda: cw_paper.bounded(s40) is s40,
+         "nests_deeper(shared(30))": lambda: cw_paper.nests_deeper(shared(30)),
+         "nests_deeper(shared(40))": lambda: cw_paper.nests_deeper(s40),
+         "holds_more(shared(40))": lambda: cw_paper.holds_more(s40),
+         "correction_problems(shared(30))": lambda: cw_paper.correction_problems("fills", {"note": shared(30)}),
+         "_listed(loop2)": lambda: cw_read._listed(loop2)[:200],
+         "_listed(shared(40))": lambda: cw_read._listed(s40)[:200]}
+res = {}
+for k, f in cases.items():
+    t0 = time.perf_counter()
+    v = f()
+    res[k] = [v, time.perf_counter() - t0]
+print(json.dumps(res))
+"""
+
+
+def test_r9_d_bounded_work_on_shared_references_and_cycles(tmp_path):
+    """D (R8V-1, lens diff; m01_bounded_dag.py's cases): cw_paper.nests_deeper, bounded, holds_more, correction_problems
+    and the read's _listed walk each distinct container once and stop at a cycle, so each case takes well under a
+    second (a child process, each call timed): a list containing itself once or twice, a list 40 levels deep whose
+    items share references (2**40 paths), and one 30 levels deep. bounded returns a value json writes, and the very
+    value it is given when nothing nests GUARD_NEST levels deep and nothing is reached twice on a path (shared(40):
+    a DAG 40 levels deep); nests_deeper and holds_more count shared references as often as a tree would, and a cycle
+    as deeper and larger than any bound."""
+    script = tmp_path / "r9_d.py"
+    script.write_text(_R9_D)
+    r = subprocess.run([sys.executable, str(script), str(cw_lock.ROOT)], capture_output=True, text=True, timeout=300,
+                       env={**os.environ, "PYTHONPATH": str(cw_lock.ROOT / "src")})
+    assert r.returncode == 0, r.stderr[-3000:]
+    got = json.loads(r.stdout.splitlines()[-1])
+    assert all(t < 1.0 for _, t in got.values()), got
+    v = {k: x for k, (x, _) in got.items()}
+    assert v["nests_deeper(loop1)"] is True and v["nests_deeper(shared(30))"] is False
+    assert v["nests_deeper(shared(40))"] is True and v["holds_more(shared(40))"] is True
+    assert v["bounded(shared(40)) is shared(40)"] is True
+    assert v["bounded(loop1)"].startswith("[") and v["bounded(loop2)"].startswith('["(a value with shared references')
+    assert v["correction_problems(shared(30))"] == [f"fields must hold at most {cw_paper.MAX_VALUES} values (a "
+                                                    f"correction replaces a few fields of one row)"]
+    assert isinstance(v["_listed(loop2)"], str) and isinstance(v["_listed(shared(40))"], str)

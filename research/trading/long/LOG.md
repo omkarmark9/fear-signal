@@ -2345,3 +2345,375 @@ cw_paper.py, cw_read.py and the test changed.
   `be06ba4`'s tracker writes passes round 8's parser (cases H and K, the variant above).
 - **What was not run.** No live run, no 2026 data, and no read on real data. `data/raw/holdout.parquet` is absent
   from this checkout and from the copy.
+
+## 2026-12-04: ninth review's fixes before the first countable schedule day (not amendments)
+
+The ninth review (of `3203621`) confirmed no finding and reported five minor ones. Their ids repeat across the review's
+three lenses, so each is named with its lens here.
+- **R8V-1, fixes lens.** `cw_lock._git_run` ran plain `git`, which reads replacement objects from `refs/replace`. The
+  route: edit cw_paper.py, replace HEAD by a commit holding the edit, write the lock (`--write` exited 0), commit it on
+  HEAD's real tree as L, then `git replace L L'` with L' holding the edit. git status was then clean, every gate passed
+  with the edited module loaded, and no commit on the branch held the edit. Round 7 behaved the same. Round 8 had not
+  tried the variables that point git elsewhere (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, …), a grafts file or
+  `git replace --graft`.
+- **R8V-2, fixes lens, new in round 8.** Round 8's text put the literal keyword that `ident` expands into cw_lock.py's
+  docstring, the test and CW.md (item 6 of its record). `checkout_pairs` refused whenever a file's checkout form
+  differed from its blob beyond line endings, even when the file on disk was the blob. So an ident attribute set after
+  an LF checkout (`*.py ident`, `*.md ident` or `* ident`) made every gate refuse files byte-identical to HEAD's, and
+  `--write` exited 3. Round 7 passed.
+- **R8V-3, fixes lens.** `row_damage` took null in every field a reader uses as a key. A ticket written by hand with a
+  null `signal_date` or `ticker` passed, then stopped every run, dry run and rerun with a TypeError or a KeyError; a
+  null `variant` would too. Round 7 behaved the same.
+- **R8V-1, crash lens.** A field that a reader converts but does not hash was not checked. A ticket whose `tier` is a
+  list stopped every run, dry run and `positions()` with a TypeError (`int(t.get("tier", 0))`). Round 8's "Not
+  checked" bullet did not name it.
+- **R8V-1, diff lens.** `bounded` and `nests_deeper` pushed every child of every container, with no visited set. On a
+  value with shared references the work was exponential: `bounded` on a list that holds itself twice,
+  `bounded(shared(40))` and `nests_deeper(shared(30))` did not finish in 20 s (`shared(n)`: `a = [a, a]`, n times). No
+  caller reaches this (every value passed is parsed JSON or the read's own output, both trees), but round 8's docstring
+  and this log said it "ends on a structure that contains itself".
+
+Round 8's report also left open: a wrong kind or a missing field where no reader hashes (its not-fixed item 1), a
+blank line that `read_rows` skipped and `provisional_tail` refused (item 2), the refusal "locked files differ from the
+lock" naming no step (item 4), and session files edited by hand with a field of the wrong kind (item 5).
+
+Every change below is to the tracker, the read, the lock check, the tests or the docs, made before the first
+countable schedule day (2026-12-07 09:30 New York). None touches the rule: cw.py, cw_dev.py,
+`config/trading_long_cw.json`, `research/live/livecal.py` and src/fearsignal are byte-identical to `be06ba4`, and
+src/fearsignal's content hash stays `d2194f1a…`. No session file or ledger row gains a field, and no reader requires a
+field that a tracker version does not write. None touches the schedule, the claim or the sample, so none is an
+amendment (CW.md 6.1). The countable start stays fixed by `fcf9855`.
+
+**A. What git is pointed at (`cw_lock.py`; R8V-1 of the fixes lens, and round 8's unchecked routes).**
+- **One door.** Every git call of cw_lock, cw_paper and cw_read goes through `cw_lock._git_run` (checked: cw_paper and
+  cw_read run no subprocess; they call `cw_lock.git` and the lock's helpers). It now runs
+  `git --no-replace-objects …` in `_git_env()`: this process's environment without the variables of `GIT_REDIRECT`,
+  with `GIT_NO_REPLACE_OBJECTS=1`. Every other variable is kept, `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>` and
+  `GIT_CONFIG_VALUE_<n>` included.
+- **The variables removed** (`GIT_REDIRECT`). They are every variable that git 2.43 itself lists as local to a
+  repository (`git rev-parse --local-env-vars`): `GIT_DIR`, `GIT_WORK_TREE`, `GIT_IMPLICIT_WORK_TREE`,
+  `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_COMMON_DIR`,
+  `GIT_REPLACE_REF_BASE`, `GIT_GRAFT_FILE`, `GIT_SHALLOW_FILE` and `GIT_PREFIX`. The list leaves out the configuration
+  ones (`GIT_CONFIG`, `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`), which are kept, and `GIT_NO_REPLACE_OBJECTS`,
+  which is set. Three more point git at other refs, objects or attributes: `GIT_NAMESPACE`, `GIT_QUARANTINE_PATH` and
+  `GIT_ATTR_SOURCE`. `git help git` could not be read here, because this system has no manual pages. So the list was
+  checked against `git rev-parse --local-env-vars` and against the variable names compiled into the git binary. No
+  other variable among them names a repository, work tree, index, object store, history or attribute source.
+- **Why the configuration is kept.** The task requires it, and the harness's settings (`credential.interactive`,
+  `url.<base>.insteadOf`) change no local query. No configuration turns replace refs back on: with
+  `--no-replace-objects`, `-c core.useReplaceRefs=true`, `GIT_CONFIG_COUNT` and `GIT_CONFIG_PARAMETERS` all still give
+  the real objects (tried here on git 2.43.0). A configuration that changes what a checkout writes (`core.autocrlf`,
+  a filter) is judged by B's rule, as before.
+- **The process's own environment.** Importing cw_lock removes the `GIT_REDIRECT` variables from `os.environ` and sets
+  `GIT_NO_REPLACE_OBJECTS=1`. livecal.py's git calls (`_git`, livecal.py:276-279, used by `code_info` and
+  `lock_history`) inherit `os.environ`, so they see the same repository and objects. Nothing in the tracker or the
+  read calls them today: both use only livecal's calendar functions. But src/fearsignal's `frozen.committed_spec_hash`
+  runs plain git (ls-files, status, hash-object, rev-parse) inside the live data load
+  (`trading/live.state` → `data.live_panel` → `_frozen_history`). An inherited `GIT_DIR` or `GIT_INDEX_FILE` would
+  point those calls at another repository's spec, so the variables must be removed from `os.environ` too, and they
+  are. livecal.py and src/fearsignal are unchanged.
+- **A grafts file refuses.** git honours `<git common dir>/info/grafts` even with `--no-replace-objects`, so it can
+  change the history that `countable_after`, `lock_commits` and `declaration_commit` read. `check_not_shallow`, which
+  every history walk calls first, now also refuses when that file exists, naming it and the step: "remove it
+  (rm <file>; keep a copy elsewhere if it is wanted), then rerun". Calls that walk no history (`not_committed`,
+  `code_at_git_head`, `--write`) are not affected. `objects/info/alternates` is left as it is: an alternate store's
+  objects are named by their hashes, so it cannot change what a commit holds.
+
+**B. "HEAD's" when the file is its blob (`cw_lock.py`, `cw_read.py`; R8V-2).**
+- **The rule.** A file whose bytes on disk equal HEAD's blob is HEAD's, before its checkout form is looked at.
+  `checkout_pairs`, `tree_sha256s` and `committed_sha256s` take `accept`, the hashes that count as the blob: the bytes
+  on disk for `not_committed`, the lock's and the disk's for `check_committed`, and the hashes a session recorded for
+  `code_at_git_head`. Where those hashes are the blob's, no checkout form is computed. Only a file that differs from
+  its blob is compared with what a checkout writes. `_EOL_ONLY` refuses only when that file differs from the blob AND
+  the checkout form differs from the blob beyond line endings.
+- **Round 8's refusals still refuse.** In V7-1's and R7D-2's routes, the disk holds smudge(blob) or an edit, never the
+  blob, so they meet the same check as before. R7D-1 (`core.autocrlf=true` after an LF checkout) still passes. The
+  round-8 tests of these routes pass. The ident route in them now builds its keyword at run time, and still refuses:
+  the file is checked out under the attribute, so the disk is not the blob.
+- **The literal keyword is gone from the code and the test.** cw_lock.py's docstring no longer holds it. The test
+  builds it at run time (`b"# $" + b"Id$"`, and the like). No commit message holds it. CW.md, which is locked, keeps its
+  literal (line 583, round 8's record item 6). This log keeps its two (round 8's entry), but no gate reads this log,
+  which is not locked. Both files are append-only.
+- **What that means for an ident attribute on `*.md`.** Set after an LF checkout, it changes nothing: CW.md on disk is
+  its blob, so every gate passes and `--write` exits 0. git status stays clean too, because ident's clean side
+  collapses the keyword again. A checkout made under the attribute is different: a fresh clone, or rm and checkout,
+  writes CW.md with the keyword expanded. That file differs from its blob and from the lock, and its checkout form
+  differs from the blob beyond line endings. So it stays refused, as declared. This is round 8's known limit 4: the
+  lock records the bytes on disk. The refusal names the step: remove the attribute, then `rm` the file and
+  `git checkout HEAD --` it. The same holds for `*.py ident` or `* ident` and any locked file that holds the keyword.
+  None does now except CW.md.
+- **`code_at_git_head`'s docstring is corrected.** It said "a report, never a refusal". It refuses when git is missing.
+  It also refuses when a file whose recorded hashes are not its blob's has a checkout form git cannot write, or one
+  that differs from the blob beyond line endings. A mismatch is still reported, never refused.
+
+**C. Kinds and forms of record fields (`cw_paper.py`, `cw_read.py`; R8V-3, R8V-1 of the crash lens, round 8's
+not-fixed items 1, 2 and 5).**
+- **What is checked.** Every field that a reader in cw_paper.py or cw_read.py uses from an original row of the five
+  ledgers or of `crash_repairs.jsonl`. "Uses" means it hashes, indexes, compares or sorts the field, passes it to
+  `int()`, `float()` or arithmetic, or parses it as a date. Each such field must have the kind and form that every
+  tracker version writes there (`cw_paper.FIELD_RULES`, read by `row_damage`). A field that every version writes must
+  be present. Null is allowed only where some writer writes null. A field present where no rule names it, and every
+  field no reader uses, stays free. A row of the wrong kind is named first, then a missing field. A correction row
+  (one with `corrects`) is still judged only by `correction_problems`, and every reader of the original rows still
+  leaves it out. The refusal is round 8's `DAMAGED`, naming the file, the line, the field and the step.
+- **Where the rules come from.** Each rule was read off the writers of `be06ba4`, `b89abc3`, `3df9df0` (round 7),
+  `3203621` (round 8) and this round. All five write the same fields in the same forms, with one exception:
+  `pin_replacement_not_made` records exist only from `b89abc3` on. Every version writes the ledger rows, the session
+  files and the pin with `allow_nan=False`, so it never writes a NaN. Its numbers come from `_f` and `_full`, finite
+  or null. Its dates are `str(date)` (YYYY-MM-DD), its times `livecal.iso` (YYYY-MM-DDTHH:MM:SSZ), its tiers and slots
+  Python integers, and a ticket's beta is never null (cw.py fills 1.0).
+- **The forms.**
+  - string: any string. integer: an int, not a bool.
+  - number: an int or a float, not a bool, that `float()` takes. json reads NaN and Infinity as floats, and every
+    reader takes them as floats, so they pass. An integer too large for a float does not.
+  - object: a JSON object.
+  - day: YYYY-MM-DD, a real calendar date from 1678-01-01 to 2261-12-31, the days pandas' Timestamp holds.
+  - utc: YYYY-MM-DDTHH:MM:SSZ, a real date and time.
+  - action: buy, roll or sell. status: entered or not entered.
+  - variant: one of cw.py's variants (CW1, CW2). ticker: a ticker of `universe.tickers()`.
+
+  The table. "Rows" is the rows a rule covers: every row of the file, or the rows of one action or kind
+  (`RULE_KEY`). "Null" is whether null is allowed, and "required" whether the field must be present. "All five" means
+  `be06ba4`, `b89abc3`, `3df9df0`, `3203621` and this round.
+
+  | File | Rows | Field | Kind and form | Null | Required | Writers |
+  |---|---|---|---|---|---|---|
+  | tickets | every row | `id` | string | no | yes | all five |
+  | tickets | every row | `action` | action | no | yes | all five |
+  | tickets | every row | `variant` | variant | no | yes | all five |
+  | tickets | every row | `ticker` | ticker | no | yes | all five |
+  | tickets | every row | `signal_date` | day | no | yes | all five |
+  | tickets | every row | `data_through` | day | no | yes | all five |
+  | tickets | every row | `written_utc` | utc | no | yes | all five |
+  | tickets | every row | `tier` | integer | no | yes | all five |
+  | tickets | every row | `closes_position` | string | yes | no | all five (null on a buy) |
+  | tickets | buy, roll | `slot` | integer | no | yes | all five |
+  | tickets | buy, roll | `entry_open` | day | no | yes | all five |
+  | tickets | buy, roll | `sample` | string | no | yes | all five |
+  | tickets | buy, roll | `shares` | integer | yes | yes | all five |
+  | tickets | buy, roll | `inputs` | object | no | yes | all five |
+  | tickets | buy, roll | `inputs.beta` | number | no | yes | all five |
+  | tickets | roll | `closes_position` | string | no | yes | all five |
+  | tickets | sell | `closes_position` | string | no | yes | all five |
+  | tickets | sell | `exit_open` | day | no | yes | all five |
+  | fills | every row | `id` | string | no | yes | all five |
+  | fills | every row | `ticket_id` | string | no | yes | all five |
+  | fills | every row | `status` | status | no | yes | all five |
+  | fills | every row | `date` | day | no | yes | all five |
+  | fills | every row | `exit_planned` | day | yes | yes | all five (null when not entered, or past the NYSE tables) |
+  | fills | every row | `data_through` | day | no | yes | all five |
+  | marks | every row | `id` | string | no | yes | all five |
+  | marks | every row | `data_through` | day | no | yes | all five |
+  | exits | every row | `id` | string | no | yes | all five |
+  | exits | every row | `ticket_id` | string | no | yes | all five |
+  | exits | every row | `data_through` | day | no | yes | all five |
+  | divergences | every row | `id` | string | no | yes | all five |
+  | divergences | every row | `kind` | string | no | yes | all five |
+  | divergences | every row | `date` | day | no | yes | all five |
+  | divergences | every row | `data_through` | day | no | yes | all five |
+  | divergences | every row | `variant`, `signal_date`, `ticker` | string | yes | no | all five (absent in some kinds; round 8's rule kept) |
+  | divergences | `held_not_rebought` | `variant` | variant | no | yes | all five |
+  | divergences | `held_not_rebought` | `signal_date` | day | no | yes | all five |
+  | divergences | `held_not_rebought` | `ticker` | ticker | no | yes | all five |
+  | crash_repairs | every record | `id` | string | no | yes | all five |
+  | crash_repairs | every record | `kind` | string | no | yes | all five |
+  | crash_repairs | every record | `session` | day | no | yes | all five |
+  | crash_repairs | every record | `data_through` | string | yes | no | none (round 8's rule kept) |
+  | crash_repairs | every record | `cites` | string | yes | no | `b89abc3` on (not-made records only) |
+  | crash_repairs | every record | `sha256` | string | no | no | all five (cut, moved, pin_replaced) |
+  | crash_repairs | `pin_replaced` | `sha256`, `sha256_new` | string | no | yes | all five |
+  | crash_repairs | `pin_replacement_not_made` | `cites` | string | no | yes | `b89abc3` on |
+  | session_*.json | the file | `date` | day | no | yes | all five |
+  | session_*.json | the file | `interim` | object with a string `decision` | yes | no | all five (the interim look's session) |
+  | session_*.json | the file | `slot` | object with an integer `index` and a string `status` | yes | no | all five |
+  | session_*.json | the file | `late_slots` | list of such objects | yes | no | all five (when a slot is late) |
+  | session_*.json | the file | `pinned_closes` | object with a string `sha256` | yes | no | all five |
+  | session_*.json | the file | `raw_closes`, `schedule_closes` | object whose `raw_close` is an object of numbers or nulls | yes | no | all five |
+  | pinned_closes.json | the file | `dates` | list of distinct days | no | yes | all five |
+  | pinned_closes.json | the file | `tickers` | list of distinct strings | no | yes | all five |
+  | pinned_closes.json | the file | `raw_close` | one list per date, of one number or null per ticker | no | yes | all five |
+
+  Two rules cover every divergence row, as round 8's did, although only `held_not_rebought` rows are read by them:
+  its `date` (a day, required), and its `variant`, `signal_date` and `ticker` (a string or null). Every writer writes
+  them so (`date` on every row, the others as strings or not at all), so no written row is affected; a hand edit of
+  them refuses.
+
+  The readers of the session files are `stopped`, `slots_done`, `load_pin`, `recorded_closes`, the session's
+  processed dates and slots, and the read's `harm_stop`, `tracker_code` and `pin_chain_report`. The readers of the pin
+  are `pin_frame` and `recorded_closes`. Every other field of a session file or the pin is free. The read takes the
+  code hashes, the code and the lock hash as found (round 8, A).
+- **Session files and the pin.** A complete session file whose field a reader uses is missing or of the wrong kind
+  refuses with `SESSION_DAMAGED`, naming the file, the field and the step (`session_damage`, in `session_records`, so
+  in every reader). A complete pin of the wrong kind refuses with `PIN_DAMAGED` (`pin_damage`, in `load_pin`). An empty
+  or partial one is still what a kill left: a real run moves it aside, as before. `check_rows` checks both before
+  anything is written. It checks the pin only when no session file records a pin, or the pin is the one the first
+  session file records. A changed pin is left to `load_pin`'s refusal, which names that.
+- **Blank lines** (round 8's not-fixed item 2). A line holding only whitespace is skipped by `read_rows` and by
+  `provisional_tail` alike (`_blank`), and lines are numbered alike. A blank line inside the provisional tail is cut
+  with it. The newline that ends the last line starts no line. No version writes a blank line, so no record changes.
+- **Round 8's known limit 4 now names its step.** `check_files` and `verify_lock` end "the locked files differ from the
+  lock …" with `DIFFER_STEP`: run the locked code. When the files' line endings changed since the lock was written,
+  undo that change, then for each file listed `rm <file>` and `git checkout HEAD -- <file>`, which writes the locked
+  form again. Or replace the lock (`RELOCK`'s text: free before the first countable schedule day, after it an
+  operational re-lock or an amendment).
+- **No real record is refused.** The rehearsal, the synthetic records of round 8's crash tests, and the continuity
+  records written by `be06ba4`, by round 8 and by this code all pass every check (the checks after the lock
+  replacement, below). So does every record the test suite writes.
+- **What stays out of scope:** consistency across rows, files and session files (see the known limits below).
+
+**D. Bounded work on any structure (`cw_paper.py`, `cw_read.py`; R8V-1 of the diff lens).**
+- **`nests_deeper`** is `_height(x, n + 1) > n`. `_height` makes one iterative walk with an explicit stack and
+  memoizes each distinct container's height by `id()`, so a shared reference is not walked again. A container met
+  again on its own path is a cycle, and counts as deeper than any bound. The walk stops as soon as the height reaches
+  the bound. The work is linear in the distinct containers and their items.
+- **`bounded`** decides with one such walk (`_scan`: each container's height capped at n + 1, its values written out
+  capped at 10,001, whether a non-finite float is reachable, and whether the value is a tree). When nothing needs to
+  change, it returns the very value it was given, as before. A tree is rebuilt by round 8's code, unchanged. A value
+  that is not a tree (shared references or a cycle; no caller passes one) is rebuilt with each container written out
+  at its first occurrence only. Every later occurrence, a container on its own path, and a container n levels down are
+  written as JSON text. One that holds more than 10,000 values written out is written as a fixed note
+  (`SHARED_TEXT`), since json.dumps would write it out in full.
+- **The output for a tree is unchanged.** 300 random trees, nested up to 1,506 levels and holding NaN, infinities,
+  strings, None and booleans, give the same `bounded` result as round 8's code (bounds 3 and 100, finite on and off).
+  They give the same `nests_deeper` result too, at bounds 0 to 100. The suite's live-shaped read writes the same bytes
+  (round 8's test passes), and the rehearsal's rows are compared below.
+- **`cw_read._listed`** asks `holds_more` before `nests_deeper`, as `correction_problems` does. A correction's value
+  that holds more than 10,000 values is now listed as its JSON text cut to 4,000 characters, as a deep one already
+  was. `correct()` refuses to write such a value since round 8, so only a row written by hand, or by an earlier
+  `correct()`, can hold one. No record of the suite or the rehearsal does, so the read's output there is unchanged.
+- **Times** (cw-fix8b's m01 cases, in the test): a list that contains itself once or twice, `bounded(shared(40))`,
+  `nests_deeper(shared(30))` and `correction_problems` on `shared(30)` each take under 0.01 s. `bounded(shared(150))`
+  takes 0.16 s.
+
+**E. Corrections of round 8's text** (appended here; the old text stands).
+- **This log, round 8's entry A**, says `nests_deeper` "never recurses, stops at the first container past the bound,
+  and ends on a structure that contains itself". It ended on a list that contains itself once. On a list that contains
+  itself twice, and on any value whose items share references, the walk was exponential and did not end in any time a
+  run has (R8V-1 of the diff lens). `bounded` was the same. Their docstrings in `cw_paper.py` are corrected in place.
+  Every value that reaches them is parsed JSON or the read's own output, both trees, so no run or read was affected.
+- **This log, round 8's entry B**, says a filter beyond end-of-line conversion is refused "even when the file on disk is
+  the blob, because such a filter can hide an edit from `git status`". A file that is its blob hides nothing, so that
+  refusal was a false one (R8V-2). With the literal keyword round 8 put into cw_lock.py, the test and CW.md, an ident
+  attribute set after an LF checkout made every gate refuse. B above replaces it. Round 8's list of what refuses (a
+  smudge filter, `ident` on a file holding the keyword, a working-tree-encoding), here and in CW.md's ninth record,
+  item 6, now holds only for a file on disk that is not its blob, such as one checked out under the attribute.
+- **This log, round 8's entry C, the "Not checked" bullet**, says a date that does not parse, an unknown ticker or
+  variant, a missing field and a beta that is not a number are out of scope. For every field a reader uses, each of
+  these is now checked (C above). The bullet also left out a field of the wrong kind that no reader hashes, such as a
+  tier that is a list (R8V-1 of the crash lens), and a null where no writer writes one (R8V-3). Both stopped every run
+  with a traceback. What stays out of scope is in the list of known limits below. Round 8's sentence that the writers'
+  tickers, variants, dates and ids "are strings or null" was true of the writers, but its parser took null where no
+  writer writes one.
+- **Round 8's report, not-fixed item 4**, said the refusal "locked files differ from the lock" names no step. It now
+  does (C above).
+
+**The operator's step for each new refusal.**
+- **A grafts file** (A): `rm <git common dir>/info/grafts`, keeping a copy elsewhere if it is wanted, then rerun. The
+  refusal names the file.
+- **A damaged line** (C; now also a field a reader uses of the wrong kind or form, or missing): as in round 8. Restore
+  the file from a copy taken before the damage, or remove that line, keeping a copy of the file. Then rerun.
+- **A damaged session file** (C): restore it from a copy taken before the damage, then rerun. A session file is part
+  of the record, so it is never removed.
+- **A damaged pin** (C): restore it from a copy taken before the damage, then rerun. While no session file records it
+  (before the tracker's first session file), it is not yet part of the record. Moving it aside instead, keeping a copy,
+  lets the next real run write it again.
+- **The locked files differ from the lock** (round 8's known limit 4, now with its step): run the locked code. If the
+  files' line endings changed since the lock was written (a setting or an attribute changed, then the files written
+  again), undo that change, then `rm <file>` and `git checkout HEAD -- <file>` for each file listed. Or replace the
+  lock: free before the first countable schedule day; after it, an operational re-lock or an amendment, as CW.md
+  defines them.
+- **A file checked out under an ident attribute** (B, declared): remove the attribute where it is set
+  (`git check-attr -a -- <file>` lists it), then `rm <file>` and `git checkout HEAD -- <file>`, then rerun.
+
+**What the tracker does not check: the known limits, in one place** (collected from the earlier entries and this
+round; where an earlier entry says otherwise, this list governs).
+1. **Consistency across rows, files and session files.** Examples: a fill whose ticket does not exist, an exit for a
+   position never entered, two rows that contradict each other, a session file whose counts disagree with the rows,
+   or ids that repeat across files. Each row, session file and pin is checked on its own, for the kinds and forms of
+   the fields its readers use (C).
+2. **A wrong value of the right kind and form.** Examples: a real date that is the wrong date, a ticker of the universe
+   that is the wrong name, a beta that is a number but not the computed one, a close that is a number but not the
+   vendor's. Fields that no reader uses are not checked at all. A hand edit of this kind can give a wrong record,
+   and some can still stop a run with a traceback. The step is the same: restore the file from a copy.
+3. **The lock records the bytes on disk.** A checkout in another line-ending form changes every locked hash (a setting
+   or an attribute changed, then the files written again). So does a checkout made under an ident attribute that
+   covers CW.md, the one locked file that holds the keyword. The tracker refuses ("the locked files differ from the
+   lock") until the locked form is restored. The step is in the refusal (C, B).
+4. **src/fearsignal is judged as one tree.** A tree mixing checkout and blob forms file by file is refused, by choice
+   (round 8).
+5. **Code that runs inside the tracker's or the read's process before their checks** is outside what any check in that
+   process can see: a monkeypatch, a fake module entry, a cache deleted after import, a `.pth` file in the
+   environment (CW.md's sixth record, item 6). The lock guards against accidental drift and makes the record
+   auditable.
+6. **The repository itself.** The checks read the checkout's own objects and refs as git reads them, with replace refs
+   off and a grafts file refused (A). A repository whose object store, refs or commit-graph were edited by hand is
+   outside them.
+7. **git versions.** The checks were tried with git 2.43.0 only, in this environment, with the harness's variables
+   set.
+8. **A torn last line** is never refused. No reader parses one, and the tracker's next session run records and cuts it
+   (round 7). A correction is refused while one is pending, with the step.
+9. **The read's code checks.** The code each session recorded is checked against the lock only from the first
+   countable schedule day through the sample's last session; practice sessions and later sessions may differ (round
+   4). Whether a session's code is the code at the git HEAD it recorded is reported, never refused, and a session
+   without a git HEAD (the rehearsal, the tests) is counted, not checked (round 6).
+10. **Production's record** (`outputs/trading/long/CW/paper/`) was not read by this round, as instructed. Every shape
+   that every tracker version writes passes: the rehearsal, the suite's records, round 8's crash tests' records, and
+   cases H, K, V1 and V2 below.
+
+**Tests** (`tests/test_long_cw.py`, appended; earlier tests changed as said at the end).
+- **A.** Each runs in a temporary repository, with child processes started as the operator starts them (no
+  `GIT_NO_REPLACE_OBJECTS` in their environment). They assert that nothing is written: files, refs and HEAD unchanged.
+  - **v03's replace route.** First HEAD is replaced by a commit holding an edit of cw_paper.py. `not_committed` lists
+    the file and `code_at_git_head` reports the mismatch. `verify_lock(require_clean=True)`, the read's preflight and
+    the tracker's dry run refuse, and `--write` exits 3. Then a lock recording the edit is committed on HEAD's real
+    tree as L, and L is replaced by a commit holding the edit. `check_committed` and the tracker's dry run now refuse
+    ("HEAD does not hold the files … records"), and HEAD and the lock's commits are the real ones.
+  - **`git replace --graft`.** It makes a re-lock commit, dated 2027-02-01, a root. `countable_after`, the lock
+    commits and the declaration commit stay the real ones, and every check passes.
+  - **A grafts file.** It refuses `check_committed`, `committed_src`, `verify_lock`, the preflight, the tracker's dry
+    run, `countable_after`, `lock_commits` and `declaration_commit`, naming the file and the step. `not_committed`,
+    `code_at_git_head` and `--write` pass. Removed, every check passes again.
+  - **Variables pointing at another clone.** `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` and
+    `GIT_ALTERNATE_OBJECT_DIRECTORIES` point at another clone that commits an edit and its lock. While this checkout
+    holds them uncommitted, git status with those variables shows nothing, yet every check judges this checkout and
+    refuses. With this checkout clean, nothing changes. An index that does not exist, in `GIT_INDEX_FILE`, changes
+    nothing either (round 8 saw every file staged as deleted there).
+  - **A control.** The harness's `GIT_CONFIG_*` variables give the same outcomes as none. `_git_env` keeps them,
+    drops every `GIT_REDIRECT` variable and sets `GIT_NO_REPLACE_OBJECTS=1`.
+- **B.** `* ident`, `*.py ident` and `*.md ident` go in `.git/info/attributes` after an LF checkout, with the keyword
+  in a locked .py file (cw_dev.py) and in CW.md. Every committed check and the tracker's dry run pass, and `--write`
+  exits 0. CW.md checked out again under `*.md ident` is refused (`not_committed`, `check_committed`, `--write` exits
+  3), naming the step. After the step, every check passes. Round 8's B tests pass, its refusals included. Its ident
+  route builds the keyword at run time.
+- **C.**
+  - **Damaged-line cases.** Fifteen cases join round 8's damaged-line test. Each goes through the roll day's run, dry
+    run and rerun, `positions()`, `cw_read.corrections`, the read's crash_repairs and `correct`, and refuses each call
+    that reads its file, naming the file, the line and the field, and writing nothing. The cases are R8V-3's null
+    signal_date, ticker and variant, and the tier list. Then one wrong-kind case and one missing-field case per file:
+    - tickets: a missing sample;
+    - fills: an exit_planned that is a number, and a missing date;
+    - marks: a data_through of 2025-02-30, and a missing one;
+    - exits: a null ticket_id, and a missing one;
+    - divergences: a date that is a number, and a held_not_rebought row without its ticker;
+    - crash_repairs: a session that is a number, and a pin_replaced record without sha256_new.
+  - **A session file and the pin.** The cases are a session file whose slot index is a string, one whose slot has no
+    index, and a pin with a close that is a string, recorded by every session file. Each refuses the run, dry run and
+    rerun, `correct`, `stopped`, `session_records`, `load_pin`, `recorded_closes`, and the read's `harm_stop` and
+    crash_repairs, naming the file and the field and writing nothing. The record as written passes them all.
+  - **The read and the command line.** The read refuses before its start record on a null signal_date, a damaged
+    session file and a damaged pin. No marker, run log or result is written. The tracker's command line prints the
+    refusal and exits 3 on each. The records as written pass.
+  - **Blank lines** are skipped alike by `read_rows` and `provisional_tail`.
+- **D.** m01's cases, a list that contains itself twice, `shared(40)` and `shared(30)` each finish in well under a
+  second. The values are asserted.
+- **Changed tests.**
+  - The hand-written rows of round 8's D and E tests lacked fields every writer writes (a fill's date and planned
+    exit, a ticket's slot, sample and inputs). They now hold them, as rows the tracker writes do.
+  - `test_vd5_2` made git fail with `GIT_DIR=/nonexistent`, which no git call sees any more. It now damages
+    `.git/HEAD`, and shows that `GIT_DIR` changes nothing.
+  - Round 8's F test listed a crash-repair record whose kind is a list, beside one without a session. Both fields are
+    compared by the tracker, so such records are now damaged lines, which the test asserts. The listing is shown on
+    records with a string kind and a session.
+  - Two of round 8's damaged-line cases, a divergence and a crash-repair record whose kind is a list, passed in round
+    8. They now refuse as damaged, naming the field.
+  - Round 8's B filter test builds its keyword at run time, and `_relock` takes a commit date.

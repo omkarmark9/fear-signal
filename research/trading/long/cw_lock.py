@@ -136,12 +136,33 @@ Round 8 (LOG.md, "eighth review's fixes"; review findings R7D-1, R7D-2, V7-1, V7
 - A file on disk is HEAD's when its bytes are the blob's or what a checkout writes now (``checkout_pairs``), and the
   two may differ by end-of-line conversion only. git's end-of-line settings outside the commit (core.autocrlf, the
   attribute files) no longer make byte-identical files refuse, and a filter that changes content otherwise (a smudge
-  filter, ident on a file holding $Id$, a working-tree-encoding) refuses (``_EOL_ONLY``), naming the file, the blob,
-  its attributes and the step, so it can no longer hide an edit. Used by ``not_committed`` (``make_lock``,
-  ``verify_lock``), ``committed_sha256s`` and ``tree_sha256s`` (``check_committed``: the lock, the recorded hashes,
-  the src/fearsignal tree), ``committed_src`` and the read's ``code_at_git_head``. src/fearsignal is judged as one
-  tree (either form whole; a mix is refused). Each refusal names a step that works in its state (``RESTORE``: rm the
-  file, then git checkout HEAD --; git checkout alone rewrites nothing while git sees the file unmodified).
+  filter, ident on a file holding the keyword ident expands, a working-tree-encoding) refuses (``_EOL_ONLY``; from
+  round 9, only for a file on disk that is not its blob), naming the file, the blob, its attributes and the step, so
+  it can no longer hide an edit. Used by ``not_committed`` (``make_lock``, ``verify_lock``), ``committed_sha256s``
+  and ``tree_sha256s`` (``check_committed``: the lock, the recorded hashes, the src/fearsignal tree),
+  ``committed_src`` and the read's ``code_at_git_head``. src/fearsignal is judged as one tree (either form whole; a
+  mix is refused). Each refusal names a step that works in its state (``RESTORE``: rm the file, then git checkout
+  HEAD --; git checkout alone rewrites nothing while git sees the file unmodified).
+
+Round 9 (LOG.md, "ninth review's fixes"; review findings R8V-1 and R8V-2, and round 8's unchecked git routes):
+- What git is pointed at (A). Every git call of cw_lock, cw_paper and cw_read runs through ``_git_run``, as
+  ``git --no-replace-objects ...`` with GIT_NO_REPLACE_OBJECTS=1 and without the variables that point git at another
+  repository, work tree, index, object store, history or attribute source (GIT_REDIRECT: every variable git 2.43 lists
+  as local to a repository, ``git rev-parse --local-env-vars``, but the configuration ones and GIT_NO_REPLACE_OBJECTS;
+  plus GIT_NAMESPACE, GIT_QUARANTINE_PATH and GIT_ATTR_SOURCE); every other variable is kept (GIT_CONFIG_COUNT,
+  GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n> included). git then reads the checkout's own repository and its real
+  objects: a replace ref (refs/replace, ``git replace``, ``git replace --graft``) changes nothing any check sees, and
+  no configuration turns replace refs back on. Importing cw_lock sets GIT_NO_REPLACE_OBJECTS=1 in os.environ and
+  removes GIT_REDIRECT from it, for the git calls made outside ``_git_run`` in the tracker's and the read's processes
+  (src/fearsignal/frozen.py's committed_spec_hash, which the live data load runs; livecal's own git calls are not made
+  there). A grafts file (``<git common dir>/info/grafts``), which git honours even with --no-replace-objects, refuses
+  every history walk (``check_not_shallow``), naming the file and the step: remove it.
+- "HEAD's" when the file is its blob (B). A file whose bytes on disk are its blob's is HEAD's before its checkout form
+  is looked at (``checkout_pairs``' and ``tree_sha256s``' accept: the hashes on disk, the lock's or a session's): only
+  a file that differs from its blob is compared with what a checkout writes, and refused (``_EOL_ONLY``) when that
+  differs from the blob beyond line endings. An ident attribute (or any filter) set after an LF checkout changes
+  nothing; a checkout made under an ident attribute that expands a keyword in a locked file stays refused, as
+  declared.
 """
 
 from __future__ import annotations
@@ -218,14 +239,43 @@ class GitMissing(Refused):
     """No git binary on PATH (round 7, E): every git call refuses with GIT_MISSING; no caller reads it as an answer."""
 
 
+# The variables that point git at another repository, work tree, index, object store, history or attribute source
+# (round 9, A; review finding R8V-1 and round 8's unchecked routes): every variable git 2.43 lists as local to a
+# repository (git rev-parse --local-env-vars) except the configuration ones (GIT_CONFIG, GIT_CONFIG_PARAMETERS,
+# GIT_CONFIG_COUNT, kept with GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n>) and GIT_NO_REPLACE_OBJECTS (set to 1); and
+# GIT_NAMESPACE (the refs git reads), GIT_QUARANTINE_PATH (a quarantined object directory) and GIT_ATTR_SOURCE (the
+# attributes read from a tree instead of the work tree). git's own run of a command in a repository it names clears the
+# local ones the same way.
+GIT_REDIRECT = ("GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+                "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_REPLACE_REF_BASE",
+                "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_PREFIX", "GIT_QUARANTINE_PATH", "GIT_ATTR_SOURCE")
+# for the git calls made outside _git_run in the tracker's and the read's processes (src/fearsignal/frozen.py's
+# committed_spec_hash, which the live data load runs): the checkout's repository, its real objects
+for _k in GIT_REDIRECT:
+    os.environ.pop(_k, None)
+os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
+
+
+def _git_env() -> dict:
+    """The environment of every git call (round 9, A): this process's, without GIT_REDIRECT, with
+    GIT_NO_REPLACE_OBJECTS=1; every other variable kept (the GIT_CONFIG_* ones included)."""
+    env = {k: v for k, v in os.environ.items() if k not in GIT_REDIRECT}
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"
+    return env
+
+
 def _git_run(args, cwd=None, text: bool = False, stdin: bytes | None = None) -> subprocess.CompletedProcess:
     """git ``args`` in ``cwd`` (the repository by default), output captured, ``stdin`` fed to it. git missing (no git
     binary on PATH) is the declared refusal GIT_MISSING (``GitMissing``, round 7, E), never a traceback; any other
     failure to start git (a directory that does not exist, a permission) is a declared refusal naming it. Every git
-    call of cw_lock, cw_paper and cw_read runs through here."""
+    call of cw_lock, cw_paper and cw_read runs through here. Round 9 (A; review finding R8V-1): as ``git
+    --no-replace-objects``, in ``_git_env`` (no GIT_REDIRECT variable, GIT_NO_REPLACE_OBJECTS=1), so git reads the
+    repository at ``cwd`` and its real objects: a replace ref, an inherited GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE
+    change nothing any check sees."""
     cwd = ROOT if cwd is None else cwd
     try:
-        return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=text, input=stdin)
+        return subprocess.run(["git", "--no-replace-objects", *args], cwd=cwd, capture_output=True, text=text,
+                              input=stdin, env=_git_env())
     except OSError as exc:
         if shutil.which("git") is None:
             raise GitMissing(GIT_MISSING) from None
@@ -242,14 +292,25 @@ def git(*args: str, cwd=None) -> str:
 
 
 SHALLOW = ("a shallow clone cannot show the declaration or the first lock commit: git fetch --unshallow, then rerun")
+GRAFTS = ("{p} is a grafts file: git rewrites the parents of the commits it names, even with --no-replace-objects, so "
+          "HEAD's history, the declaration commit and the first lock commit (the countable start) could be ones the "
+          "repository's commits do not hold: remove it (rm {p}; keep a copy elsewhere if it is wanted), then rerun")
 
 
 def check_not_shallow(root=None) -> None:
     """Refuse in a shallow clone (review finding VD5-1): git shows its boundary commit as a root that adds every file,
     so the declaration commit, the first lock commit and the countable start would all be that commit. Every history
-    walk calls it first. ``root``: the git repository (this one by default)."""
-    if git("rev-parse", "--is-shallow-repository", cwd=ROOT if root is None else root).strip() == "true":
-        raise Refused(f"{ROOT if root is None else root}: {SHALLOW}")
+    walk calls it first. ``root``: the git repository (this one by default). Round 9 (A): refuse too when the
+    repository has a grafts file (<git common dir>/info/grafts; GIT_GRAFT_FILE is never passed to git), which git
+    honours even with --no-replace-objects (``GRAFTS``, naming the file and the step: remove it); grafts change
+    parents only, never a tree, so the checks of HEAD's files need no such check."""
+    root = ROOT if root is None else root
+    if git("rev-parse", "--is-shallow-repository", cwd=root).strip() == "true":
+        raise Refused(f"{root}: {SHALLOW}")
+    common = Path(git("rev-parse", "--git-common-dir", cwd=root).strip())
+    grafts = (common if common.is_absolute() else Path(root) / common) / "info" / "grafts"
+    if grafts.exists():
+        raise Refused(GRAFTS.format(p=grafts))
 
 
 def sha256(path) -> str | None:
@@ -465,7 +526,17 @@ def _blobs(objs, root: Path) -> dict[str, bytes]:
     return out
 
 
-def checkout_pairs(items, root: Path | None = None) -> dict[str, tuple[bytes, bytes]]:
+def _blob_is(b: bytes, hashes) -> bool:
+    """Whether ``hashes`` (the SHA-256s of a file on disk, or of what a lock or a session recorded for it) are given and
+    each is the SHA-256 of the blob's bytes ``b`` (round 9, B)."""
+    hs = list(hashes or ())
+    if not hs:
+        return False
+    h = hashlib.sha256(b).hexdigest()
+    return all(x == h for x in hs)
+
+
+def checkout_pairs(items, root: Path | None = None, accept=None) -> dict[str, tuple[bytes, bytes]]:
     """{path: (the blob's bytes, the bytes a checkout writes: ``checkout_bytes``)} for each (path, obj) of ``items``
     (round 8, B; review findings R7D-1, R7D-2, V7-1). A file on disk is HEAD's when its bytes are either: the blob's
     (git's end-of-line settings outside the commit, core.autocrlf and the attribute files, which no lock records, may
@@ -473,17 +544,26 @@ def checkout_pairs(items, root: Path | None = None) -> dict[str, tuple[bytes, by
     end-of-line attribute in force at the checkout, review finding VD6-2). The two may differ by end-of-line
     conversion only (equal once CRLF is replaced by LF in both): a filter that changes the content otherwise (a
     smudge filter, ident, a working-tree-encoding) refuses (``_EOL_ONLY``), naming the file, the blob, its attributes
-    (git check-attr -a) and the operator's step, also when the file on disk is the blob's: such a filter can hide an
-    edit from git status (a clean filter that strips what the smudge filter adds). The blobs are read with one git
-    cat-file --batch; the checkout bytes one file at a time (``checkout_bytes``). ``root``: the git repository (this
-    one by default)."""
+    (git check-attr -a) and the operator's step: such a filter can hide an edit from git status (a clean filter that
+    strips what the smudge filter adds). Round 9 (B; review finding R8V-2): a file whose bytes are its blob's is HEAD's
+    before its checkout form is looked at. ``accept``: {path: the SHA-256s the caller compares, those of the file on
+    disk, or the ones a lock or a session recorded}; where each is the blob's, the pair is (blob, blob), no filter
+    runs and nothing is refused, so an ident attribute or any filter set after an LF checkout changes nothing. Only a
+    file that differs from its blob (or one given no hashes) has its checkout form computed, and is refused when that
+    differs from the blob beyond line endings. The blobs are read with one git cat-file --batch; the checkout bytes
+    one file at a time (``checkout_bytes``). ``root``: the git repository (this one by default)."""
     root = ROOT if root is None else Path(root)
     items = list(items)
-    filt = checkout_bytes(items, root)
     raw = _blobs([obj for _, obj in items], root)
+    accept = accept or {}
+    filt = checkout_bytes([(p, obj) for p, obj in items if not _blob_is(raw[obj], accept.get(p))], root)
     out = {}
     for p, obj in items:
-        f, b = filt[p], raw[obj]
+        b = raw[obj]
+        if p not in filt:                   # its bytes are the blob's: HEAD's, whatever a checkout would write (B)
+            out[p] = (b, b)
+            continue
+        f = filt[p]
         if f != b and f.replace(b"\r\n", b"\n") != b.replace(b"\r\n", b"\n"):
             a = _git_run(["check-attr", "-a", "--", p], root, text=True)
             attrs = "; ".join(x.split(": ", 1)[-1] for x in a.stdout.splitlines()) if a.returncode == 0 else "?"
@@ -521,24 +601,37 @@ def tree_sha256(tree: str, root: Path | None = None, prefix: str = "src/fearsign
 _TREE_PAIRS = _TREES       # one cache (round 7's name and round 8's)
 
 
-def tree_sha256s(tree: str, root: Path | None = None, prefix: str = "src/fearsignal") -> dict[str, dict[str, bytes]]:
+def tree_sha256s(tree: str, root: Path | None = None, prefix: str = "src/fearsignal",
+                 accept=None) -> dict[str, dict[str, bytes]]:
     """{``src_sha256``: contents} of a committed src/fearsignal tree as a checkout writes it (first) and as its blobs
     are (``checkout_pairs``, round 8, B; review finding R7D-1; one entry when the two are the same, as without
     attributes; cached by repository, tree id and prefix). A tree on disk is HEAD's when its content hash is either
     one: each file judged alone would accept a mix (some files as a checkout writes them, some as their blobs), which
     neither hash covers and committed_src could not rebuild, so a mixed tree is refused (not HEAD's) and the step is
-    to restore the tree (``RESTORE``)."""
+    to restore the tree (``RESTORE``). Round 9 (B; review finding R8V-2): ``accept``, the content hashes the caller
+    compares (the tree on disk's, or the one a lock or a session recorded): when each is the blobs' tree's, that one
+    entry is returned before any checkout form is looked at (no filter runs, nothing is refused)."""
     root = ROOT if root is None else Path(root)
     k = (str(root), tree, prefix)
-    if k not in _TREES:
+    if k in _TREES:
+        return _TREES[k]
+    kb = k + ("blobs",)
+    if kb not in _TREES:                    # the blobs' tree alone (round 9, B)
         blobs = _tree_blobs(tree, root)
-        got = checkout_pairs([(f"{prefix}/{rel}", obj) for rel, obj in blobs.items()], root)
-        out: dict = {}
-        for i in (1, 0):
-            c = {rel: got[f"{prefix}/{rel}"][i] for rel in blobs}
-            out.setdefault(contents_sha256(c), c)
-        _TREES[k] = out
-    return _TREES[k]
+        raw = _blobs(list(blobs.values()), root)
+        c = {rel: raw[obj] for rel, obj in blobs.items()}
+        _TREES[kb] = {contents_sha256(c): c}
+    acc = list(accept or ())
+    if acc and all(x in _TREES[kb] for x in acc):
+        return _TREES[kb]
+    blobs = _tree_blobs(tree, root)
+    got = checkout_pairs([(f"{prefix}/{rel}", obj) for rel, obj in blobs.items()], root)
+    out: dict = {}
+    for i in (1, 0):
+        c = {rel: got[f"{prefix}/{rel}"][i] for rel in blobs}
+        out.setdefault(contents_sha256(c), c)
+    _TREES[k] = out
+    return out
 
 
 def _blob_ids(paths, rev: str, root: Path) -> dict[str, str]:
@@ -567,14 +660,15 @@ def committed_sha256(paths, rev: str = "HEAD", root: Path | None = None) -> dict
     return out
 
 
-def committed_sha256s(paths, rev: str = "HEAD", root: Path | None = None) -> dict[str, set[str] | None]:
+def committed_sha256s(paths, rev: str = "HEAD", root: Path | None = None, accept=None) -> dict[str, set[str] | None]:
     """{path: the SHA-256s a file on disk may have to be the file at ``rev``: its blob's, and what a checkout writes}
-    (``checkout_pairs``, review finding R7D-1); None where ``rev`` holds no such file."""
+    (``checkout_pairs``, review finding R7D-1; ``accept``: round 9, B, a file whose hashes given are its blob's is its
+    blob, no checkout form looked at); None where ``rev`` holds no such file."""
     root = ROOT if root is None else Path(root)
     out: dict = {p: None for p in paths}
     if not out:
         return out
-    for rel, pair in checkout_pairs(_blob_ids(out, rev, root).items(), root).items():
+    for rel, pair in checkout_pairs(_blob_ids(out, rev, root).items(), root, accept).items():
         out[rel] = {hashlib.sha256(b).hexdigest() for b in pair}
     return out
 
@@ -589,10 +683,12 @@ def not_committed(root: Path | None = None) -> list[str]:
     src = SRC if root is None else Path(root) / "src" / "fearsignal"
     root = ROOT if root is None else Path(root)
     paths = LOCKED + CONFIG_LOCKED
-    have = committed_sha256s(paths, "HEAD", root)                # the blob's or a checkout's bytes (R7D-1)
-    bad = [p for p in paths if not have.get(p) or sha256(root / p) not in have[p]]
+    disk = {p: sha256(root / p) for p in paths}
+    have = committed_sha256s(paths, "HEAD", root, {p: [h] for p, h in disk.items()})   # blob first (R9 B), R7D-1
+    bad = [p for p in paths if not have.get(p) or disk[p] not in have[p]]
     t = _git_run(["rev-parse", "--verify", "-q", "HEAD:src/fearsignal"], root, text=True)
-    if t.returncode != 0 or src_sha256(src) not in tree_sha256s(t.stdout.strip(), root):
+    s = src_sha256(src)
+    if t.returncode != 0 or s not in tree_sha256s(t.stdout.strip(), root, accept=[s]):
         bad.append("src/fearsignal")
     return bad
 
@@ -612,7 +708,7 @@ def committed_src(h: str, root: Path | None = None) -> dict[str, bytes] | None:
         except (Refused, ValueError):
             continue
         if isinstance(lk, dict) and lk.get("src_fearsignal_sha256") == h and lk.get("src_fearsignal_tree"):
-            got = tree_sha256s(lk["src_fearsignal_tree"], root)   # as a checkout writes it, or its blobs (R7D-1)
+            got = tree_sha256s(lk["src_fearsignal_tree"], root, accept=[h])   # its blobs first (R9 B), R7D-1
             if h in got:
                 return got[h]
     return None
@@ -622,7 +718,8 @@ def check_committed(root: Path | None = None, lock: Path | None = None) -> dict:
     """The live tracker's check (run and dry run, no plan; review findings VD4-1, A-1, VD5-1, VD5-2), after
     ``check_files``, which has checked the files on disk against the lock:
     - the lock on disk is HEAD's committed lock, byte for byte (a lock takes effect at the commit that adds it, CW.md
-      6.1). A failing ``git show HEAD:<lock>`` (git itself: a repository it cannot read, an inherited GIT_DIR) refuses
+      6.1). A failing ``git show HEAD:<lock>`` (git itself: a repository it cannot read; an inherited GIT_DIR is never
+      passed to git since round 9, A) refuses
       with git's own message and "fix git, then rerun"; a lock HEAD does not hold, or one that differs from the file
       on disk, refuses as "not HEAD's committed lock";
     - the clone is not shallow (``check_not_shallow``: its history cannot show the declaration or the first lock
@@ -645,10 +742,11 @@ def check_committed(root: Path | None = None, lock: Path | None = None) -> dict:
         if held.returncode != 0 or held.stdout.strip(b"\0"):        # git itself failed (VD5-2)
             raise Refused(f"git show HEAD:{LOCK_REL} failed in {root}: "
                           f"{r.stderr.decode(errors='replace').strip()[:300]}: fix git, then rerun")
-    else:                                   # its blob's bytes or a checkout's (round 7, D; R7D-1)
+    else:                                   # its blob's bytes or a checkout's (round 7, D; R7D-1; blob first, R9 B)
         obj = git("rev-parse", f"HEAD:{LOCK_REL}", cwd=root).strip()
-        pair = checkout_pairs([(LOCK_REL, obj)], root)[LOCK_REL]
         disk = lock.read_bytes() if lock.exists() else None
+        acc = {LOCK_REL: [hashlib.sha256(disk).hexdigest()]} if disk is not None else None
+        pair = checkout_pairs([(LOCK_REL, obj)], root, acc)[LOCK_REL]
         r.stdout = disk if disk in pair else pair[1]
     if r.returncode != 0 or not lock.exists() or r.stdout != lock.read_bytes():
         raise Refused(f"{LOCK_REL} on disk is not HEAD's committed lock (written and not committed, staged, or changed "
@@ -665,9 +763,11 @@ def check_committed(root: Path | None = None, lock: Path | None = None) -> dict:
         raise Refused(f"no committed revision of {LOCK_REL} records src/fearsignal {str(h)[:12]}... with a "
                       f"src_fearsignal_tree that hashes to it, so the read could not rebuild this code: {RELOCK}")
     want = {**(doc.get("files") or {}), **(doc.get("config_files") or {})}
-    have = committed_sha256s(sorted(want), "HEAD", root)         # the blob's or a checkout's bytes (R7D-1)
+    acc = {p: [v, sha256(root / p)] for p, v in want.items()}   # the lock's and the disk's: blob first (round 9, B)
+    have = committed_sha256s(sorted(want), "HEAD", root, acc)    # the blob's or a checkout's bytes (R7D-1)
     bad = sorted(p for p, v in want.items() if not have.get(p) or v not in have[p])
-    if h not in tree_sha256s(git("rev-parse", "HEAD:src/fearsignal", cwd=root).strip(), root):
+    disk_src = src_sha256(root / "src" / "fearsignal")
+    if h not in tree_sha256s(git("rev-parse", "HEAD:src/fearsignal", cwd=root).strip(), root, accept=[h, disk_src]):
         bad.append("src/fearsignal")
     if bad:
         raise Refused(f"HEAD does not hold the files {LOCK_REL} records as it records them: {bad} (an edit not "
@@ -802,6 +902,11 @@ RELOCK = ("replace the lock: free before the first countable schedule day (CW.md
           "re-lock as CW.md's builder record item 1 defines it (the exchange's calendar tables, or a livecal.py change "
           "that alters no session, closure, finality or session count for a date already covered; CW.md 10.8) is not "
           "an amendment, and any other change, src/fearsignal included, is an amendment (section 9, logged in LOG.md)")
+# round 9 (C; round 8's known limit 4): the lock records the bytes on disk, so a checkout in another line-ending form
+# (a setting or an attribute changed, then the files written again) changes every locked hash
+DIFFER_STEP = ("run the locked code; when the files' line endings changed since the lock was written (a line-ending "
+               "setting or attribute changed, then the files checked out again), undo that change, then for each file "
+               "listed rm <file> and git checkout HEAD -- <file>, which writes the locked form again; or " + RELOCK)
 
 
 def fearsignal_origins() -> dict[str, str | None]:
@@ -1073,8 +1178,8 @@ def check_files() -> dict:
     missing = [f for f in LOCKED if f not in files]
     bad = sorted(f for f, h in files.items() if sha256(f) != h)
     if missing or bad:
-        raise Refused(f"the locked files differ from {LOCK.name} (changed: {bad}; not in the lock: {missing}): run the "
-                      f"locked code, or {RELOCK}")
+        raise Refused(f"the locked files differ from {LOCK.name} (changed: {bad}; not in the lock: {missing}): "
+                      f"{DIFFER_STEP}")
     mods = check_modules()
     src = check_src(lock)
     cfg = check_config(lock)
@@ -1104,7 +1209,7 @@ def verify_lock(env_reason: str | None = None, require_clean: bool = True) -> di
                           f"lists it (and replace the lock: {RELOCK}); then rerun")
     bad = {f: (h, sha256(f)) for f, h in lock["files"].items() if sha256(f) != h}
     if bad:
-        raise Refused(f"locked files differ from the lock: {sorted(bad)}")
+        raise Refused(f"locked files differ from the lock: {sorted(bad)}: {DIFFER_STEP}")
     check_modules()
     src = check_src(lock)
     if src_tree() != lock["src_fearsignal_tree"]:
