@@ -109,6 +109,18 @@ are listed with original_found, applied_by_tracker (false) and problems (review 
 line of the tracker's files first (cw_paper.check_rows: a damaged line refuses before the start record; review
 findings V7-3, VC7-2), and ``code_at_git_head`` accepts a session's code as its git_head's blobs or a checkout of them
 (cw_lock.checkout_pairs; a filter beyond end-of-line conversion refuses; review findings R7D-1, R7D-2, V7-1).
+
+Round 9 (LOG.md, "ninth review's fixes"). ``code_at_git_head`` accepts a session's recorded hashes as its git_head's
+blobs before it looks at their checkout form, so an ident attribute no longer refuses code that is the blob; it
+refuses only where git cannot write a checkout form or one differs from the blob beyond line endings, for a file whose
+recorded hashes are not its blob's (review finding R8V-2; this corrects round 6's "a report, never a refusal" above,
+which rounds 7 and 8 had already made untrue: git missing, and a filter git cannot apply, refuse). ``check_rows`` now
+also checks every field of the tracker's rows, session files and pin that a reader uses, for the kind and form the
+writers write (cw_paper.FIELD_RULES, session_damage, pin_damage; review findings R8V-3 and R8V-1 of the crash lens):
+one of the wrong kind, or a missing one, refuses before the start record. ``_listed`` asks cw_paper.holds_more before
+cw_paper.nests_deeper, as correction_problems does (review finding R8V-1 of the diff lens). Every git call is
+cw_lock._git_run's, with --no-replace-objects and no redirecting variables; a grafts file refuses (review finding
+R8V-1 of the fixes lens).
 """
 
 from __future__ import annotations
@@ -392,14 +404,26 @@ _COMMIT = re.compile(r"[0-9a-f]{7,64}")
 def code_at_git_head(recs: list[dict], root: Path | None = None) -> dict:
     """Whether each session file's recorded code hashes (code_sha256: cw.py, cw_paper.py, cw_lock.py, livecal.py and
     src/fearsignal's content hash) are those of the blobs at the git_head the session recorded (review finding A-1, 4:
-    a report, never a refusal: the sessions be06ba4's tracker wrote predate cw_lock.check_committed's committed-files
-    check, and a refusal at the read could never be repaired). A session without a git_head (the rehearsal, the
-    tests) is counted, not checked; a git_head this repository does not hold is listed. ``root``: the git repository
-    (this one by default)."""
+    a mismatch is reported, never refused: the sessions be06ba4's tracker wrote predate cw_lock.check_committed's
+    committed-files check, and a refusal at the read could never be repaired). A session without a git_head (the
+    rehearsal, the tests) is counted, not checked; a git_head this repository does not hold is listed. ``root``: the git
+    repository (this one by default). Round 9 (B; review finding R8V-2; this corrects "never a refusal"): it does
+    refuse when git is missing (cw_lock.GitMissing), and when a file whose recorded hashes are not its blob's has a
+    checkout form git cannot write, or one that differs from the blob beyond line endings (cw_lock.checkout_pairs,
+    _EOL_ONLY, naming the file and the step); a file every session at that git_head recorded as its blob is its blob,
+    before any checkout form is looked at (``accept``: the recorded hashes)."""
     root = cw_lock.ROOT if root is None else Path(root)
     at: dict = {}
     out = {"sessions_checked": 0, "sessions_without_git_head": 0, "heads": 0, "heads_not_found": [], "mismatches": [],
            "ok": True}
+    recorded: dict = {}                                 # git_head -> {file: the hashes its sessions recorded} (B)
+    for r in recs:
+        h = _obj(r.get("code")).get("git_head")
+        if isinstance(h, str) and _COMMIT.fullmatch(h):
+            code = _obj(r.get("code_sha256"))
+            for k in CODE_PATHS:
+                if k in code:
+                    recorded.setdefault(h, {}).setdefault(k, set()).add(_key(code.get(k)))
     for r in recs:
         h = _obj(r.get("code")).get("git_head")
         code = _obj(r.get("code_sha256"))
@@ -423,9 +447,10 @@ def code_at_git_head(recs: list[dict], root: Path | None = None) -> dict:
                 out["heads_not_found"].append({"git_head": h, "first_session": r.get("date"), "error": str(exc)[:200]})
             else:                       # as a checkout writes them (round 7, D), or the blobs (R7D-1); a filter git
                 obj = dict(zip(CODE_PATHS, ids))    # cannot apply, or one beyond end-of-line conversion, refuses
+                acc = recorded.get(h, {})           # a file recorded as its blob is its blob (round 9, B)
                 pairs = cw_lock.checkout_pairs([(p, obj[k]) for k, p in CODE_PATHS.items() if k != "src_fearsignal"],
-                                               root)
-                at[h] = {k: (list(cw_lock.tree_sha256s(obj[k], root, p)) if k == "src_fearsignal"
+                                               root, {p: acc.get(k) for k, p in CODE_PATHS.items()})
+                at[h] = {k: (list(cw_lock.tree_sha256s(obj[k], root, p, accept=acc.get(k))) if k == "src_fearsignal"
                              else list(dict.fromkeys(hashlib.sha256(b).hexdigest() for b in pairs[p][::-1])))
                          for k, p in CODE_PATHS.items()}            # a checkout's hash first
         if at[h] is None:
@@ -465,7 +490,8 @@ def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -
     Returns, for the lock's SHA-256, cw_paper.py, cw_lock.py, livecal.py, src/fearsignal and the environment, each
     distinct value with its session range, and each operational re-lock (the earlier and the current src hash, its
     sessions, the tables changed per file); and, per session file, whether the code hashes it recorded are the blobs
-    at the git_head it recorded (``code_at_git_head``, review finding A-1: reported, never refused)."""
+    at the git_head it recorded (``code_at_git_head``, review finding A-1: a mismatch is reported, not refused; since
+    round 9 a missing git or a checkout form beyond line endings refuses there, review finding R8V-2)."""
     want_cw, want_src = (lock.get("files") or {}).get("research/trading/long/cw.py"), lock.get("src_fearsignal_sha256")
     recs = cw_paper.session_records(paper)
     first, last = smp["cohorts"][0], smp["last"]
@@ -594,8 +620,10 @@ def _listed(x):
     """A correction row's value as the read lists it: the value itself; or, when it nests objects and lists deeper than
     cw_paper.MAX_NEST levels (a row written by hand, or by be06ba4's or round 6's correct(), which did not check), its
     JSON text cut to 4,000 characters. The result is written by recursion (protocol.jsonable, json.dumps with indent),
-    which Python's recursion limit stops about 1,000 levels down, after the start record (review finding VC7-1)."""
-    if not cw_paper.nests_deeper(x):
+    which Python's recursion limit stops about 1,000 levels down, after the start record (review finding VC7-1). Round 9
+    (D; review finding R8V-1, lens diff): a value holding more than cw_paper.MAX_VALUES values (cw_paper.holds_more,
+    bounded work, checked first, as correction_problems does) is listed as its JSON text too."""
+    if not cw_paper.holds_more(x) and not cw_paper.nests_deeper(x):
         try:
             json.dumps(x, default=str)
             return x
