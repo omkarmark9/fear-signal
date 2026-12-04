@@ -79,6 +79,36 @@ start record and the run log and then removes it, before any outcome is computed
 first, so a kill in between leaves the files named and present for the next read; .gitignore also ignores .tmp-*
 under outputs/trading/long/CW/, so the commit step cannot pick one up). The read holds the run lock (cw_lock.run_lock)
 for its whole run: it refuses, writing nothing, while a tracker run, a correction or another read holds it.
+
+Round 6 (LOG.md, "sixth review's fixes"). The read reads the tracker's tickets and divergences as written: correction
+rows (cw_paper.correct) are left out of the comparison (``tracker_differences``, every field read with .get), and every
+correction row of the five files is listed in the result (``corrections``: file, id, corrects, fields, reason,
+written_utc; reported.tracker_corrections), none applied (review finding VC5-1: a tickets or divergences correction
+crashed the read after its start record). The crash repairs' report checks the pin's replacement records as a chain
+(``pin_chain_report``: each effective record's sha256 is the previous one's sha256_new, the last is the pin the first
+session file records; chain_ok and every mismatch; review finding VC5-2) and lists correction rows of
+crash_repairs.jsonl apart. ``tracker_code`` also reports, per session file, whether the code hashes it recorded are the
+blobs at the git_head it recorded (``code_at_git_head``, review finding A-1: a report, never a refusal). The prior-read
+search refuses in a shallow clone (review finding VD5-1).
+
+Round 7 (LOG.md, "seventh review's fixes"). ``corrections`` reports applied_by_tracker truthfully: a fills correction
+row the tracker applies (it cites an original fill and its fields pass cw_paper.correction_problems), with the
+problems of any row it skips (review findings VC6-1, VC6-2, VD6-1). ``torn_tails`` reports a torn last line of the five
+files and crash_repairs.jsonl (file, offset, bytes, sha256; reported.tracker_torn_tails), never a refusal: no reader
+parses one, and the tracker's next session run records and cuts it (review finding VC6-3). The preflight, with
+``verify``, runs cw_lock.check_committed after cw_lock.verify_lock, which now requires the locked files on disk to be
+HEAD's by content, whatever git's index flags say (review finding B6-1). ``code_at_git_head`` hashes the code at a
+session's git_head as a checkout writes it (cw_lock.checkout_bytes: git's filters applied, review finding VD6-2).
+
+Round 8 (LOG.md, "eighth review's fixes"). The result (and the marker's records) pass through cw_paper.bounded before
+protocol.jsonable and json.dumps write them by recursion: a subtree nested cw_paper.GUARD_NEST levels down (record
+content written by hand) is written as its JSON text, and with nothing that deep the result is byte for byte what it
+was (review findings VC7-1, V7-4). A correction's values are listed as written, or, nested deeper than
+cw_paper.MAX_NEST levels, as their JSON text cut to 4,000 characters (``_listed``). crash_repairs.jsonl's corrections
+are listed with original_found, applied_by_tracker (false) and problems (review finding R7A-2). The read parses every
+line of the tracker's files first (cw_paper.check_rows: a damaged line refuses before the start record; review
+findings V7-3, VC7-2), and ``code_at_git_head`` accepts a session's code as its git_head's blobs or a checkout of them
+(cw_lock.checkout_pairs; a filter beyond end-of-line conversion refuses; review findings R7D-1, R7D-2, V7-1).
 """
 
 from __future__ import annotations
@@ -88,6 +118,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -238,6 +269,7 @@ def prior_reads() -> list[str]:
         rel = str(OUT.resolve().relative_to(ROOT.resolve()))
     except ValueError:
         return found
+    cw_lock.check_not_shallow()                   # VD5-1: a shallow clone hides earlier commits
     log = cw_lock.git("log", "--all", "--format=%H", "--", rel + "/").split()
     if log:
         found.append(f"commits touching {rel}/: {log[:3]}")
@@ -304,7 +336,7 @@ def _marker(rec: dict) -> None:
     torn = _torn(MARKER)
     if torn:
         rec = {**rec, "replaces_torn_line": torn}
-    _put_line(MARKER, json.dumps(rec, default=str), torn)
+    _put_line(MARKER, json.dumps(cw_paper.bounded(rec), default=str), torn)    # record content: never stops it (A)
 
 
 def _runlog(line: str, when) -> None:
@@ -323,18 +355,102 @@ def input_sha256() -> dict:
 def harm_stop(paper: Path | None = None) -> str | None:
     paper = paper or cw_paper.PAPER
     for s in cw_paper.session_records(paper):
-        if (s.get("interim") or {}).get("decision") == "stop for harm":
+        if _obj(s.get("interim")).get("decision") == "stop for harm":
             return s["date"]
     return None
 
 
 TRACKED_CODE = ("cw_paper.py", "cw_lock.py", "livecal.py", "src_fearsignal")
+# the files behind each recorded code hash (code_sha256 of a session file); src_fearsignal is the tree's content hash
+CODE_PATHS = {"cw.py": "research/trading/long/cw.py", "cw_paper.py": "research/trading/long/cw_paper.py",
+              "cw_lock.py": "research/trading/long/cw_lock.py", "livecal.py": "research/live/livecal.py",
+              "src_fearsignal": "src/fearsignal"}
+
+
+def _obj(x) -> dict:
+    """``x`` when it is a dict, else {} (a session file's field of another kind is read as absent; round 8, A)."""
+    return x if isinstance(x, dict) else {}
+
+
+def _key(x):
+    """A recorded value as a dict key or a set member: itself when it is None or a string, else its bounded JSON text
+    marked as such (round 8, A: a list or an object recorded by hand stopped the read with a TypeError)."""
+    return x if x is None or isinstance(x, str) else f"(not a string) {cw_paper._json_text(x)[:200]}"
+
+
+def _str(x) -> str:
+    """str(x), or a fallback where str() cannot write it (never raises)."""
+    try:
+        return str(x)
+    except Exception:                               # noqa: BLE001 - nested deeper than str() writes
+        return "(a value str() cannot write)"
+
+
+_COMMIT = re.compile(r"[0-9a-f]{7,64}")
+
+
+def code_at_git_head(recs: list[dict], root: Path | None = None) -> dict:
+    """Whether each session file's recorded code hashes (code_sha256: cw.py, cw_paper.py, cw_lock.py, livecal.py and
+    src/fearsignal's content hash) are those of the blobs at the git_head the session recorded (review finding A-1, 4:
+    a report, never a refusal: the sessions be06ba4's tracker wrote predate cw_lock.check_committed's committed-files
+    check, and a refusal at the read could never be repaired). A session without a git_head (the rehearsal, the
+    tests) is counted, not checked; a git_head this repository does not hold is listed. ``root``: the git repository
+    (this one by default)."""
+    root = cw_lock.ROOT if root is None else Path(root)
+    at: dict = {}
+    out = {"sessions_checked": 0, "sessions_without_git_head": 0, "heads": 0, "heads_not_found": [], "mismatches": [],
+           "ok": True}
+    for r in recs:
+        h = _obj(r.get("code")).get("git_head")
+        code = _obj(r.get("code_sha256"))
+        if not h:
+            out["sessions_without_git_head"] += 1
+            continue
+        if not (isinstance(h, str) and _COMMIT.fullmatch(h)):        # never handed to git (round 8, A)
+            h = _key(h)
+            if h not in at:
+                at[h] = None
+                out["heads_not_found"].append({"git_head": h, "first_session": r.get("date"),
+                                               "error": "not a commit id (7 to 64 hexadecimal digits)"})
+            continue
+        if h not in at:
+            try:
+                ids = cw_lock.git("rev-parse", *[f"{h}:{p}" for p in CODE_PATHS.values()], cwd=root).split()
+            except cw_lock.GitMissing:
+                raise
+            except cw_lock.Refused as exc:
+                at[h] = None
+                out["heads_not_found"].append({"git_head": h, "first_session": r.get("date"), "error": str(exc)[:200]})
+            else:                       # as a checkout writes them (round 7, D), or the blobs (R7D-1); a filter git
+                obj = dict(zip(CODE_PATHS, ids))    # cannot apply, or one beyond end-of-line conversion, refuses
+                pairs = cw_lock.checkout_pairs([(p, obj[k]) for k, p in CODE_PATHS.items() if k != "src_fearsignal"],
+                                               root)
+                at[h] = {k: (list(cw_lock.tree_sha256s(obj[k], root, p)) if k == "src_fearsignal"
+                             else list(dict.fromkeys(hashlib.sha256(b).hexdigest() for b in pairs[p][::-1])))
+                         for k, p in CODE_PATHS.items()}            # a checkout's hash first
+        if at[h] is None:
+            continue
+        out["sessions_checked"] += 1
+        for k in CODE_PATHS:
+            if k in code and code.get(k) not in at[h][k]:
+                out["mismatches"].append({"date": r.get("date"), "git_head": h, "file": k, "recorded": code.get(k),
+                                          "at_git_head": at[h][k][0]})
+    out["heads"] = len(at)
+    out["ok"] = not out["mismatches"] and not out["heads_not_found"]
+    return out
 OPERATIONAL = ("an operational re-lock (CW.md's first builder's record, item 1: the exchange's calendar tables, "
                "NYSE_HOLIDAYS in src/fearsignal/trading/calendar.py and HALF_DAYS and HALF_DAYS_COVER_THROUGH in "
                "src/fearsignal/forecast.py, each a literal table, every other statement unchanged; or a livecal.py "
                "change that alters no session, closure, finality or session count for a date already covered) is not "
                "an amendment; any other change, src/fearsignal included, is an amendment under section 9, which states "
                "its own handling")
+
+
+def _json_sorted(x) -> str:
+    try:
+        return json.dumps(x, sort_keys=True)
+    except Exception:                               # noqa: BLE001 - keys of mixed kinds, or nested past json's limit
+        return cw_paper._json_text(x)
 
 
 def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -> dict:
@@ -348,7 +464,8 @@ def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -
     the tables. Sessions before the first countable day (practice) and after the sample's last are not checked.
     Returns, for the lock's SHA-256, cw_paper.py, cw_lock.py, livecal.py, src/fearsignal and the environment, each
     distinct value with its session range, and each operational re-lock (the earlier and the current src hash, its
-    sessions, the tables changed per file)."""
+    sessions, the tables changed per file); and, per session file, whether the code hashes it recorded are the blobs
+    at the git_head it recorded (``code_at_git_head``, review finding A-1: reported, never refused)."""
     want_cw, want_src = (lock.get("files") or {}).get("research/trading/long/cw.py"), lock.get("src_fearsignal_sha256")
     recs = cw_paper.session_records(paper)
     first, last = smp["cohorts"][0], smp["last"]
@@ -357,11 +474,11 @@ def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -
         d = pd.Timestamp(r["date"])
         if d < first or d > last:
             continue
-        code = r.get("code_sha256") or {}
+        code = _obj(r.get("code_sha256"))
         if code.get("cw.py") != want_cw:
             bad_cw.append(r["date"])
         if code.get("src_fearsignal") != want_src:
-            other.setdefault(code.get("src_fearsignal"), []).append(r["date"])
+            other.setdefault(_key(code.get("src_fearsignal")), []).append(r["date"])
     relocks, refused = [], {}
     if other:
         now_files = cw_lock.src_contents()
@@ -369,7 +486,7 @@ def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -
             raise cw_lock.Refused(f"src/fearsignal on disk is not the lock's ({str(want_src)[:12]}...): run the read on "
                                   f"the locked code")
         for h, days in other.items():
-            files = cw_lock.committed_src(h, root) if h else None
+            files = cw_lock.committed_src(h, root) if h and not h.startswith("(not a string)") else None
             span = (days[0], days[-1], len(days))
             if files is None:
                 refused[str(h)] = {"sessions": span, "files": "no committed revision of the lock records this hash "
@@ -401,30 +518,132 @@ def tracker_code(paper: Path, smp: dict, lock: dict, root: Path | None = None) -
         return out
     res = {"lock_sha256": ranges(lambda r: r.get("lock_sha256"))}
     for k in TRACKED_CODE:
-        res[k] = ranges(lambda r, k=k: (r.get("code_sha256") or {}).get(k))
-    res["environment"] = ranges(lambda r: json.dumps((r.get("code") or {}).get("environment"), sort_keys=True))
+        res[k] = ranges(lambda r, k=k: _obj(r.get("code_sha256")).get(k))
+    res["environment"] = ranges(lambda r: _json_sorted(_obj(r.get("code")).get("environment")))
     res["operational_relocks"] = relocks
+    res["code_at_git_head"] = code_at_git_head(recs, root)
     return res
 
 
+def pin_chain_report(paper: Path, rows: list[dict]) -> dict:
+    """The pin's replacement records checked as a chain (review finding VC5-2, cw_paper.pin_chain): each effective
+    pin_replaced record's sha256 must be the previous effective record's sha256_new, the last effective sha256_new
+    must be the first session file's pinned_closes SHA-256, and the records must belong to the first session file's
+    session. Reported (chain_ok and every mismatch); records in round 5's id format are read the same way."""
+    recs = cw_paper.session_records(paper)
+    first = recs[0] if recs else None
+    want = _obj(_obj(first).get("pinned_closes")).get("sha256")
+    ch = cw_paper.pin_chain(rows)
+    mism = list(ch["mismatches"])
+    for r in ch["records"]:
+        if first is None or r.get("session") != first.get("date"):
+            mism.append({"id": r.get("id"), "session": r.get("session"),
+                         "note": f"a pin record for a session that is not the first session file's "
+                                 f"({(first or {}).get('date')})"})
+    if ch["effective"] and ch["current"] != want:
+        mism.append({"id": ch["effective"][-1].get("id"), "sha256_new": ch["current"], "first_session_pin_sha256": want,
+                     "note": "the last effective replacement's sha256_new is not the pin the first session file records"})
+    return {"chain_ok": not mism, "n_records": len(ch["records"]),
+            "effective": [r.get("id") for r in ch["effective"]], "cancelled": ch["cancelled"],
+            "last_sha256_new": ch["current"], "first_session_pin_sha256": want, "mismatches": mism}
+
+
 def crash_repairs(paper: Path) -> dict:
-    """The tracker's crash repairs (crash_repairs.jsonl, review findings V3-2, V3C-2, V3C-3, V4C-1), reported: each
-    record's kind, session, file, offset, bytes, SHA-256 (and, for a replaced pin, the new pin's) and ids cut, and
-    whether its saved bytes (crash_repairs/) still hash to the recorded SHA-256."""
+    """The tracker's crash repairs (crash_repairs.jsonl, review findings V3-2, V3C-2, V3C-3, V4C-1, VC5-2), reported:
+    each record's kind, session, file, offset, bytes, SHA-256 (and, for a replaced pin, the new pin's; for a
+    replacement never made, the record it cites) and ids cut, whether its saved bytes (crash_repairs/) still hash to
+    the recorded SHA-256, and the pin's records checked as a chain (``pin_chain_report``). A correction row (cites a
+    record, cw_paper.correct) is not a repair: it is listed apart and changes nothing here; each is listed as the five
+    files' corrections are (``corrections``): file, id, corrects, fields, reason, written_utc, original_found (it cites
+    a record's id), applied_by_tracker (always false: the tracker applies no crash_repairs correction) and problems
+    (cw_paper.correction_problems for crash_repairs; round 8, F, review finding R7A-2). A record's field of the wrong
+    kind (written by hand) is reported as found, never a traceback (round 8, A)."""
     rows = cw_paper.read_rows(paper, cw_paper.REPAIRS)
     out = []
     for r in rows:
-        x = {k: r.get(k) for k in ("id", "kind", "session", "file", "offset", "bytes", "sha256", "sha256_new", "moved_to")
-             if r.get(k) is not None}
-        x["n_ids_cut"] = len(r.get("ids") or [])
+        if "corrects" in r:
+            continue
+        x = {k: r.get(k) for k in ("id", "kind", "session", "file", "offset", "bytes", "sha256", "sha256_new", "cites",
+                                   "moved_to") if r.get(k) is not None}
+        ids = r.get("ids") or []
+        x["n_ids_cut"] = len(ids) if isinstance(ids, (list, dict, str)) else None     # a hand edit: not a list (A)
         if r.get("saved"):
-            f = paper / r["saved"]
-            x["saved_sha256_ok"] = bool(f.exists() and hashlib.sha256(f.read_bytes()).hexdigest() == r.get("sha256"))
+            f = paper / r["saved"] if isinstance(r["saved"], str) else None
+            try:
+                x["saved_sha256_ok"] = bool(f is not None and f.is_file()
+                                            and hashlib.sha256(f.read_bytes()).hexdigest() == r.get("sha256"))
+            except OSError:
+                x["saved_sha256_ok"] = False
         if r.get("replaces_torn_record"):
             x["replaces_torn_record"] = r["replaces_torn_record"]
         out.append(x)
-    return {"n": len(out), "by_kind": {k: sum(1 for x in out if x.get("kind") == k) for k in sorted({x.get("kind") for x in out})},
-            "records": out}
+    kinds = sorted({_str(x.get("kind")) for x in out})
+    ids = {r["id"] for r in rows if "corrects" not in r and isinstance(r.get("id"), str)}
+    corr = []
+    for r in rows:                      # listed as the five files' corrections are (round 8, F; review finding R7A-2)
+        if "corrects" in r:
+            c = r.get("corrects")
+            corr.append({**_correction(cw_paper.REPAIRS, r), "original_found": isinstance(c, str) and c in ids,
+                         "applied_by_tracker": False,
+                         "problems": cw_paper.correction_problems(cw_paper.REPAIRS, r.get("fields"))})
+    return {"n": len(out), "by_kind": {k: sum(1 for x in out if _str(x.get("kind")) == k) for k in kinds},
+            "records": out, "pin_chain": pin_chain_report(paper, rows), "corrections": corr}
+
+
+def _listed(x):
+    """A correction row's value as the read lists it: the value itself; or, when it nests objects and lists deeper than
+    cw_paper.MAX_NEST levels (a row written by hand, or by be06ba4's or round 6's correct(), which did not check), its
+    JSON text cut to 4,000 characters. The result is written by recursion (protocol.jsonable, json.dumps with indent),
+    which Python's recursion limit stops about 1,000 levels down, after the start record (review finding VC7-1)."""
+    if not cw_paper.nests_deeper(x):
+        try:
+            json.dumps(x, default=str)
+            return x
+        except Exception:                           # noqa: BLE001 - what json cannot write is listed as text
+            pass
+    return cw_paper._json_text(x)
+
+
+def _correction(name: str, r: dict) -> dict:
+    return {k: _listed(v) for k, v in
+            {"file": f"{name}.jsonl", "id": r.get("id"), "corrects": r.get("corrects"), "fields": r.get("fields"),
+             "reason": r.get("reason"), "written_utc": r.get("written_utc")}.items()}
+
+
+def corrections(paper: Path) -> dict:
+    """Every correction row (cw_paper.correct) of the tracker's five files, in file order: file, id, corrects, fields,
+    reason, written_utc, whether the row it cites exists, whether the tracker applies it, and the problems
+    (cw_paper.correction_problems) that make the tracker skip it (review finding VC5-1: a fills correction changes the
+    tracker's state, its fill, from the run after it; every other correction annotates the record; round 7, review
+    findings VC6-1, VC6-2, VD6-1: the tracker applies a fills correction only when it cites an original fill and its
+    fields pass the check, cw_paper.corrected). The read applies none: it reads the tickets and divergences as written
+    (``tracker_differences``) and uses no fill. Final rows only, as everywhere in the read."""
+    done = cw_paper.done_sessions(paper)
+    out = []
+    for name in cw_paper.FILES:
+        rows = cw_paper.final_rows(paper, name, done)
+        ids = {r.get("id") for r in rows if "corrects" not in r and isinstance(r.get("id"), str)}
+        for r in rows:
+            if "corrects" in r:
+                c = r.get("corrects")
+                found = isinstance(c, str) and c in ids
+                problems = cw_paper.correction_problems(name, r.get("fields"))
+                out.append({**_correction(name, r), "original_found": found,
+                            "applied_by_tracker": name == "fills" and found and not problems, "problems": problems})
+    return {"n": len(out), "by_file": {f"{n}.jsonl": sum(1 for x in out if x["file"] == f"{n}.jsonl")
+                                       for n in cw_paper.FILES}, "rows": out}
+
+
+def torn_tails(paper: Path) -> dict:
+    """A torn last line (bytes after the last newline: a kill while a row was written, e.g. inside a correction) of the
+    tracker's five files and crash_repairs.jsonl, each as file, offset, bytes and sha256 (round 7, B; review finding
+    VC6-3). A report, never a refusal: no reader parses one, and the tracker's next session run records and cuts it."""
+    out = []
+    for name in cw_paper.FILES + (cw_paper.REPAIRS,):
+        t = cw_paper.torn_tail(paper, name)
+        if t is not None:
+            out.append({k: t[k] for k in ("file", "offset", "bytes", "sha256")})
+    return {"n": len(out), "files": out}
 
 
 def check_record(paper: Path, smp: dict, closed) -> tuple:
@@ -461,6 +680,7 @@ def preflight(now, rerun_reason, env_reason, closed, calendar_reason, exits, exi
                               f"(after {livecal.iso(due)}), not at {livecal.iso(now)}")
     lk = cw_lock.verify_lock(env_reason=env_reason) if verify else {}
     if verify:
+        lk = {**lk, "committed": cw_lock.check_committed()}      # B6-1: the lock and the files HEAD's, by content
         check_exits_history()
         check_splits_history()
     prior = prior_reads()
@@ -676,6 +896,8 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded:
                               "corrections_of_fact": closes_fix}
     rep["tracker_vs_read"] = tracker_differences(paper, sigs["CW1"], runs["CW1"].trades)
     rep["tracker_crash_repairs"] = crash_repairs(paper)
+    rep["tracker_corrections"] = corrections(paper)                # VC5-1: listed, none applied
+    rep["tracker_torn_tails"] = torn_tails(paper)                  # VC6-3: reported, never refused
     return {"variants": out, "P_CW": {"gate_t": g["t"], "p_one_sided": float(1 - norm.cdf(g["t"])),
                                       "gate_mean": g["mean_daily"], "event_mean": ev.get("mean"),
                                       "gate_mean_25bps": out["CW1"]["gate_25bps"]["mean_daily"]},
@@ -685,18 +907,21 @@ def compute(data: cw_paper.Data, smp: dict, paper: Path | None = None, recorded:
 
 def tracker_differences(paper: Path, sig: pd.DataFrame, trades: pd.DataFrame) -> dict:
     """Countable CW1 buys and rolls the tracker issued against the read's event set (the read's data govern). The
-    tracker's final rows only (an incomplete session's provisional rows are not part of its record)."""
+    tracker's final rows only (an incomplete session's provisional rows are not part of its record), as written:
+    correction rows (cw_paper.correct: no variant, action or kind) are left out and listed by ``corrections``, and
+    every field is read with .get (review finding VC5-1: a tickets or divergences correction crashed the read after
+    its start record)."""
     done = cw_paper.done_sessions(paper)
-    t = [r for r in cw_paper.final_rows(paper, "tickets", done) if
-         r["variant"] == "CW1" and r["action"] in ("buy", "roll") and str(r.get("sample", "")).startswith("countable")]
-    issued = {(r["signal_date"], r["ticker"]) for r in t}
+    t = [r for r in cw_paper.final_rows(paper, "tickets", done) if "corrects" not in r and r.get("variant") == "CW1"
+         and r.get("action") in ("buy", "roll") and _str(r.get("sample", "")).startswith("countable")]
+    issued = {(_str(r.get("signal_date")), _str(r.get("ticker"))) for r in t}
     read = {(str(pd.Timestamp(d).date()), tk) for d, tk in zip(sig["date"], sig["ticker"])}
     entered = {(str(pd.Timestamp(d).date()), tk) for d, tk in zip(trades["signal_date"], trades["ticker"])}
-    div = cw_paper.final_rows(paper, "divergences", done)
+    div = [r for r in cw_paper.final_rows(paper, "divergences", done) if "corrects" not in r]
+    kinds = sorted({_str(r.get("kind")) for r in div})
     return {"tracker_countable_tickets": len(issued), "read_signals": len(read), "read_entered": len(entered),
             "in_tracker_not_read": sorted(issued - read), "in_read_not_tracker": sorted(read - issued),
-            "tracker_divergence_rows": {k: sum(1 for r in div if r.get("kind") == k)
-                                        for k in sorted({r.get("kind") for r in div})}}
+            "tracker_divergence_rows": {k: sum(1 for r in div if _str(r.get("kind")) == k) for k in kinds}}
 
 
 def read(rerun_reason=None, env_reason=None, closed=(), calendar_reason=None, exited=(), exit_reason=None,
@@ -726,6 +951,7 @@ def _read(rerun_reason, env_reason, closed, calendar_reason, exited, exit_reason
         data = cw_paper.live_data(closed=livecal.closures().union(closed))
     cov = check_data(data, smp, closed, exits)
     pin, pin_info, recorded = check_record(paper, smp, closed)
+    cw_paper.check_rows(paper)                     # round 8, C: a damaged line refuses before the start record
     code = tracker_code(paper, smp, cw_lock.load_lock())
     # V4C-3: leftover temporaries of a killed read's result, named in the start record and the run log, then removed
     # (after every refusal, before any outcome is computed; named first, so a kill in between leaves them named)
@@ -758,7 +984,10 @@ def _read(rerun_reason, env_reason, closed, calendar_reason, exited, exit_reason
                                                     **{k: v for k, v in data.report.items() if k != "history_bars_filled"}},
            "completed_utc": livecal.iso(clock())}
     path = OUT / f"read_{stamp}.json"
-    text = json.dumps(protocol.jsonable(doc), indent=1, default=str) + "\n"
+    # round 8, A (review findings VC7-1, V7-4): any subtree nested GUARD_NEST levels down (record content: a row
+    # written by hand) is written as its JSON text, never by protocol.jsonable's and json.dumps's recursion; with
+    # nothing that deep the document is passed on as it is (cw_paper.bounded returns it), byte for byte as before
+    text = json.dumps(protocol.jsonable(cw_paper.bounded(doc)), indent=1, default=str) + "\n"
     # whole files, as the tracker writes its session files (temporary file, fsync, exclusive link): a kill leaves no
     # result file or the whole one, never an empty or partial read_*.json for the tracker to read (V3C-1)
     cw_paper.write_new(path, text)
