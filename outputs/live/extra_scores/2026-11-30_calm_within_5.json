@@ -1,0 +1,19 @@
+{
+ "target_session": "2026-11-30",
+ "outcome": "calm_within_5",
+ "source": "yahoo",
+ "target_bars": {
+  "bars": "yahoo"
+ },
+ "scored_at_utc": "2026-12-04T21:49:30Z",
+ "realized": false,
+ "p": 0.3125,
+ "brier": 0.09765625,
+ "window": [
+  "2026-11-30",
+  "2026-12-01",
+  "2026-12-02",
+  "2026-12-03",
+  "2026-12-04"
+ ]
+}
