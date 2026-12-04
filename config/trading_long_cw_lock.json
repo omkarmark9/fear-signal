@@ -1,14 +1,14 @@
 {
  "what": "CW's lock (research/trading/long/CW.md 6.1): SHA-256 of each locked file, git's tree of src/fearsignal at HEAD, src/fearsignal's git-free content hash (cw_lock.src_sha256), the SHA-256 of the static files CW's inputs depend on (cw_lock.CONFIG_LOCKED: config files and the dev run's CW1 events), and the environment. It takes effect at the git author time of the commit that adds it; commit it alone, before any tracker run (cw_lock.check_committed).",
  "files": {
-  "research/trading/long/CW.md": "8e51d4ec01e3e2dae09d4aaf7d1a33e735ed6bb50d930eedb61a9bedebea637c",
+  "research/trading/long/CW.md": "a42ec4d5bf0c1646b7c0e3c332c4971e87403999fa05dc0022f80ed569945d7b",
   "config/trading_long_cw.json": "cf78437c377a4af405aa0b56b9001a10dc093284bc7b5ec770b2520f5f088619",
   "research/trading/long/cw.py": "e81e1fc5da43c6c89751ace3d42d85268967fe2156cc9a3ee30f18bf9d2e826d",
-  "research/trading/long/cw_lock.py": "817e9809b221ffe2e0aa5708545b7bd87be6f3a77f43c9f0e52cb50471c0483a",
+  "research/trading/long/cw_lock.py": "028b81e6e25a87f40c91a2e7f01bb26382a42997420b50b867fa91200ff11920",
   "research/trading/long/cw_dev.py": "6ab0ea544e81b51d040a359e107c7df3e18ffef73adc62e6accdc9032a2bf2f4",
-  "research/trading/long/cw_paper.py": "6a1bd3a0c41a1cd608299eeadb434ae790cb626c8457bd3427551a6700b90e47",
-  "research/trading/long/cw_read.py": "baa71d0398fdbd928a666c510409ddb06d86557a96508d1aae7d2f71590df52c",
-  "tests/test_long_cw.py": "52d0d2ad614a76a371f98ea635a51641bf75324822cc087ce64997b457e89cf7",
+  "research/trading/long/cw_paper.py": "703d0f53527f351046238c1d92eca466dedbc9f8145508959ab971357628b622",
+  "research/trading/long/cw_read.py": "29f2d18d5f1d1c1299f029ed47a838b5d7ff561d31946c67a758f45727109975",
+  "tests/test_long_cw.py": "87ecf457594da828d96e09f52195403eceee7b7efc3eaa3bf9cfe6abb6f6ded1",
   "research/live/livecal.py": "d3ae78201f9e4d63e69e5e479f5cee978f2cbbd915b4e1e859bcbc01dca7a45b"
  },
  "src_fearsignal_tree": "e448f96512dda7d6558e7baed4d9671914c0a3ca",
@@ -28,5 +28,5 @@
    "pyarrow": "26.0.1"
   }
  },
- "made_utc": "2026-12-03T21:18:16Z"
+ "made_utc": "2026-12-04T00:58:58Z"
 }
