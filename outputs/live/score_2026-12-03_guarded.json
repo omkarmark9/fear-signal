@@ -1,0 +1,94 @@
+{
+  "target_session": "2026-12-03",
+  "realized_count_ge_3sigma": 3,
+  "count_range_90": [
+    0.0,
+    25.0
+  ],
+  "model_mean": 5.905051535650838,
+  "realized_m_pct": 1.0150871493701958,
+  "m_pct_range_90": [
+    0.69481,
+    1.7655599999999998
+  ],
+  "realized_band": "uneasy",
+  "stocks_hit": [
+    "AI",
+    "CRM",
+    "SDGR"
+  ],
+  "brier_model": 0.023087604253731346,
+  "brier_climatology": 0.022017066865671644,
+  "flags": {
+    "count_outside_90": false,
+    "market_outside_90": false
+  },
+  "flagged": false,
+  "source": "robinhood",
+  "scoreable": true,
+  "guard": {
+    "origin": "2026-12-02",
+    "stocks_forecast": 134,
+    "stocks_scored": 134,
+    "left_out": [],
+    "masked_on_target": [],
+    "rule": "a stock-day counts only if the stock has a forecast and a one-session x on the target (gap mask); more than 5% of the forecast's stocks left out = unscoreable",
+    "closures": {
+      "file": "config/live_closures.json",
+      "dates": [],
+      "retracted": [],
+      "sha256": "ac7e5e1430ded0b47a70b167dfba69e1d451c17c318c9d587fc386930e422763"
+    },
+    "origin_bar_revisions": [
+      {
+        "ticker": "WDC",
+        "before": [
+          323.1999933277313,
+          322.83999333516323
+        ],
+        "now": [
+          323.2212750677404,
+          322.8610563260815
+        ]
+      }
+    ]
+  },
+  "target_bars": {
+    "bars": "robinhood",
+    "robinhood_final_through": "2026-12-03"
+  },
+  "data": {
+    "tickers_scaled": 134,
+    "overlap_rows": 936,
+    "max_close_spread": 0.001040533216052797,
+    "median_low_gap": 2.6962082455561642e-08,
+    "max_low_gap": 0.0006099342060428281,
+    "history_bars_filled": [
+      "SNDK 2026-11-20",
+      "SNDK 2026-11-23"
+    ],
+    "new_sessions": [
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-27",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03"
+    ],
+    "source": "robinhood",
+    "last_robinhood_session": "2026-12-03"
+  },
+  "scored_at_utc": "2026-12-04T11:14:40Z",
+  "code": {
+    "sha256": {
+      "research/live/layers.py": "8444565c423dd0b09738be0a805c7b0e512d869adf1b568544936cef9e61f6bd",
+      "research/live/earnings_pit.py": "cdce1f7f884692b2dd30021f988da4e051c885382cb8446d2c950a7afc4bd684",
+      "research/live/guard.py": "28312aabffa43239cfece4e741df388881b0eff2ce596bdf93dae921f848a395",
+      "research/live/livecal.py": "d3ae78201f9e4d63e69e5e479f5cee978f2cbbd915b4e1e859bcbc01dca7a45b",
+      "research/live/fit_layers.py": "9fa8c6e86adec87eb5c0fe01267773772b76343227826702389b312300e2eb71"
+    },
+    "git_head": "3300a0f60c7580b45fc14fecc45fbcf94fb1db75",
+    "dirty": false
+  }
+}

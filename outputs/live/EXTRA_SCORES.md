@@ -4,10 +4,10 @@ Built by `research/live/extra_scores.py` from the write-once files in `outputs/l
 
 | target | band (RPS, p given) | calm within 5 (p, happened, Brier) | 5-session vol (realized, 80% range, inside) |
 |---|---|---|---|
-| 2026-11-27 | stressed (0.050, 0.58) |  |  |
+| 2026-11-27 | stressed (0.050, 0.58) | 0.00, no, 0.000 | 54%, 46%-120%, yes |
 | 2026-11-30 | stressed (0.023, 0.59) |  |  |
 | 2026-12-01 | uneasy (0.071, 0.48) |  |  |
 | 2026-12-02 | uneasy (0.026, 0.57) |  |  |
-| 2026-12-03 |  |  |  |
+| 2026-12-03 | uneasy (0.048, 0.46) |  |  |
 
-Sessions with a band outcome: 4; mean RPS 0.043. Calm-within-5 outcomes: 0. Volatility outcomes: 0.
+Sessions with a band outcome: 5; mean RPS 0.044. Calm-within-5 outcomes: 1, mean Brier 0.000. Volatility outcomes: 1, inside the 80% range 100%.
