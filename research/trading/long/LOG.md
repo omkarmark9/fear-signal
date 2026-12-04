@@ -2899,3 +2899,401 @@ cw_paper.py, cw_read.py and the test changed (and the time the lock was made).
   (V1, V2, H, K and the l20/l22 records above).
 - **What was not run.** No live run, no 2026 data, and no read on real data. `data/raw/holdout.parquet` is absent
   from this checkout and from the copy.
+
+## 2026-12-04: tenth review's findings, kept as known limits (no code change; not an amendment)
+
+The ninth review's fixes (round 9: `0163908`, the lock `99bc5d7`, the log `8c0624f`) are merged onto main as
+`3300a0f`. The tenth review checked them with three independent lenses: the fixes and the routes they close, crashes
+and damaged input, and the diff against round 8. It confirmed one finding, claimed as medium, which a skeptic
+reproduced and judged low, and reported eight minor ones, two of them the same issue. One more (item 20) was found
+while this entry was checked. Round 9 was planned as the last round of fixes before the first countable schedule day,
+and no further round is made, so none of these is fixed in the locked code. A lock replacement would still be free
+until 2026-12-07 09:30 New York (CW.md 6.1, and item 1 of CW.md's record after the first review, of `7e35c6f`). From
+that open on, fixing one changes a locked file, even when only a docstring changes, and is not an operational re-lock:
+it is then an amendment under section 9, made before the read, logged here with its reason, and stating whether it
+restarts the countable cohorts (it does when it alters a countable cohort's event set or any read statistic). Each
+item below gives the fix to make, if one is ever made (the review's where it proposed one, with what the checks of
+this entry added), and each but item 16, a docstring, gives the operator's step (item 12's is the review's, with what
+the checks of this entry added; the others were written for this entry). Items 12, 14, 15, 18, 19 and 20 are also in
+round 8's code; items 13, 16 and 17 come from round 9's changes.
+
+**Production's record, read with round 9's readers** (read only, at `8c0624f` before the merge and at `3300a0f` after
+it; for the record as it stands, this settles known limit 10). The paper directory holds the pin and the 12-03 session
+file, which records `be06ba4` as its git HEAD: a practice session, Tier 0, not a schedule day. `check_rows` passes,
+and `session_damage` and `pin_damage` find nothing. `load_pin` gives 733 sessions by 134 tickers, 2024-01-02 to
+2026-12-02, with the SHA-256 the session file records (`d9f63e7e…`). There are no tickets, no positions and no stop,
+and no file changed. The pin's first, last and n_sessions are a date, a date and an integer, so item 12 does not apply
+to it.
+
+**Additions to the known limits above** (items 12 to 20: 12 to 19 from the tenth review, 20 found while this entry was
+checked; item 13 is a refusal and item 16 a docstring, kept here so that the list stays in one place).
+
+12. **The pin's first, last and n_sessions are copied into every session file without a check** (R9X-1, low; the same
+    in `be06ba4` and round 8; a case of known limit 2). `pin_damage` checks only the pin's dates, tickers and closes.
+    Suppose a pin is edited by hand to hold NaN or an infinity in one of these three fields (`1e999`, a valid JSON
+    number, reads as one), or, in Python 3.13, a value nested exactly 9,997 levels deep (shallower nests are written;
+    deeper ones are refused as not a complete pin), and the first session file's pin SHA-256 is edited to match. Every
+    check before a run passes, and so does the dry run, except that from the command line, for a nest of 9,995 to
+    9,997 levels, it stops with a `RecursionError` when it prints its result, after writing nothing. The run then
+    appends the session's rows and stops with a traceback (`ValueError`, or `RecursionError`) when it writes the
+    session file. (From the command line, a nest of 9,996 levels, which the run writes, stops it the same way when it
+    prints.) Every rerun cuts those provisional rows, records the cut (a crash_repairs record, with the cut bytes
+    saved, for each file that holds them), writes the rows again and stops again. The rows carry the run's clock, read
+    once when it starts, to the second, so a rerun's cut adds a record unless the two runs before it started in the
+    same second (its cut bytes are then ones already recorded). No row is wrong and no ticket is issued. No tracker
+    version writes such a value: first and last are a date or null, and n_sessions an integer. The step: restore the
+    pin and the first session file from copies, then rerun. The cuts stay recorded, and the read lists them. A session
+    file the run wrote while the edit was in place (a nest of 9,996 levels or fewer; at 9,996, a file of about 100 MB)
+    keeps the edited field and the edited SHA-256: session files are written once, and nothing compares a later
+    session file's pin with the pin (known limit 1), so log its date here. The fix, if one is ever made: `_pin_info`
+    copies the three fields through `bounded(..., finite=True)`, as the session file's crash-repair records are copied
+    (the review tested this on synthetic records: for a pin the tracker wrote, `bounded` returns the same object, so
+    the session files stay byte for byte the same). Or `pin_damage` checks first and last as a day or null, and
+    n_sessions as an integer.
+13. **A record begun by a tracker before round 2 is refused as damaged** (R9V-C1, and two more fields found while this
+    entry was checked; round 9's field rules). Round 9 requires every buy and roll ticket's slot, every fill's
+    `exit_planned` and every `held_not_rebought` divergence's `signal_date`. The trackers before round 2 (`686755e`,
+    `f3a1b76` and `f268e95`) wrote no slot, `686755e` and `f3a1b76` wrote no `exit_planned`, and `f268e95` wrote no
+    `signal_date` on that divergence (`f268e95` added `exit_planned`, and `937e2d2` the slot and the `signal_date`).
+    So a record one of them began is refused ("field slot is missing", since tickets.jsonl is read first).
+    `ticket_slot`'s docstring still describes a ticket without a slot, and round 9's readers still take a fill without
+    `exit_planned` and that divergence without `signal_date`. (`slots_done`'s "record without a slot field" is a
+    session file, which still need not hold one.) Production's record is not affected: its session file records
+    `be06ba4`, it holds no ticket yet, and from the first countable schedule day this tracker writes all three fields.
+    Records begun before round 2 exist only as rehearsals made during the reviews. The step: open one with the code
+    that wrote it. The fix, if one is ever made: declare the three fields not required (the slot an integer or null on
+    buy and roll tickets, as round 8 read it; `ticket_slot` already handles a missing slot). The tracker's readers
+    then take such a record, but the read still refuses it, as one with no pinned closes: the trackers before round 2
+    wrote no pin (`937e2d2` added it). The review's fix covers the slot only, which still leaves a record begun by
+    `686755e` or `f3a1b76` refused at fills.jsonl, and one begun by `f268e95` at its first `held_not_rebought` row. Or
+    keep them required and correct `ticket_slot`'s docstring and the texts listed under the corrections below.
+14. **Files inside `.git` that point git at another repository or work tree** (R9V-A1; the same in round 8). Round 9
+    (its A) keeps the variables that redirect git out of git's environment, turns replace refs off and refuses a
+    grafts file, but it does not look at these files:
+    - A gitfile in place of the `.git` directory, naming another repository. With a matching lock there, every check
+      passes on code this checkout's own commits do not hold: the tracker's checks, the read's and `--write`.
+    - A `commondir` file naming another repository. git then takes HEAD, the refs and the objects from there, but
+      keeps this checkout's own index. The tracker's checks (`check_files`, `check_committed`) pass on its code.
+      `verify_lock`, the read and `--write` refuse only while the index still holds this checkout's files, since
+      `git status` then lists the files that differ (in the review's case, the lock and the edited file). After a
+      `git reset`, or once the edit and the lock are committed with the `commondir` file in place (the commit goes to
+      the other repository), every check passes, `--write` included, as with a gitfile.
+    - `core.worktree` naming a clean copy. An uncommitted edit of a file that is not locked then passes the clean-tree
+      check (`verify_lock(require_clean=True)`, which the read's preflight runs; `--write` never checks such a file).
+
+    Production's `.git` is a directory, with no `commondir` file and no `core.worktree`. The step, in a plain clone
+    that runs the tracker, as production is:
+    `git rev-parse --path-format=absolute --show-toplevel --absolute-git-dir --git-common-dir` prints the checkout,
+    its `.git` and that `.git` again, and `git config --get core.worktree` prints nothing. Otherwise restore `.git` as
+    a directory, remove `commondir` and unset `core.worktree`, then rerun. Once `.git` is restored, `git status` lists
+    here what the other repository's commits added, changed or deleted: commits made through a gitfile or a
+    `commondir` file (they went there) and, in the review's cases, that repository's own commits, whose files this
+    checkout holds copies of. (After removing a `commondir` file, run `git read-tree HEAD` first, before `git status`:
+    until then the index can name blobs that only the other repository holds, and when it does, the next commit fails;
+    `git status` and `git reset` can fail too, "unable to read", once such a file has changed since.) Commit those
+    changes here, except a file the lock covers (a locked file, a CONFIG_LOCKED file or a file under `src/fearsignal`)
+    or the lock itself: committed here, an edit and its lock pass every check, `--write` included, which is where the
+    refusals' first option (commit the lock alone, then the files) leads. For each such file, keep a copy, restore
+    HEAD's (`rm` the file, then `git checkout HEAD --` it; for `src/fearsignal`, `rm -r src/fearsignal`, then
+    `git checkout HEAD -- src/fearsignal`), and log here what the other repository's commits changed. A session run
+    through either recorded the other repository's commit as its git HEAD (`code.git_head` in its session file). When
+    this repository does not hold that commit (`git cat-file -e` on it fails), the read's `code_at_git_head` checks
+    the code of none of the sessions that recorded it, and lists the commit under `heads_not_found` once, with the
+    first of them (a report, not a refusal). The read runs only after the sample ends, so log here now, from the
+    session files, the dates of all the sessions run through either. (After a `commondir` file, `git fsck` also
+    reports invalid reflog entries for HEAD;
+    `git reflog expire --stale-fix --expire=never --expire-unreachable=never --all` removes them and keeps the other
+    entries.) A linked work tree (from `git worktree add`) and a clone made with `--separate-git-dir` print other
+    paths by design, and round 9 accepts both; the step is not for them. The fix, if one is ever made (the review's):
+    a check run by `check_not_shallow` (so by every history walk), `check_files`, `check_committed` and `verify_lock`.
+    It refuses unless git's top level is the repository root; its git directory is the root's `.git`, a linked work
+    tree's entry whose `gitdir` file names the root's `.git`, or a separate git directory whose `core.worktree` is the
+    root; no `commondir` file sits in a git directory that is not a linked work tree's entry; and no `core.worktree`
+    names another directory. A check of the top level and the git directory alone misses a `commondir` file. As
+    written, the check would refuse a clone made with `--separate-git-dir`, which the review's own tests require to
+    pass: git 2.43 sets no `core.worktree` in its git directory.
+15. **git settings that hide an uncommitted edit from the clean-tree check** (R9V-A2, and one found while this entry
+    was checked; the same in round 8). The clean-tree check over `CLEAN_PATHS` (`dirty()` in
+    `verify_lock(require_clean=True)`, which the read's preflight runs) relies on `git status`, which trusts its index
+    for a file it takes to be unchanged:
+    - A `core.fsmonitor` hook, set in the repository's config or passed in the `GIT_CONFIG_*` variables the checks
+      keep (round 9, A), that reports no changed path. `git status` then trusts the index for every file an earlier
+      `git status` with the hook found unchanged, and so skips one edited since.
+    - This machine's global git config (`~/.gitconfig`, which the checks read) sets `core.checkStat=minimal` and
+      `core.trustctime=false`. With these, `git status` misses an edit that keeps the file's size and has its
+      modification time put back (as `cp -p` or `touch -r` would do), and `git reset --hard` does not restore such a
+      file either.
+
+    In both cases `verify_lock(require_clean=True)` passed with an uncommitted edit of a declarations file, which is
+    under `CLEAN_PATHS` but not locked; with the second, the read's preflight passed too. The tracker runs no
+    clean-tree check, and a locked file is still judged by its content. Production sets no `core.fsmonitor`, and the
+    harness's three `GIT_CONFIG_*` keys are `credential.interactive` and two `insteadOf` entries. The step, before the
+    read, at the checkout's top level (the paths are relative: from a subdirectory the command lists nothing, even
+    with a hidden edit): this lists nothing (it listed nothing on production at `c50dc2c`; the paths are
+    `CLEAN_PATHS`):
+    ```
+    git -c core.fsmonitor=false -c core.checkStat=default -c core.trustctime=true status --porcelain \
+        --untracked-files=all -- research/trading/long config src/fearsignal tests/test_long_cw.py \
+        research/live/livecal.py outputs/trading/long/CW/dev/events_CW1.csv
+    ```
+    If it lists a file, keep a copy of it, restore HEAD's file as the refusals say (`rm` the file, then
+    `git checkout HEAD --` it; `git checkout` or `git reset --hard` alone can leave the edit, since git takes the file
+    to be unchanged), and remove a `core.fsmonitor` hook if one is set. An edit that is wanted is then made again and
+    committed. The fix, if one is ever made: run every git call with those three settings, which override the
+    repository's config, the global config and the `GIT_CONFIG_*` variables (the review's fix sets
+    `core.fsmonitor=false` only).
+16. **`bounded`'s docstring on values with shared parts** (R9V-D1; round 9's docstring). The docstring is
+    inconsistent. Its first sentence says a value is returned as it is when nothing in it is too deep or not finite. A
+    later one says a value that is not a tree is rebuilt with each shared part written once; it also counts the read's
+    result as a tree, and says that no caller passes a value that is not one. The code returns any value as it is when
+    nothing in it is too deep, a value with shared parts included. The read's result is such a value: it shares its
+    decision, coverage and tracker code (item 17). Every read whose result holds nothing nested past 100 levels
+    reaches this early return, as in round 8, and its output is as round 8 wrote it: json.dumps writes each shared
+    part in full, as it would write a tree holding copies. Only a value whose parts are shared many times over (the
+    suite's `shared(40)`) would never finish writing, and no caller passes one. The review's one-line fix (`and tree`
+    in the early return) must not be made alone. Every read's result would then be rebuilt and written with one
+    occurrence each of its decision, coverage and tracker code as JSON text (item 17), and round 9's locked test,
+    which asserts that `bounded(shared(40))` is `shared(40)`, would fail. The fix, if one is ever made: correct the
+    docstring to say what the code does. Or make the read's result a tree (item 17), then add `and tree` and change
+    that test.
+17. **A deeply nested hand edit turns three fields of the read's result into JSON text** (R9X-3 and R9D-1, from two
+    lenses; round 9's `bounded`). The read's result holds its decision twice (`decision` and `consequence`), and its
+    coverage and tracker code twice (at the top and in `start`). When something in the result nests past the bound of
+    100 levels, `bounded` rebuilds it. Round 9 then writes one occurrence of each shared part as its JSON text (the
+    one its walk, which takes keys from last to first, meets second), where round 8 wrote both in full. `decision`,
+    `coverage` and `start.tracker_code` are then strings; `consequence`, which the tracker reads, `start.coverage` and
+    the top-level `tracker_code` stay objects. Nothing is lost, since the other occurrence of each stays whole (the
+    string is the part's JSON text, cut to 4,000 characters), and no run stops; a reader of `decision` would have to
+    parse it. A hand edit gets there through a field the readers copy but do not check: crash_repairs.jsonl's `file`,
+    `offset`, `bytes`, `moved_to` or `replaces_torn_record`, or its `sha256_new` on a record that is not a pin
+    replacement; a session file's `lock_sha256` or `code_sha256` values, which `tracker_code` copies; or the pin's
+    first, last or n_sessions (with the first session file's pin SHA-256 edited to match). The step: undo the edit,
+    changing nothing else (for the pin, restore the pin and the first session file, as in item 12; the session files
+    written in between keep the edited fields and SHA-256, which the read's result does not include and nothing
+    checks, so log their dates here). A copy of crash_repairs.jsonl taken before a later run would drop that run's
+    records, and nothing would notice. A read already written needs no rerun. If a clean result is wanted, rerun the
+    read with `--rerun-reason` before the next session's close: the tracker takes the latest read's consequence and
+    completion time, so a later rerun moves the time from which Tier 1 applies. The fix, if one is ever made: build
+    the read's result as a tree, with a separate copy of the decision, the coverage and the tracker code, and lists,
+    not tuples, for empty sequences (Python keeps one empty tuple, so a value holding it twice counts as shared); item
+    16's fix is then safe. Or write a later occurrence again in full when it holds at most 10,000 values.
+18. **A ticket's slot is checked for its kind, not its range** (R9X-2; round 8 did not check its range either; a case
+    of known limit 2). A slot edited by hand to a negative number, or to one past the NYSE tables, passes
+    `check_rows`. With the current tables (1,255 sessions, 2024-01-02 to 2028-12-29), for a CW1 position, and for a
+    CW2 one with the bounds in brackets:
+    - A slot of -63 or lower (CW2: -66) stops the dry run and the run with a traceback (`IndexError`) before anything
+      is written.
+    - A slot from -62 (CW2: -65) to -1 moves the exit to another session: from -1 to -3 (CW2: -1 to -6), to one at the
+      start of the tables (2024); from -4 (CW2: -7) down, to one counted back from their end. If that session has
+      passed, as with slot -1, the position is sold at the next open, with a `calendar_correction` divergence. If it
+      is a later one, the position is sold then, which can be before its real exit or years after it, with an
+      `exit_moved` divergence.
+    - A slot past the tables (10^30) means the position is never sold.
+
+    In the last two cases the run also writes a `selection_revised` divergence for the ticket's real slot, whose note
+    blames revised past bars or rule inputs, and the dry run lists it. A `calendar_correction` written this way names
+    a calendar change that did not happen, and an `exit_moved` one a closure that did not happen. So any of the three
+    with no revision, calendar change or closure behind it is a sign to check tickets.jsonl against its committed
+    history. No writer writes such a slot, and `correct` refuses to change one. The step: keep a copy of
+    tickets.jsonl, then put that ticket's slot back to the value the tracker wrote (the file's committed history holds
+    it), changing nothing else and keeping every later row. Then log here the sale, or the sale missed, and the
+    divergences written since the edit, with their cause. The runs after the put-back can write more: the exit of a
+    position already sold, or, for a missed sale, a sale at the next open and its exit, with `calendar_correction`
+    divergences. There is no second sale, and `check_rows` and the dry run pass. Do not restore tickets.jsonl from a
+    copy when a run has been made since the copy was taken: that deletes the tickets written since. A position whose
+    buy or roll ticket is deleted leaves the book (its fill cites a ticket that does not exist): it is never marked,
+    sold or exited. The next run writes a `selection_revised` divergence for each of those names that the rule still
+    selects, blaming revised bars or rule inputs, and `check_rows` and the dry run pass (consistency across rows is
+    not checked, known limit 1). The fix, if one is ever made (the review's): a slot form for the tickets' slot and
+    the session files' slot indexes, and `0 <= j < len(self.cal)` in `Plan.exit_open`, as `slot_day` has. The review
+    bounds the form by a static number such as 10,000, or by `len(plan.cal) // cw.STEP` (59 today) where a plan is at
+    hand. Either bound lets through a slot whose exit is past the tables (today CW1 slots 57 to 59 and CW2 slots 54 to
+    59), unsold until the tables reach it. Only the slots whose schedule day is past the tables are kept out by the
+    plan's bound; a static bound lets them through too, unsold until the tables reach their exit (one more year of
+    tables reaches slot 60's; a slot near 10,000 is never sold).
+19. **A malformed declarations file stops the tracker with a traceback** (R9X-4; the same in `be06ba4` and round 8).
+    This happens when `config/trading_long_cw_exits.json` or `config/trading_long_cw_splits.json` has a trailing
+    comma, is empty, is not a JSON object, or holds a number or null where a list belongs. The tracker's dry run and
+    run then stop with a `JSONDecodeError`, `AttributeError` or `TypeError` traceback, before anything is written. The
+    read refuses instead, as declared: an uncommitted file as an uncommitted change, a committed one as "… malformed
+    in commit …". The step, for an uncommitted file: correct it, then rerun. As the fourth review's entry says, run
+    the tracker's dry run after appending an entry and before committing it. A malformed revision, once committed,
+    stays in the history: the tracker and the read refuse ("… malformed in commit …") even after a corrected commit,
+    since every revision on the file's history as `git log -- <file>` walks it is checked (item 20). Then the fourth
+    review's rule for a committed declaration applies: the tracker refuses until the question is settled as an
+    amendment, logged here. Logging alone does not end the refusal. Short of rewriting the history that holds the
+    record, it ends with a change to the checking code, or with a merge that takes the malformed commit off that walk
+    (item 20), which is not a step to take: it takes the revisions it drops out of the append-only check too. The fix,
+    if one is ever made: one parse helper for the declarations files that refuses, naming the step, in place of the
+    traceback.
+20. **The declarations files' history checks walk git's simplified history** (found while this entry was checked; the
+    same in `be06ba4` and round 8). `_history_revisions`, the walk behind the malformed check and `check_history`'s
+    append-only check (the tracker's, and the read's `check_exits_history` and `check_splits_history`), runs
+    `git log --reverse --format=%H -- <file>` without `--full-history`, unlike `commits_touching` (round 5, K). At a
+    merge whose file equals a parent's, git follows only that parent (the first such, when it equals both), so neither
+    check sees a revision made on the other side, and an entry declared there and dropped by the merge escapes the
+    append-only check. In synthetic repositories, both checks passed after a merge into main that dropped an exit
+    declared on main (the merge took the other line's file), and after one that dropped an exit declared on the other
+    line. On production the two walks see the same revisions today: without merges, both list `f268e95`, `937e2d2` and
+    `c27732a` for the exits file and `a78c6bb` and `c27732a` for the splits file, and `--full-history` adds only the
+    merge `22e4dfa` (round 4's), which holds its second parent's file. The read's `prior_reads` walks
+    `git log --all -- <its output directory>/` the same way: a read committed on a line whose commits a merge dropped,
+    with that branch deleted, is not found there (the marker, in data/raw, stays only in the checkout that ran it).
+
+    The step, after a merge that reaches main (the daily routine makes none), is run at the checkout's top level (the
+    paths are relative, as in item 15: from a subdirectory each command below lists nothing, so the step passes
+    whatever the history holds). First, `git config --type=bool --get log.follow` prints nothing or false (it prints
+    nothing on production). Set to true, in any git config file or in the `GIT_CONFIG_*` variables the checks keep, it
+    makes git log on one file list no merge, in the checks' walk and in both lists below: the two lists then agree
+    whatever the history holds (`22e4dfa` drops out of the second), and an entry declared in a merge and dropped by a
+    later merge passes both checks and the step. If it prints true, unset it in each place
+    `git config --show-origin --get-all log.follow` lists (`command line`: in the `GIT_CONFIG_*` variables), then run
+    the first command again, and go on once it prints nothing or false. For each declarations file,
+    `git --no-replace-objects log --format=%H -- <file>` (the commits both checks walk: they turn replace refs off,
+    and with a replace ref plain `git log` can miss a merge that dropped an entry) and
+    `git --no-replace-objects log --full-history --format=%H -- <file>` list the same commits, apart from `22e4dfa`,
+    which only the second lists (its file is `c27732a`'s), and the commits logged here under this step. Merges stay in
+    both lists, since a merge can change the file itself (an entry added, or conflict markers committed, while it is
+    made). If the second lists any other commit, neither check walked it: check by hand that each is well formed and
+    that every entry it holds is still in the file, unchanged, and log the commits here with what was found. An entry
+    missing or changed is a committed declaration removed or rewritten: it is settled as an amendment, logged here,
+    before the next run. Both files are regular files (mode 100644 in `git ls-tree HEAD config/`), as the step
+    assumes; check that they still are. For a committed symlink, both checks walk its target's history, not the
+    file's: an entry the swap drops passes both checks, and the two lists can agree. If either file is not 100644,
+    check by hand that every entry it held before the swap is in its target, unchanged, and log the swap's commit here
+    with what was found; an entry missing or changed is settled as an amendment, as above. A commit that puts a
+    regular file back leaves the link's commit on the file's history, and both checks then refuse it as malformed, as
+    in item 19.
+
+    Before the read, at the top level too,
+    `git --no-replace-objects log --all --full-history --no-follow --format=%H -- outputs/trading/long/CW/prospective/`
+    lists nothing unless an earlier read is logged here (it lists nothing today); `--no-follow` keeps merges in the
+    list when `log.follow` is set. A commit it lists that no logged read explains is a trace of an earlier read, even
+    when the read finds none: log it here, and run the read only with `--rerun-reason`, naming that commit (CW.md
+    6.3).
+
+    Change each declarations file on one line at a time. Suppose two lines both change one and a merge keeps both
+    changes. The walk takes the two lines' revisions in commit-date order and compares each with the one before it,
+    here the other line's, so the append-only check refuses, falsely, in the tracker and the read ("… rewrote or
+    removed earlier …"): always when both lines appended an entry, and, when one line changed only the rule text (as
+    round 4's `c27732a` did on its line), whenever that commit is dated after the other line's append. The malformed
+    check passes, and the step's two lists are the same. Neither the retraction the refusal names nor a later append
+    ends it: as for a malformed commit (item 19), short of rewriting the history, it ends only with a change to the
+    checking code or with a merge that takes a line off the walk, which is not a step to take. The fix, if one is ever
+    made: pass `--full-history` and `--no-follow` to both walks, and `--topo-order` to the declarations'
+    (`commits_touching` passes `--full-history --topo-order`; on production's history the append-only check then still
+    passes, walking `22e4dfa` too). Two lines that both append still refuse, whatever their commit dates, and so does
+    a merge whose first parent's line appended while its second parent's line changed only the rule text (`c27732a`'s
+    line is `22e4dfa`'s second parent), since `--topo-order --reverse` walks the first parent's line before the
+    second's; the other way round, it passes, whatever the dates. Or check each commit against each of its parents: a
+    commit extends its parent's lists, and a merge keeps every entry of each parent, unchanged and in order (replayed,
+    this refused both drops above, passed two lines merged with both changes kept, and passed production's history; it
+    walks commits, not a path, so `log.follow` does not change it). Refusing whenever the step's two lists differ is
+    not a fix: they differ today (`22e4dfa`), and for good, the step done or not, since without `--full-history` git
+    lists no merge whose file equals a parent's; a commit cherry-picked onto the other line is enough to make them
+    differ.
+
+**Corrections of earlier text** (appended here; the old text stands).
+- **This log, round 8's entry A** ("Session files": "A session file copies its session's crash-repair records"), **and
+  the round-8 bullet of `cw_paper.py`'s module docstring** ("a hand-written record can no longer stop the session
+  file's write after the session's rows were appended") treat the crash-repair records as the record content a session
+  file copies. A session file also copies the pin's first, last and n_sessions, unguarded (item 12).
+- **This log, round 8's entry A**, says of the read: "The pin reaches it as its hash". The pin also reaches the read's
+  result as its first, last and n_sessions, in `start.pinned_closes` (item 17). CW.md's record after the eighth
+  review, item 2 ("The read's result cannot be stopped by record content"), still holds: content past 100 levels is
+  written as JSON text. But round 9 then also writes `decision`, `coverage` and `start.tracker_code` as text (item
+  17). `cw_read.py`'s module docstring on round 8 ("a subtree nested cw_paper.GUARD_NEST levels down (record content
+  written by hand) is written as its JSON text") and CW.md's record after the ninth review, item 4 ("For anything read
+  from JSON, their answer is unchanged"), leave this out too: for the read's result, round 9 writes what round 8 did
+  only while the guard does not act.
+- **This log, round 9's entry: its bullet on R8V-1 of the diff lens ("every value passed is parsed JSON or the read's
+  own output, both trees"), D ("no caller passes one"), E ("Every value that reaches them is parsed JSON or the read's
+  own output, both trees"), and `bounded`'s docstring** ("A tree (parsed JSON, and the read's result)", "which no
+  caller passes"). The read's result is not a tree: it shares its decision, coverage and tracker code. When nothing in
+  it nests past 100 levels, no output changed because of this (item 16); when something does, round 9 writes three of
+  its fields as JSON text (item 17).
+- **This log, round 9's entry ("no reader requires a field that a tracker version does not write"), its C ("A field
+  that every version writes must be present") and its known limit 10 ("Every shape that every tracker version writes
+  passes"); the round-9 bullet of `cw_paper.py`'s module docstring; and CW.md's record after the ninth review, item
+  3** ("present where every version writes it"; "Every row, session file and pin each tracker version writes passes").
+  These hold for the trackers from round 2 (`937e2d2`) on. The trackers before it wrote no slot, `686755e` and
+  `f3a1b76` wrote fills without `exit_planned`, and `f268e95` wrote `held_not_rebought` divergences without
+  `signal_date` (item 13).
+- **This log, round 9's known limit 6; CW.md's record after the ninth review, item 1; and in `cw_lock.py`, the module
+  docstring, `_git_run`'s docstring and the comment on the process's environment** say that git reads this checkout's
+  own repository. A gitfile, a `commondir` file or `core.worktree` points it elsewhere (item 14). That record's "git's
+  configuration variables, the harness's included, are kept and change nothing" does not hold for a `core.fsmonitor`
+  passed in them, and the global config the checks read can hide an edit too (item 15); nor for a `log.follow` passed
+  in them, which changes the history the checks walk (item 20).
+- **CW.md 6.3** says the read refuses "with an uncommitted change under `research/trading/long` or `config`", and
+  **`cw_read.py`'s module docstring** "with any uncommitted change under research/trading/long, config,
+  src/fearsignal, research/live/livecal.py or the test"; `verify_lock`'s docstring and `cw_lock.py`'s module docstring
+  say the same of `verify_lock` ("the tree clean"). By the routes of items 14 (`core.worktree`) and 15, the read's
+  clean-tree check passes with an uncommitted edit of a file there that is not locked; it was shown with a
+  declarations file.
+- **`cw_paper.py`'s module docstring** says that on the live path "the git history of both files, the working copy
+  included, is checked append-only before anything is read". The tracker first parses both files (`load_exits`,
+  `load_splits`) and checks the read's results and the record's rows (`reads`, `check_rows`), and only then the
+  history, so a malformed working copy stops it with a traceback (item 19).
+- **This log: the second review's entry D** ("checks both lists append-only over the file's committed revisions"), the
+  third review's F ("The file's history (both lists, the working copy included on the live path) is checked
+  append-only by the tracker and the read"), and the fourth review's D ("Both lists are still append-only
+  (`check_history`, …)") and its step on declarations ("the history check refuses an edit"). **`cw_paper.py`**: the
+  module docstring ("the git history of both files"), and the docstrings of `check_history` ("Every committed revision
+  of a declarations file … extends the one before it") and `run` ("the declarations' history is checked append-only").
+  **`cw_read.py`**: the module docstring (both lists of each declarations file "only ever grew"; a trace of an earlier
+  read includes "a commit touching the prospective directory"), and the docstrings of `check_exits_history` ("Every
+  committed revision of the exits file extends the one before it"), `check_splits_history` ("The same") and
+  `prior_reads` ("commits touching its directory"). **The declarations files' own texts**: the exits file's rule
+  ("check both lists over the file's git history") and the splits file's "what" ("The tracker and the read check the
+  file's history"). **CW.md 6.3** (the read refuses "if a trace of an earlier read exists (its outputs, or the
+  git-ignored marker …)") and **`config/trading_long_cw.json`** (`prospective.read.refuses`: "a trace of an earlier
+  read (outputs or marker) unless --rerun-reason"). The revisions checked, and the commits looked for, are those on
+  git's simplified history, which can leave out a merged line's (item 20): an entry such a merge drops is not refused,
+  and a read committed on such a line, its branch deleted, is not found unless its marker is in this checkout (item
+  20's step lists its commit).
+- **CW.md** is locked, so it gets no record for this review, and its records stand as written; the corrections above
+  say where the read falls short of its 6.3, and qualify its record after the eighth review (item 2) and its record
+  after the ninth review (items 1, 3 and 4). Appending a record would replace the lock: free before 2026-12-07 09:30
+  New York, an amendment after.
+
+**What the review did not cover.**
+- Kills inside the read and inside `cw_lock.py --write` were not injected. The read was last killed by the sixth
+  review (of `be06ba4`), and no review killed `--write`. The suite's tests of a read killed while it writes its result
+  pass.
+- The crash lens's two fuzzes ran with one seed each (f03: 21; r04: 7, 40 cases).
+- The crash lens's live-shaped runs used only the writers of `be06ba4`, round 8 and round 9. The fixes lens also
+  continued records written by `b89abc3` and `3df9df0` with round 9's run().
+- The fixes lens's continuations with round 9's run() held no splits, divergences, crash repairs or restored schedule
+  days; such records were only read. The crash lens's live-shaped runs, like the suite's case H, continued a `be06ba4`
+  record holding a pin replacement. The fixes lens's field fuzz began from a record with no divergence rows, no
+  crash_repairs records and no fill that was not entered.
+- The ranges of integer fields other than the slot (tier, shares) were only spot-checked.
+- The declarations files were probed in process (`load_exits`, `load_splits`), not through the CLI.
+- The fixes lens made no live-shaped CLI run of cw_paper.py or cw_read.py against a synthetic data/raw.
+- R9V-A2 was run through `verify_lock` only. Of the other settings git reads after setup, `core.checkStat` and
+  `core.trustctime` were tried while this entry was checked (item 15); `core.untrackedCache` was not tried.
+- Concurrent runs contending for the run lock were not retested.
+- No read was compared end to end, byte for byte, between rounds 8 and 9. The review compared the read's parts, and
+  the fix's own tests compared its writing path on the rehearsal's record (byte-identical).
+- Only git 2.43.0 was tried, on one platform and filesystem. The crash lens tried no line-ending conversion; the fixes
+  lens rechecked the ident and filter routes and round 8's list of false refusals.
+- 107 record directories whose session files carry 2026 dates were skipped, by rule.
+- The real live caches (model 2's and `trading.live.state`) were not used: the live-shaped runs used synthetic data
+  through a patched state.
+
+**After the merge, on production** (`3300a0f`; LOG.md is not locked, so committing this entry changes nothing the
+checks compute; until it is committed, it is an uncommitted change under `CLEAN_PATHS`, which the read refuses, while
+the tracker and `--write` do not check a file that is not locked for uncommitted changes):
+- `tests/test_long_cw.py`: 176 passed (19 min 42 s). The model-2 and live suites (`test_trading_engine`,
+  `test_trading_pipeline` and `test_live_*`): 115 passed, with the one warning that was already there (6 min 49 s).
+- The lock checks: `verify_lock(require_clean=True)`, `check_files` and `check_committed` pass, and `stale_caches`,
+  `not_committed`, `dirty` and `flagged` are empty. The countable start is 2026-12-03 00:04:18 UTC (`fcf9855`). The 21
+  cohorts run 2026-12-07..2028-08-09, and the 484 sample sessions 2026-12-08..2028-11-08. The declaration commit is
+  `94be5b0`. The lock commits end `34c00a2`, `b38f677`, `99bc5d7` and `3300a0f`: a merge that brings a lock change is
+  itself a lock commit, as `b38f677` was. cw.py's SHA-256 is the dev result's. Against round 8's lock, CW.md,
+  cw_lock.py, cw_paper.py, cw_read.py and the test changed, and no config file did.
+- The tracker's dry run on the real record exits 0 with nothing to do (`[]`), and no file changed.
+- Round 9's readers on the real record give what is said above.
+- The merged tree's CW files, src/fearsignal, livecal.py and config are byte for byte those of `8c0624f`, which the
+  review tested. The only other differences are the 12-03 outputs.
