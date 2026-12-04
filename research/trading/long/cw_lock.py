@@ -131,6 +131,17 @@ Round 7 (LOG.md, "seventh review's fixes"):
   the declared refusal "git is not installed or not on PATH: install it, then rerun" (``GitMissing``, a Refused),
   never a traceback, and no caller reads it as an empty or negative answer. ``cw_lock.py --write`` prints a refusal
   ("refused: ...", exit 3) as the tracker's and the read's command lines do.
+
+Round 8 (LOG.md, "eighth review's fixes"; review findings R7D-1, R7D-2, V7-1, V7-2):
+- A file on disk is HEAD's when its bytes are the blob's or what a checkout writes now (``checkout_pairs``), and the
+  two may differ by end-of-line conversion only. git's end-of-line settings outside the commit (core.autocrlf, the
+  attribute files) no longer make byte-identical files refuse, and a filter that changes content otherwise (a smudge
+  filter, ident on a file holding $Id$, a working-tree-encoding) refuses (``_EOL_ONLY``), naming the file, the blob,
+  its attributes and the step, so it can no longer hide an edit. Used by ``not_committed`` (``make_lock``,
+  ``verify_lock``), ``committed_sha256s`` and ``tree_sha256s`` (``check_committed``: the lock, the recorded hashes,
+  the src/fearsignal tree), ``committed_src`` and the read's ``code_at_git_head``. src/fearsignal is judged as one
+  tree (either form whole; a mix is refused). Each refusal names a step that works in its state (``RESTORE``: rm the
+  file, then git checkout HEAD --; git checkout alone rewrites nothing while git sees the file unmodified).
 """
 
 from __future__ import annotations
@@ -391,7 +402,7 @@ def table_changes(old: dict[str, bytes], new: dict[str, bytes]) -> tuple[list[st
     return beyond, changed
 
 
-_TREES: dict = {}          # (repository, tree id, path prefix) -> the tree's content hash as a checkout writes it
+_TREES: dict = {}          # (repository, tree id, path prefix) -> {content hash: contents} (``tree_sha256s``)
 _FILTER_ERROR = re.compile(r"^(error|fatal)\b", re.M)
 
 
@@ -419,6 +430,68 @@ def checkout_bytes(items, root: Path | None = None) -> dict[str, bytes]:
     return out
 
 
+RESTORE = ("restore HEAD's file: rm <file>, then git checkout HEAD -- <file> (for src/fearsignal: rm -r "
+           "src/fearsignal, then git checkout HEAD -- src/fearsignal); git checkout alone rewrites nothing while git "
+           "sees a file as unmodified (review finding V7-2)")
+_EOL_ONLY = ("git's filters change {p} beyond end-of-line conversion (blob {obj}; attributes: {attrs}): a smudge "
+             "filter, ident or a working-tree-encoding makes what a checkout writes differ from the blob by more than "
+             "line endings, so it can hide an edit from git status or make one no commit holds (review findings "
+             "R7D-1, R7D-2, V7-1): remove that attribute where it is set (.gitattributes, committing the change; "
+             ".git/info/attributes; or the file core.attributesFile names: git check-attr -a -- {p} lists it) and "
+             "the filter's configuration (git config --unset filter.<name>.smudge, and .clean), then " +
+             RESTORE.replace("<file>", "{p}") + ", and rerun (an edit to keep: commit it once git status shows it, "
+             "then replace the lock)")
+
+
+def _blobs(objs, root: Path) -> dict[str, bytes]:
+    """{object name: its blob's raw bytes, no filter applied} for each of ``objs`` (one ``git cat-file --batch``)."""
+    objs = list(dict.fromkeys(objs))
+    if not objs:
+        return {}
+    r = _git_run(["cat-file", "--batch"], root, stdin=("\n".join(objs) + "\n").encode())
+    if r.returncode != 0:
+        raise Refused(f"git cat-file --batch failed in {root}: {r.stderr.decode(errors='replace').strip()[:300]}: "
+                      f"fix git, then rerun")
+    out, b, k = {}, r.stdout, 0
+    for o in objs:
+        nl = b.find(b"\n", k)
+        head = b[k:nl].decode(errors="replace").split() if nl >= 0 else []
+        if len(head) != 3 or head[1] != "blob" or not head[2].isdigit():
+            raise Refused(f"git cat-file --batch gave no blob for {o} ({' '.join(head)[:120] or 'no output'}): fix "
+                          f"git, then rerun")
+        n = int(head[2])
+        out[o] = b[nl + 1:nl + 1 + n]
+        k = nl + 1 + n + 1
+    return out
+
+
+def checkout_pairs(items, root: Path | None = None) -> dict[str, tuple[bytes, bytes]]:
+    """{path: (the blob's bytes, the bytes a checkout writes: ``checkout_bytes``)} for each (path, obj) of ``items``
+    (round 8, B; review findings R7D-1, R7D-2, V7-1). A file on disk is HEAD's when its bytes are either: the blob's
+    (git's end-of-line settings outside the commit, core.autocrlf and the attribute files, which no lock records, may
+    have changed since the checkout, so a checkout would now write other bytes) or what a checkout writes now (an
+    end-of-line attribute in force at the checkout, review finding VD6-2). The two may differ by end-of-line
+    conversion only (equal once CRLF is replaced by LF in both): a filter that changes the content otherwise (a
+    smudge filter, ident, a working-tree-encoding) refuses (``_EOL_ONLY``), naming the file, the blob, its attributes
+    (git check-attr -a) and the operator's step, also when the file on disk is the blob's: such a filter can hide an
+    edit from git status (a clean filter that strips what the smudge filter adds). The blobs are read with one git
+    cat-file --batch; the checkout bytes one file at a time (``checkout_bytes``). ``root``: the git repository (this
+    one by default)."""
+    root = ROOT if root is None else Path(root)
+    items = list(items)
+    filt = checkout_bytes(items, root)
+    raw = _blobs([obj for _, obj in items], root)
+    out = {}
+    for p, obj in items:
+        f, b = filt[p], raw[obj]
+        if f != b and f.replace(b"\r\n", b"\n") != b.replace(b"\r\n", b"\n"):
+            a = _git_run(["check-attr", "-a", "--", p], root, text=True)
+            attrs = "; ".join(x.split(": ", 1)[-1] for x in a.stdout.splitlines()) if a.returncode == 0 else "?"
+            raise Refused(_EOL_ONLY.format(p=p, obj=obj[:12], attrs=attrs or "none"))
+        out[p] = (b, f)
+    return out
+
+
 def _tree_blobs(tree: str, root: Path) -> dict[str, str]:
     """{relative POSIX path: blob id} of the files of a committed src/fearsignal tree that ``src_sha256`` covers."""
     out = {}
@@ -435,40 +508,74 @@ def _tree_blobs(tree: str, root: Path) -> dict[str, str]:
 
 def tree_contents(tree: str, root: Path | None = None, prefix: str = "src/fearsignal") -> dict[str, bytes]:
     """{relative POSIX path: bytes} of a committed src/fearsignal tree (git), the files ``src_sha256`` covers, as a
-    checkout writes them at ``prefix``/<path> (``checkout_bytes``, review finding VD6-2)."""
-    root = ROOT if root is None else Path(root)
-    blobs = _tree_blobs(tree, root)
-    got = checkout_bytes([(f"{prefix}/{rel}", obj) for rel, obj in blobs.items()], root)
-    return {rel: got[f"{prefix}/{rel}"] for rel in blobs}
+    checkout writes them at ``prefix``/<path> (``checkout_bytes``, review finding VD6-2; ``tree_sha256s``: a filter
+    beyond end-of-line conversion refuses, round 8, B)."""
+    return next(iter(tree_sha256s(tree, root, prefix).values()))
 
 
 def tree_sha256(tree: str, root: Path | None = None, prefix: str = "src/fearsignal") -> str:
-    """``src_sha256`` of a committed src/fearsignal tree (``contents_sha256`` of ``tree_contents``: as a checkout
-    writes it; cached by repository, tree id and prefix)."""
+    """``src_sha256`` of a committed src/fearsignal tree as a checkout writes it (``tree_sha256s``' first key)."""
+    return next(iter(tree_sha256s(tree, root, prefix)))
+
+
+_TREE_PAIRS = _TREES       # one cache (round 7's name and round 8's)
+
+
+def tree_sha256s(tree: str, root: Path | None = None, prefix: str = "src/fearsignal") -> dict[str, dict[str, bytes]]:
+    """{``src_sha256``: contents} of a committed src/fearsignal tree as a checkout writes it (first) and as its blobs
+    are (``checkout_pairs``, round 8, B; review finding R7D-1; one entry when the two are the same, as without
+    attributes; cached by repository, tree id and prefix). A tree on disk is HEAD's when its content hash is either
+    one: each file judged alone would accept a mix (some files as a checkout writes them, some as their blobs), which
+    neither hash covers and committed_src could not rebuild, so a mixed tree is refused (not HEAD's) and the step is
+    to restore the tree (``RESTORE``)."""
     root = ROOT if root is None else Path(root)
     k = (str(root), tree, prefix)
     if k not in _TREES:
-        _TREES[k] = contents_sha256(tree_contents(tree, root, prefix))
+        blobs = _tree_blobs(tree, root)
+        got = checkout_pairs([(f"{prefix}/{rel}", obj) for rel, obj in blobs.items()], root)
+        out: dict = {}
+        for i in (1, 0):
+            c = {rel: got[f"{prefix}/{rel}"][i] for rel in blobs}
+            out.setdefault(contents_sha256(c), c)
+        _TREES[k] = out
     return _TREES[k]
 
 
-def committed_sha256(paths, rev: str = "HEAD", root: Path | None = None) -> dict[str, str | None]:
-    """{path: SHA-256 of the file at ``rev`` as a checkout writes it} (``checkout_bytes``: git's filters applied,
-    review finding VD6-2; without attributes, its committed blob's); None where ``rev`` holds no such file."""
-    root = ROOT if root is None else Path(root)
-    out = {p: None for p in paths}
-    if not out:
-        return out
+def _blob_ids(paths, rev: str, root: Path) -> dict[str, str]:
+    """{path: blob id} of the files of ``paths`` that ``rev`` holds."""
     objs = {}
-    for e in git("ls-tree", "-r", "-z", rev, "--", *out, cwd=root).split("\0"):
+    for e in git("ls-tree", "-r", "-z", rev, "--", *paths, cwd=root).split("\0"):
         if not e:
             continue
         meta, rel = e.split("\t", 1)
         _, kind, obj = meta.split()
-        if kind == "blob" and rel in out:
+        if kind == "blob" and rel in paths:
             objs[rel] = obj
-    for rel, b in checkout_bytes(objs.items(), root).items():
-        out[rel] = hashlib.sha256(b).hexdigest()
+    return objs
+
+
+def committed_sha256(paths, rev: str = "HEAD", root: Path | None = None) -> dict[str, str | None]:
+    """{path: SHA-256 of the file at ``rev`` as a checkout writes it} (``checkout_bytes``: git's filters applied,
+    review finding VD6-2; without attributes, its committed blob's; a filter beyond end-of-line conversion refuses,
+    ``checkout_pairs``); None where ``rev`` holds no such file. The checks use ``committed_sha256s``."""
+    root = ROOT if root is None else Path(root)
+    out = {p: None for p in paths}
+    if not out:
+        return out
+    for rel, pair in checkout_pairs(_blob_ids(out, rev, root).items(), root).items():
+        out[rel] = hashlib.sha256(pair[1]).hexdigest()
+    return out
+
+
+def committed_sha256s(paths, rev: str = "HEAD", root: Path | None = None) -> dict[str, set[str] | None]:
+    """{path: the SHA-256s a file on disk may have to be the file at ``rev``: its blob's, and what a checkout writes}
+    (``checkout_pairs``, review finding R7D-1); None where ``rev`` holds no such file."""
+    root = ROOT if root is None else Path(root)
+    out: dict = {p: None for p in paths}
+    if not out:
+        return out
+    for rel, pair in checkout_pairs(_blob_ids(out, rev, root).items(), root).items():
+        out[rel] = {hashlib.sha256(b).hexdigest() for b in pair}
     return out
 
 
@@ -482,10 +589,10 @@ def not_committed(root: Path | None = None) -> list[str]:
     src = SRC if root is None else Path(root) / "src" / "fearsignal"
     root = ROOT if root is None else Path(root)
     paths = LOCKED + CONFIG_LOCKED
-    have = committed_sha256(paths, "HEAD", root)
-    bad = [p for p in paths if have.get(p) is None or sha256(root / p) != have[p]]
+    have = committed_sha256s(paths, "HEAD", root)                # the blob's or a checkout's bytes (R7D-1)
+    bad = [p for p in paths if not have.get(p) or sha256(root / p) not in have[p]]
     t = _git_run(["rev-parse", "--verify", "-q", "HEAD:src/fearsignal"], root, text=True)
-    if t.returncode != 0 or src_sha256(src) != tree_sha256(t.stdout.strip(), root):
+    if t.returncode != 0 or src_sha256(src) not in tree_sha256s(t.stdout.strip(), root):
         bad.append("src/fearsignal")
     return bad
 
@@ -505,8 +612,9 @@ def committed_src(h: str, root: Path | None = None) -> dict[str, bytes] | None:
         except (Refused, ValueError):
             continue
         if isinstance(lk, dict) and lk.get("src_fearsignal_sha256") == h and lk.get("src_fearsignal_tree"):
-            if tree_sha256(lk["src_fearsignal_tree"], root) == h:
-                return tree_contents(lk["src_fearsignal_tree"], root)
+            got = tree_sha256s(lk["src_fearsignal_tree"], root)   # as a checkout writes it, or its blobs (R7D-1)
+            if h in got:
+                return got[h]
     return None
 
 
@@ -537,14 +645,16 @@ def check_committed(root: Path | None = None, lock: Path | None = None) -> dict:
         if held.returncode != 0 or held.stdout.strip(b"\0"):        # git itself failed (VD5-2)
             raise Refused(f"git show HEAD:{LOCK_REL} failed in {root}: "
                           f"{r.stderr.decode(errors='replace').strip()[:300]}: fix git, then rerun")
-    else:                                                       # as a checkout writes it (round 7, D)
+    else:                                   # its blob's bytes or a checkout's (round 7, D; R7D-1)
         obj = git("rev-parse", f"HEAD:{LOCK_REL}", cwd=root).strip()
-        r.stdout = checkout_bytes([(LOCK_REL, obj)], root)[LOCK_REL]
+        pair = checkout_pairs([(LOCK_REL, obj)], root)[LOCK_REL]
+        disk = lock.read_bytes() if lock.exists() else None
+        r.stdout = disk if disk in pair else pair[1]
     if r.returncode != 0 or not lock.exists() or r.stdout != lock.read_bytes():
         raise Refused(f"{LOCK_REL} on disk is not HEAD's committed lock (written and not committed, staged, or changed "
                       f"since its commit): a lock takes effect at the commit that adds it (CW.md 6.1), and the read takes "
-                      f"a session's src/fearsignal hash only from a committed lock: commit the lock alone (or restore "
-                      f"HEAD's with git checkout -- {LOCK_REL}), then rerun")
+                      f"a session's src/fearsignal hash only from a committed lock: {CLEAR_FLAGS}; then commit the lock "
+                      f"alone (once git status lists it), or {RESTORE.replace('<file>', LOCK_REL)}; then rerun")
     check_not_shallow(root)
     try:
         doc = json.loads(r.stdout)
@@ -555,15 +665,16 @@ def check_committed(root: Path | None = None, lock: Path | None = None) -> dict:
         raise Refused(f"no committed revision of {LOCK_REL} records src/fearsignal {str(h)[:12]}... with a "
                       f"src_fearsignal_tree that hashes to it, so the read could not rebuild this code: {RELOCK}")
     want = {**(doc.get("files") or {}), **(doc.get("config_files") or {})}
-    have = committed_sha256(sorted(want), "HEAD", root)
-    bad = sorted(p for p, v in want.items() if have.get(p) != v)
-    if tree_sha256(git("rev-parse", "HEAD:src/fearsignal", cwd=root).strip(), root) != h:
+    have = committed_sha256s(sorted(want), "HEAD", root)         # the blob's or a checkout's bytes (R7D-1)
+    bad = sorted(p for p, v in want.items() if not have.get(p) or v not in have[p])
+    if h not in tree_sha256s(git("rev-parse", "HEAD:src/fearsignal", cwd=root).strip(), root):
         bad.append("src/fearsignal")
     if bad:
         raise Refused(f"HEAD does not hold the files {LOCK_REL} records as it records them: {bad} (an edit not "
                       f"committed, or staged, when the lock was written: review finding A-1): every session records the "
-                      f"code it ran, which a commit must hold: commit them (or restore HEAD's, then replace the lock: "
-                      f"cw_lock.py --write, and commit the lock alone), then rerun")
+                      f"code it ran, which a commit must hold: {CLEAR_FLAGS}; then commit them (once git status lists "
+                      f"them), or {RESTORE} and replace the lock (cw_lock.py --write, then commit the lock alone); then "
+                      f"rerun")
     return {"lock_commit": commits_touching(LOCK_REL, root)[-1], "src_fearsignal_sha256": h}
 
 
@@ -653,13 +764,14 @@ def make_lock(now=None) -> dict:
     d = dirty(LOCKED + CONFIG_LOCKED + ("src/fearsignal",))
     if d:
         raise Refused(f"locked files have uncommitted changes (modified, staged or untracked): {d[:8]}: the lock records "
-                      f"the committed code (review finding A-1): commit them first (LOG.md's re-lock procedure: the edit "
-                      f"committed alone), then rerun cw_lock.py --write and commit the lock alone")
+                      f"the committed code (review finding A-1): {CLEAR_FLAGS}; then commit them first (LOG.md's re-lock "
+                      f"procedure: the edit committed alone), or {RESTORE} (an untracked file: remove it); then rerun "
+                      f"cw_lock.py --write and commit the lock alone")
     bad = not_committed()
     if bad:
-        raise Refused(f"{NOT_HEADS}: {bad}: the lock records the committed code (review findings A-1, B6-1): {CLEAR_FLAGS}, "
-                      f"commit the edit (or restore HEAD's: git checkout -- <file>), then rerun cw_lock.py --write and "
-                      f"commit the lock alone")
+        raise Refused(f"{NOT_HEADS}: {bad}: the lock records the committed code (review findings A-1, B6-1): {CLEAR_FLAGS}; "
+                      f"then {RESTORE}, or commit the edit (once git status lists it: an attribute that hides it is "
+                      f"listed by git check-attr -a -- <file>); then rerun cw_lock.py --write and commit the lock alone")
     return {"what": "CW's lock (research/trading/long/CW.md 6.1): SHA-256 of each locked file, git's tree of "
                     "src/fearsignal at HEAD, src/fearsignal's git-free content hash (cw_lock.src_sha256), the SHA-256 "
                     "of the static files CW's inputs depend on (cw_lock.CONFIG_LOCKED: config files and the dev run's "
@@ -679,8 +791,10 @@ def load_lock() -> dict:
     return json.loads(LOCK.read_text())
 
 
-NOT_HEADS = ("the locked files (LOCKED, CONFIG_LOCKED, src/fearsignal) on disk are not HEAD's by content (an edit git "
-             "status does not show: a file flagged assume-unchanged or skip-worktree, or an edit not committed)")
+NOT_HEADS = ("the locked files (LOCKED, CONFIG_LOCKED, src/fearsignal) on disk are not HEAD's by content, neither its "
+             "blobs' bytes nor what a checkout writes (an edit git status does not show: a file flagged "
+             "assume-unchanged or skip-worktree, an edit a clean filter hides or one that kept the file's size and "
+             "time; or an edit not committed)")
 CLEAR_FLAGS = ("clear the flags (git update-index --no-assume-unchanged -- <file>, then git update-index "
                "--no-skip-worktree -- <file>: one flag per command, as git applies only the first of the two given "
                "together; git ls-files -v shows them: a lowercase tag or S)")
@@ -981,11 +1095,13 @@ def verify_lock(env_reason: str | None = None, require_clean: bool = True) -> di
     if require_clean:
         d = dirty()
         if d:
-            raise Refused("uncommitted or untracked files: " + "; ".join(d[:8]) + f" (flags: {CLEAR_FLAGS})")
+            raise Refused("uncommitted or untracked files: " + "; ".join(d[:8]) + f" (flags: {CLEAR_FLAGS}): commit "
+                          f"them (and replace the lock: {RELOCK}), or {RESTORE} (an untracked file: remove it); then "
+                          f"rerun")
         bad = not_committed()
         if bad:
-            raise Refused(f"{NOT_HEADS}: {bad}: {CLEAR_FLAGS}, then commit the edit (and replace the lock: {RELOCK}) "
-                          f"or restore HEAD's (git checkout -- <file>), then rerun")
+            raise Refused(f"{NOT_HEADS}: {bad}: {CLEAR_FLAGS}; then {RESTORE}, or commit the edit once git status "
+                          f"lists it (and replace the lock: {RELOCK}); then rerun")
     bad = {f: (h, sha256(f)) for f, h in lock["files"].items() if sha256(f) != h}
     if bad:
         raise Refused(f"locked files differ from the lock: {sorted(bad)}")

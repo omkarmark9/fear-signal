@@ -2031,3 +2031,230 @@ were stopped.
     `checkout_bytes` gives the blobs' bytes there, and every hash production's checks compute is unchanged.
 - **What was not run.** No live run, no 2026 data, and no read on real data. `data/raw/holdout.parquet` is absent
   from this checkout and from the copy.
+
+## 2026-12-04: eighth review's fixes before the first countable schedule day (not amendments)
+
+The eighth review (of `3df9df0`) confirmed two findings and reported ten minor ones.
+- **VC7-1 and V7-4.** `correct` wrote fields nested about 1,000 levels deep. json's C encoder writes them, but the read
+  copies every correction into its result and writes that result with `protocol.jsonable` and
+  `json.dumps(indent=1)`, which recurse once per level. So the read raised RecursionError after its start record, on
+  every rerun. At 9,994 levels `correct` itself raised RecursionError instead of refusing.
+- **R7D-1.** Round 7 took HEAD's bytes from `git cat-file --filters`, so the checks depended on git settings that no
+  lock records. Once `core.autocrlf=true` was set on an LF checkout, every committed-code check refused files
+  byte-identical to HEAD's blobs, and so did the tracker's live run.
+- **V7-1 and R7D-2.** A local smudge filter, with or without a clean filter, made an uncommitted edit of a locked file
+  count as HEAD's. Round 6 had refused it.
+- **V7-2.** Under a line-ending rule covering the lock, the LF lock that `--write` writes differs from its checkout
+  form, so every run and read refused after the documented re-lock. The remedy the refusal named, `git checkout --`,
+  rewrites nothing. CW.md's eighth record, item 4, overstated round 7's fix.
+- **V7-3 and VC7-2.** An ORIGINAL row written by hand stopped every run, dry run and rerun with a TypeError, as did
+  `positions()` and parts of the read. Such a row had a list or an object as its id, `ticket_id`, `closes_position`
+  or `data_through`. So did a tickets correction row with a list id and an `action`. Round 7's "never stops a run"
+  held only for the correction rows it tested.
+- **VC7-3.** `correct` reported success for a row it never wrote. Its id could collide with a hand-written row's.
+- **VC7-4 and R7A-1.** `correction_problems` and `correct` raised TypeError for a file name that is a list or a dict.
+- **R7A-2.** The read listed corrections of `crash_repairs.jsonl` without their problems, and without whether the
+  record they cite exists.
+
+Every change below is to the tracker, the read, the lock check, the tests or the docs, made before the first
+countable schedule day (2026-12-07 09:30 New York). None touches the rule: cw.py, cw_dev.py,
+`config/trading_long_cw.json`, `research/live/livecal.py` and src/fearsignal are byte-identical to `be06ba4`, and
+src/fearsignal's content hash stays `d2194f1a…`. No session file or ledger row gains a field. In the read's report,
+each correction of `crash_repairs.jsonl` gains `original_found`, `applied_by_tracker` and `problems`. Nor does any
+change touch the schedule, the claim or the sample, so none is an amendment (CW.md 6.1). The countable start stays
+fixed by `fcf9855`.
+
+**A. How deep a correction may nest, and the read's guard (`cw_paper.py`, `cw_read.py`; VC7-1, V7-4).**
+- **The check.** `correction_problems` refuses fields that nest objects and lists more than `MAX_NEST = 32` levels
+  deep: `{"note": "x"}` is one level, `{"note": ["x"]}` two. `nests_deeper` counts the levels with an explicit stack.
+  It never recurses, stops at the first container past the bound, and ends on a structure that contains itself. It
+  runs before `json.dumps`, which recurses. Then:
+  - `correct` refuses, writing nothing, at every depth past the bound, including 9,994 levels;
+  - `corrected` skips the row;
+  - the read lists the row with its problem.
+- **What the read lists.** For each correction (`cw_read._listed`), it lists the id, `corrects`, fields, reason and
+  `written_utc` as written when they nest at most 32 levels and json writes them. Otherwise it lists the value as its
+  JSON text, cut to 4,000 characters, or as "(nests too deep for json to write)".
+- **Every other path record content takes into the read's result was checked.**
+  - The original rows of the five files reach the result as counts, as ids (strings, by C) and as divergence kinds
+    (through `str`).
+  - `crash_repairs.jsonl` records reach it as copies of their fields: id, kind, session, file, offset, bytes,
+    sha256, sha256_new, cites, moved_to and `replaces_torn_record`. They also reach it through the pin chain's
+    records and mismatches. Its corrections reach it as in the five files.
+  - Session files reach it as code hashes, git heads, the environment and the pinned closes' hash. The pin reaches
+    it as its hash.
+
+  Any of these can carry a hand-written deep value. So one catch-all guard sits where the read writes its result:
+  `cw_paper.bounded(doc)`. It walks the document iteratively and replaces any dict, list or tuple nested
+  `GUARD_NEST = 100` levels down with its JSON text, cut to 4,000 characters, before `protocol.jsonable` and
+  `json.dumps` run (src/fearsignal is unchanged). When nothing is that deep, `bounded` returns the very document it
+  was given, so the result file is byte for byte what it was. A test shows this on the suite's live-shaped read. The
+  read marker's records go through the same guard.
+- **Session files.** A session file copies its session's crash-repair records (`crash_repair`). A hand-written
+  record nested deeper than `json.dumps(indent=1)` writes, or holding a NaN, stopped the session file's write after
+  the session's rows were appended. The records are now copied through `bounded(..., finite=True)`: a subtree 100
+  levels down is written as JSON text, and a number that is not finite as null. A record the tracker writes is
+  copied unchanged.
+- **Files nested deeper than json reads.** RecursionError is now read as "json cannot parse it". A session file and
+  the pin are then read as incomplete files, as a truncated one already was. A read result is then the declared
+  damaged-result refusal, with the step it already named.
+
+**B. "HEAD's" under line-ending settings and filters (`cw_lock.py`, `cw_read.py`; R7D-1, R7D-2, V7-1, V7-2).**
+- **The rule.** `cw_lock.checkout_pairs` gives each file's blob bytes (one `git cat-file --batch`) and the bytes a
+  checkout writes now (`git cat-file --filters`). A file on disk is HEAD's when its bytes equal either one. Both are
+  committed content, and git status treats both as unmodified.
+- **What may differ.** The two forms may differ by line endings only: they must be equal once CRLF is replaced by LF
+  in both. Any other difference refuses, naming the file, its blob, its attributes (`git check-attr -a`) and the
+  step. That covers a smudge filter, `ident` on a file holding `$Id$`, and a working-tree-encoding. It refuses even
+  when the file on disk is the blob, because such a filter can hide an edit from `git status`.
+- **Where it applies.**
+  - `not_committed`, and through it `make_lock` (`--write`), `verify_lock(require_clean=True)` and the read's
+    preflight;
+  - `committed_sha256s` and `tree_sha256s`, and through them `check_committed`: the lock's comparison, the recorded
+    hashes and the src/fearsignal tree;
+  - `committed_src`;
+  - the read's `code_at_git_head`, which accepts either form, a checkout's first.
+- **src/fearsignal is judged as one tree.** Its content hash must be the tree's hash as a checkout writes it, or as
+  its blobs are. A tree with some files in each form is refused: neither hash covers it, and `committed_src` could
+  not rebuild it. The step is to restore the tree. The locked files and the static files are judged one by one.
+- **Each refusal's step now works in the state that triggers it.**
+  - `RESTORE`: "rm <file>, then git checkout HEAD -- <file>"; for src/fearsignal, `rm -r src/fearsignal`, then
+    `git checkout HEAD -- src/fearsignal`. `git checkout` alone rewrites nothing while git sees a file as unmodified
+    (V7-2).
+  - `CLEAR_FLAGS`, as in round 7.
+  - For a filter: remove the attribute where it is set. That is `.gitattributes` (committing the change),
+    `.git/info/attributes`, or the file `core.attributesFile` names; `git check-attr -a -- <file>` lists it. Then
+    unset the filter's configuration and restore the file as above.
+  - The committed-lock refusal names `CLEAR_FLAGS`, then: commit the lock alone once git status lists it, or restore
+    HEAD's lock as above.
+- **What stays as it was.** The lock records the bytes on disk. A later checkout in the other line-ending form, such
+  as CRLF after an LF lock, changes every locked hash, so the tracker's `check_files` refuses ("locked files differ
+  from the lock"). The step is to restore the locked form: undo the setting, then remove the files and check them out
+  again. A re-lock over the new bytes before the first countable schedule day is the documented re-lock.
+- **This repository and production** have no attributes and no `core.autocrlf`, so every hash is unchanged.
+
+**C. Damaged lines (`cw_paper.py`, `cw_read.py`; V7-3, VC7-2).**
+- **The fields readers hash.** Reading `cw_paper.py` and `cw_read.py` gave each field that a reader of the original
+  rows uses as a dict key, a set member or an `in` operand (`cw_paper.KEYED`):
+  - tickets: `id` (the dicts of `positions` and `session`, and `in filled`), `closes_position` (the closing dict),
+    `ticker` (the column index), `variant` (`cw.VARIANTS`), `signal_date` (the cohort sets) and `data_through` (the
+    provisional test of `final_rows` and `provisional_tail`). A ticket's `slot` goes through `int()` and becomes a
+    dict key.
+  - fills: `ticket_id` (the filled set, and `in tickets` in `positions`), `date` and `data_through`.
+  - marks: `data_through`.
+  - exits: `ticket_id` (the exited set) and `data_through`.
+  - divergences: `variant`, `signal_date`, `date` and `ticker` (the `held_not_rebought` set), and `data_through`.
+  - crash_repairs: `id` (the records, and the pin chain's id set), `cites` (the chain's cancelled set and `in ids`)
+    and `data_through`.
+
+  `kind` and `session` are compared with `==`, and `PIN_KINDS` is a tuple, so a list there stops nothing.
+- **One parser.** `cw_paper._row` parses every line for `read_rows` and `provisional_tail`. A damaged line refuses.
+  A line is damaged when json cannot parse it (RecursionError included), when it is not an object with an id, or
+  when it is an original row (one without `corrects`) whose id is not a string, or whose `KEYED` field is present and
+  neither a string nor null. A ticket whose `slot` is neither an integer nor null is damaged too. The refusal:
+  "<file> line <n> is not a row the tracker writes (field …), and it is not a torn last line …: the file is damaged
+  (a hand edit, or damage): restore <file> from a copy taken before it, or remove that line (keeping a copy of the
+  file), then rerun".
+- **Parsed before anything is written.** `check_rows` parses all six files before a run, a dry run, the rehearsal, a
+  correction or the read writes anything, so marks.jsonl, which a session reads only in its write phase, refuses
+  first too.
+- **Every caller handles the refusal as declared.** The tracker's command line prints "refused: …" and exits 3. The
+  read refuses before its start record. `correct` refuses. `positions()`, `cw_read.corrections` and
+  `cw_read.crash_repairs` raise it as `Refused`.
+- **Correction rows are left out of every reader of the original rows:** `positions`, the session's tickets, exits
+  and divergences, the crash-repair records copied to a session file, `pin_chain`, the crash-repair lookups
+  (`_record_repair`, the pin's id) and the read. A hand-written correction row stops nothing, whatever its id,
+  `corrects`, fields or other keys.
+- **The writers were checked.** Every row written by `be06ba4`'s, `b89abc3`'s, `3df9df0`'s and this round's tracker
+  and `correct` passes. Their ids are f-strings. Their tickers, variants, dates, `data_through`, `closes_position`,
+  `ticket_id` and `cites` are strings or null. A buy or roll ticket's `slot` is the plan's integer index, and a sell
+  ticket has none. `be06ba4`'s record continued by this code (case H) and round 4's (case K) pass.
+- **Not checked.** A field of the right kind with a wrong value is out of scope: a date that does not parse, an
+  unknown ticker or variant, a missing field, a beta that is not a number. Such a hand edit can still stop a run with
+  a traceback, and the step is the same: restore the file from a copy.
+
+**D. A correction's id (`cw_paper.py`; VC7-3).** `correct` refuses an `original_id` that is not a string before it
+takes the run lock, writing nothing. Its row's id is `C:<original id>:<k>`, where k is the first number that no row
+of the file uses as an id. A row written by hand may hold `C:<id>:1` and cite another row, or cite a list. `correct`
+refuses unless `append_rows` wrote its row, naming the id. Corrections still apply in file order: k is only a label.
+
+**E. Arguments of any kind (`cw_paper.py`; VC7-4, R7A-1).**
+- **`correction_problems`** checks `isinstance(name, str)` before it looks the name up. A wrapper turns any exception
+  raised by an argument's own methods into a problem, so it never raises for any Python value of the name or the
+  fields. It first refuses fields holding more than `MAX_VALUES = 10,000` values (`holds_more`, bounded work), so a
+  structure whose items share references is never walked in full.
+- **`correct`** checks and copies its arguments (`_correction_args`) before the run lock: exact strings, and the
+  fields as JSON values. Any failure is the declared refusal, so `correct` raises only `Refused` and then writes
+  nothing.
+- **`_short`** writes at most 4 levels and 10 items a level (reprlib), so a refusal's text is bounded too.
+
+**F. Corrections of `crash_repairs.jsonl` listed (`cw_read.py`; R7A-2).** `reported.tracker_crash_repairs.corrections`
+lists each correction row as the five files' are: file, id, corrects, fields, reason and `written_utc`, plus
+`original_found` (it cites a record's id), `applied_by_tracker` (always false: the tracker applies none) and
+`problems` (`correction_problems` for crash_repairs). A record's field of the wrong kind (an `ids` that is not a
+list, a `saved` that is not a path) is reported as found, never a traceback.
+
+**G. Corrections of round 7's text** (appended here; the old text stands).
+- **CW.md, the seventh record, item 4**, says "a checkout whose attributes write CRLF is not refused". That held only
+  while the files on disk were what a checkout wrote at the time of the check, and not for the lock. Under a
+  line-ending rule covering the lock, every run refused after the documented re-lock. With `core.autocrlf=true` set
+  on an LF checkout, every check refused (V7-2). Item 6 of the record appended after the eighth review replaces it.
+- **This log, round 7's entry D**, says `checkout_bytes` gives "each blob's bytes as a checkout writes them" and that
+  this removes false refusals. It made the checks depend on git settings that no lock records (R7D-1), and it counted
+  a smudge filter's output as HEAD's, so a local filter could hide an edit (V7-1, R7D-2). Round 7's test (`*.csv` and
+  `*.py text eol=crlf`, with the lock committed alone) passed, but the lock under a rule covering `*.json` and
+  autocrlf after the checkout were not tried.
+- **This log, round 7's tests**, say rows "whose id is a list or an object, in `fills.jsonl`, `tickets.jsonl`,
+  `divergences.jsonl` and `crash_repairs.jsonl`" never stop a run. That held only for the correction rows tested. An
+  original row with such an id stopped every run. So did a tickets correction row with a list id and an `action`
+  (V7-3, VC7-2). The module docstring of `cw_paper.py` ("never stops a run either") and the test's docstring are
+  corrected in place.
+
+**The operator's step for each new refusal.**
+- **A damaged line** (C): restore the file from a copy taken before the damage, or remove that line, keeping a copy
+  of the file. Then rerun.
+- **Fields too deep or too large** (A, E): write a correction with plain fields, nesting at most 32 levels and
+  holding at most 10,000 values.
+- **An `original_id` that is not a string** (D): cite the row's id, a string.
+- **A correction not written** (D: a row with its id is already in the file): rerun, and the next k is chosen.
+- **A filter beyond end-of-line conversion** (B): remove the attribute where it is set (`git check-attr -a -- <file>`
+  lists it), unset the filter's configuration, then `rm <file>` and `git checkout HEAD -- <file>`, and rerun. To keep
+  an edit, commit it once git status shows it, then replace the lock.
+- **Not HEAD's by content**, a mixed src/fearsignal tree included (B): clear any index flag, then restore HEAD's file
+  (rm, then `git checkout HEAD --`), or commit the edit once git status lists it. Then rerun, replacing the lock if
+  the edit was committed.
+- **The lock not HEAD's** (B): clear any index flag, then commit the lock alone once git status lists it, or restore
+  HEAD's lock (rm, then `git checkout HEAD --`). Then rerun.
+
+**Tests** (`tests/test_long_cw.py`, appended).
+- **A.**
+  - `correct` at one level past the bound, at 1,500 and at 9,994 levels is refused, writing nothing, in each of the
+    five files and `crash_repairs.jsonl`. At the bound it writes in each.
+  - `correction_problems` returns a problem for 100,000 levels and for a list that contains itself.
+  - Hand-written correction rows 1,500 levels deep (a tickets row's fields and reason, and a crash_repairs
+    correction) never stop the read. The read and its rerun complete with start and complete records, listing the
+    deep values as text.
+  - The guard returns the very document when nothing is deep, so the suite's live-shaped read writes the same bytes.
+  - A crash_repairs record 1,500 levels deep, and a session file's git_head that is a list, never stop the read. A
+    list src hash is a declared refusal.
+- **B.** Each in a temporary repository, with child processes for the command lines:
+  - These pass `not_committed`, `check_committed`, `committed_src`, `verify_lock`, the preflight,
+    `code_at_git_head`, the tracker's dry run (stopped at the data load) and `--write`: `core.autocrlf=true` after an
+    LF checkout; `* text=auto eol=crlf` in `.git/info/attributes`; `*.py text eol=crlf` in `core.attributesFile`;
+    VD6-2's committed attributes after a fresh checkout and re-lock; and committed `*.py`, `*.csv`, `*.md` and `*.json
+    text eol=crlf` after a fresh checkout and a re-lock committed alone (an LF lock).
+  - These refuse, writing nothing: R7D-2's smudge/clean pair hiding an edit of cw_dev.py, V7-1's filter on
+    cw_paper.py, and `ident` on a locked file holding `$Id$`. The checks refuse, `--write` exits 3, and the tracker's
+    command line refuses. Each passes again after the step its refusal names.
+- **C.** Each shape of a02 (part hand), p02 and p01's P4, plus a line 100,000 levels deep and a slot, a fill's date and
+  a cites of the wrong kind, goes through the roll day's run, dry run and rerun, `positions()`,
+  `cw_read.corrections`, the read's crash_repairs and `correct`. A damaged line refuses each call that reads its file,
+  naming the file, the line and the field, and writes nothing. The other lines stop nothing, including a crash_repairs
+  record of the session 1,500 levels deep with a NaN. A control passes the same calls.
+- **D.** P3, P3b and a list `original_id` (refused before the run lock). A row `append_rows` did not write refuses.
+- **E.** 600 random draws of the name, `original_id`, fields and reason from strings and odd values: lists, dicts,
+  tuples, sets, bytes, None, booleans, NaN, huge integers, 100,000 levels, self-containing and shared-reference
+  structures, and objects whose `__eq__`, `__hash__`, `__repr__`, `__format__` or iteration raise.
+  `correction_problems` always returns a list of strings. `correct` raises only `Refused`, writing nothing then, and a
+  valid draw writes one row.
+- **F.** crash_repairs corrections are listed with `original_found`, `applied_by_tracker` false and `problems`.

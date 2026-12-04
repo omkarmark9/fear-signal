@@ -202,22 +202,46 @@ Round 7 (LOG.md, "seventh review's fixes"):
   an original row by its id and its fields pass the test, and skips any other row (one written by hand, or by an
   earlier correct() that did not check), so no correction row can stop the tracker. A drop's effect is ``correct``'s
   docstring's; no other correction changes what the tracker writes. The tracker's id lookups read string ids only
-  (``_str_ids``): a row whose id is a list or an object (a hand edit) never stops a run either.
+  (``_str_ids``). (Round 8 corrects this item: an original row whose id is a list or an object, a hand edit, did stop
+  a run, positions() and the read, and a correction row with such an id and an action did too; round 8, C, refuses
+  the first as a damaged line and leaves every correction row out of every reader of original rows.)
 - A correction refused for the state of the files names the step that works (review finding VC6-3): an incomplete
   session's rows: run the tracker first; a torn last line with no session's rows pending (a kill while a row was
   written, e.g. inside an earlier correction, which a tracker run with nothing to process leaves in place): the
   tracker's next session run (after the next close) records and cuts it; append the correction after that run.
 - git missing: every git call (cw_lock._git_run) is a declared refusal, never a traceback (round 7, E).
+
+Round 8 (LOG.md, "eighth review's fixes"):
+- A correction's fields nest objects and lists at most MAX_NEST levels (``nests_deeper``, review finding VC7-1) and
+  hold at most MAX_VALUES values (``holds_more``):
+  ``correct`` refuses deeper fields, writing nothing, ``corrected`` skips a deeper row, and the read lists it with its
+  problem. ``correction_problems`` never raises for any Python value (an argument whose own methods raise included),
+  and ``correct`` raises only Refused, writing nothing then (review findings VC7-4, R7A-1).
+- Damaged lines (round 8, C; review findings V7-3, VC7-2): every line of the five files and crash_repairs.jsonl is
+  parsed in one place (``_row``, used by ``read_rows`` and ``provisional_tail``), and ``check_rows`` parses them all
+  before a run, a dry run, the rehearsal, a correction or the read writes anything. A line json cannot parse
+  (RecursionError included), a line that is not an object with an id, and an original row (one without corrects)
+  whose id is not a string, or whose field a reader hashes (KEYED) is neither a string nor null, or a tickets row whose
+  slot is neither an integer nor null, refuses as a damaged line, naming the file, the line, the field and the step.
+  Correction rows are left out of every reader of original rows (positions, the session's tickets, exits,
+  divergences and crash repairs, pin_chain, the crash-repair lookups, the read).
+- ``correct`` refuses an original_id that is not a string before it takes the run lock, names its row C:<id>:<k> with
+  the first k no row of the file uses, and refuses unless the row was written (review finding VC7-3).
+- Record content copied into a session file (its crash_repair records) is written with any subtree nested GUARD_NEST
+  levels down as JSON text and non-finite numbers as null (``bounded``): a hand-written record can no longer stop the
+  session file's write after the session's rows were appended.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import itertools
 import json
 import math
 import os
 import re
+import reprlib
 import sys
 import uuid
 from dataclasses import dataclass, field, replace
@@ -267,6 +291,18 @@ IDENTITY_KEYS = {"tickets": _IDENTITY + ("action", "slot", "closes_position", "l
                                                "sha256_recorded_new", "moved_to", "replaces_torn_record")}
 FILL_FIELDS = ("status", "note", "reason", "open_adj", "open_raw")    # what a fills correction may name
 DROP = "not entered"                       # the one status a fills correction may give (a drop, final)
+MAX_NEST = 32                              # how deep a correction's fields may nest objects and lists (VC7-1)
+MAX_VALUES = 10_000                        # how many values a correction's fields may hold (round 8, E)
+GUARD_NEST = 100                           # a written record's subtree this deep is written as its JSON text (A)
+# The fields a reader of the original rows (rows without corrects) uses as a dict key, a set member or an `in` operand,
+# by file (round 8, C; review findings V7-3, VC7-2): each is a string or null where present, as every tracker version
+# writes it (be06ba4, rounds 6 to 8); a tickets row's slot, which int() makes a dict key, is an integer or null.
+KEYED = {"tickets": ("data_through", "closes_position", "ticker", "variant", "signal_date"),
+         "fills": ("data_through", "ticket_id", "date"),
+         "marks": ("data_through",),
+         "exits": ("data_through", "ticket_id"),
+         "divergences": ("data_through", "variant", "signal_date", "date", "ticker"),
+         REPAIRS: ("data_through", "cites")}
 PAPER_NOTIONAL = 10_000.0          # USD per position for the paper share count (Tier 0; no money)
 N_COUNTABLE = {"CW1": 21, "CW2": 18}
 SAMPLE_EXIT = 64                   # the sample ends at the 21st cohort's exit, t21 + 64 sessions
@@ -791,30 +827,77 @@ def _split_tail(b: bytes) -> tuple[bytes, bytes]:
     return b[:k], b[k:]
 
 
+def _kind(x) -> str:
+    """What a parsed JSON value is, with a short repr, for a refusal (never raises)."""
+    for t, w in ((bool, "a boolean"), (int, "a number"), (float, "a number"), (str, "a string"), (list, "a list"),
+                 (dict, "an object")):
+        if isinstance(x, t):
+            return f"{w}, {_short(x, 60)}"
+    return _short(x, 60)
+
+
+def row_damage(r, name: str) -> str | None:
+    """Why the parsed line ``r`` of ``name``.jsonl is not a row the tracker's readers take; None when it is one (round
+    8, C; review findings V7-3, VC7-2). Damaged: not a JSON object with an id; or, for an original row (one without
+    corrects), an id that is not a string, a KEYED field present that is neither a string nor null, or a tickets row's
+    slot that is neither an integer nor null (each reader hashes these: a list or an object stopped the tracker, its
+    dry run, positions() and the read with a TypeError). Every row a tracker version (be06ba4, rounds 6 to 8) or
+    ``correct`` writes passes. A correction row (one with corrects) is never damaged here: ``correction_problems``
+    judges it where it is applied or listed, and every reader of original rows leaves it out."""
+    if not isinstance(r, dict) or "id" not in r:
+        return "field id: it is not a JSON object with an id"
+    if "corrects" in r:
+        return None
+    if not isinstance(r["id"], str):
+        return f"field id is {_kind(r['id'])}, not a string"
+    for k in KEYED.get(name, ("data_through",)):
+        v = r.get(k)
+        if v is not None and not isinstance(v, str):
+            return f"field {k} is {_kind(v)}, neither a string nor null"
+    if name == "tickets" and r.get("slot") is not None and (isinstance(r["slot"], bool) or not isinstance(r["slot"], int)):
+        return f"field slot is {_kind(r['slot'])}, neither an integer nor null"
+    return None
+
+
+DAMAGED = ("{p} line {n} is not a row the tracker writes ({why}), and it is not a torn last line (a kill mid-append "
+           "leaves only bytes after the last newline): the file is damaged (a hand edit, or damage): restore {f} from "
+           "a copy taken before it, or remove that line (keeping a copy of the file), then rerun")
+_UNREAD = object()
+
+
+def _row(p: Path, n: int, line: bytes, name: str) -> dict:
+    """Line ``n`` of ``p`` (``name``.jsonl) as a row; a damaged line (``row_damage``, or a line json cannot parse,
+    RecursionError included: nested deeper than json reads) is the declared refusal DAMAGED, naming the file, the line,
+    the field and the step. The one parser of the tracker's rows (round 8, C): ``read_rows`` and ``provisional_tail``."""
+    try:
+        r = json.loads(line)
+    except (ValueError, RecursionError):
+        r = _UNREAD
+    why = "json cannot parse it, or it nests deeper than json reads" if r is _UNREAD else row_damage(r, name)
+    if why:
+        raise cw_lock.Refused(DAMAGED.format(p=p, n=n, why=why, f=p.name))
+    return r
+
+
 def read_rows(out: Path, name: str) -> list[dict]:
     """The rows of ``name``.jsonl: every complete line (one ending in a newline), in file order, an incomplete
     session's provisional rows included (``final_rows`` leaves them out). Bytes after the last newline are a torn
     tail (a kill mid-append) and are never read as data; the next session's write phase records and removes them
-    (``provisional_tail``). A complete line that is not a JSON object with an id refuses: a kill cannot leave one,
-    so the file is damaged."""
+    (``provisional_tail``). A complete damaged line (``_row``: not JSON, not an object with an id, or an original row
+    with a field of the wrong kind) refuses: a kill cannot leave one, so the file is damaged."""
     p = out / f"{name}.jsonl"
     if not p.exists():
         return []
     body, _ = _split_tail(p.read_bytes())
-    rows = []
-    for n, x in enumerate(body.split(b"\n"), 1):
-        if not x.strip():
-            continue
-        try:
-            r = json.loads(x)
-        except ValueError:
-            r = None
-        if not isinstance(r, dict) or "id" not in r:
-            raise cw_lock.Refused(f"{p} line {n} is not a JSON row, and it is not a torn last line (a kill mid-append "
-                                  f"leaves only bytes after the last newline): the file is damaged; restore it from a "
-                                  f"copy before the next run")
-        rows.append(r)
-    return rows
+    return [_row(p, n, x, name) for n, x in enumerate(body.split(b"\n"), 1) if x.strip()]
+
+
+def check_rows(out: Path) -> None:
+    """Every complete line of the five files and crash_repairs.jsonl parsed (``read_rows``), so a damaged line refuses
+    before a run, a dry run, the rehearsal, a correction or the read writes anything (round 8, C): the readers parse
+    some files only in the write phase (marks.jsonl, when the session's marks are appended)."""
+    for name in FILES + (REPAIRS,):
+        read_rows(out, name)
 
 
 def torn_tail(out: Path, name: str) -> dict | None:
@@ -842,10 +925,11 @@ def _fsync_dir(d: Path) -> None:
         os.close(fd)
 
 
-def _str_ids(rows) -> set:
-    """The ids of ``rows`` that are strings. Every id the tracker or ``correct`` writes is one; a row whose id is not
-    (a hand edit: a list or an object) is never matched, and never stops a run (round 7, A)."""
-    return {r["id"] for r in rows if isinstance(r["id"], str)}
+def _str_ids(rows, corrections: bool = False) -> set:
+    """The string ids of ``rows``' original rows (rows without corrects; with ``corrections``, of every row). An
+    original row's id is a string (``row_damage``); a correction row is left out of every reader of original rows
+    (round 8, C), so a correction row written by hand with a tracker row's id never stops that row's write."""
+    return {r["id"] for r in rows if isinstance(r["id"], str) and (corrections or "corrects" not in r)}
 
 
 def _new_rows(out: Path, name: str, rows: list[dict]) -> list[dict]:
@@ -934,25 +1018,19 @@ def provisional_tail(out: Path, name: str, done: set | None = None) -> dict | No
     b = p.read_bytes()
     body, torn = _split_tail(b)
     start, ids, days, foreign, off = None, [], set(), [], 0
-    for line in body.split(b"\n")[:-1]:
+    for k, line in enumerate(body.split(b"\n")[:-1], 1):
         n = len(line) + 1
         m = _DATA_THROUGH.findall(line)
         if start is None and m and m[-1].decode() in done and b'"corrects"' not in line:
-            off += n                                    # a final row before the tail: not parsed
+            off += n                                    # a final row before the tail: not parsed here (check_rows)
             continue
-        try:
-            r = json.loads(line)
-        except ValueError:
-            r = None
-        if not isinstance(r, dict) or "id" not in r:
-            raise cw_lock.Refused(f"{p} has a line at byte {off} that is not a JSON row, and it is not a torn last line: "
-                                  f"the file is damaged; restore it from a copy before the next run")
+        r = _row(p, k, line, name)                      # a damaged line refuses (round 8, C)
         if _provisional(r, done):
             start = off if start is None else start
             ids.append(r["id"])
             days.add(r["data_through"])
         elif start is not None:
-            foreign.append({"offset": off, "id": r["id"],
+            foreign.append({"offset": off, "id": _text(r["id"]),
                             "row": "a correction" if "corrects" in r else f"a row of {r.get('data_through')}"})
         off += n
     if foreign:
@@ -982,7 +1060,7 @@ def _record_repair(out: Path, rec: dict) -> dict:
     """Append ``rec`` to crash_repairs.jsonl (fsynced) unless its id is there. A torn last line of that file (a kill
     while an earlier record was written, before its repair) is saved whole and replaced by this record, which notes
     it (replaces_torn_record)."""
-    have = {r["id"]: r for r in read_rows(out, REPAIRS) if isinstance(r["id"], str)}
+    have = {r["id"]: r for r in read_rows(out, REPAIRS) if "corrects" not in r}     # records, not corrections (C)
     if rec["id"] in have:
         return have[rec["id"]]
     p = out / f"{REPAIRS}.jsonl"
@@ -1034,11 +1112,30 @@ def cut_tail(out: Path, name: str, tail: dict, D, stamp: dict) -> dict:
     return rec
 
 
+class _Repr(reprlib.Repr):
+    """reprlib's bounded repr, with a dict's keys in their own order (as repr writes them), not sorted."""
+
+    def repr_dict(self, x, level):
+        if not x:
+            return "{}"
+        if level <= 0:
+            return "{" + self.fillvalue + "}"
+        pieces = [f"{self.repr1(k, level - 1)}: {self.repr1(v, level - 1)}"
+                  for k, v in itertools.islice(x.items(), self.maxdict)]
+        return "{" + ", ".join(pieces + ([self.fillvalue] if len(x) > self.maxdict else [])) + "}"
+
+
+_REPR = _Repr(maxlevel=4, maxtuple=10, maxlist=10, maxarray=10, maxdict=10, maxset=10, maxfrozenset=10, maxdeque=10,
+              maxstring=200, maxlong=200, maxother=200)
+
+
 def _short(x, n: int = 80) -> str:
-    """A short repr for a refusal (never raises)."""
+    """A short repr for a refusal (never raises). Bounded work (round 8, E): reprlib writes at most 4 levels and 10
+    items a level, so a value nested past Python's recursion limit, or one whose items share references (a value
+    whose full repr would be astronomically long), is cut, never written whole."""
     try:
-        s = repr(x)
-    except Exception:                               # noqa: BLE001 - any object's repr
+        s = _REPR.repr(x)
+    except Exception:                               # noqa: BLE001 - any object's repr, a huge int's included
         s = object.__repr__(x)
     return s if len(s) <= n else s[:n] + "..."
 
@@ -1058,25 +1155,123 @@ def _price(x) -> bool:
         return False
 
 
+def nests_deeper(x, n: int = MAX_NEST) -> bool:
+    """Whether ``x`` nests objects and lists (dicts, lists, tuples) more than ``n`` levels deep: {"note": "x"} is one
+    level, {"note": ["x"]} two. Counted with an explicit stack, so it never recurses and never raises at any depth, and
+    it stops at the first container below level ``n`` (a structure that contains itself is deeper than any ``n``).
+    Review finding VC7-1: the read lists every correction's fields in its result, which protocol.jsonable and
+    json.dumps(indent=1) write by recursion, one Python frame per level, so fields about 1,000 levels deep (which
+    json's C encoder and decoder handle) stopped the read after its start record, on every rerun."""
+    stack = [(x, 0)]
+    while stack:
+        y, d = stack.pop()
+        if isinstance(y, (dict, list, tuple)):
+            if d >= n:
+                return True
+            stack.extend((v, d + 1) for v in (y.values() if isinstance(y, dict) else y))
+    return False
+
+
+def holds_more(x, n: int = MAX_VALUES) -> bool:
+    """Whether ``x`` holds more than ``n`` values (each item of a dict, list or tuple, nested ones included, counts
+    one). Iterative, and it stops once the count passes ``n``, so its work is bounded whatever ``x`` is (a structure
+    whose items share references, which json.dumps and repr would write out in full, included; round 8, E)."""
+    stack, seen = [x], 0
+    while stack:
+        y = stack.pop()
+        if isinstance(y, (dict, list, tuple)):
+            seen += len(y)
+            if seen > n:
+                return True
+            stack.extend(y.values() if isinstance(y, dict) else y)
+    return False
+
+
+def _json_text(x) -> str:
+    """``x``'s JSON text cut to 4,000 characters, or a fallback when json cannot write it (never raises)."""
+    try:
+        return json.dumps(x, default=str)[:4000]
+    except Exception:                               # noqa: BLE001 - deeper than json's C limit, or circular
+        return "(nests too deep for json to write)"
+
+
+def bounded(x, n: int = GUARD_NEST, finite: bool = False):
+    """``x`` with every dict, list or tuple nested ``n`` levels down (``nests_deeper``'s count) replaced by its JSON
+    text (``_json_text``) and, with ``finite``, every float that is not finite replaced by None; ``x`` itself, the same
+    object, when there is none (so what is written from it is byte for byte what it was). Iterative: it never recurses
+    and terminates on a structure that contains itself. Round 8, A (review findings VC7-1, V7-4): the read's result and
+    a session file are written by recursion (protocol.jsonable, json.dumps with indent), which Python's recursion limit
+    stops about 1,000 levels down; record content (a row written by hand) can nest deeper."""
+    stack, change = [(x, 0)], False
+    while stack and not change:
+        y, d = stack.pop()
+        if isinstance(y, (dict, list, tuple)):
+            if d >= n:
+                change = True
+            else:
+                stack.extend((v, d + 1) for v in (y.values() if isinstance(y, dict) else y))
+        elif finite and isinstance(y, float) and not math.isfinite(y):
+            change = True
+    if not change:
+        return x
+    root: list = [None]
+    todo = [(root, 0, x, 0)]
+    while todo:
+        parent, key, y, d = todo.pop()
+        if isinstance(y, (dict, list, tuple)):
+            if d >= n:
+                parent[key] = _json_text(y)
+                continue
+            if isinstance(y, dict):
+                c: dict | list = dict.fromkeys(y)
+                todo.extend((c, k, v, d + 1) for k, v in y.items())
+            else:
+                c = [None] * len(y)
+                todo.extend((c, i, v, d + 1) for i, v in enumerate(y))
+            parent[key] = c
+        else:
+            parent[key] = None if finite and isinstance(y, float) and not math.isfinite(y) else y
+    return root[0]
+
+
 def correction_problems(name: str, fields) -> list[str]:
     """Why ``fields`` cannot correct a row of ``name``.jsonl; empty when it can (round 7, A; review findings VC6-1,
     VC6-2, VD6-1). Pure (no I/O) and never raises: ``correct`` applies it before it writes a row, ``corrected`` before
     the tracker applies one, and the read reports it (cw_read.corrections).
     - ``name`` is one of the five files or crash_repairs (IDENTITY_KEYS);
-    - ``fields`` is a non-empty dict whose keys are strings and which json.dumps(allow_nan=False) writes;
+    - ``fields`` is a non-empty dict whose keys are strings and which json.dumps(allow_nan=False) writes, holding at
+      most MAX_VALUES values (``holds_more``, round 8, E: bounded work) and nesting objects and lists at most
+      MAX_NEST levels deep (``nests_deeper``; review finding VC7-1: the read lists every correction's fields, and
+      writes its result by recursion);
     - it names no key identifying the row or recording its provenance (IDENTITY_KEYS[name]: id, corrects, fields,
       ticket_id, variant, ticker, signal_date, code_sha256, written_utc, data_through, late, and the file's own);
     - for fills, it names only FILL_FIELDS: status exactly "not entered" (a drop; "entered" is refused: a drop is
       final), open_adj and open_raw a finite number > 0 or null, note and reason a string or null. (A fill's date,
       exit_planned and ticket are not corrected: a moved entry or exit, or another ticket, would make the tracker hold,
-      mark and exit a position no order made; review findings VC6-2, VD6-1.)"""
-    if name not in IDENTITY_KEYS:
+      mark and exit a position no order made; review findings VC6-2, VD6-1.)
+    Round 8 (review findings VC7-4, R7A-1): it never raises for any Python value of ``name`` and ``fields`` (a list or
+    a dict for ``name``, NaN, huge integers, an object whose __eq__ or __hash__ raises, a container whose iteration
+    raises): such a value is a problem. The depth is checked before json.dumps, which itself recurses."""
+    try:
+        return _problems(name, fields)
+    except Exception as exc:                        # noqa: BLE001 - an argument whose own methods raise (E)
+        return [f"the file name or the fields cannot be read ({_short(type(exc).__name__, 60)}): name one of "
+                f"{list(IDENTITY_KEYS)} as a string, and give the fields as a JSON object"]
+
+
+def _problems(name, fields) -> list[str]:
+    if not isinstance(name, str) or name not in IDENTITY_KEYS:      # a list or a dict is never looked up (E)
         return [f"{_short(name)} is not a file a correction can cite (one of {list(IDENTITY_KEYS)})"]
     if not isinstance(fields, dict) or not fields:
         return [f"fields must be a non-empty JSON object (a dict of the fields it replaces), not {_short(fields)}"]
     keys = [k for k in fields if not isinstance(k, str)]
     if keys:
         return [f"every key of fields must be a string, not {_short(keys)}"]
+    if holds_more(fields):                          # E: bounded work for whatever follows
+        return [f"fields must hold at most {MAX_VALUES} values (a correction replaces a few fields of one row)"]
+    if nests_deeper(fields):                        # VC7-1: before json.dumps, which recurses
+        return [f"fields must nest objects and lists at most {MAX_NEST} levels deep (the read lists every correction's "
+                f"fields and writes its result by recursion)"]
     try:
         json.dumps(fields, allow_nan=False)
     except Exception as exc:                        # noqa: BLE001 - whatever json cannot write
@@ -1104,7 +1299,7 @@ def correction_problems(name: str, fields) -> list[str]:
 
 def correct(out: Path, name: str, original_id: str, fields: dict, reason: str, now=None) -> dict:
     """A correction: a new row citing the original, {id C:<original id>:<k>, corrects, fields, reason, code_sha256,
-    written_utc}, the k-th correction of that row (a second and a third apply in file order). Nothing is rewritten or
+    written_utc}, k the first not yet used (a second and a third correction apply in file order). Nothing is rewritten or
     deleted. It holds the run lock for its whole run (review finding V4C-2: a correction racing a tracker run could
     follow that run's provisional rows, and every rerun would then refuse).
 
@@ -1135,23 +1330,33 @@ def correct(out: Path, name: str, original_id: str, fields: dict, reason: str, n
     - a torn last line in any of the five files, or in crash_repairs.jsonl for a correction of it, with no session's
       rows pending (a kill while a row was written, e.g. inside an earlier correction; a tracker run with nothing to
       process leaves it): the tracker's next session run (after the next close) records and cuts it; append the
-      correction after that run (review finding VC6-3)."""
-    problems = correction_problems(name, fields)
-    if not isinstance(reason, str) or not reason.strip():
-        problems.append(f"reason {_short(reason)}: a non-empty string (why the row is corrected)")
-    if problems:
-        raise cw_lock.Refused(f"a correction of {_text(original_id)} in {_text(name)}.jsonl cannot be written: "
-                              f"{'; '.join(problems)}: write one that passes (correct()'s docstring), nothing was "
-                              f"written")
+      correction after that run (review finding VC6-3).
+    Round 8 (review findings VC7-3, VC7-4, R7A-1): an original_id that is not a string refuses before the run lock is
+    taken; the row's k is the first that no row of the file uses as C:<original id>:<k> (a row written by hand may
+    hold one), and a row that was not written (a row with its id already there) refuses, naming the id. correct()
+    raises only Refused, whatever its arguments (an object whose own methods raise included), and then writes nothing.
+    Every line of the five files and crash_repairs.jsonl is parsed first (``check_rows``): a damaged line refuses."""
+    try:
+        name, original_id, fields, reason = _correction_args(name, original_id, fields, reason)
+    except cw_lock.Refused:
+        raise
+    except Exception as exc:                        # noqa: BLE001 - an argument whose own methods raise (E)
+        raise cw_lock.Refused(f"a correction's arguments cannot be read ({_short(type(exc).__name__, 60)}): pass the "
+                              f"file, the original row's id and the reason as strings and the fields as a JSON object "
+                              f"(nothing was written)") from None
     with cw_lock.run_lock("a correction"):
+        check_rows(out)                                 # a damaged line refuses (round 8, C)
         rows = read_rows(out, name)
-        orig = next((r for r in rows if r["id"] == original_id), None)
+        orig = next((r for r in rows if "corrects" not in r and r["id"] == original_id), None)
         if orig is None:
+            corr = next((r for r in rows if "corrects" in r and isinstance(r["id"], str) and r["id"] == original_id),
+                        None)
+            if corr is not None:                        # VC5-1: corrections cite the original row only
+                c = _text(corr["corrects"])
+                raise cw_lock.Refused(f"{original_id} is a correction row (it corrects {c}): a correction cites the "
+                                      f"original's id; cite {c} (its corrections apply in file order), nothing was "
+                                      f"written")
             raise cw_lock.Refused(f"{original_id} is not in {name}.jsonl: cite a row of the file (nothing was written)")
-        if "corrects" in orig:                          # VC5-1: corrections cite the original row only
-            raise cw_lock.Refused(f"{original_id} is a correction row (it corrects {orig['corrects']}): a correction "
-                                  f"cites the original's id; cite {orig['corrects']} (its corrections apply in file "
-                                  f"order), nothing was written")
         done = done_sessions(out)
         tails = {k: t for k in FILES if (t := provisional_tail(out, k, done)) is not None}
         busy = [t["file"] for t in tails.values() if t["ids"]]
@@ -1173,7 +1378,7 @@ def correct(out: Path, name: str, original_id: str, fields: dict, reason: str, n
         if name == "fills" and "status" in fields:      # a drop (round 7, A)
             eff = next(f for f in corrected(rows) if f["id"] == original_id)
             if eff.get("status") != "entered":
-                raise cw_lock.Refused(f"{original_id}'s status, its corrections applied, is {eff.get('status')!r}: "
+                raise cw_lock.Refused(f"{original_id}'s status, its corrections applied, is {_short(eff.get('status'))}: "
                                       f"there is no position to drop; annotate it with a note (fields "
                                       f"{{'note': ...}}) instead (nothing was written)")
             ex = [x["id"] for x in read_rows(out, "exits") if "corrects" not in x
@@ -1182,11 +1387,36 @@ def correct(out: Path, name: str, original_id: str, fields: dict, reason: str, n
                 raise cw_lock.Refused(f"{original_id}: its exit is recorded ({ex[0]}): the position was held and sold, "
                                       f"so it cannot be dropped; annotate it with a note instead (fields "
                                       f"{{'note': ...}}), nothing was written")
-        k = sum(1 for r in rows if r.get("corrects") == original_id) + 1
+        used = _str_ids(rows, corrections=True)         # VC7-3: the first k no row uses
+        k = 1
+        while f"C:{original_id}:{k}" in used:
+            k += 1
         row = {"id": f"C:{original_id}:{k}", "corrects": original_id, "fields": fields, "reason": reason,
                "code_sha256": code_sha256(), "written_utc": iso(now or livecal.now_utc())}
-        append_rows(out, name, [row])
+        if append_rows(out, name, [row]) != 1:
+            raise cw_lock.Refused(f"the correction {row['id']} was not written ({name}.jsonl holds a row with that id): "
+                                  f"nothing was written; rerun (the next k is chosen)")
         return row
+
+
+def _correction_args(name, original_id, fields, reason) -> tuple:
+    """``correct``'s arguments checked and made plain (round 8, E): the declared refusal for any that fails, before the
+    run lock is taken; otherwise exact strings and the fields as JSON values (a JSON round trip)."""
+    problems = correction_problems(name, fields)
+    if not isinstance(original_id, str):            # VC7-3: refused before the run lock is taken
+        problems.append(f"original_id {_short(original_id)}: the id of the row it corrects, a string")
+    if not isinstance(reason, str) or not str.__str__(reason).strip():
+        problems.append(f"reason {_short(reason)}: a non-empty string (why the row is corrected)")
+    if problems:
+        oid = str.__str__(original_id) if isinstance(original_id, str) else _short(original_id)
+        nm = str.__str__(name) if isinstance(name, str) else _short(name)
+        raise cw_lock.Refused(f"a correction of {oid} in {nm}.jsonl cannot be written: {'; '.join(problems)}: write "
+                              f"one that passes (correct()'s docstring), nothing was written")
+    fields = json.loads(json.dumps(fields, allow_nan=False))
+    if correction_problems(name, fields):           # as written (a str subclass made plain changes nothing here)
+        raise cw_lock.Refused(f"a correction's fields change when written as JSON: {correction_problems(name, fields)}: "
+                              f"write plain JSON values, nothing was written")
+    return str.__str__(name), str.__str__(original_id), fields, str.__str__(reason)
 
 
 def corrected(rows: list[dict], name: str = "fills") -> list[dict]:
@@ -1266,7 +1496,8 @@ def positions(out: Path, plan: Plan | None = None, done: set | None = None) -> l
     """The tracker's entered positions, from its own tickets and fills (final rows only: an incomplete session's are
     provisional; corrections applied)."""
     done = done_sessions(out) if done is None else done
-    tickets = {r["id"]: r for r in final_rows(out, "tickets", done) if r.get("action") in ("buy", "roll")}
+    tickets = {r["id"]: r for r in final_rows(out, "tickets", done)
+               if "corrects" not in r and r.get("action") in ("buy", "roll")}         # originals only (round 8, C)
     return [_position(tickets[f["ticket_id"]], f["date"], f.get("exit_planned"), plan)
             for f in corrected(final_rows(out, "fills", done))
             if f.get("status") == "entered" and f.get("ticket_id") in tickets]
@@ -1278,7 +1509,7 @@ def read_doc(p: Path) -> dict:
     a declared refusal naming the file and the operator's step, never a traceback (review finding V3C-1)."""
     try:
         doc = json.loads(p.read_bytes())
-    except ValueError:
+    except (ValueError, RecursionError):            # RecursionError: nested deeper than json reads (round 8, A)
         doc = None
     if not isinstance(doc, dict):
         raise cw_lock.Refused(f"{p} is empty or not a complete read result (never a result: a kill while it was "
@@ -1326,7 +1557,7 @@ def _session_doc(path: Path) -> dict | None:
     while an earlier version wrote it in place: never a record)."""
     try:
         doc = json.loads(path.read_bytes())
-    except ValueError:
+    except (ValueError, RecursionError):            # RecursionError: nested deeper than json reads (round 8, A)
         return None
     return doc if isinstance(doc, dict) and doc.get("date") == path.name[len("session_"):-len(".json")] else None
 
@@ -1397,7 +1628,7 @@ def _pin_doc(path: Path) -> dict | None:
     it in place)."""
     try:
         doc = json.loads(path.read_bytes())
-    except ValueError:
+    except (ValueError, RecursionError):            # RecursionError: nested deeper than json reads (round 8, A)
         return None
     return doc if isinstance(doc, dict) and {"dates", "tickers", "raw_close"} <= set(doc) else None
 
@@ -1507,7 +1738,7 @@ def pinned(data: Data, out: Path, plan: Plan, dry_run: bool = False, now=None,
     if old != new and not retry:
         n += 1
         base = f"R:{first}:{PIN}.{old_sha[:12]}.{new_sha[:12]}"
-        recs.append({"id": base if base not in {r.get("id") for r in have} else f"{base}.{n}", "kind": "pin_replaced",
+        recs.append({"id": base if base not in _str_ids(have, corrections=True) else f"{base}.{n}", "kind": "pin_replaced",
                      "session": first, "file": PIN, "bytes": len(old), "sha256": old_sha, "sha256_new": new_sha,
                      "saved": f"{REPAIRS}/{PIN}.{old_sha[:12]}.bytes",
                      "note": f"{PIN} was written by a first run killed before its first session file (so it was never "
@@ -2060,7 +2291,7 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
             g["signal_dates"].add(t["signal_date"])
     old_div = final_rows(out, "divergences", done_files)
     kept = {(r.get("variant"), r.get("signal_date") or r.get("date"), r.get("ticker"))
-            for r in old_div if r.get("kind") == "held_not_rebought"}
+            for r in old_div if "corrects" not in r and r.get("kind") == "held_not_rebought"}
     for k, info in sorted(done.items()):
         if not str(info.get("status") or "").startswith("issued"):
             continue
@@ -2159,9 +2390,9 @@ def session(rule: cw.Rule, i: int, plan: Plan, out: Path, now: pd.Timestamp, rep
             cut_tail(out, k, tails[k], D.date(), stamp)
     for k in ("divergences",) + tuple(x for x in FILES if x != "divergences"):
         append_rows(out, k, rows[k])
-    reps = [r for r in read_rows(out, REPAIRS) if r.get("session") == str(D.date())]
+    reps = [r for r in read_rows(out, REPAIRS) if "corrects" not in r and r.get("session") == str(D.date())]
     if reps:                                                # every repair of this session, earlier partial runs' too
-        srec["crash_repair"] = reps
+        srec["crash_repair"] = bounded(reps, finite=True)  # record content: never stops the write (round 8, A)
     write_new(sfile, json.dumps(srec, indent=1, allow_nan=False, default=str) + "\n")   # exclusive and whole
     return srec
 
@@ -2271,6 +2502,7 @@ def _run(data: Data, out: Path, lock: dict, now, plan: Plan | None, dry_run: boo
     exits = load_exits(report=noops) if exits is None else exits
     splits = load_splits(report=noops) if splits is None else splits
     reads()                                                 # a damaged read result refuses before anything is written
+    check_rows(out)                                         # so does a damaged line (round 8, C)
     head = None
     if live:
         check_history(EXITS, ("exits", "retractions"), worktree=True)
@@ -2320,6 +2552,7 @@ def rehearse(first, last, out: Path, countable_after) -> dict:
 
 def _rehearse(first, last, out: Path, countable_after, lock: dict) -> dict:
     reads()
+    check_rows(out)                                         # a damaged line refuses before anything is written
     repair(out)
     full = dev_data()
     plan = make_plan(full.prices.dates, track_from=first, countable_after=countable_after)
