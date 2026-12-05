@@ -3297,3 +3297,255 @@ the tracker and `--write` do not check a file that is not locked for uncommitted
 - Round 9's readers on the real record give what is said above.
 - The merged tree's CW files, src/fearsignal, livecal.py and config are byte for byte those of `8c0624f`, which the
   review tested. The only other differences are the 12-03 outputs.
+
+## 2026-12-05: eval audit, known limits and clarifications (no amendment; CW.md, config and cw*.py unchanged; no cohort restarts)
+
+The eval audit of 2026-12-05 checked whether each evaluation in the project fits its problem: rare, clustered
+events and few trades. Five of its confirmed findings concern CW: F8 (what P-CW's excess measures), F9 (error
+rates, and what each outcome shows), F15 (section 7's monitors after a promotion), item 3 of F1 (episode
+influence) and F2+F7 (the never-aggregate rule and the daily CW line). This entry records them as known limits
+and clarifications, with the declarations they call for. It is not an amendment under section 9. CW.md,
+`config/trading_long_cw.json`, `cw*.py` and `tests/test_long_cw.py` are unchanged, and no lock is replaced. No
+countable cohort's event set and no read statistic changes, so no cohort restarts (CW.md:434). The claim, its
+threshold, the sample, the interim rule and the tier rule stay as declared.
+
+As statements of what the test does, three passages of CW.md are superseded by the bands in B1: the detectable
+edge at CW.md:54 ("about +10–15% a year"), the a-priori power table at CW.md:344-352, and the interim stop's
+rates at CW.md:359 ("about 2.3% of the time with no effect, and under 1% of the time at δ_min"). For example, B1
+puts the 80% minimum detectable edge at about 20-24% a year, and the claim rate at 6 bp/day at 0.46-0.61 against
+CW.md:352's 0.64-0.78. CW.md:467 already gives dev's measured power, about 0.16 at δ_min, as an upper bound. This
+is a known limit, not an amendment: CW.md's text is not edited, and no rule, threshold or consequence changes.
+
+LOG.md is not locked. It is in neither `LOCKED` (`cw_lock.py:199-201`) nor `CONFIG_LOCKED` (`cw_lock.py:210`),
+and `config/trading_long_cw_lock.json` does not hash it. It is under `CLEAN_PATHS` (`cw_lock.py:213-214`), so
+until this entry is committed the read refuses (the tracker and `--write` do not check an unlocked file), and the
+close's CW step does not run. Commit it in one atomic commit, outside the 06:12, 08:38 and 16:47 runs.
+
+A number marked "audit estimate (2026-12-05)" is the audit's own figure; no committed code computes it yet.
+Every other number is quoted from the line cited.
+
+**A. What P-CW's excess measures (audit F8).**
+
+1. **The benchmark is not the buy universe.** P-CW measures excess over β × the equal-weight basket of every
+   engine-tradable name (CW.md:150): a 20-session median dollar volume of at least $5M, with no price floor
+   (CW.md:143). CW buys from U_t: a raw close of at least $5 and a median dollar volume of at least $20M
+   (CW.md:120-121). On dev, two gaps were each about the size of the target edge:
+   - the random-name placebo's gate means centre at -1.71 bp/day, not 0 (LOG.md:66;
+     `outputs/trading/long/CW/dev/dev_result.json:364`, -0.000171), and CW2's at -2.37 bp/day
+     (`dev_result.json:385`, -0.000237);
+   - C1's slope on R_B is +0.090 (`dev_result.json:326`) and its intercept 1.42%
+     (`outputs/trading/long/CW/dev/results.md:19`), against a CW1 per-event mean of 2.92% (`results.md:12`).
+     The loading term, 1.50 points, is about half the per-event mean. The slope's CR1 s.e., 0.074, is an audit
+     estimate: the dev result does not store it.
+
+   Both depend on hindsight and on the dev path (2024-25 listings and an AI rally).
+2. **The placebo percentile is not a p-value.** It conditions on the realized path and on names drawn
+   independently and interchangeably. CW2's percentile was 0.958 (`dev_result.json:383`) at a gate t of +0.78
+   (`results.md:8`).
+3. **The rates in 6.5 and 6.6 assume a no-skill level of 0.** At a level of 1.71 bp/day either way, with
+   se_p = 3.12 bp/day (CW.md:467) and normal theory (audit estimates, 2026-12-05):
+   - at +1.71 (dev's offset with its sign reversed), a zero-skill rule is claimed about 13.6% of the time,
+     against 5% (and about 31% with dev-sized residual loading in a rising AI market);
+   - at -1.71 (dev's offset), a 2 bp/day edge is claimed about 6% of the time, against 15.8%; the interim stop
+     fires on a zero-skill rule about 5.3% of the time, against 2.3% (CW.md:359); and a 2 bp/day edge ends
+     with a gate mean ≤ 0 about 46% of the time, against 26%. A gate mean ≤ 0 alone makes the outcome "not
+     supported" (CW.md:369).
+4. **Asymmetric use, declared now.** The diagnostics in item 6 never change P-CW, IR_post, the tier, the
+   tracker or any consequence. They never upgrade "inconclusive", "not supported" or a harm stop, and they are
+   never a claim. A later declaration that uses them counts this read.
+5. **Descriptor, declared now, before any diagnostic is run.** If CW1 is claimed and alpha_sel < 0.5 × the
+   gate mean, the user is told "claimed, mostly benchmark composition or residual AI beta, not selection", with
+   alpha_sel's t. The terms, at 10 bps per side over the read's sample sessions (the audit's D2 and D3):
+   - the no-skill baseline: for each cohort, the mean leg excess (β benchmark) over all its candidates, the
+     U_t names that are engine-tradable at t with an open at t+1, combined in calendar time with CW's k_c as
+     weights. It is the placebo's exact expectation. Its mean is the composition offset C;
+   - the selection series d = gate − baseline;
+   - b_sel and alpha_sel: the slope and the intercept of the OLS of d on the k_c-weighted basket leg of each
+     cohort's own basket, so that mean(gate) = C + b_sel × mean(R_B) + alpha_sel exactly.
+
+   The descriptor is reported only, beside the consequence.
+6. **The script.** `research/evals/cw/cw_diagnostics.py`, outside CW's lock and `CLEAN_PATHS`, will be
+   committed later, before it touches any sample data. Its SHA-256 will be logged here then, and so will any
+   later edit before the read, with its reason. It calls the locked functions unchanged:
+   - D1: the 4.4 placebo, rerun with seed 20261202 (CW.md:220), reproducing the read's percentile exactly,
+     with the centre, sd and 5/50/95% quantiles of the placebo's gate and per-event means;
+   - D2 and D3 as in item 5, with d's SB(20) mean, s.e. and t, and the per-event analogue (each e minus its
+     cohort's candidate mean, CR1 by cohort);
+   - D4: C1 in full: a, a_se, b, b_se, the intercept's t with a t(G − 1) p-value, and C1 on cohort means;
+   - D5: a segment-matched baseline, which replaces each pick with the mean of its segment's candidates that
+     day.
+
+   Its guards. Dev mode checks its inputs against `config/trading_inputs.json`, cuts at 2025-12-31 and never
+   loads holdout.parquet. Sample mode runs only after a completed read, or after a recorded harm stop (then
+   descriptively, on sessions 1..242 only), and only if it reproduces the read's CW1 signal set, gate mean and
+   s.e. Nothing is computed on 2026-01-02..2026-11-27. It writes only under
+   `outputs/trading/long/CW/diagnostics/`: never under `outputs/trading/long/CW/prospective/`, which would
+   count as an earlier read, and never to `events_CW1.csv`.
+
+**B. Error rates, and what each outcome shows (audit F9).**
+
+1. **CW.md's error rates are normal-theory values.** CW.md:330 and :334 make P-CW a single claim at one-sided
+   α = 0.05, with the SB(20) t against N(0, 1). CW.md:359 says the interim stop fires about 2.3% of the time
+   with no effect and under 1% at δ_min. The a-priori table (CW.md:344-352) is normal theory too, and
+   CW.md:467 already calls its power figures an upper bound. At these sample sizes the SB(20) t is somewhat
+   oversized. Audit estimates (2026-12-05), each with its data model:
+   - claim size with no edge: about 6% with iid normal, t(4) or GARCH noise (6.1-6.3%); 5-7% under bootstraps
+     of dev's demeaned CW1 gate (5.1-6.6%, blocks of 20 to 126 sessions); 8-10% under cohort-drift models
+     calibrated to dev's event clustering, with a drift sd of 9.4-15.3 bp/day;
+   - interim false stops with no edge: about 4% (iid), 3.4-5.6% under dev bootstraps, and up to 7.5% with
+     cohort drift; at δ_min, about 1.4-1.9% without drift and 3.0-4.4% with it;
+   - the split of outcomes, by normal theory with a gate s.e. of 3.12-3.9 bp/day and the per-event mean
+     correlated 0.85 with the gate mean ("claim" uses the gate t alone, so it is an upper bound):
+
+     | true edge | claim | inconclusive | not supported |
+     |---|---|---|---|
+     | 0 | at most 0.05 | about 0.36 | about 0.59 |
+     | 2 bp/day (δ_min, about +5% a year) | 0.13-0.16 | 0.49-0.51 | 0.33-0.38 |
+     | 4 bp/day | 0.27-0.36 | 0.50-0.53 | 0.14-0.20 |
+     | 6 bp/day | 0.46-0.61 | 0.35-0.45 | 0.04-0.09 |
+
+   - the 80% minimum detectable edge: about 7.8-9.7 bp/day, about 20-24% a year;
+   - "not supported" has a likelihood ratio of only about 1.5 (1.54-1.77) against a +5% a year edge.
+
+   The audit's simulations (scratch scripts, not committed) used seeds 20261205, 5 and 20261204. The dev-only
+   study in item 5 will replace these bands with committed output. These bands, and then that output, supersede
+   CW.md:54's detectable edge, the table at CW.md:344-352 and the rates at CW.md:359 as statements of what the
+   test does (see the introduction).
+2. **"Not supported" is not evidence of no edge.** At δ_min it is the outcome about a third of the time
+   (0.33-0.38 above). CW.md:54's last clause says as much: "a miss will not refute a small one".
+3. **A further test counts this read.** CW.md:368 already requires a new declaration that counts this read.
+   Pooling this read's sample in that declaration is a second look at the same data: two looks at 1.645 give
+   about 8% false claims even with an exact test (audit estimate, 2026-12-05). A pooled test must therefore
+   declare a stricter bound, or its combined error rate.
+4. **Write-up rules, fixed now; the tier is unchanged in every case.** They use `cw_companions.py` (item 5),
+   which reports the EWC(8) s.e., t and one-sided p against Student t(8), and the two-sided 90% interval for
+   the gate mean from EWC(8)/t(8), with the SB(20)/1.645 interval beside it, in bp/day and %/yr. It reports no
+   calibrated p and no size-calibrated critical value.
+   - A claim that fails EWC(8)/t(8) at one-sided 0.05 is written "claimed by the declared rule; not robust to
+     the cohorts' overlap".
+   - "Inconclusive" and "not supported" are written "no evidence of an edge at this power; edges up to [EWC
+     upper bound] %/yr not excluded", where the bound is the upper end of that 90% interval.
+   - A harm stop is written "stopped by the declared rule; a stop happens about 4-7% of the time with no edge".
+5. **Committed companions come before session 242** (2027-11-23, CW.md:356). Both go under
+   `research/evals/cw/`, outside every lock and `CLEAN_PATHS`, and both are built without reading
+   `outputs/trading/long/CW/paper/`:
+   - `cw_companions.py`, with its own pins file. It runs after the read, on the read's inputs. It refuses
+     unless the input SHA-256s match the read's start record and the recomputed CW1 gate (n, mean, SB(20)
+     s.e., t) equals the read's within 1e-12. It adds nothing to src/fearsignal and writes nothing under
+     `outputs/trading/long/CW/prospective/`;
+   - `cw_oc_study.py`, a dev-only study of the declared test's error rates: nothing dated 2026, its data models
+     and seeds listed in advance, and a new output directory.
+
+**C. Section 7's monitors after a promotion (audit F15).**
+
+CW.md:397-400 says ND's monitors apply after promotion. No CW file implements them, by design: they are part of
+the Tier 1 sizing step, an operational step outside the locked code (CW.md:466; LOG.md:190-214, which lists
+"section 7's monitors after promotion"). That step computes them as model 2's `monitor`, `trade_stats` and
+`effective_tier` do (`src/fearsignal/trading/prospective.py:893-929`, `:327-333` and `:932-935`), with CW's
+events and reference:
+
+1. **Events.** Every CW1 position of a cohort signalled after the read, once its exit open has passed. Its e is
+   the excess at 10 bps per side (CW.md:142, :160), recomputed from the data at each run by the locked rule and
+   engine, as ND's events are (`closed_nd1_events`, `prospective.py:875-890`, runs `registry.run` with
+   `cost_bps=10.0`). exits.jsonl's `excess_net_10bps` is the tracker's record of the same number.
+2. **Order.** By signal date, then ticker (`closed_nd1_events` sorts by `["signal_date", "ticker"]`). One look
+   per event.
+3. **The s.e.** The window's sd (ddof 1) over √n (`trade_stats`). A window of fewer than 3 events has no s.e.
+   and cannot fire.
+4. **Guard.** At 25, 50, ... events (`GUARD_EVERY = 25`, `prospective.py:120`), on the first k events: it fires
+   if their mean is below the read's CW1 per-event mean minus 2 s.e. (CW.md:398). It fires once and stands.
+5. **Demotion.** After each event from the 40th on (`DEMOTE_WINDOW = 40`, `prospective.py:121`): it fires if
+   the mean of the last 40 is below −1 s.e. (CW.md:399). A further demotion needs 40 more events.
+6. **One demotion means Tier 0.** CW has no tier above 1 (CW.md:396), and `effective_tier` gives the tier minus
+   the demotions, or 0 once the guard has fired. A guard firing means Tier 0 too.
+7. **A review cannot restore Tier 1.** CW.md:398 calls a guard suspension "pending a review on dev and sample
+   data only". Restoring Tier 1 would be a re-promotion, which CW.md:400 allows only through a new prospective
+   test. ND differs: its suspension "stands until a review on dev data only"
+   (`research/trading/PROSPECTIVE.md:565`).
+8. **Firings stand.** Each firing is logged with the event it fired on (signal date, ticker) and stands from
+   then on; a later recomputation adds only firings the log does not already cover (`prospective.py`'s module
+   docstring, "Monitors"). The tracker's Tier 1 label stays 1 by design: `tier_in_force`
+   (`cw_paper.py:1856-1869`) reads only the read's consequence. The operational record carries the firing and
+   sizes zero.
+
+**Their operating characteristics** (audit estimates, 2026-12-05: a bootstrap of dev's 21 CW1 cohorts, shifted
+to each true per-event edge). Demotion within one and two years:
+
+| true per-event edge | one look per event | one look per cohort exit |
+|---|---|---|
+| 0 | 0.67 / 0.94 | 0.54 / 0.87 |
+| δ_min, about 1.26% | 0.56 / 0.88 | 0.42 / 0.76 |
+| dev's 2.92% (`results.md:12`) | 0.39 / 0.73 | 0.27 / 0.56 |
+| 5% | 0.21 / 0.48 | 0.13 / 0.32 |
+
+Given a claim, a guard or a demotion fires within two years about 0.95 of the time at zero edge, 0.89-0.90 at
+δ_min, 0.77-0.78 at dev's edge and 0.57 at 5% (one look per event): a likelihood ratio between zero and dev's
+edge of only about 1.22-1.23. With one look per cohort exit the two rates are 0.90-0.91 and 0.67-0.68, a ratio of
+about 1.34-1.35. Given a claim, the guard's reference has a median of 5.0-5.4% when the true mean is 2.92%, and
+the guard alone fires within two years 0.43-0.46 of the time at dev's edge (0.18 with the true mean as its
+reference).
+- **Structural cause.** A −1 s.e. threshold checked after every event, on overlapping 40-event windows (about
+  150 looks in two years), fires often even with a real edge. With iid normal events at dev's mean and sd,
+  demotion within one and two years has probability about 0.30 and 0.58; skew and clustering add about 9-15
+  points. And the guard compares later events with the claimed read's own mean, which a claim selects upward.
+- **A firing stands.** The OC are context only. They never undo, delay or reinterpret a firing.
+- **At any firing,** report the consequence; P(fire | 0) and P(fire | edge), or their ratio; the number of
+  cohorts behind the firing; and a small-G interval (t with G − 1 degrees of freedom, or a wild cluster
+  bootstrap). Never report a lone false-trigger probability.
+- **The OC script.** `research/evals/cw/cw_monitor_oc.py`, reported only and outside `CLEAN_PATHS`, reads only
+  the committed `events_CW1.csv` (no data/raw, nothing dated 2026, no import of the locked modules) and writes
+  under `outputs/evals/`. It replays the pinned monitors on bootstraps shifted to 0, half dev's edge, dev's
+  edge and +5% per event, on iid normal events and on a winsorized, de-skewed bootstrap, each with and without
+  a claim proxy. It reports P(fire) at one and two years, the likelihood ratio and the Monte Carlo s.e. It
+  comes before the first countable exits, about 2027-03-11 (audit estimate; the first cohort, 2026-12-07 by
+  CW.md:301, exits at t1+64 by CW.md:306).
+
+**D. Episode influence of the CW1 read (audit F1, item 3), declared now, reported only.**
+
+After a completed read (not after a harm stop), `research/evals/cw/cw_companions.py` (item B5), outside CW's
+lock, reports one influence line for CW1. The episode is the declaration's own unit: one countable CW1 cohort,
+which CW.md:162 makes one cluster and one episode. There are 21 (CW.md:296, :307). For each cohort c it gives:
+- the gate mean and its SB(20) t without c: the read's CW1 signals with c's signal day emptied and every other
+  cohort's entries kept exactly as the read had them, run through `engine.run_cohorts` with the read's prices,
+  H, costs, delay and β, over the read's sample sessions (a leg with no open position counts 0, as in the
+  engine);
+- the per-event mean of the other 20 cohorts' events, with its CR1 t clustered by cohort;
+- c's share of the sum of the read's CW1 event excesses.
+
+The line reports, for each of the three, the smallest and the largest value over the 21 cohorts, with the
+cohort behind each. It changes no consequence, no tier and no reading of the claim.
+
+**E. Marks and exits before the read, and the daily CW line (audit F2+F7, item E and its CW line).**
+- The audit's never-aggregate rule covers CW's marks and exits. Its master copy, in full, is in docs/LIVE.md
+  ("Relation to the pre-registered test", "The never-aggregate rule"); for CW, this entry states the part that
+  applies. Until the read, no routine, review or audit may sum, average, chart, count wins of, or compute ratios
+  or running statistics from them. Exempt is what declared code computes: for CW, the session-242 look and the
+  read.
+- The daily CW line reports counts and states only: tickets, fills, exits, open positions per variant,
+  divergences, practice or countable, and stopped. Never marks or returns.
+
+**Where this entry follows the code or the declaration rather than the audit's text.**
+- F15 orders events by exit open, then ticker; the code sorts by signal date, then ticker
+  (`prospective.closed_nd1_events`; item C2 above). For CW1 the two give the same sequence: every cohort exits at
+  t+64 after its signal day t, and within a cohort both sort by ticker. The code's rule is the one pinned.
+- F15 takes e "as exits.jsonl records it"; the code recomputes the events from the data at each run (item C1
+  above). The two are the same quantity; after a data correction the monitors use the recomputed value.
+- F15's handled note calls the guard "a suspension that a review can lift". That holds for ND
+  (PROSPECTIVE.md:565), not for CW (CW.md:398 and :400; item C7 above).
+- F9's fix gives interim false stops at δ_min as 2-4.5%. Its own simulations give 1.4-1.9% without cohort drift
+  and 3.0-4.4% with it, so item B1 gives those two figures.
+- F9's fix says to replace CW.md's "may pool it". CW.md has no such text: the phrase was in F9's own first
+  proposal, and CW.md:368 already requires counting this read. Item B3 adds only the stricter bound.
+- F8 writes "±1.71 bp/day" for four rates that need opposite signs: 13.6% at +1.71, the other three at -1.71
+  (item A3 above). Its 46% counts a gate mean ≤ 0 only; "not supported" also follows from a per-event mean ≤ 0
+  (CW.md:369), so 46% is a lower bound.
+- The audit's synthesized never-aggregate rule (F2+F7, item E) also exempted "declared checkpoint diagnostics".
+  The audit's conflict C1 found that exemption circular, because F10 declares its own checkpoint diagnostic, and
+  resolved it by running that diagnostic's live lines only at F2's read. E leaves the exemption out.
+- F1's verification suggested market episodes for CW1's influence line. Section D uses CW.md's own unit, the
+  cohort.
+
+**What this entry did not do.** It ran no CW script and read nothing under `outputs/trading/long/CW/paper/` or
+data/. The audit estimates were read from the audit's outputs, not rerun; the four shifted rates in item A3 were
+rechecked with CW.md 6.5's normal formula (CW.md:338) at se_p = 3.12 bp/day, and √2 times that at session 242,
+half the 484 sessions (CW.md:306). The scripts named above do not exist yet.
