@@ -328,6 +328,229 @@ it is missing, and more than 5% missing marks the read as impaired.
   rule change is judged only on sessions after its commit, so nothing seen
   in these files can change P2-2.
 
+## Known limits found by the eval audit (2026-12-05)
+
+Added 2026-12-05, after the audit of that day checked whether each
+evaluation fits its problem. This section changes no spec, sample,
+threshold, pinned code or read. The specs, `config/layers_lock.json`, the
+code it pins and the declared tests above stay as they are. The section
+says what the reads can and cannot show, and how their results will be
+written up. A number marked "audit estimate (2026-12-05)" is the audit's
+own figure; no committed code computes it. Every other number is quoted
+from the line cited (a line number without a file is this file's).
+
+**V1: what a pass can and cannot show (audit F16).**
+- **A pass is pooled.** V1's test averages its per-origin statistic over
+  all 252 origins (lines 311-321). A pass does not show that V1 forecasts
+  well in fear episodes or in windows without a report.
+- **Few fear episodes.** Fear origins are origins with M_pct ≥ 1.5 at
+  their own close. The fear-state test below merges them into one
+  episode when they are at most max(10, h) sessions apart. Audit estimate
+  (2026-12-05), recomputed with that rule over the 599 rolling
+  252-session windows of `outputs/v3/market_fear_v3_insample.csv`
+  (2023-07-07..2026-11-23): a window held a median of 23 fear origins.
+  - h = 5 (merged within 10 sessions): 0-5 episodes, median 4, and 1-4
+    in about 93% of windows.
+  - h = 20 (merged within 20 sessions): 0-4 episodes, median 2, and 4 in
+    only about 2% of windows.
+- **Report windows at h = 5.** 8.2% of the fit's h = 5 stock-days had a
+  report in the window (`config/layer_vol_v1.json:37`,
+  `earnings_window_share` 0.0816). The audit estimated that these
+  windows carry most of the in-sample gain (0.549 → 0.456, line 301).
+  F16 asks for that share to be recomputed before it is written. No
+  committed file stores it and no committed code computes it yet, so no
+  figure is given here.
+- **Direction.** With no report in the window, V1 forecasts less variance
+  than the yardstick for every name above about 29% (h = 5) or 59%
+  (h = 20) annualized volatility. Audit estimate (2026-12-05): these are
+  the points where the formulas at lines 277-278 leave F unchanged,
+  annualized as `layers.py` does (√(F × 252 / h)). A smaller variance
+  forecast means a larger position. As a sizing input, V1 would enlarge
+  positions in high-volatility names and in fear.
+- **Size.** On persistent, skewed daily differences the pooled test can
+  reject more often than its nominal 5%. Audit estimate (2026-12-05):
+  8-17% in simulations and proxies.
+- **Overlap.** One vol score is one overlapping window: consecutive
+  h = 20 scores share 19 of their 20 sessions.
+
+**Default for any later model-2 version that sizes with V1.**
+- It sizes with max(F'_h, F_h), so V1 can only shrink positions. This
+  binds nothing in V1's own test.
+- The default lifts at a horizon only if that horizon's read is not
+  impaired and one of these holds (the audit's conflict C5):
+  1. **The fear-state test passes at that horizon.** Fear origins are the
+     sample origins that count (What counts) with M_pct ≥ 1.5 at their own
+     close. Fear origins at most max(10, h) live sessions apart form one
+     episode, so no two episodes share a window session. The test takes
+     the mean of V1's per-origin statistic over the fear origins, with a
+     CR1 s.e. clustered by episode, one-sided at 0.05 against Student
+     t(G − 1), where G is the number of episodes. It needs at least 10
+     fear origins and G ≥ 4; with fewer it is "not estimable". It passes
+     only if the mean also stays below 0 (in V1's favour) when each
+     episode in turn is left out.
+  2. **The later version passes its own prospective test,** on sessions
+     after its own freeze.
+- In the in-sample windows above, the fear-state test would have been
+  estimable (at least 10 fear origins and G ≥ 4) in about 53% of the
+  windows at h = 5 and about 2% at h = 20 (audit estimate, 2026-12-05).
+  So at h = 20 the default will in practice lift only through path 2.
+- The fear-state test is computed once, at V1's read, by a reported-only
+  companion, `research/layers_diag/v1_companion.py`. It sits outside
+  research/live, writes outside outputs/live, and is committed before it
+  reads any sample origin.
+
+**Write-up rules for a V1 pass (fixed now).** The declared result, the
+display and the promotion text above do not change.
+- A pass that fails the fear-state test, or where it is not estimable, is
+  written "passed the pooled test; not shown in fear states". So is any
+  pass while the companion does not exist.
+- The companion also computes, on data through 2026-11-23 only, a
+  critical value for the declared EWC(8) t under dev-like dependence: a
+  centred stationary bootstrap of the in-sample per-origin differential,
+  mean block 126, T = 252, at the level Holm applied to that horizon, with
+  the seed and the draw count fixed in the script. The bar is that value
+  or the declared critical value, whichever is larger. A pass whose t is
+  not beyond that bar is written "not robust to dev-like dependence".
+
+**F2: what a pass and p_E can and cannot show (audit F10).**
+- **A pass or a promotion shows only that q_F2 beats earnings-blind v3.**
+  Both compare q_F2 with q_v3, which has no input for earnings. Neither
+  says that p_E's level is right: with a true reaction hit rate well below
+  p_E = 0.3352 (line 101), F2 can still pass. Audit estimate (2026-12-05):
+  F2 still gains on average down to a true rate of about 0.12-0.16 for
+  log loss and 0.18-0.19 for Brier. Promotion has no calibration
+  condition, and none is added.
+- **p_E is the fit window's average,** targets 2023-11-01..2026-11-23
+  (line 112). The rate drifted down inside that window: 0.357 in
+  2023-11..2025-12, 0.288 in 2026 and 0.251 in 2026H2 (lines 214-216).
+  The trailing 252-session rate was 0.291 on 2026-11-23 (line 222).
+- **The drift label is weak by design.** It pools the sample's reaction
+  rows with pre-sample rows over 252 sessions, and it is one-sided at
+  0.20 (lines 217-221). A live rate of 0.25, for example, never switches
+  it on.
+- **The harm stop cannot act before session 126** (lines 208-211): about
+  2027-06-04, audit estimate (2026-12-05).
+- **A failed read means "not shown at this power",** not that F2 is
+  wrong.
+- **No live tally before the read (the audit's conflict C1).** Live
+  reaction-row counts, hits and hit rates are not reported before F2's
+  read. Daily messages show p_E with its pre-sample drift (0.288 in 2026,
+  0.251 in 2026H2) and only the drift label's on/off state, not the
+  trailing rate. They report F2's states (displayed or harm-stopped),
+  never the harm-stop t. The reason: most of F2's gain is the
+  reaction-day constant p_E (about 97%, audit estimate (2026-12-05)), so
+  the live hit rate alone fixes the sign of the harm-stop statistic and
+  of the read.
+- **F2's operating characteristics are quoted only from committed
+  pre-sample scripts (audit F10).** No committed script computes the two
+  no-effect rates below yet, so until one does they are provisional
+  audit estimates (2026-12-05), context only. If F2 has no effect, the
+  running EWC(8) t crosses 1.86 (Student t(8)'s one-sided 5% point, the
+  read's bar) at some look between sessions 126 and 251 with probability
+  about 0.15, and the harm stop fires at some look with probability
+  about 0.11-0.13. A committed pre-sample script is to replace both
+  before session 126 (about 2027-06-04, audit estimate (2026-12-05)), the
+  first session at which either can fire. A running t beyond the bar is
+  not a pass: only the read tests.
+
+**F2: episode influence (audit F1, item 3), declared now, reported
+only.** The episode rule is fixed here, before any outcome is used.
+- **Episodes.** F2's episodes are earnings seasons: the calendar quarter
+  of the target session. Names report about once a quarter, so a quarter
+  is about one reporting cycle. Audit estimate (2026-12-05), from the
+  exchange calendar (`src/fearsignal/trading/calendar.py`) with no
+  closure declared: F2's sample (lines 194-195) spans five quarters,
+  2026Q4 to 2027Q4, with 20, 60, 63, 64 and 45 sessions; the first and
+  last are partial.
+- **What it reports.** For each season k: the read's statistic (the mean
+  daily log-loss gain) and its EWC(8) t over the counted sessions outside
+  k, kept in time order (descriptive); and k's sum of daily log-loss
+  gains, with its share of the sample's total and its number of counted
+  sessions. For each of these, the line gives the smallest and the
+  largest value over the seasons, with the season behind each.
+- **The file.** `research/layers_diag/f2_influence.py`, reported only,
+  outside research/live and the layers lock, writing outside
+  outputs/live. It is committed before it reads any sample session. It
+  runs only after F2's read: it refuses until
+  `outputs/live/layers_read.json` exists, and unless it reproduces the
+  read's F2 mean and t within 1e-12, counting sessions as the read does.
+- It changes no read, promotion, harm stop, display or spec.
+
+**Timing: what F2 and V1 can inform (audit F14).**
+- **Both layers are anchored at the previous close.** F2's event is v3's:
+  a low ≥ 3 own-σ below the origin's close. V1's E5 counts reaction
+  sessions in t+1..t+5, close to close (line 279). A layers file is
+  written before the target opens, so an order at the target's open can
+  no longer avoid a reaction gap that comes at that open.
+- **A pass is not evidence that exiting or hedging before reports
+  helps.** In v2's dev trials, an E10 long held through the report (sold
+  at the reaction session's open) averaged +0.65% per event, and the same
+  entry sold the session before averaged +0.03%
+  (`outputs/trading/v2/trials.jsonl:190-191`, each 876 events in 12
+  episodes; the trials are defined at
+  `src/fearsignal/trading/explore.py:689-690`).
+- **V1's E5 window does not match open-to-open holding.** A position
+  entered at t+1's open and held h sessions bears the gaps at the opens
+  of t+2..t+h+1. So a model-2 version that sizes with V1 must declare a
+  matching window, chosen on pre-sample data, and be judged on sessions
+  after its freeze.
+
+**The missing-session allowance (audit F24).**
+- Each sample (F2's targets; V1's origins at h = 5 and at h = 20) has 252
+  sessions, and more than 5% missing impairs its read (line 43;
+  `max_missing_share` 0.05 at `config/layer_earnings_f2.json:45` and
+  `config/layer_vol_v1.json:70`). So 12 losses leave a read
+  unimpaired, and the 13th impairs it (12/252 = 4.8%; 13/252 = 5.2%).
+- `research/reports/layers_budget.py` counts the losses already decided
+  in each sample against those 12, with their reasons, and lists the
+  scores still pending or overdue. It reads whether files exist, count,
+  are void or can be scored, and their times and code versions. It never
+  reads a score value. The routine reports its line (Daily routine,
+  below).
+- The line is operational, not a docs/LIVE.md trigger. A loss beyond the
+  allowance changes no spec, sample or threshold. It only means that F2
+  cannot be promoted at its read, or that the V1 horizon reads impaired.
+
+**The never-aggregate rule (audit F2+F7, item E).** This section states
+the rule in full. Its master copy is in docs/LIVE.md ("Relation to the
+pre-registered test"), which also says what the exemption covers and
+what the rule does not reach. The rule reads:
+
+> until each declared read, no routine, review or audit may sum, average,
+> chart, count wins of, or compute ratios or running statistics from the
+> per-session Brier columns or realized counts against sum(q), tail
+> log-loss/Brier gains, vol QLIKE differences, extra scores, or CW's marks
+> and exits; exempt is what declared code computes (the alarm; F2's harm
+> stop, drift label and read; V1's read; H's tallies; model 2's monitors
+> and read; CW's session-242 look and read).
+
+For the layers, this rules out any running mean, running t or win count
+of tail or vol scores before the reads.
+
+**Open item: what F2's promotion switches (audit completeness gap 5).**
+Lines 205-207 say only that q_F2 "becomes the headline q as a new
+version". They do not say which outputs switch, from which session, how
+the count range and the alarm handle the switch, or which test the new
+version faces. The later this is decided, the more of F2's live record
+is in view when it is designed. So a dated declaration here, designed on
+pre-sample days only, will state:
+- which outputs take q_F2 (the at-risk list, the count's model mean and
+  its analog range, the count flag, the 9-in-20 alarm, the extra scores),
+  and from which session;
+- the count range's analog basis (v3's days rescaled, or q_F2 replayed on
+  pre-sample days);
+- how the alarm restarts;
+- which prospective test, on which sample, the promoted version faces;
+- how large the switch is on pre-sample days: Σq_F2 − Σq_v3 on the
+  heaviest report days, and how often the count's analog window changes.
+
+It is due before 2026-12-23, the date the audit set for v3's addendum
+A3, and at the latest before the harm stop is first evaluated, once 126
+sample sessions count (about 2027-06-04, audit estimate (2026-12-05)).
+This item adds no condition to the promotion rule at lines 205-207: the
+read and its `promote` flag (`research/live/layers.py:749`) stay as
+declared.
+
 ## Daily routine (after each close)
 
 Everything is committed before it is used; nothing below may run from
@@ -335,14 +558,21 @@ uncommitted code (What counts), and the writers refuse it.
 
 From 2026-12-02 the routine runs as three scheduled tasks on New York
 time, every weekday that is an NYSE session:
-- **16:47, the close evaluation:** steps 1-4 and 6 on Yahoo's bars, then
-  the evaluation against the declared rules only.
-- **06:12, the pre-open run:** Robinhood's bars, step 4 again, and step 5
-  with `--source robinhood`. While Robinhood is still publishing, it
-  retries once about 75 minutes later.
+- **16:47, the close evaluation:** step 2's calendar call first, right
+  after the check that the day is a session, before the run can stop for
+  missing data or uncommitted code (revised 2026-12-05, audit F24); then
+  steps 1-4 and 6 on Yahoo's bars, the evaluation against the declared
+  rules only, and the decided-loss line (step 4).
+- **06:12, the pre-open run:** Robinhood's bars, step 4 again (with the
+  decided-loss line), and step 5 with `--source robinhood`. While
+  Robinhood is still publishing, it retries once about 75 minutes later.
 - **08:38, the backstop:** if no forecast is written yet, it calls
   Robinhood once more, else falls back to `--source yahoo`, before the
   09:30 open.
+- **The layers file (revised 2026-12-05, audit F24).** The pre-open run,
+  its retry and the backstop run step 5's layers part whenever the next
+  session's layers file is missing before 09:30, even when its forecast
+  exists. If no eligible snapshot exists, they take one first (step 5).
 
 0. **Code.** Before the first layers file, and after any change to
    `layers.py`, `earnings_pit.py`, `guard.py`, `livecal.py` or
@@ -365,6 +595,15 @@ time, every weekday that is an NYSE session:
    exactly the 134 names, start_date = the session just closed and
    days = 14, then runs:
    `python research/live/earnings_pit.py collect <session transcript>`
+   - **When (revised 2026-12-05, audit F24).** In the close evaluation the
+     call is made first, right after the check that the day is a session,
+     before the run can stop for missing data or uncommitted code. The
+     call writes nothing in the repo, so step 1's order still holds for
+     everything that does. `collect` runs here, as before. If the run
+     stops before `collect`, a later `collect` of the same transcript
+     keeps the call's own fetch time, which it reads from the transcript
+     (`earnings_pit.py`, `_calls`), so the snapshot can still serve the
+     next forecast.
 3. **Bars.**
    - `fearsignal refresh` (Yahoo, both live caches), after the session's
      close plus 30 minutes;
@@ -397,13 +636,46 @@ time, every weekday that is an NYSE session:
      every target that has a layers file and a guarded score);
    - `python research/live/layers.py score-vol`;
    - `python research/live/extra_scores.py` and
-     `python research/live/alarm.py`.
+     `python research/live/alarm.py`. From 2026-12-05 the routine reads
+     the alarm only after `sha256sum research/live/alarm.py` matches the
+     value in docs/LIVE.md ("5. The alarm after it fires"); on a mismatch
+     it reports the mismatch and does not read the alarm;
+   - in the close evaluation, the pre-open run and the backstop,
+     `python research/reports/layers_budget.py`: its JSON holds the
+     decided-loss line (`line`) and each sample's `counted` and `happened`
+     (added 2026-12-05, audit F24; `--text` prints the line alone). It is
+     operational, not a docs/LIVE.md trigger (Known limits, above).
 5. **Forecast the next session, before it opens:**
    - `python research/live/guard.py forecast --target <next session>`
      (`--source robinhood` when Robinhood's bars are final through the
      close, else `--source yahoo`);
    - then, once that forecast is written,
      `python research/live/layers.py forecast --target <next session>`.
+   - **Snapshot fallback (revised 2026-12-05, audit F24).** The pre-open
+     run, its retry and the 08:38 backstop do this whenever
+     `outputs/live/layers_<next session>.json` is missing before 09:30:
+     1. run `python research/live/earnings_pit.py collect <session
+        transcript>`;
+     2. check with the writer's own rule,
+        `earnings_pit.snapshot_for(origin, now, target)`, where origin is
+        the session just closed. If it returns None or raises, make the
+        declared call with start_date = the origin (not the target),
+        days = 14 and the 134 names, collect it and check again. If the
+        call fails, retry it once. If the check still returns None, make
+        the call once more, collect and check again; only then write the
+        layers file without a snapshot, and list that in the message's
+        process items (docs/DAILY_MESSAGE.md);
+     3. run `guard.py forecast` if the forecast is missing, then
+        `layers.py forecast`.
+
+     `layers.py forecast` runs whenever the layers file is missing, not
+     only when the forecast is. It writes the file even without a
+     snapshot, because H and V1's h = 20 need none. F2 and V1's h = 5
+     term are then not computed, and F2's target session and V1's h = 5
+     origin are lost (What counts). A morning call with start_date = the
+     origin is eligible: it is fetched on or after the origin's New York
+     date and before the target opens, and its window covers the origin's
+     next five sessions (Which snapshot a forecast uses, above).
 6. **Model 2:** `fearsignal trading-live`, then
    `python research/live/action_sheet.py`.
 7. **Commit** the outputs before the next open.
