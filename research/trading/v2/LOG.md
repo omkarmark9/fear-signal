@@ -1152,3 +1152,109 @@ and a clean tree.
 - The drift rate is 0.289, inside the validated range.
 
 From now on the routine's Robinhood step runs at about 10:15 UTC.
+
+## 2026-12-05, checkpoint: all work paused at the user's request
+
+The user paused all work at 18:04 UTC (13:04 New York, a Saturday).
+
+At the pause, production was at 0d1f6d9 (the batch U merge) on main and
+claude/fear-index-ai-stocks-ist8aa. Its tree was clean and matched origin.
+
+Since 12-02, the work has been logged elsewhere:
+- CW: `research/trading/long/LOG.md`.
+- The daily runs: their own commits and messages.
+- The eval audit and batch U:
+  - `docs/LIVE.md`, `docs/LAYERS.md` and `docs/DAILY_MESSAGE.md`;
+  - CW's log;
+  - `research/evals/audit_2026-12-05/` (46d5490).
+
+**State.**
+- No locked file has changed since its lock:
+  - `config/frozen_v3.json`;
+  - layers lock v1;
+  - model 2's tree e448f96;
+  - CW's lock.
+- Checks run on 12-05 after the batch U merge:
+  - the layers code version is clean and equal to lock v1;
+  - lock problems are [];
+  - CW's dry run exited 0;
+  - the alarm's SHA-256 equals the one in `docs/LIVE.md`.
+- The three daily runs stay scheduled into this session, on weekdays:
+  - pre-open at 06:12 New York;
+  - backstop at 08:38;
+  - close at 16:47.
+
+  The next is Mon 2026-12-07 06:12 New York (11:12 UTC), the first under
+  batch U's prompts. CW's countable start is Mon 2026-12-07 14:30 UTC.
+
+**Paused in flight: batch A3** (model 1's addendum A3, due 2026-12-23).
+- Run wf_49ee74fb-4ea stopped during TC, the stage that writes the
+  addendum text and the notes.
+- Done:
+  - the builds of TA1, TA2, TB and TD;
+  - their verification lenses (two each; one for TD);
+  - one fixer per track.
+- Not done:
+  - TC's build (partly written);
+  - TC's verification;
+  - the final recheck;
+  - the commits.
+- Nothing from A3 is in production.
+- The work in progress is saved in `research/checkpoints/2026-12-05/`.
+  Its README says how to restore it.
+
+**Pending.**
+- A3, by 2026-12-23. If it lands after 2026-12-07 09:30 New York, update
+  its list of traded sessions. Before then the list is 8 sessions,
+  11-24..12-04.
+- Batch M2, by 2026-12-29/30:
+  - model 2's Amendment 4 to PROSPECTIVE.md;
+  - `p21_companions.py`, with its pins and tests;
+  - `monitor_oc_2026.py`;
+  - the F22 docs, before 12-29;
+  - `research/reports/nd_firing_basket.py`, before 2026-12-30 09:30 New
+    York;
+  - the F13 decision.
+- Batch S. Each script comes before the data it touches exists:
+
+  | Script | Deadline |
+  |---|---|
+  | `research/diagnostics/f2_pe_check.py` | before F2 session 63, about 2027-03-05 |
+  | `cw_monitor_oc.py` | about 2027-03-11 |
+  | F2's no-effect-rate script | before session 126, about 2027-06-04 |
+  | `cw_companions.py` (with pins) and `cw_oc_study.py` | before 2027-11-23 |
+  | `f2_influence.py` | before F2's read |
+  | `v1_companion.py` | before V1's read |
+  | `cw_diagnostics.py` | none; it runs once, on dev |
+
+  S also covers the alarm cap and the removal of the EXTRA_SCORES pooled
+  line. Optional: a direction counter and an analog-episode helper.
+
+**Waiting for the user.**
+- F13. After an ND suspension or a second demotion, may a P2-1 claim move
+  ND to Tier 2?
+  - (a) Yes, after a mechanical review. The audit recommends this.
+  - (b) No; that needs a new test.
+
+  With no answer by 2026-12-30, the default is (b).
+- Whether ND's typed exits will be acted on. If not, a known limit is
+  logged.
+- Whether the daily message keeps its short caveats inline or carries only
+  the pointer to them.
+- Whether the daily runs pause too. They were left on because a missed
+  session cannot be backfilled:
+  - each counts against the layers' 12-session allowance;
+  - each leaves a gap in the v3 and model 2 records;
+  - CW catches up late sessions and flags them.
+
+**Not in git.**
+- `data/raw`, by design. Each daily run stops and says so if it is
+  missing.
+- The A3 scratch clone and the workflow's journal.
+  `research/checkpoints/2026-12-05/` replaces them.
+
+**Next.** On resume:
+1. Check that production is clean and matches origin.
+2. Read the daily runs' latest messages.
+3. Restore and finish A3, then merge it outside the run windows.
+4. Then M2, then S.
