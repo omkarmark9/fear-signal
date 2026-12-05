@@ -1,0 +1,547 @@
+{
+ "at_risk": {
+  "after_shock_days": {
+   "after_ge_10_names": {
+    "n_sessions": 83,
+    "realized": 759,
+    "realized_over_sum_q": 1.269313,
+    "sum_q_next": 597.9614
+   },
+   "after_ge_20_names": {
+    "n_sessions": 37,
+    "realized": 487,
+    "realized_over_sum_q": 1.498963,
+    "sum_q_next": 324.8913
+   },
+   "after_ge_5_names": {
+    "n_sessions": 189,
+    "realized": 1257,
+    "realized_over_sum_q": 1.125021,
+    "sum_q_next": 1117.3129
+   },
+   "all_sessions": {
+    "n_sessions": 849,
+    "realized": 3690,
+    "realized_over_sum_q": 0.994047,
+    "sum_q_next": 3712.0977
+   },
+   "definition": "sessions right after a shock day: origin days with at least K names at x >= 3; on each one's forecast session, realized count over sum(q_next) of the names with both, pooled (ratio of sums). Strata are defined at the origin only (audit conflict C3); no stratum uses the forecast session's own outcome",
+   "window": {
+    "n_origin_days": 849,
+    "next_sessions": "2023-07-10..2026-11-23",
+    "origin_days": "2023-07-07..2026-11-20"
+   }
+  },
+  "alignment": {
+   "event": "x >= 3, where x = min(d, 10) and d = max(ln(previous adjusted close / adjusted low), 0) / sigma (sigma: 1.4826 x the median |log return| of the previous 126 sessions). The read takes its event (an exact x >= 3, or a censored d >= 10 stored as x = 10) on the unrounded x. The files store x rounded to 4 decimals, so the two events are the same except where a stored x is exactly 3.0000: its unrounded x lies in [2.99995, 3.00005), and the read does not count it when it is below 3 (x_at_threshold lists the paired stock-days stored so)",
+   "event_source": "src/fearsignal/model.py:18; src/fearsignal/model.py:130; src/fearsignal/features.py:7; src/fearsignal/features.py:104; src/fearsignal/config.py:43",
+   "n_origin_days": 849,
+   "n_pairs": 109082,
+   "pairing_source": "src/fearsignal/forecast.py:70; src/fearsignal/validate.py:121",
+   "q_next_source": "src/fearsignal/model.py:142; src/fearsignal/evaluate.py:146",
+   "rounding": "the files store q_next, x and M_pct rounded to 4 decimals",
+   "rounding_source": "src/fearsignal/cli.py:175; src/fearsignal/cli.py:177",
+   "statement": "a row's q_next (date d, the origin) is v3's probability that the ticker's low on the next session in the file (the next NYSE session: every session of the window is a row) is at least 3 own-sigmas below d's close. It is paired with x on that next session for the same ticker; a pair needs q_next on d and x on the next session. The last session (2026-11-23) is an origin with no forecast session in the window",
+   "tickers": 134,
+   "x_at_threshold": {
+    "definition": "paired stock-days whose stored x on the forecast session is exactly 3.0000. Each is a hit here but may not be one in the read, so a hit count here may exceed the read's by up to n_pairs, and the rates and daily AUCs built on those hits may differ in the same way",
+    "n_pairs": 1,
+    "pairs": [
+     {
+      "forecast_session": "2026-05-08",
+      "origin": "2026-05-07",
+      "ticker": "APH"
+     }
+    ]
+   }
+  },
+  "quiet_day_standouts": {
+   "definition": "q_next >= 0.10 on origin days whose day-mean q_next (over the day's names) is below its median over the window's sessions; realized over stated on the forecast session",
+   "hits": 19,
+   "mean_q_next": 0.134077,
+   "median_day_mean_q_next": 0.031504,
+   "n_stock_days": 281,
+   "origin_days_with_a_standout": 174,
+   "quiet_origin_days": 425,
+   "realized_over_stated": 0.504304,
+   "realized_rate": 0.067616,
+   "sessions_in_median": 850,
+   "window": {
+    "n_origin_days": 849,
+    "next_sessions": "2023-07-10..2026-11-23",
+    "origin_days": "2023-07-07..2026-11-20"
+   }
+  },
+  "top5": {
+   "all_pairs_rate": 0.033828,
+   "definition": "each origin day's 5 names with the highest q_next (ties by ticker), scored on the forecast session; pooled over origin days",
+   "hits": 255,
+   "mean_q_next": 0.082546,
+   "n_name_days": 4245,
+   "picks_without_an_outcome": 0,
+   "realized_over_stated": 0.72772,
+   "realized_rate": 0.060071,
+   "realized_rate_over_all_pairs_rate": 1.77578,
+   "window": {
+    "n_origin_days": 849,
+    "next_sessions": "2023-07-10..2026-11-23",
+    "origin_days": "2023-07-07..2026-11-20"
+   }
+  },
+  "within_day_auc": {
+   "definition": "per forecast session, the AUC of q_next for x >= 3 among names with both (ties count one half); averaged over sessions with at least one hit and one non-hit, each session weighted equally",
+   "mean_auc": 0.573869,
+   "n_days": 601,
+   "window": {
+    "n_origin_days": 849,
+    "next_sessions": "2023-07-10..2026-11-23",
+    "origin_days": "2023-07-07..2026-11-20"
+   }
+  }
+ },
+ "comparison_with_audit": [
+  {
+   "audit": "calm 0.004 on 715 days [audit estimate (2026-12-05)]",
+   "here": "0.004196 (3 of 715)",
+   "item": "F19 band table: calm",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "uneasy 0.04 on 78 [audit estimate (2026-12-05)]",
+   "here": "0.038462 (3 of 78)",
+   "item": "F19 band table: uneasy",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "stressed 0.17 on 36 [audit estimate (2026-12-05)]",
+   "here": "0.166667 (6 of 36)",
+   "item": "F19 band table: stressed",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "acute or panic 0.40 on 20 days [audit estimate (2026-12-05)]",
+   "here": "0.4 (8 of 20)",
+   "item": "F19 band table: acute or worse",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "6 episodes [audit estimate (2026-12-05)]",
+   "cause": "F20 item 3's rule (days with M_pct >= 2 at most 5 sessions apart) keeps apart alerts that runs of M_pct >= 1 join (2026-11-05 and 2026-11-20 are 11 sessions apart, with M_pct below 1 only on 2026-11-19 between them). Either of two departures from F20's rule gives the audit's figure here: episodes as runs of M_pct >= 1 at most 5 sessions apart (6), or only the 19 origin days with five later sessions in the window (through 2026-11-05; 6 episodes by F20's rule)",
+   "here": "7 episodes (F20 rule)",
+   "item": "F19 band table: episodes behind acute or worse",
+   "verdict": "disagrees"
+  },
+  {
+   "audit": "the next session stayed >= 2 4 times in 10 [audit estimate (2026-12-05)]",
+   "here": "4 of 10",
+   "item": "F19 after closes >= 2.3",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "the next session stayed >= 2 3 times in 6 [audit estimate (2026-12-05)]",
+   "here": "3 of 6",
+   "item": "F19 after closes >= 2.5",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "4 episodes [audit estimate (2026-12-05)]",
+   "cause": "F20's rule keeps apart alerts that runs of M_pct >= 1 join (2026-11-05 and 2026-11-20 are 11 sessions apart, with M_pct below 1 only on 2026-11-19 between them); with runs of M_pct >= 1 the 10 closes fall in 4 episodes",
+   "here": "the 10 closes fall in 5 episodes (F20 rule); the 4 sessions that stayed >= 2 fall in 2",
+   "item": "F19 after closes >= 2.3: episodes",
+   "verdict": "disagrees"
+  },
+  {
+   "audit": "1.27x on n=83 after >= 10-name shock days [audit estimate (2026-12-05)]",
+   "here": "1.2693x on n=83",
+   "item": "C3 sessions after >= 10-name shock days",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "1.13x at >= 5 [audit estimate (2026-12-05)]",
+   "here": "1.125x on n=189",
+   "item": "C3 sessions after >= 5-name shock days",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "1.50x at >= 20 [audit estimate (2026-12-05)]",
+   "here": "1.499x on n=37",
+   "item": "C3 sessions after >= 20-name shock days",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "about 0.7x their q in sample [audit estimate (2026-12-05)]",
+   "here": "0.7277x (4245 name-days, 849 origin days)",
+   "item": "F6 top 5 names: realized over stated",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "top 5 hit about twice the average rate [audit estimate (2026-12-05)]",
+   "cause": "1.78x rounds to 1.8, not 2: 'about twice' overstates it",
+   "here": "1.78x (0.060071 against 0.033828)",
+   "item": "F6 top 5 names: hit rate over the average rate",
+   "verdict": "disagrees"
+  },
+  {
+   "audit": "about half [audit estimate (2026-12-05)]",
+   "here": "0.5043 (281 stock-days on 174 of 425 quiet origin days; 19 hits)",
+   "item": "F6 quiet-day standouts: realized over stated",
+   "note": "definitions differ but agree: quiet here = day-mean q_next below its window median; the audit's evidence used q >= 0.10 at a calm origin, which gives 0.5144 here",
+   "verdict": "agrees"
+  },
+  {
+   "audit": "about 0.6 [audit estimate (2026-12-05)]",
+   "here": "0.5739 (equal-weight mean over 601 days)",
+   "item": "F6 within-day AUC",
+   "note": "0.57 at two decimals; weighting each day by its hit x non-hit pairs gives 0.594, by its hits 0.6061",
+   "verdict": "agrees at the audit's precision"
+  }
+ ],
+ "generated_by": "research/reports/caveat_numbers.py",
+ "inputs": {
+  "outputs/v3/market_fear_v3_insample.csv": {
+   "first_date": "2023-01-03",
+   "last_date": "2026-11-23",
+   "rows": 977,
+   "sha256": "bbd3849411bcfbba724f0b325166c61f8b991d781273ca1671319e8d27dbeb6d"
+  },
+  "outputs/v3/stock_fear_v3_insample.csv.gz": {
+   "first_date": "2023-07-07",
+   "last_date": "2026-11-23",
+   "rows": 109216,
+   "sha256": "f816832be8c3974e79aa96bbec866b8ac3f2af896075d0c59826141c2cb8f5c1"
+  }
+ },
+ "market": {
+  "after_high_closes": {
+   "closes_ge_2.3": {
+    "days": [
+     {
+      "date": "2024-08-02",
+      "episode": 1,
+      "m_pct": 2.5973,
+      "next_acute_or_worse": true,
+      "next_m_pct": 3.3723,
+      "next_session": "2024-08-05"
+     },
+     {
+      "date": "2024-08-05",
+      "episode": 1,
+      "m_pct": 3.3723,
+      "next_acute_or_worse": false,
+      "next_m_pct": 1.7972,
+      "next_session": "2024-08-06"
+     },
+     {
+      "date": "2025-03-10",
+      "episode": 2,
+      "m_pct": 2.5184,
+      "next_acute_or_worse": false,
+      "next_m_pct": 1.9657,
+      "next_session": "2025-03-11"
+     },
+     {
+      "date": "2025-04-03",
+      "episode": 3,
+      "m_pct": 2.3992,
+      "next_acute_or_worse": true,
+      "next_m_pct": 3.0413,
+      "next_session": "2025-04-04"
+     },
+     {
+      "date": "2025-04-04",
+      "episode": 3,
+      "m_pct": 3.0413,
+      "next_acute_or_worse": true,
+      "next_m_pct": 2.6863,
+      "next_session": "2025-04-07"
+     },
+     {
+      "date": "2025-04-07",
+      "episode": 3,
+      "m_pct": 2.6863,
+      "next_acute_or_worse": true,
+      "next_m_pct": 2.3421,
+      "next_session": "2025-04-08"
+     },
+     {
+      "date": "2025-04-08",
+      "episode": 3,
+      "m_pct": 2.3421,
+      "next_acute_or_worse": false,
+      "next_m_pct": 1.6386,
+      "next_session": "2025-04-09"
+     },
+     {
+      "date": "2025-04-10",
+      "episode": 3,
+      "m_pct": 2.8244,
+      "next_acute_or_worse": false,
+      "next_m_pct": 1.9268,
+      "next_session": "2025-04-11"
+     },
+     {
+      "date": "2026-11-05",
+      "episode": 6,
+      "m_pct": 2.4557,
+      "next_acute_or_worse": false,
+      "next_m_pct": 1.8819,
+      "next_session": "2026-11-06"
+     },
+     {
+      "date": "2026-11-20",
+      "episode": 7,
+      "m_pct": 2.3043,
+      "next_acute_or_worse": false,
+      "next_m_pct": 1.9451,
+      "next_session": "2026-11-23"
+     }
+    ],
+    "definition": "origin days with M_pct >= 2.3; k = next sessions with M_pct >= 2.0",
+    "episodes_among_next_sessions_hit": 2,
+    "episodes_among_origin_days": 5,
+    "k_next_acute_or_worse": 4,
+    "last_session_left_out": false,
+    "n_origin_days": 10,
+    "share": 0.4,
+    "window": {
+     "n_origin_days": 849,
+     "next_sessions": "2023-07-10..2026-11-23",
+     "origin_days": "2023-07-07..2026-11-20"
+    }
+   },
+   "closes_ge_2.5": {
+    "days": [
+     {
+      "date": "2024-08-02",
+      "episode": 1,
+      "m_pct": 2.5973,
+      "next_acute_or_worse": true,
+      "next_m_pct": 3.3723,
+      "next_session": "2024-08-05"
+     },
+     {
+      "date": "2024-08-05",
+      "episode": 1,
+      "m_pct": 3.3723,
+      "next_acute_or_worse": false,
+      "next_m_pct": 1.7972,
+      "next_session": "2024-08-06"
+     },
+     {
+      "date": "2025-03-10",
+      "episode": 2,
+      "m_pct": 2.5184,
+      "next_acute_or_worse": false,
+      "next_m_pct": 1.9657,
+      "next_session": "2025-03-11"
+     },
+     {
+      "date": "2025-04-04",
+      "episode": 3,
+      "m_pct": 3.0413,
+      "next_acute_or_worse": true,
+      "next_m_pct": 2.6863,
+      "next_session": "2025-04-07"
+     },
+     {
+      "date": "2025-04-07",
+      "episode": 3,
+      "m_pct": 2.6863,
+      "next_acute_or_worse": true,
+      "next_m_pct": 2.3421,
+      "next_session": "2025-04-08"
+     },
+     {
+      "date": "2025-04-10",
+      "episode": 3,
+      "m_pct": 2.8244,
+      "next_acute_or_worse": false,
+      "next_m_pct": 1.9268,
+      "next_session": "2025-04-11"
+     }
+    ],
+    "definition": "origin days with M_pct >= 2.5; k = next sessions with M_pct >= 2.0",
+    "episodes_among_next_sessions_hit": 2,
+    "episodes_among_origin_days": 3,
+    "k_next_acute_or_worse": 3,
+    "last_session_left_out": false,
+    "n_origin_days": 6,
+    "share": 0.5,
+    "window": {
+     "n_origin_days": 849,
+     "next_sessions": "2023-07-10..2026-11-23",
+     "origin_days": "2023-07-07..2026-11-20"
+    }
+   }
+  },
+  "band_transition": {
+   "bands_from_code": {
+    "acute fear": "2.0 <= M_pct < 2.5",
+    "acute or worse": "M_pct >= 2.0 (acute fear and panic)",
+    "calm": "M_pct < 1.0",
+    "panic": "M_pct >= 2.5",
+    "source": "src/fearsignal/config.py:47; src/fearsignal/scoring.py:103",
+    "stressed": "1.5 <= M_pct < 2.0",
+    "uneasy": "1.0 <= M_pct < 1.5"
+   },
+   "definition": "P(acute or worse next session) = share of origin days whose next session has M_pct >= 2.0 (the event research/live/guard.py publishes as p_next_acute_or_worse), by the origin day's band (the market file's band column); unsmoothed counts",
+   "episodes_note": "episodes_among_origin_days counts the episodes whose span holds at least one of the band's origin days: under F20's rule only days with M_pct >= 2 are members, so calm and uneasy origin days are in none; episodes_among_next_sessions_hit counts the episodes the k next sessions belong to",
+   "rows": {
+    "acute or worse": {
+     "band": "M_pct >= 2.0 (acute fear and panic)",
+     "episodes_among_next_sessions_hit": 4,
+     "episodes_among_origin_days": 7,
+     "k_next_acute_or_worse": 8,
+     "members": {
+      "acute fear": {
+       "k_next_acute_or_worse": 5,
+       "n_origin_days": 14
+      },
+      "panic": {
+       "k_next_acute_or_worse": 3,
+       "n_origin_days": 6
+      }
+     },
+     "n_origin_days": 20,
+     "origin_days_in_an_episode_span": 20,
+     "p_next_acute_or_worse": 0.4
+    },
+    "calm": {
+     "band": "M_pct < 1.0",
+     "episodes_among_next_sessions_hit": 3,
+     "episodes_among_origin_days": 0,
+     "k_next_acute_or_worse": 3,
+     "n_origin_days": 715,
+     "origin_days_in_an_episode_span": 0,
+     "p_next_acute_or_worse": 0.004196
+    },
+    "stressed": {
+     "band": "1.5 <= M_pct < 2.0",
+     "episodes_among_next_sessions_hit": 4,
+     "episodes_among_origin_days": 4,
+     "k_next_acute_or_worse": 6,
+     "n_origin_days": 36,
+     "origin_days_in_an_episode_span": 6,
+     "p_next_acute_or_worse": 0.166667
+    },
+    "uneasy": {
+     "band": "1.0 <= M_pct < 1.5",
+     "episodes_among_next_sessions_hit": 3,
+     "episodes_among_origin_days": 0,
+     "k_next_acute_or_worse": 3,
+     "n_origin_days": 78,
+     "origin_days_in_an_episode_span": 0,
+     "p_next_acute_or_worse": 0.038462
+    }
+   },
+   "threshold_source": "research/live/guard.py:397; src/fearsignal/forecast.py:101",
+   "window": {
+    "n_origin_days": 849,
+    "next_sessions": "2023-07-10..2026-11-23",
+    "origin_days": "2023-07-07..2026-11-20"
+   }
+  },
+  "episode_rule": {
+   "episodes": [
+    {
+     "days_m_pct_ge_2": 3,
+     "episode": 1,
+     "first": "2024-08-01",
+     "last": "2024-08-05"
+    },
+    {
+     "days_m_pct_ge_2": 4,
+     "episode": 2,
+     "first": "2025-03-03",
+     "last": "2025-03-10"
+    },
+    {
+     "days_m_pct_ge_2": 5,
+     "episode": 3,
+     "first": "2025-04-03",
+     "last": "2025-04-10"
+    },
+    {
+     "days_m_pct_ge_2": 4,
+     "episode": 4,
+     "first": "2025-11-13",
+     "last": "2025-11-20"
+    },
+    {
+     "days_m_pct_ge_2": 2,
+     "episode": 5,
+     "first": "2026-06-05",
+     "last": "2026-06-09"
+    },
+    {
+     "days_m_pct_ge_2": 1,
+     "episode": 6,
+     "first": "2026-11-05",
+     "last": "2026-11-05"
+    },
+    {
+     "days_m_pct_ge_2": 1,
+     "episode": 7,
+     "first": "2026-11-20",
+     "last": "2026-11-20"
+    }
+   ],
+   "n_episodes": 7,
+   "rule": "days with M_pct >= 2.0 at most 5 sessions apart form one episode (audit F20 item 3), on the window's sessions; a day below 2.0 is in an episode's span when it falls on or between the episode's first and last day",
+   "sessions": "2023-07-07..2026-11-23"
+  }
+ },
+ "variants_for_comparison": {
+  "market": {
+   "acute_or_worse_origins_with_five_later_sessions": {
+    "definition": "acute-or-worse origin days followed by at least five sessions in the window; episodes by F20's rule",
+    "episodes": 6,
+    "last_origin_day": "2026-11-05",
+    "n_origin_days": 19
+   },
+   "episodes_as_runs_of_m_pct_ge_1": {
+    "acute_or_worse_origin_days": 6,
+    "closes_ge_2.3": 4,
+    "closes_ge_2.5": 3,
+    "f20_episodes_it_joins": [
+     {
+      "episodes": [
+       6,
+       7
+      ],
+      "first_day_of_second": "2026-11-20",
+      "last_day_of_first": "2026-11-05",
+      "sessions_apart": 11,
+      "sessions_between_below_1": [
+       "2026-11-19"
+      ]
+     }
+    ],
+    "rule": "days with M_pct >= 1 at most 5 sessions apart form one episode (not F20's rule; shown only to explain the audit's episode counts)"
+   }
+  },
+  "stock": {
+   "standouts_on_calm_band_origin_days": {
+    "definition": "q_next >= 0.10 on origin days in the calm band (M_pct < 1), realized over stated (not this file's quiet-day definition; shown only beside the audit's wording)",
+    "hits": 59,
+    "n_stock_days": 852,
+    "origin_days": 366,
+    "realized_over_stated": 0.514405
+   },
+   "within_day_auc_weighted": {
+    "definition": "the same daily AUCs weighted by hit x non-hit pairs, or by hits (not the requested equal-weight mean; shown only beside the audit's 'about 0.6')",
+    "hit_weighted": 0.60607,
+    "pair_weighted": 0.594027
+   }
+  }
+ },
+ "what": "Reported-only caveat numbers for the daily messages, from v3's in-sample files (audit of 2026-12-05: F19's band table, F20 item 3's episode rule, C3's origin-defined shock strata, F6's at-risk numbers). Not a test, a trigger or a read statistic; fixed, never updated with live sessions.",
+ "window": {
+  "calendar": "every NYSE session of the window is a row (fearsignal.trading.calendar.scheduled), so the next row is the next session",
+  "first_session": "2023-07-07",
+  "last_session": "2026-11-23",
+  "origin_days": 849,
+  "refuses_rows_after": "2026-11-23",
+  "sessions_with_values": 850
+ }
+}
