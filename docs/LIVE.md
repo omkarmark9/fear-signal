@@ -310,6 +310,52 @@ interim look. It cannot bias the pre-registered read:
 The scoreboard reports per-session counts and Brier scores, not the
 400-session statistics.
 
+**The never-aggregate rule (added 2026-12-05, audit F2+F7, item E).** The
+third bullet above says no test statistic is computed here. Sums or running
+statistics of the per-session scores would compute one by another route:
+summing the two Brier columns, for example, would give P-H2's Brier skill
+score (docs/PREREGISTRATION_v3.md:49) on part of the sample. So from
+2026-12-05 this rule holds. This file holds its master copy; docs/LAYERS.md
+and research/trading/long/LOG.md mirror it.
+
+> until each declared read, no routine, review or audit may sum, average,
+> chart, count wins of, or compute ratios or running statistics from the
+> per-session Brier columns or realized counts against sum(q), tail
+> log-loss/Brier gains, vol QLIKE differences, extra scores, or CW's marks
+> and exits; exempt is what declared code computes (the alarm; F2's harm
+> stop, drift label and read; V1's read; H's tallies; model 2's monitors
+> and read; CW's session-242 look and read).
+
+- What the exemption covers. The parenthesis names the declared rules; the
+  exemption covers the committed code that computes them. It also covers,
+  by name, one view written before this rule:
+  `research/live/extra_scores.py:188-193` pools the extra scores (mean
+  RPS, mean Brier, share inside the 80% range) into EXTRA_SCORES.md on
+  every run. The routine runs the script for its per-outcome score files.
+  The pooled figures are computed but never read, quoted, charted or used
+  before the reads. Removing them is a change to that script (not pinned
+  by layers lock v1), left to a later commit.
+- What the rule does not reach, because none of it is a sum or a
+  statistic of scores: counts of sessions or files (scores written,
+  pending, overdue or lost, as `research/reports/layers_budget.py` counts
+  them); the counts and states in CW's session files; one session's own
+  score line with its direction; and the list of the flagged sessions in
+  a fired alarm's window, each with the direction its own first score
+  records.
+- The audit's own text also exempted "declared checkpoint diagnostics". Its
+  conflict C1 found that exemption circular, so the rule leaves it out.
+
+**What the daily messages quote (2026-12-05).** The messages no longer
+quote a per-session Brier comparison. The scoreboard still records
+`brier_model` and `brier_climatology` for every session, and every scorer
+runs unchanged. The reason: one session is about one observation of the
+day's common shock (lines 257-259), so the comparison mostly reports the
+fear state at the forecast's close (lines 52-59). A correct, skilful model
+loses it on about 45% of sessions after a calm close and on 70-80% after a
+non-calm close (audit estimate (2026-12-05), from v3 in sample and v2 out
+of sample in 2026). docs/DAILY_MESSAGE.md states what the messages quote
+instead.
+
 ## Half-day sessions
 
 On NYSE early-close sessions the model's inputs read quiet. There are about
@@ -349,3 +395,157 @@ Robinhood had not published its daily bar for that session when the
 forecast was scored. It was therefore scored on Yahoo's final bar, and the
 score file records the source. From 2026-12-02 a Robinhood-source score
 waits for Robinhood's own bars instead (guard 5).
+
+## Known limits found by the eval audit (2026-12-05)
+
+Added 2026-12-05, after the audit of that day checked whether each
+evaluation fits its problem: rare 3σ drops that land on the same days, and
+fear in a few persistent episodes. This section changes no rule, forecast,
+score or pinned code above. A number marked "audit estimate (2026-12-05)"
+is the audit's own figure; no committed code computes it. A number from
+`outputs/reports/caveats.json` is written by
+`research/reports/caveat_numbers.py` from v3's in-sample files (849 origin
+days, 2023-07-07..2026-11-20, each scored on the next session; key
+`window`), and its key is given. Every other number is quoted from the line
+cited (a line number without a file is this file's).
+
+**1. What a flag can show (audit F2+F7).**
+- Each flag has a direction. The count flag fires only for too many drops
+  (lines 38-42). The M_pct flag fires when fear rose faster than its
+  analogs (above its range) or faded faster (below it). The directions
+  mean opposite things, so a flag is reported with its direction, read
+  from the score file: `realized_count_ge_3sigma` against
+  `count_range_90`, and `realized_m_pct` against `m_pct_range_90`.
+- Directional null rates per session under correct ranges, in sample (out
+  of sample in brackets). They are audit estimates (2026-12-05), except
+  the count's out-of-sample rate, which is line 43:
+  - count above its range: 5.4-5.8% (8-10%);
+  - M_pct above its range: 5.4-5.5% (7.2%, pseudo-out-of-sample);
+  - M_pct below its range: 1.5-2.0% (3.4%, pseudo-out-of-sample).
+- Under correct ranges, a 20-session window holds 4-5 flags at its 95th
+  percentile (audit estimate (2026-12-05)). The alarm's bar is 9.
+- Neither flag judges q's level, the q ≥ 0.10 bin or the within-day
+  ranking. The count range's 5th percentile is 0 on 99.6% of days (line
+  39), so a q that is too high is never flagged.
+
+**2. What the alarm can see (audit F2+F7).**
+- It cannot see an over-stated q. Audit estimate (2026-12-05), from
+  replays of the live range construction on v3's in-sample outputs, with
+  the target's ±20 sessions left out of the analog pool: the alarm fires
+  within 252 sessions with probability about 0.01-0.03 with a correct q,
+  0.01-0.02 with q twice the truth, 0.03-0.07 with q 1.5 times too low,
+  and 0.27-0.28 with q half the truth (0.11-0.12 within 100 sessions).
+- These replay figures swing with how the analog pool is built. They
+  describe power in q units; lines 279-281 state the rule's operating
+  characteristics.
+- So a firing most likely marks an episode the analog pool lacks. The
+  replays above keep every episode in the pool except the target's own
+  ±20 sessions. In two pseudo-out-of-sample replays the pool held only
+  earlier days. With a correct q, P(alarm within 252 sessions) was then
+  0.00 with the pool cut before 2025-07-01, and 0.90-0.93 with it cut
+  before 2025-01-02, a pool without 2025's episodes (audit estimate
+  (2026-12-05)). A window made mostly of "count above range" flags also
+  fits a q that is too low.
+- A firing is reported with the direction of each flag in its window:
+  the message lists the window's flagged sessions, each with the direction
+  its own first score records (docs/DAILY_MESSAGE.md, Triggers). No
+  committed code splits the flags by direction yet; the audit's optional
+  direction counter (its plan, step 12) would.
+
+**3. How to read the at-risk list (audit F6, item A; conflict C3).**
+The pre-open message lists the names with the highest q_next. In v3's
+in-sample files (`outputs/reports/caveats.json`):
+- The ranking is roughly a trailing-volatility screen. q's within-day AUC
+  averaged 0.574 over 601 days (`at_risk.within_day_auc.mean_auc`; 0.594
+  or 0.606 with days weighted by pairs or by hits,
+  `variants_for_comparison.stock.within_day_auc_weighted`). In 2026 q
+  ranked names within a day no better than an |x| EWMA (audit estimate
+  (2026-12-05)).
+- Each day's top 5 names were hit 1.78 times as often as all names (rate
+  0.0601 against 0.0338, 255 hits in 4,245 name-days;
+  `at_risk.top5.realized_rate_over_all_pairs_rate`). They realized 0.73 of
+  their stated q (`at_risk.top5.realized_over_stated`).
+- Quiet-day standouts, q_next ≥ 0.10 on a day whose mean q_next is below
+  its window median of 0.0315, realized about half their stated q: 0.50,
+  19 hits in 281 stock-days (`at_risk.quiet_day_standouts`).
+- Sessions right after a shock day ran above Σq. Realized drops over Σq
+  were 1.13 after days with at least 5 names at x ≥ 3 (189 sessions), 1.27
+  after at least 10 (83) and 1.50 after at least 20 (37), against 0.99
+  over all 849 (`at_risk.after_shock_days`). These strata are fixed at the
+  origin. Days picked by their own outcome, such as shock days that
+  followed shock days, show much larger ratios under any forecast, so
+  they are not quoted.
+- Fear days and q ≥ 0.10 show no consistent bias (audit estimate
+  (2026-12-05)). Half-days are over-stated (Half-day sessions, above).
+- A P-H2 or P-H2b pass (docs/PREREGISTRATION_v3.md:49-50) certifies pooled
+  and day-level calibration, and that q is better scaled than the |x|
+  EWMA. It does not certify per-name probabilities or the within-day
+  ranking (audit F6, item B; addendum A3 is to state this for the read).
+- Before the read, no routine keeps a running within-day tally of live
+  scores (AUC, top-k hits, within-day slope, Brier split). The within-day
+  slope is a listed P-H2 statistic (docs/PREREGISTRATION_v3.md:49).
+
+**4. Which outputs the read's labels cover (audit F19).**
+- Covered (docs/PREREGISTRATION_v3.md:47-56; verdict mapping, :113-117):
+  M_pct as a fear measure (P-H1, P-H3, P-H3b), q's pooled calibration and
+  skill (P-H2, P-H2b), M's information about basket volatility beyond HAR
+  (P-H4), and returns (P-H5).
+- Not covered: the next session's band probabilities, P(acute or worse),
+  P(calm within 5 sessions), the count's 90% range, the volatility range,
+  and the band line on the action sheet. No label of the read judges them,
+  and a pass does not validate them. `research/live/extra_scores.py`
+  scores three of them, reported and never flagged (lines 60-61).
+- **guard.py's market fallback runs high at panic levels.** With fewer
+  than 40 similar days (`research/live/guard.py:381-383`), the forecast
+  takes the 40 nearest days and re-centres their next-session moves on
+  today's M_pct (guard.py:387-391). At the top of the history this puts
+  stressed-day moves on a panic level, and P(acute or worse)
+  (guard.py:397) comes out high.
+  - In sample, the next session stayed at M_pct ≥ 2 after 4 of 10 closes
+    at ≥ 2.3 (5 episodes by the audit's F20 rule) and after 3 of 6 closes
+    at ≥ 2.5 (`market.after_high_closes`).
+  - A band-transition table on the same days gives P(acute or worse next)
+    0.004 after a calm close (3 of 715 days), 0.038 after an uneasy one (3
+    of 78), 0.167 after a stressed one (6 of 36) and 0.40 after an
+    acute-or-worse one (8 of 20, 7 episodes) (`market.band_transition.rows`).
+  - Audit estimate (2026-12-05): after any close at M_pct ≥ 2.4 the
+    fallback publishes 0.78-0.975. Pseudo-out-of-sample it averaged about
+    0.90 against 0.43 realized, where the band table gives about 0.45.
+    Below M_pct 2.3 it is roughly calibrated and ties the table.
+  - The pinned fallback is not patched: guard.py is under layers lock v1.
+    Any change to the product is a new version, judged on sessions after
+    its own freeze (lines 298-300).
+  - The pre-open message prints P(acute or worse) beside the band table's
+    value for today's band (docs/DAILY_MESSAGE.md).
+
+**5. The alarm after it fires (audit completeness gap 2).**
+- It stays fired by design. It counts the most flags in any 20 scored
+  sessions since the first (`research/live/alarm.py:97`), so a later
+  cluster gives the same verdict.
+- From 2026-12-05 alarm.py also reports `first_fired` (the scored session
+  at which the last 20 scored sessions first held 9 flags, with that
+  window) and `trailing_20` (the flags among the latest 20 scored
+  sessions). trailing_20 is reported only; no rule reads it. So a later
+  cluster stays visible. A late first score for an earlier session, or a
+  change to the declared closures, can still move or clear first_fired
+  (alarm.py:16-20).
+- The stated operating characteristics (lines 279-281) cover 400 scored
+  sessions. After 400 scored sessions this alarm ends, and any later
+  monitoring needs its own declared rule. Run longer, the same rule fires
+  more often by chance: about twice as often by 800 sessions (audit
+  estimate (2026-12-05)).
+- alarm.py itself has no cap: it takes the most flags over every window
+  (alarm.py:97). So the messages stop quoting its verdict once
+  `sessions_scored` passes 400 (docs/DAILY_MESSAGE.md, The tally). A cap
+  in alarm.py is an open item for that script.
+- A new model version gets its own alarm, counted from its own freeze.
+- No lock pins alarm.py (`config/layers_lock.json` pins layers.py,
+  earnings_pit.py, guard.py, livecal.py and fit_layers.py), and its rule
+  was changed once already (line 260). So its SHA-256 is recorded here.
+  research/live/alarm.py as of 2026-12-05:
+  `73ef19b8cc3b75807140fae69c63d0789fa17c3c6310e05d7d55c85a9f3d3c02`
+- The routine checks alarm.py against this value before it reads the
+  alarm. On a mismatch it reports the mismatch and does not read the
+  alarm. A change to alarm.py updates this value in the same commit, with
+  a dated reason here. The rule itself (9 in any 20) is not retuned on
+  live outcomes.
