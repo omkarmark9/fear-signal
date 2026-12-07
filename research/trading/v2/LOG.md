@@ -1258,3 +1258,38 @@ Since 12-02, the work has been logged elsewhere:
 2. Read the daily runs' latest messages.
 3. Restore and finish A3, then merge it outside the run windows.
 4. Then M2, then S.
+
+## 2026-12-07, resumed (22:00 UTC): A3 resumed, M2 started
+
+The user asked to resume work at about 22:00 UTC (17:00 New York), after
+the 12-07 close run (6f456de).
+
+- Production was clean and matched origin at 6f456de. Both daily runs of
+  12-07 ran normally (bb4c20e, 6f456de).
+- **A3.** Run wf_49ee74fb-4ea resumed from its journal. Its 15 finished
+  agents replayed from the journal; TC, its two lenses, its fixer and the
+  final recheck run now. TC's brief now lists 9 traded sessions
+  (2026-11-24..12-07, for a commit before 2026-12-08 09:30 New York). It
+  also says who saw what: the audit and A3's agents were blind to live
+  outcomes; the operator saw the daily messages, one session at a time.
+- **M2.** Run wf_53994c2a-3a9 started in a scratch clone: branch
+  evalfix-m2 at 6f456de, with byte copies of model 2's seven hash-locked
+  inputs, each ending by 2026-11-27. Its tracks:
+  - `research/trading/p21_companions.py` with its pins (F11 A, F12, ND1's
+    episode influence);
+  - `research/trading/monitor_oc_2026.py` (F13's OC sensitivity and review
+    mode, F12's label rates);
+  - `research/reports/nd_firing_basket.py` (F11 C);
+  - the docs known limits (F22, F21, F11 B, F12);
+  - then Amendment 4.
+
+  Amendment 4 and its scripts are committed only after the user chooses
+  F13's route. With no answer by 2026-12-30, the default is (b).
+- Neither run is in production yet. If this session is lost:
+  - restore A3 from `research/checkpoints/2026-12-05/`;
+  - restart M2 from the audit's plan, steps 7 and 9.
+
+**Next.**
+1. Merge A3 before 2026-12-08 06:00 New York (outside the run windows).
+2. Commit M2's docs and basket helper once verified.
+3. Ask the user for F13.
