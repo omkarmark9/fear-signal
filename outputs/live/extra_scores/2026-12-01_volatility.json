@@ -1,0 +1,24 @@
+{
+ "target_session": "2026-12-01",
+ "outcome": "volatility",
+ "source": "yahoo",
+ "target_bars": {
+  "bars": "yahoo"
+ },
+ "scored_at_utc": "2026-12-07T21:49:58Z",
+ "realized_annualized": 0.5547186744252321,
+ "point": 0.5694061597413351,
+ "range_80": [
+  0.39288051627505055,
+  1.0218218076255952
+ ],
+ "inside_80": true,
+ "log_realized_over_point": -0.02613290043121173,
+ "window": [
+  "2026-12-01",
+  "2026-12-02",
+  "2026-12-03",
+  "2026-12-04",
+  "2026-12-07"
+ ]
+}
