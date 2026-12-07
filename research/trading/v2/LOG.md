@@ -1293,3 +1293,14 @@ the 12-07 close run (6f456de).
 1. Merge A3 before 2026-12-08 06:00 New York (outside the run windows).
 2. Commit M2's docs and basket helper once verified.
 3. Ask the user for F13.
+
+## 2026-12-07, decision: F13 route (b) (about 23:40 UTC)
+
+The user answered "No" to audit F13's question: after an ND suspension or
+a second demotion, may a P2-1 claim move ND to Tier 2? That is option
+(b): there is no route back to Tier 2, and Tier 2 would need a further
+declared test. It is also the declared default. Amendment 4 states it.
+
+M2's first run (wf_53994c2a-3a9) was stopped before it wrote any file, so
+that its amendment track writes the user's choice rather than the default.
+M2 restarts from this commit.
