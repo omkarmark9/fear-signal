@@ -147,6 +147,17 @@
   }
  },
  {
-  "target_session": "2026-12-04"
+  "target_session": "2026-12-04",
+  "band": {
+   "source": "robinhood",
+   "target_bars": {
+    "bars": "robinhood",
+    "robinhood_final_through": "2026-12-04"
+   },
+   "scored_at_utc": "2026-12-07T11:15:53Z",
+   "realized": "uneasy",
+   "rps": 0.10229166666666667,
+   "p_realized_band": 0.2833333333333333
+  }
  }
 ]

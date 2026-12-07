@@ -9,6 +9,6 @@ Built by `research/live/extra_scores.py` from the write-once files in `outputs/l
 | 2026-12-01 | uneasy (0.071, 0.48) |  |  |
 | 2026-12-02 | uneasy (0.026, 0.57) |  |  |
 | 2026-12-03 | uneasy (0.048, 0.46) |  |  |
-| 2026-12-04 |  |  |  |
+| 2026-12-04 | uneasy (0.102, 0.28) |  |  |
 
-Sessions with a band outcome: 5; mean RPS 0.044. Calm-within-5 outcomes: 2, mean Brier 0.049. Volatility outcomes: 2, inside the 80% range 100%.
+Sessions with a band outcome: 6; mean RPS 0.053. Calm-within-5 outcomes: 2, mean Brier 0.049. Volatility outcomes: 2, inside the 80% range 100%.
