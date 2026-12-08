@@ -10,7 +10,7 @@ model (calm / stressed / panic) and reports:
 |---|---|
 | `Z`, `F` | stock fear on a standard-normal scale, and 0–100 (`F = 100·Φ(Z)`); bands calm < 1 ≤ uneasy < 1.5 ≤ stressed < 2 ≤ acute fear < 2.5 ≤ panic |
 | `Z_lo`, `Z_hi` | 90% band from parameter uncertainty (block bootstrap) |
-| `q_next` | calibrated probability that tomorrow's low is ≥ 3 own-sigmas below today's close |
+| `q_next` | calibrated probability that tomorrow's low is ≥ 3 own-sigmas below today's close (pooled over names and days; per-name values and the ranking within a day are not certified: A3 in `docs/PREREGISTRATION_v3.md`) |
 | `I` | the stock's fear relative to the other AI stocks that day (robust z) |
 | `breadth` | expected share of AI stocks currently in a stressed or panic regime |
 | `M` | **v3** market fear: logit breadth on a fixed linear yardstick, `(logit breadth − μ)/σ` (v2: the percentile score below) |
