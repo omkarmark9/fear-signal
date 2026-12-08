@@ -1374,3 +1374,20 @@ git history (8bf6aa2, 6b17995). M2's files stay until M2 is merged.
    - Amendment 4 with its scripts, stating F13 = (b).
 2. Then batch S.
 3. The daily runs continue: pre-open 2026-12-08 at 06:12 New York.
+
+## 2026-12-08, work stopped at the user's request (04:13 UTC)
+
+At 23:13 New York on 2026-12-07 the user wrote "Stop all work."
+- Both running workflows were stopped: M2 (run wf_ef98d775-9fe) and
+  the build of batch S's CW items (run wf_b1c22a94-d9e). The 05:30 UTC
+  check-in was disabled.
+- M2: the builds, both verification lenses of every track, and the
+  fixes of MA and MC are done. The fixes of MB and MD were stopped
+  mid-run. ME (Amendment 4), its verification, the recheck and the
+  commits were not started. Nothing of M2 is in production.
+- S: both plans are final. The CW build had written no file, and the
+  model-1 build had not started.
+- The unfinished work, and how to restore it, is in
+  `research/checkpoints/2026-12-08/README.md`.
+- The three daily runs (06:12, 08:38 and 16:47 New York) were left
+  scheduled; the user was asked whether to stop them too.
