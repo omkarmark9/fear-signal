@@ -694,3 +694,166 @@ settled. A score or vol score waits for Robinhood's bars for up to two
 sessions, after which Yahoo's count, so by then the routine has had a full
 session to write the last files. Run step 4 first. The read writes its
 result once to `outputs/live/layers_read.json`.
+
+## Declared 2026-12-05: what F2's promotion switches (audit completeness gap 5)
+
+This section answers the open item at lines 530-552. It was designed on
+pre-sample days only: no F2 sample session, layers file, tail score or
+live outcome was used. It adds no condition to the promotion rule (lines
+205-207). It changes no spec, sample, threshold or pinned code. The read
+and its `promote` flag (`research/live/layers.py:749`) stay as declared.
+It was written on 2026-12-05, saved in git that day in checkpoint
+8bf6aa2, and committed with v3's addendum A3 on 2026-12-07 (New York
+time).
+
+Figures are keys of `outputs/layers_diag/f2_switch_size.json`, written
+by `research/layers_diag/f2_switch_size.py`. Every other number is
+quoted from the line cited (a line number without a file is this
+file's).
+- **The replay.** The script replays q_F2 as `layers._insample_f2` forms
+  it on pre-sample days, with the stored calendar. It covers the 768
+  targets of F2's fit window, 2023-11-01..2026-11-23
+  (`replay.sessions`). It stops unless the replay reproduces the spec's
+  fit block (`replay.reproduces_spec_fit`).
+- **The days measured.** The figures cover the 761 full-day targets
+  (`replay.evaluated_sessions`). The new version keeps v3's raw q on a
+  half-day (below), so nothing switches on the 7 half-days among the 768
+  (`replay.half_day_targets`). They stay in the replay and in both
+  analog pools.
+- **In sample.** The comparisons are in sample, with each target's ±20
+  sessions left out of the analog pool (the `leave_out_20` keys). Heavy
+  report days are the 43 with 9 or more reaction names, the top decile
+  of report days (`groups`).
+
+**What is declared.**
+- **The new version.** It computes q_F2 by F2's pinned spec, not
+  refitted. It is new code, frozen with its own SHA-256 and committed
+  before its first session (docs/LIVE.md:298-300). v3's code, forecasts,
+  scores, flags, alarm and read do not change and keep running beside it.
+  docs/LIVE.md and docs/DAILY_MESSAGE.md change with the version, not
+  before.
+- **From which session.** Its first session is the first live full
+  session whose forecast it writes after its freeze. Until then v3's raw
+  q stays the headline, as now (lines 24-27). No earlier session is
+  re-scored, re-flagged or re-labelled.
+- **Outputs that take q_F2, from that session.**
+  - The at-risk list: the 5 highest q_F2, in place of the 5 highest q
+    (docs/DAILY_MESSAGE.md:267). Every reaction name has q_F2 = p_E
+    (line 101), so ties are ordered by q_v3, then by name. The list marks
+    reaction names and says how many share p_E.
+  - The count's model mean: Σq_F2 over the forecast's names.
+  - The count's 90% range, on the analog basis below, and the count
+    flag: the realized count outside that range (`forecast.score`).
+  - The 9-in-20 alarm: a new one (below).
+  - Not the extra scores: they use no q
+    (`research/live/extra_scores.py:60-87`). M_pct's forecast, range and
+    flag and the volatility forecast do not change either.
+- **Targets without q_F2.** On a half-day (lines 141-143) or without a
+  usable snapshot (lines 163-164), every output keeps v3's raw q and
+  range, labelled so, and its alarm skips the session. Half-days are not
+  in its sample. A session without a snapshot is missing from its test
+  (lines 201-204).
+- **Analog basis: q_F2 replayed on pre-sample days.** It is the second
+  of the two candidates at lines 540-541. The range applies guard.py's
+  similar-day rule (`research/live/guard.py:345-358`) to
+  `layers.f2_history()`: per target 2023-11-01..2026-11-23, Σq_F2 and the
+  realized count. It is the `count_range_F2` every layers file already
+  carries (`research/live/layers.py:355`, `:366`). The pool is fixed: live
+  sessions never join it. Why, from the measurement:
+  - Keying v3's own pool on Σq_F2 is rejected. On heavy report days, 43%
+    of its similar days had a fear origin (M_pct ≥ 1.5 at the close
+    before, as lines 346-347), against 8% of v3's own. Its median q95 is
+    37.0, against v3's 17.55
+    (`analog_window.leave_out_20.{naive,v3}.heavy_report_days`).
+  - The replay has the lowest mean CRPS of the four forms in every group
+    of days (`count_range.leave_out_20.*.*.mean_crps`). CRPS is a proper
+    score of the similar days' whole distribution. Over all days: 3.229,
+    against 3.255 for v3's days rescaled by Σq_F2/Σq_v3 and 3.304 for
+    v3's own range. Rescaled means scaled linearly and capped, as
+    `research/live/guard.py:356` scales; H's binomial thinning
+    (`research/live/layers.py:151`) cannot raise counts. On heavy report
+    days: 5.643 against 5.712. The edge over rescaled is small: paired
+    EWC(8) t −1.31 over all days, −1.84 with the whole pool
+    (`count_range.*.paired_crps.replay_minus_rescaled`).
+  - Both candidates narrow the gap in v3's flags between report days and
+    other days. v3's range flags 7.0% of report days and 3.6% of other
+    days; the replay 6.3% and 6.0%; rescaled 6.3% and 4.8%
+    (`count_range.leave_out_20.*.*.rate`).
+  - Only the replay's range can flag too few drops. Its q05 is above 0 on
+    21% of heavy report days
+    (`count_range.leave_out_20.replay.heavy_report_days.share_days_q05_above_0`).
+    Rescaled counts keep v3's q05 of 0. An over-stated p_E, which a pass
+    does not rule out (lines 416-422), would show as too few drops on
+    those days. v3's range can never flag that (docs/LIVE.md:38-42).
+  - The cost: on heavy report days, 29% of the replay's similar days had
+    a fear origin, and its median q95 is 29.35 (rescaled: 27.62)
+    (`analog_window.leave_out_20.{replay,rescaled}.heavy_report_days`).
+  - The pool's reaction flags come from the stored calendar, fetched
+    after the fact (`research/live/layers.py:367-368`). Its rule also
+    keeps an unverified date whose fiscal quarter has no verified row:
+    one replay stock-day is flagged only by such a row
+    (`replay.reaction_stock_days_from_unverified_rows_only`). Live keys
+    come from point-in-time snapshots, where a tentative date keeps raw q
+    (lines 176-179).
+- **The alarm restarts.** The new version gets its own 9-in-20 alarm,
+  counted from its own freeze (docs/LIVE.md:541). Its first window starts
+  at its first scored session. A session is flagged if the realized count
+  is outside its range or M_pct is outside the unchanged market range
+  (docs/LIVE.md:254-256). v3's flags never enter it, and a fired v3 alarm
+  does not carry over. The rule (docs/LIVE.md:260-262) and its stated
+  operating characteristics (docs/LIVE.md:279-281) are not retuned. It
+  runs for at most 400 of its scored sessions, the span those
+  characteristics cover (docs/LIVE.md:532-536). In the replay its count
+  flag fires on 47 of 761 days, and v3's on 42
+  (`count_range.leave_out_20.{replay,v3}.all_days.flagged`). These are
+  in-sample replays, not null rates. v3's own alarm runs on to its 400
+  scored sessions.
+- **Its test.** F2's declared test (lines 193-204), unchanged: per
+  session, the mean log-loss(q_v3) − log-loss(q_F2) over the guarded
+  score's stocks; EWC(8) against t(8), one-sided at α 0.05; the same
+  missing rule. Its sample is the first 252 live full sessions from its
+  first session. Half-days and declared closures are not targets, and no
+  F2 sample session counts again. It is read once, after its sample, by
+  code committed and declared before its first session.
+- **Its monitors.** F2's harm stop and drift label (lines 208-222) apply
+  to the new version.
+  - **Harm stop.** It counts the new version's own sample sessions only,
+    and is evaluated once 126 of them count (lines 208-211). If it fires,
+    v3's raw q is the headline again from the next forecast until a new
+    version is declared, and the new alarm stops.
+  - **Drift label.** It keeps the window of lines 214-221: the 252 live
+    sessions ending at the origin. From the new version's first session
+    on, a session adds the reaction rows and hits of the new version's
+    tail score of it. An earlier session adds those of F2's tail score of
+    it. Only tail scores that count (What counts) add rows. The label is a
+    display state, so F2's sample sessions may serve in it; they count
+    again in no test.
+  - **A monitor that fails.** If computing the harm stop or the drift
+    label fails (lines 234-236), the error is recorded. That forecast's
+    outputs keep v3's raw q and range, labelled so, and the new alarm
+    skips the session. The session still counts in the test.
+  - In every case q_F2 is still computed, written and scored, so its read
+    is not impaired. Apart from targets without q_F2, only the harm stop,
+    a monitor that fails (for that forecast only) or a new declared
+    version changes the headline.
+  - As for F2 (lines 435-443), no live reaction-row tally of its sample
+    is reported before its read. Messages show its states and the
+    label's on/off state, never the trailing rate or the harm-stop t.
+  - A failed read is written "not shown at this power" (line 433).
+- **The switch on pre-sample days** (`switch`, `at_risk_top5`).
+  - Days without a report (332): every q's logit moves by d_N (line 103).
+    Σq_F2 is 0.871-0.884 of Σq_v3, lower by 0.25 to 1.79 (median 0.48).
+  - Report days (429): D = Σq_F2 − Σq_v3 has median +0.21 and 95th
+    percentile +2.66.
+  - Heavy report days (43): D runs from +1.04 to +4.81 (median +2.66).
+    Σq_F2 is 1.56 times Σq_v3 at the median, and 2.72 at most.
+  - The heaviest (`switch.heaviest_10_report_days`): 2024-11-07, 17
+    reaction names, Σq 4.09 to 8.90, realized 2; 2026-08-06, 17, 4.67 to
+    9.31, realized 6; 2025-07-31, 16, 2.77 to 7.55, realized 10, above
+    v3's q95 of 8.0 (the replay's q95 is 29.35).
+  - Keyed on Σq_F2, guard.py's similar days change on 98.3% of days in
+    v3's pool (median Jaccard overlap 0.62), and on every day in the
+    replay's pool (0.54) (`analog_window.leave_out_20`).
+  - The at-risk list changes on 98.1% of report days and never on other
+    days. On report days it holds 2.9 reaction names on average; on heavy
+    report days, only reaction names.

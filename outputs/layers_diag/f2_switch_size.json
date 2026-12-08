@@ -1,0 +1,1932 @@
+{
+ "analog_window": {
+  "fear_origin": "M_pct >= 1.5 at the close before the similar day's target",
+  "forms": {
+   "naive": "key sum q_F2, v3's pool",
+   "replay": "key sum q_F2, pool of q_F2 replayed on 2023-11-01..2026-11-23 (layers.f2_history; count_range_F2 in every layers file)",
+   "rescaled": "v3's window, counts times sum q_F2 / sum q_v3, capped at the names: linear scaling, as guard.py:356 (H's binomial thinning, layers.py:151, cannot raise counts)",
+   "v3": "key sum q_v3, v3's pool (forecast.history()): the range published now"
+  },
+  "full_pool": {
+   "naive": {
+    "all_days": {
+     "days": 761,
+     "jaccard_with_v3": {
+      "days": 761,
+      "mean": 0.62668,
+      "p10": 0.311927,
+      "p50": 0.627409,
+      "p90": 0.924471
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.068654,
+     "q95": {
+      "days": 761,
+      "mean": 18.160205,
+      "p10": 8.0,
+      "p50": 13.9,
+      "p90": 32.0
+     },
+     "q95_minus_v3_q95": {
+      "days": 761,
+      "max": 55.260497,
+      "mean": 1.272364,
+      "min": -28.25,
+      "p10": -4.0,
+      "p50": -0.1141,
+      "p90": 8.7
+     },
+     "share_fallback": 0.026281,
+     "share_q95_changed": 0.879106,
+     "share_similar_days_changed": 0.984231
+    },
+    "heavy_report_days": {
+     "days": 43,
+     "jaccard_with_v3": {
+      "days": 43,
+      "mean": 0.123344,
+      "p10": 0.0,
+      "p50": 0.076705,
+      "p90": 0.301244
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.435694,
+     "q95": {
+      "days": 43,
+      "mean": 47.138385,
+      "p10": 26.12,
+      "p50": 37.3,
+      "p90": 77.85794
+     },
+     "q95_minus_v3_q95": {
+      "days": 43,
+      "max": 55.260497,
+      "mean": 26.385959,
+      "min": 8.346133,
+      "p10": 13.8,
+      "p50": 20.0,
+      "p90": 48.29
+     },
+     "share_fallback": 0.116279,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.976744
+    },
+    "non_report_days": {
+     "days": 332,
+     "jaccard_with_v3": {
+      "days": 332,
+      "mean": 0.604664,
+      "p10": 0.504703,
+      "p50": 0.617623,
+      "p90": 0.677776
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.025387,
+     "q95": {
+      "days": 332,
+      "mean": 13.3533,
+      "p10": 7.0,
+      "p50": 9.4,
+      "p90": 21.515
+     },
+     "q95_minus_v3_q95": {
+      "days": 332,
+      "max": 1.4,
+      "mean": -2.52457,
+      "min": -24.85,
+      "p10": -5.235,
+      "p50": -2.0,
+      "p90": 0.1
+     },
+     "share_fallback": 0.039157,
+     "share_q95_changed": 0.888554,
+     "share_similar_days_changed": 0.98494
+    },
+    "report_days": {
+     "days": 429,
+     "jaccard_with_v3": {
+      "days": 429,
+      "mean": 0.643718,
+      "p10": 0.135238,
+      "p50": 0.760331,
+      "p90": 0.967868
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.102138,
+     "q95": {
+      "days": 429,
+      "mean": 21.880234,
+      "p10": 8.0,
+      "p50": 19.0,
+      "p90": 37.06
+     },
+     "q95_minus_v3_q95": {
+      "days": 429,
+      "max": 55.260497,
+      "mean": 4.210784,
+      "min": -28.25,
+      "p10": -2.41,
+      "p50": 0.85,
+      "p90": 13.76
+     },
+     "share_fallback": 0.016317,
+     "share_q95_changed": 0.871795,
+     "share_similar_days_changed": 0.983683
+    }
+   },
+   "replay": {
+    "all_days": {
+     "days": 761,
+     "jaccard_with_v3": {
+      "days": 761,
+      "mean": 0.494019,
+      "p10": 0.261278,
+      "p50": 0.549356,
+      "p90": 0.609375
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.05723,
+     "q95": {
+      "days": 761,
+      "mean": 16.882013,
+      "p10": 5.25,
+      "p50": 14.1,
+      "p90": 26.3
+     },
+     "q95_minus_v3_q95": {
+      "days": 761,
+      "max": 50.1,
+      "mean": -0.005827,
+      "min": -38.017248,
+      "p10": -4.0,
+      "p50": -1.75,
+      "p90": 8.0
+     },
+     "share_fallback": 0.011827,
+     "share_q95_changed": 0.980289,
+     "share_similar_days_changed": 1.0
+    },
+    "heavy_report_days": {
+     "days": 43,
+     "jaccard_with_v3": {
+      "days": 43,
+      "mean": 0.142942,
+      "p10": 0.055067,
+      "p50": 0.13578,
+      "p90": 0.28372
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.289369,
+     "q95": {
+      "days": 43,
+      "mean": 38.283499,
+      "p10": 25.2,
+      "p50": 33.85,
+      "p90": 63.27
+     },
+     "q95_minus_v3_q95": {
+      "days": 43,
+      "max": 50.1,
+      "mean": 17.531073,
+      "min": 3.8,
+      "p10": 7.61,
+      "p50": 14.95,
+      "p90": 28.05
+     },
+     "share_fallback": 0.046512,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 1.0
+    },
+    "non_report_days": {
+     "days": 332,
+     "jaccard_with_v3": {
+      "days": 332,
+      "mean": 0.572112,
+      "p10": 0.529915,
+      "p50": 0.582901,
+      "p90": 0.610113
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.023521,
+     "q95": {
+      "days": 332,
+      "mean": 12.534694,
+      "p10": 5.0,
+      "p50": 7.0,
+      "p90": 24.39
+     },
+     "q95_minus_v3_q95": {
+      "days": 332,
+      "max": 0.85,
+      "mean": -3.343176,
+      "min": -29.953106,
+      "p10": -4.195,
+      "p50": -3.0,
+      "p90": -1.355
+     },
+     "share_fallback": 0.018072,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 1.0
+    },
+    "report_days": {
+     "days": 429,
+     "jaccard_with_v3": {
+      "days": 429,
+      "mean": 0.433584,
+      "p10": 0.154827,
+      "p50": 0.487805,
+      "p90": 0.607887
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.083317,
+     "q95": {
+      "days": 429,
+      "mean": 20.246372,
+      "p10": 6.75,
+      "p50": 19.0,
+      "p90": 29.2
+     },
+     "q95_minus_v3_q95": {
+      "days": 429,
+      "max": 50.1,
+      "mean": 2.576922,
+      "min": -38.017248,
+      "p10": -3.0,
+      "p50": 0.45,
+      "p90": 11.96
+     },
+     "share_fallback": 0.006993,
+     "share_q95_changed": 0.965035,
+     "share_similar_days_changed": 1.0
+    }
+   },
+   "rescaled": {
+    "all_days": {
+     "days": 761,
+     "jaccard_with_v3": {
+      "days": 761,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.050425,
+     "q95": {
+      "days": 761,
+      "mean": 17.085528,
+      "p10": 6.981755,
+      "p50": 13.985587,
+      "p90": 28.736831
+     },
+     "q95_minus_v3_q95": {
+      "days": 761,
+      "max": 17.023344,
+      "mean": 0.197687,
+      "min": -14.382032,
+      "p10": -2.846445,
+      "p50": -1.015313,
+      "p90": 4.878286
+     },
+     "share_fallback": 0.014455,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.0
+    },
+    "heavy_report_days": {
+     "days": 43,
+     "jaccard_with_v3": {
+      "days": 43,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.079777,
+     "q95": {
+      "days": 43,
+      "mean": 31.205896,
+      "p10": 17.6631,
+      "p50": 28.320219,
+      "p90": 40.713127
+     },
+     "q95_minus_v3_q95": {
+      "days": 43,
+      "max": 17.023344,
+      "mean": 10.453471,
+      "min": 6.44213,
+      "p10": 7.137966,
+      "p50": 10.431995,
+      "p90": 14.657833
+     },
+     "share_fallback": 0.023256,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.0
+    },
+    "non_report_days": {
+     "days": 332,
+     "jaccard_with_v3": {
+      "days": 332,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.043565,
+     "q95": {
+      "days": 332,
+      "mean": 13.888797,
+      "p10": 6.974804,
+      "p50": 9.457478,
+      "p90": 22.54998
+     },
+     "q95_minus_v3_q95": {
+      "days": 332,
+      "max": -0.730728,
+      "mean": -1.989072,
+      "min": -14.382032,
+      "p10": -3.228567,
+      "p50": -1.377256,
+      "p90": -1.020196
+     },
+     "share_fallback": 0.021084,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.0
+    },
+    "report_days": {
+     "days": 429,
+     "jaccard_with_v3": {
+      "days": 429,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.055734,
+     "q95": {
+      "days": 429,
+      "mean": 19.559454,
+      "p10": 8.469843,
+      "p50": 17.36831,
+      "p90": 31.850674
+     },
+     "q95_minus_v3_q95": {
+      "days": 429,
+      "max": 17.023344,
+      "mean": 1.890005,
+      "min": -6.748832,
+      "p10": -1.46386,
+      "p50": 0.64304,
+      "p90": 6.732576
+     },
+     "share_fallback": 0.009324,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.0
+    }
+   },
+   "v3": {
+    "all_days": {
+     "days": 761,
+     "jaccard_with_v3": {
+      "days": 761,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.050425,
+     "q95": {
+      "days": 761,
+      "mean": 16.88784,
+      "p10": 8.0,
+      "p50": 13.0,
+      "p90": 26.5
+     },
+     "q95_minus_v3_q95": {
+      "days": 761,
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "share_fallback": 0.014455,
+     "share_q95_changed": 0.0,
+     "share_similar_days_changed": 0.0
+    },
+    "heavy_report_days": {
+     "days": 43,
+     "jaccard_with_v3": {
+      "days": 43,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.079777,
+     "q95": {
+      "days": 43,
+      "mean": 20.752426,
+      "p10": 10.09,
+      "p50": 17.15,
+      "p90": 30.16
+     },
+     "q95_minus_v3_q95": {
+      "days": 43,
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "share_fallback": 0.023256,
+     "share_q95_changed": 0.0,
+     "share_similar_days_changed": 0.0
+    },
+    "non_report_days": {
+     "days": 332,
+     "jaccard_with_v3": {
+      "days": 332,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.043565,
+     "q95": {
+      "days": 332,
+      "mean": 15.87787,
+      "p10": 8.0,
+      "p50": 10.825,
+      "p90": 25.785
+     },
+     "q95_minus_v3_q95": {
+      "days": 332,
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "share_fallback": 0.021084,
+     "share_q95_changed": 0.0,
+     "share_similar_days_changed": 0.0
+    },
+    "report_days": {
+     "days": 429,
+     "jaccard_with_v3": {
+      "days": 429,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.055734,
+     "q95": {
+      "days": 429,
+      "mean": 17.669449,
+      "p10": 8.0,
+      "p50": 14.95,
+      "p90": 28.04
+     },
+     "q95_minus_v3_q95": {
+      "days": 429,
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "share_fallback": 0.009324,
+     "share_q95_changed": 0.0,
+     "share_similar_days_changed": 0.0
+    }
+   }
+  },
+  "leave_out_20": {
+   "naive": {
+    "all_days": {
+     "days": 761,
+     "jaccard_with_v3": {
+      "days": 761,
+      "mean": 0.624316,
+      "p10": 0.3125,
+      "p50": 0.624481,
+      "p90": 0.917293
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.066325,
+     "q95": {
+      "days": 761,
+      "mean": 18.002276,
+      "p10": 8.0,
+      "p50": 13.8,
+      "p90": 32.0
+     },
+     "q95_minus_v3_q95": {
+      "days": 761,
+      "max": 55.510497,
+      "mean": 1.213883,
+      "min": -40.553106,
+      "p10": -4.4,
+      "p50": -0.1,
+      "p90": 8.65
+     },
+     "share_fallback": 0.034166,
+     "share_q95_changed": 0.881735,
+     "share_similar_days_changed": 0.982917
+    },
+    "heavy_report_days": {
+     "days": 43,
+     "jaccard_with_v3": {
+      "days": 43,
+      "mean": 0.125752,
+      "p10": 0.0,
+      "p50": 0.077844,
+      "p90": 0.269569
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.428849,
+     "q95": {
+      "days": 43,
+      "mean": 46.296644,
+      "p10": 26.76,
+      "p50": 37.0,
+      "p90": 77.024928
+     },
+     "q95_minus_v3_q95": {
+      "days": 43,
+      "max": 55.510497,
+      "mean": 25.550611,
+      "min": 7.922931,
+      "p10": 13.34,
+      "p50": 21.25,
+      "p90": 49.1
+     },
+     "share_fallback": 0.116279,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.976744
+    },
+    "non_report_days": {
+     "days": 332,
+     "jaccard_with_v3": {
+      "days": 332,
+      "mean": 0.601948,
+      "p10": 0.490405,
+      "p50": 0.612267,
+      "p90": 0.679887
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.023477,
+     "q95": {
+      "days": 332,
+      "mean": 13.084747,
+      "p10": 7.0,
+      "p50": 9.75,
+      "p90": 19.845
+     },
+     "q95_minus_v3_q95": {
+      "days": 332,
+      "max": 1.8,
+      "mean": -2.681968,
+      "min": -40.553106,
+      "p10": -5.645,
+      "p50": -2.0,
+      "p90": 0.095
+     },
+     "share_fallback": 0.057229,
+     "share_q95_changed": 0.903614,
+     "share_similar_days_changed": 0.981928
+    },
+    "report_days": {
+     "days": 429,
+     "jaccard_with_v3": {
+      "days": 429,
+      "mean": 0.641626,
+      "p10": 0.134051,
+      "p50": 0.7575,
+      "p90": 0.965517
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.099485,
+     "q95": {
+      "days": 429,
+      "mean": 21.807916,
+      "p10": 8.0,
+      "p50": 19.0,
+      "p90": 36.8
+     },
+     "q95_minus_v3_q95": {
+      "days": 429,
+      "max": 55.510497,
+      "mean": 4.228854,
+      "min": -38.35,
+      "p10": -2.32,
+      "p50": 0.45,
+      "p90": 14.41
+     },
+     "share_fallback": 0.016317,
+     "share_q95_changed": 0.864802,
+     "share_similar_days_changed": 0.983683
+    }
+   },
+   "replay": {
+    "all_days": {
+     "days": 761,
+     "jaccard_with_v3": {
+      "days": 761,
+      "mean": 0.480932,
+      "p10": 0.252302,
+      "p50": 0.536058,
+      "p90": 0.598214
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.054626,
+     "q95": {
+      "days": 761,
+      "mean": 16.549385,
+      "p10": 5.35,
+      "p50": 14.1,
+      "p90": 26.0
+     },
+     "q95_minus_v3_q95": {
+      "days": 761,
+      "max": 54.1,
+      "mean": -0.239008,
+      "min": -57.303106,
+      "p10": -4.4,
+      "p50": -1.85,
+      "p90": 7.8
+     },
+     "share_fallback": 0.015769,
+     "share_q95_changed": 0.973719,
+     "share_similar_days_changed": 1.0
+    },
+    "heavy_report_days": {
+     "days": 43,
+     "jaccard_with_v3": {
+      "days": 43,
+      "mean": 0.134972,
+      "p10": 0.050015,
+      "p50": 0.133333,
+      "p90": 0.268235
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.287461,
+     "q95": {
+      "days": 43,
+      "mean": 37.402332,
+      "p10": 25.03,
+      "p50": 29.35,
+      "p90": 62.1
+     },
+     "q95_minus_v3_q95": {
+      "days": 43,
+      "max": 54.1,
+      "mean": 16.656299,
+      "min": -5.25,
+      "p10": 4.55,
+      "p50": 15.15,
+      "p90": 30.178337
+     },
+     "share_fallback": 0.046512,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 1.0
+    },
+    "non_report_days": {
+     "days": 332,
+     "jaccard_with_v3": {
+      "days": 332,
+      "mean": 0.555694,
+      "p10": 0.514627,
+      "p50": 0.564517,
+      "p90": 0.598197
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.020787,
+     "q95": {
+      "days": 332,
+      "mean": 12.130379,
+      "p10": 5.0,
+      "p50": 7.025,
+      "p90": 23.45
+     },
+     "q95_minus_v3_q95": {
+      "days": 332,
+      "max": 0.0,
+      "mean": -3.636337,
+      "min": -57.303106,
+      "p10": -4.7,
+      "p50": -3.0,
+      "p90": -1.4
+     },
+     "share_fallback": 0.027108,
+     "share_q95_changed": 0.993976,
+     "share_similar_days_changed": 1.0
+    },
+    "report_days": {
+     "days": 429,
+     "jaccard_with_v3": {
+      "days": 429,
+      "mean": 0.423075,
+      "p10": 0.144988,
+      "p50": 0.47619,
+      "p90": 0.59812
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.080814,
+     "q95": {
+      "days": 429,
+      "mean": 19.969223,
+      "p10": 7.0,
+      "p50": 19.25,
+      "p90": 27.66
+     },
+     "q95_minus_v3_q95": {
+      "days": 429,
+      "max": 54.1,
+      "mean": 2.390161,
+      "min": -37.95,
+      "p10": -3.05,
+      "p50": 0.6,
+      "p90": 11.12
+     },
+     "share_fallback": 0.006993,
+     "share_q95_changed": 0.958042,
+     "share_similar_days_changed": 1.0
+    }
+   },
+   "rescaled": {
+    "all_days": {
+     "days": 761,
+     "jaccard_with_v3": {
+      "days": 761,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.047996,
+     "q95": {
+      "days": 761,
+      "mean": 16.990123,
+      "p10": 6.984687,
+      "p50": 14.024305,
+      "p90": 28.64087
+     },
+     "q95_minus_v3_q95": {
+      "days": 761,
+      "max": 17.908778,
+      "mean": 0.20173,
+      "min": -13.544881,
+      "p10": -2.525363,
+      "p50": -1.018245,
+      "p90": 4.698618
+     },
+     "share_fallback": 0.017083,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.0
+    },
+    "heavy_report_days": {
+     "days": 43,
+     "jaccard_with_v3": {
+      "days": 43,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.076298,
+     "q95": {
+      "days": 43,
+      "mean": 31.2321,
+      "p10": 18.559026,
+      "p50": 27.617735,
+      "p90": 40.21
+     },
+     "q95_minus_v3_q95": {
+      "days": 43,
+      "max": 17.908778,
+      "mean": 10.486068,
+      "min": 6.577025,
+      "p10": 7.031951,
+      "p50": 9.652538,
+      "p90": 14.545657
+     },
+     "share_fallback": 0.046512,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.0
+    },
+    "non_report_days": {
+     "days": 332,
+     "jaccard_with_v3": {
+      "days": 332,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.041092,
+     "q95": {
+      "days": 332,
+      "mean": 13.791094,
+      "p10": 6.974821,
+      "p50": 9.238108,
+      "p90": 22.686407
+     },
+     "q95_minus_v3_q95": {
+      "days": 332,
+      "max": -0.631774,
+      "mean": -1.975622,
+      "min": -13.544881,
+      "p10": -3.2263,
+      "p50": -1.336892,
+      "p90": -1.021571
+     },
+     "share_fallback": 0.024096,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.0
+    },
+    "report_days": {
+     "days": 429,
+     "jaccard_with_v3": {
+      "days": 429,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.053339,
+     "q95": {
+      "days": 429,
+      "mean": 19.465829,
+      "p10": 8.728258,
+      "p50": 17.268506,
+      "p90": 31.661794
+     },
+     "q95_minus_v3_q95": {
+      "days": 429,
+      "max": 17.908778,
+      "mean": 1.886768,
+      "min": -6.872565,
+      "p10": -1.535159,
+      "p50": 0.651991,
+      "p90": 6.753628
+     },
+     "share_fallback": 0.011655,
+     "share_q95_changed": 1.0,
+     "share_similar_days_changed": 0.0
+    }
+   },
+   "v3": {
+    "all_days": {
+     "days": 761,
+     "jaccard_with_v3": {
+      "days": 761,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.047996,
+     "q95": {
+      "days": 761,
+      "mean": 16.788393,
+      "p10": 8.0,
+      "p50": 13.0,
+      "p90": 26.3
+     },
+     "q95_minus_v3_q95": {
+      "days": 761,
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "share_fallback": 0.017083,
+     "share_q95_changed": 0.0,
+     "share_similar_days_changed": 0.0
+    },
+    "heavy_report_days": {
+     "days": 43,
+     "jaccard_with_v3": {
+      "days": 43,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.076298,
+     "q95": {
+      "days": 43,
+      "mean": 20.746032,
+      "p10": 10.2,
+      "p50": 17.55,
+      "p90": 28.11
+     },
+     "q95_minus_v3_q95": {
+      "days": 43,
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "share_fallback": 0.046512,
+     "share_q95_changed": 0.0,
+     "share_similar_days_changed": 0.0
+    },
+    "non_report_days": {
+     "days": 332,
+     "jaccard_with_v3": {
+      "days": 332,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.041092,
+     "q95": {
+      "days": 332,
+      "mean": 15.766716,
+      "p10": 8.0,
+      "p50": 10.575,
+      "p90": 25.95
+     },
+     "q95_minus_v3_q95": {
+      "days": 332,
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "share_fallback": 0.024096,
+     "share_q95_changed": 0.0,
+     "share_similar_days_changed": 0.0
+    },
+    "report_days": {
+     "days": 429,
+     "jaccard_with_v3": {
+      "days": 429,
+      "mean": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0
+     },
+     "mean_share_of_similar_days_with_fear_origin": 0.053339,
+     "q95": {
+      "days": 429,
+      "mean": 17.579062,
+      "p10": 8.0,
+      "p50": 14.45,
+      "p90": 27.28
+     },
+     "q95_minus_v3_q95": {
+      "days": 429,
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "share_fallback": 0.011655,
+     "share_q95_changed": 0.0,
+     "share_similar_days_changed": 0.0
+    }
+   }
+  },
+  "rule": "guard.analog_counts: days whose model mean is within +-25% of the key, or the 40 nearest by |log model mean| (counts scaled by the ratio of model means, capped at the names) when fewer than 40; q05 and q95 by forecast._q"
+ },
+ "at_risk_top5": {
+  "all_days": {
+   "days": 761,
+   "mean_reaction_names_in_F2_list": 1.613666,
+   "share_days_F2_list_all_reaction_names": 0.170828,
+   "share_days_list_changed": 0.553219
+  },
+  "heavy_report_days": {
+   "days": 43,
+   "mean_reaction_names_in_F2_list": 5.0,
+   "share_days_F2_list_all_reaction_names": 1.0,
+   "share_days_list_changed": 1.0
+  },
+  "non_report_days": {
+   "days": 332,
+   "mean_reaction_names_in_F2_list": 0.0,
+   "share_days_F2_list_all_reaction_names": 0.0,
+   "share_days_list_changed": 0.0
+  },
+  "report_days": {
+   "days": 429,
+   "mean_reaction_names_in_F2_list": 2.862471,
+   "share_days_F2_list_all_reaction_names": 0.30303,
+   "share_days_list_changed": 0.981352
+  },
+  "rule": "the 5 highest q among the day's scored names; by q_F2, ties (every reaction name has q_F2 = p_E) ordered by q_v3, then by name"
+ },
+ "calendar": {
+  "dropped_dated_after_cut": 3,
+  "dropped_without_date": 0,
+  "rows_kept": 1654,
+  "rows_read": 1657,
+  "rule": "rows dated after the cut are dropped as the calendar is read; the kept rows go to fit_layers.reaction_sessions (trading/explore.py's rule)"
+ },
+ "code_sha256": {
+  "research/layers_diag/f2_switch_size.py": "0043fba92deb9eaac1b4e7dd2d52ed0f4ed8b3a928c36c451b08175e88aaba82",
+  "research/live/fit_layers.py": "9fa8c6e86adec87eb5c0fe01267773772b76343227826702389b312300e2eb71",
+  "research/live/guard.py": "28312aabffa43239cfece4e741df388881b0eff2ce596bdf93dae921f848a395",
+  "research/live/layers.py": "8444565c423dd0b09738be0a805c7b0e512d869adf1b568544936cef9e61f6bd",
+  "src/fearsignal/forecast.py": "f749af67d3d7ecb57383b6033702842d600c43a86b924bd95113d107b2f76462",
+  "src/fearsignal/trading/explore.py": "1184f94494061fc3f13985631bf091bc6bf5c43660a449918d25ff00267ba7f5"
+ },
+ "count_range": {
+  "full_pool": {
+   "naive": {
+    "all_days": {
+     "above_q95": 38,
+     "below_q05": 0,
+     "days": 761,
+     "flagged": 38,
+     "mean_crps": 3.206992,
+     "rate": 0.049934,
+     "rate_above_q95": 0.049934,
+     "share_days_q05_above_0": 0.0
+    },
+    "heavy_report_days": {
+     "above_q95": 1,
+     "below_q05": 0,
+     "days": 43,
+     "flagged": 1,
+     "mean_crps": 5.662829,
+     "rate": 0.023256,
+     "rate_above_q95": 0.023256,
+     "share_days_q05_above_0": 0.0
+    },
+    "non_report_days": {
+     "above_q95": 16,
+     "below_q05": 0,
+     "days": 332,
+     "flagged": 16,
+     "mean_crps": 3.192132,
+     "rate": 0.048193,
+     "rate_above_q95": 0.048193,
+     "share_days_q05_above_0": 0.0
+    },
+    "report_days": {
+     "above_q95": 22,
+     "below_q05": 0,
+     "days": 429,
+     "flagged": 22,
+     "mean_crps": 3.218493,
+     "rate": 0.051282,
+     "rate_above_q95": 0.051282,
+     "share_days_q05_above_0": 0.0
+    }
+   },
+   "paired_crps": {
+    "naive_minus_v3": {
+     "ewc8_t_all_days": -1.632718,
+     "mean_all_days": -0.052785,
+     "mean_heavy_report_days": -0.517283,
+     "mean_non_report_days": 0.00644,
+     "mean_report_days": -0.098618,
+     "share_days_first_lower": 0.607096
+    },
+    "replay_minus_naive": {
+     "ewc8_t_all_days": -1.24857,
+     "mean_all_days": -0.029182,
+     "mean_heavy_report_days": -0.187119,
+     "mean_non_report_days": -0.039365,
+     "mean_report_days": -0.021302,
+     "share_days_first_lower": 0.61498
+    },
+    "replay_minus_rescaled": {
+     "ewc8_t_all_days": -1.844847,
+     "mean_all_days": -0.038071,
+     "mean_heavy_report_days": -0.236837,
+     "mean_non_report_days": -0.035454,
+     "mean_report_days": -0.040097,
+     "share_days_first_lower": 0.605782
+    },
+    "replay_minus_v3": {
+     "ewc8_t_all_days": -3.074889,
+     "mean_all_days": -0.081967,
+     "mean_heavy_report_days": -0.704402,
+     "mean_non_report_days": -0.032925,
+     "mean_report_days": -0.11992,
+     "share_days_first_lower": 0.61498
+    },
+    "rescaled_minus_v3": {
+     "ewc8_t_all_days": -2.158488,
+     "mean_all_days": -0.043896,
+     "mean_heavy_report_days": -0.467564,
+     "mean_non_report_days": 0.00253,
+     "mean_report_days": -0.079824,
+     "share_days_first_lower": 0.624179
+    }
+   },
+   "replay": {
+    "all_days": {
+     "above_q95": 44,
+     "below_q05": 1,
+     "days": 761,
+     "flagged": 45,
+     "mean_crps": 3.17781,
+     "rate": 0.059133,
+     "rate_above_q95": 0.057819,
+     "share_days_q05_above_0": 0.026281
+    },
+    "heavy_report_days": {
+     "above_q95": 2,
+     "below_q05": 1,
+     "days": 43,
+     "flagged": 3,
+     "mean_crps": 5.475711,
+     "rate": 0.069767,
+     "rate_above_q95": 0.046512,
+     "share_days_q05_above_0": 0.209302
+    },
+    "non_report_days": {
+     "above_q95": 19,
+     "below_q05": 0,
+     "days": 332,
+     "flagged": 19,
+     "mean_crps": 3.152767,
+     "rate": 0.057229,
+     "rate_above_q95": 0.057229,
+     "share_days_q05_above_0": 0.018072
+    },
+    "report_days": {
+     "above_q95": 25,
+     "below_q05": 1,
+     "days": 429,
+     "flagged": 26,
+     "mean_crps": 3.197191,
+     "rate": 0.060606,
+     "rate_above_q95": 0.058275,
+     "share_days_q05_above_0": 0.032634
+    }
+   },
+   "rescaled": {
+    "all_days": {
+     "above_q95": 42,
+     "below_q05": 0,
+     "days": 761,
+     "flagged": 42,
+     "mean_crps": 3.215881,
+     "rate": 0.055191,
+     "rate_above_q95": 0.055191,
+     "share_days_q05_above_0": 0.0
+    },
+    "heavy_report_days": {
+     "above_q95": 2,
+     "below_q05": 0,
+     "days": 43,
+     "flagged": 2,
+     "mean_crps": 5.712548,
+     "rate": 0.046512,
+     "rate_above_q95": 0.046512,
+     "share_days_q05_above_0": 0.0
+    },
+    "non_report_days": {
+     "above_q95": 16,
+     "below_q05": 0,
+     "days": 332,
+     "flagged": 16,
+     "mean_crps": 3.188221,
+     "rate": 0.048193,
+     "rate_above_q95": 0.048193,
+     "share_days_q05_above_0": 0.0
+    },
+    "report_days": {
+     "above_q95": 26,
+     "below_q05": 0,
+     "days": 429,
+     "flagged": 26,
+     "mean_crps": 3.237287,
+     "rate": 0.060606,
+     "rate_above_q95": 0.060606,
+     "share_days_q05_above_0": 0.0
+    }
+   },
+   "v3": {
+    "all_days": {
+     "above_q95": 40,
+     "below_q05": 0,
+     "days": 761,
+     "flagged": 40,
+     "mean_crps": 3.259777,
+     "rate": 0.052562,
+     "rate_above_q95": 0.052562,
+     "share_days_q05_above_0": 0.0
+    },
+    "heavy_report_days": {
+     "above_q95": 4,
+     "below_q05": 0,
+     "days": 43,
+     "flagged": 4,
+     "mean_crps": 6.180112,
+     "rate": 0.093023,
+     "rate_above_q95": 0.093023,
+     "share_days_q05_above_0": 0.0
+    },
+    "non_report_days": {
+     "above_q95": 11,
+     "below_q05": 0,
+     "days": 332,
+     "flagged": 11,
+     "mean_crps": 3.185692,
+     "rate": 0.033133,
+     "rate_above_q95": 0.033133,
+     "share_days_q05_above_0": 0.0
+    },
+    "report_days": {
+     "above_q95": 29,
+     "below_q05": 0,
+     "days": 429,
+     "flagged": 29,
+     "mean_crps": 3.317111,
+     "rate": 0.067599,
+     "rate_above_q95": 0.067599,
+     "share_days_q05_above_0": 0.0
+    }
+   }
+  },
+  "leave_out_20": {
+   "naive": {
+    "all_days": {
+     "above_q95": 43,
+     "below_q05": 0,
+     "days": 761,
+     "flagged": 43,
+     "mean_crps": 3.245127,
+     "rate": 0.056505,
+     "rate_above_q95": 0.056505,
+     "share_days_q05_above_0": 0.0
+    },
+    "heavy_report_days": {
+     "above_q95": 2,
+     "below_q05": 0,
+     "days": 43,
+     "flagged": 2,
+     "mean_crps": 5.75089,
+     "rate": 0.046512,
+     "rate_above_q95": 0.046512,
+     "share_days_q05_above_0": 0.0
+    },
+    "non_report_days": {
+     "above_q95": 17,
+     "below_q05": 0,
+     "days": 332,
+     "flagged": 17,
+     "mean_crps": 3.245239,
+     "rate": 0.051205,
+     "rate_above_q95": 0.051205,
+     "share_days_q05_above_0": 0.0
+    },
+    "report_days": {
+     "above_q95": 26,
+     "below_q05": 0,
+     "days": 429,
+     "flagged": 26,
+     "mean_crps": 3.245039,
+     "rate": 0.060606,
+     "rate_above_q95": 0.060606,
+     "share_days_q05_above_0": 0.0
+    }
+   },
+   "paired_crps": {
+    "naive_minus_v3": {
+     "ewc8_t_all_days": -1.765473,
+     "mean_all_days": -0.058918,
+     "mean_heavy_report_days": -0.446284,
+     "mean_non_report_days": -0.000715,
+     "mean_report_days": -0.10396,
+     "share_days_first_lower": 0.607096
+    },
+    "replay_minus_naive": {
+     "ewc8_t_all_days": -0.592532,
+     "mean_all_days": -0.015973,
+     "mean_heavy_report_days": -0.107943,
+     "mean_non_report_days": -0.034722,
+     "mean_report_days": -0.001463,
+     "share_days_first_lower": 0.596583
+    },
+    "replay_minus_rescaled": {
+     "ewc8_t_all_days": -1.313201,
+     "mean_all_days": -0.025984,
+     "mean_heavy_report_days": -0.06879,
+     "mean_non_report_days": -0.029967,
+     "mean_report_days": -0.022902,
+     "share_days_first_lower": 0.591327
+    },
+    "replay_minus_v3": {
+     "ewc8_t_all_days": -2.909985,
+     "mean_all_days": -0.074891,
+     "mean_heavy_report_days": -0.554226,
+     "mean_non_report_days": -0.035437,
+     "mean_report_days": -0.105423,
+     "share_days_first_lower": 0.611038
+    },
+    "rescaled_minus_v3": {
+     "ewc8_t_all_days": -2.41436,
+     "mean_all_days": -0.048906,
+     "mean_heavy_report_days": -0.485436,
+     "mean_non_report_days": -0.00547,
+     "mean_report_days": -0.082521,
+     "share_days_first_lower": 0.625493
+    }
+   },
+   "replay": {
+    "all_days": {
+     "above_q95": 46,
+     "below_q05": 1,
+     "days": 761,
+     "flagged": 47,
+     "mean_crps": 3.229154,
+     "rate": 0.061761,
+     "rate_above_q95": 0.060447,
+     "share_days_q05_above_0": 0.027595
+    },
+    "heavy_report_days": {
+     "above_q95": 2,
+     "below_q05": 1,
+     "days": 43,
+     "flagged": 3,
+     "mean_crps": 5.642947,
+     "rate": 0.069767,
+     "rate_above_q95": 0.046512,
+     "share_days_q05_above_0": 0.209302
+    },
+    "non_report_days": {
+     "above_q95": 20,
+     "below_q05": 0,
+     "days": 332,
+     "flagged": 20,
+     "mean_crps": 3.210517,
+     "rate": 0.060241,
+     "rate_above_q95": 0.060241,
+     "share_days_q05_above_0": 0.018072
+    },
+    "report_days": {
+     "above_q95": 26,
+     "below_q05": 1,
+     "days": 429,
+     "flagged": 27,
+     "mean_crps": 3.243576,
+     "rate": 0.062937,
+     "rate_above_q95": 0.060606,
+     "share_days_q05_above_0": 0.034965
+    }
+   },
+   "rescaled": {
+    "all_days": {
+     "above_q95": 43,
+     "below_q05": 0,
+     "days": 761,
+     "flagged": 43,
+     "mean_crps": 3.255138,
+     "rate": 0.056505,
+     "rate_above_q95": 0.056505,
+     "share_days_q05_above_0": 0.0
+    },
+    "heavy_report_days": {
+     "above_q95": 2,
+     "below_q05": 0,
+     "days": 43,
+     "flagged": 2,
+     "mean_crps": 5.711737,
+     "rate": 0.046512,
+     "rate_above_q95": 0.046512,
+     "share_days_q05_above_0": 0.0
+    },
+    "non_report_days": {
+     "above_q95": 16,
+     "below_q05": 0,
+     "days": 332,
+     "flagged": 16,
+     "mean_crps": 3.240484,
+     "rate": 0.048193,
+     "rate_above_q95": 0.048193,
+     "share_days_q05_above_0": 0.0
+    },
+    "report_days": {
+     "above_q95": 27,
+     "below_q05": 0,
+     "days": 429,
+     "flagged": 27,
+     "mean_crps": 3.266478,
+     "rate": 0.062937,
+     "rate_above_q95": 0.062937,
+     "share_days_q05_above_0": 0.0
+    }
+   },
+   "v3": {
+    "all_days": {
+     "above_q95": 42,
+     "below_q05": 0,
+     "days": 761,
+     "flagged": 42,
+     "mean_crps": 3.304044,
+     "rate": 0.055191,
+     "rate_above_q95": 0.055191,
+     "share_days_q05_above_0": 0.0
+    },
+    "heavy_report_days": {
+     "above_q95": 5,
+     "below_q05": 0,
+     "days": 43,
+     "flagged": 5,
+     "mean_crps": 6.197173,
+     "rate": 0.116279,
+     "rate_above_q95": 0.116279,
+     "share_days_q05_above_0": 0.0
+    },
+    "non_report_days": {
+     "above_q95": 12,
+     "below_q05": 0,
+     "days": 332,
+     "flagged": 12,
+     "mean_crps": 3.245954,
+     "rate": 0.036145,
+     "rate_above_q95": 0.036145,
+     "share_days_q05_above_0": 0.0
+    },
+    "report_days": {
+     "above_q95": 30,
+     "below_q05": 0,
+     "days": 429,
+     "flagged": 30,
+     "mean_crps": 3.348999,
+     "rate": 0.06993,
+     "rate_above_q95": 0.06993,
+     "share_days_q05_above_0": 0.0
+    }
+   }
+  },
+  "rule": "the count flag: the realized count above q95 or below q05 of the form's similar days (forecast.score); share_days_q05_above_0: days on which the range could flag too few drops; mean_crps: the CRPS of the realized count under the similar days' counts (lower is better). In-sample replays, not null rates: v3's q and F2's parameters were fitted on these days"
+ },
+ "cut": "2026-11-23",
+ "groups": {
+  "all_days": "every full-day target of the replay (replay.evaluated)",
+  "days": {
+   "all_days": 761,
+   "heavy_report_days": 43,
+   "non_report_days": 332,
+   "report_days": 429
+  },
+  "heavy_min_reaction_names": 8.2,
+  "heavy_report_days": "reaction names >= 8.2, the 90% quantile of report days",
+  "non_report_days": "no reaction name",
+  "report_days": "at least one reaction name"
+ },
+ "inputs_sha256": {
+  "config/frozen_v3.json": "c3804d1ffe9822ebc1d8c6408f2429cb68794a4cda38bd4c964d9a24965fd14a",
+  "config/layer_earnings_f2.json": "004da931c855a8bbcd6ccbd93895101b628d09996199c723e695eba0052ed46e",
+  "data/raw/earnings_calendar.json": "8b1991bb6880f4ba5630c987f6f77b077d28d515b92e8211094cf4251711efae",
+  "outputs/v3/market_fear_v3_insample.csv": "bbd3849411bcfbba724f0b325166c61f8b991d781273ca1671319e8d27dbeb6d",
+  "outputs/v3/stock_fear_v3_insample.csv.gz": "f816832be8c3974e79aa96bbec866b8ac3f2af896075d0c59826141c2cb8f5c1"
+ },
+ "params": {
+  "d_N": -0.1408606751706216,
+  "p_E": 0.33518862090290663
+ },
+ "pool_variants": {
+  "full_pool": "the whole pool, the target included",
+  "leave_out_20": "the target's +-20 sessions left out of the pool (docs/LIVE.md:433-434); primary"
+ },
+ "replay": {
+  "abs_diff_log_loss_gain_vs_spec": 0.0,
+  "evaluated": "the full-day targets: on a half-day the declared version keeps v3's raw q and range, so nothing switches; the half-days stay in the replay, its fit block and both pools",
+  "evaluated_sessions": 761,
+  "f2_pool_days": 768,
+  "fit_block": {
+   "in_sample_log_loss_gain_per_obs": 0.009309,
+   "reaction_hits": 542,
+   "reaction_stock_days": 1617,
+   "stock_days": 99200,
+   "targets": [
+    "2023-11-01",
+    "2026-11-23"
+   ]
+  },
+  "half_day_targets": [
+   "2023-11-24",
+   "2024-07-03",
+   "2024-11-29",
+   "2024-12-24",
+   "2025-07-03",
+   "2025-11-28",
+   "2025-12-24"
+  ],
+  "reaction_stock_days_from_unverified_rows_only": {
+   "count": 1,
+   "rule": "flagged only by an unverified row that the repo's rule keeps (no verified row for its fiscal quarter); the live layer keeps raw q for such a date",
+   "stock_days": [
+    [
+     "2024-01-09",
+     "APLD"
+    ]
+   ]
+  },
+  "reproduces_spec_fit": true,
+  "rule": "q_F2 = p_E on a reaction session, sigmoid(logit q_v3 + d_N) elsewhere (q clipped to [1e-6, 1 - 1e-6]); pairs and reaction sessions as research/live/fit_layers.py, as layers._insample_f2 forms them on pre-sample days with the stored calendar",
+  "sessions": 768,
+  "v3_pool": [
+   "2023-07-11",
+   "2026-11-23"
+  ],
+  "v3_pool_days": 848
+ },
+ "switch": {
+  "all_days": {
+   "diff": {
+    "days": 761,
+    "max": 4.808773,
+    "mean": 0.084056,
+    "min": -1.791439,
+    "p05": -0.765829,
+    "p10": -0.680494,
+    "p25": -0.472763,
+    "p50": -0.296597,
+    "p75": 0.331746,
+    "p90": 1.343989,
+    "p95": 2.073787
+   },
+   "ratio_F2_over_v3": {
+    "days": 761,
+    "max": 2.723198,
+    "mean": 1.023239,
+    "min": 0.870586,
+    "p05": 0.871493,
+    "p10": 0.871979,
+    "p25": 0.87339,
+    "p50": 0.934166,
+    "p75": 1.088148,
+    "p90": 1.32568,
+    "p95": 1.48843
+   },
+   "reaction_names": {
+    "days": 761,
+    "max": 17.0,
+    "mean": 2.124836,
+    "min": 0.0,
+    "p50": 1.0,
+    "p90": 7.0
+   },
+   "sum_q_v3": {
+    "days": 761,
+    "mean": 4.472033,
+    "p10": 2.6204,
+    "p50": 4.1285,
+    "p90": 6.5366
+   }
+  },
+  "definition": "per target, the sum over the day's scored names of q_F2 minus the same sum of q_v3 (the count's model mean after minus before the switch)",
+  "heaviest_10_report_days": [
+   {
+    "diff": 4.808773,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "none"
+    },
+    "names": 126,
+    "origin_m_pct": -0.1132,
+    "q95_leave_out_20": {
+     "naive": 66.0,
+     "replay": 36.75,
+     "rescaled": 28.29845,
+     "v3": 13.0
+    },
+    "reaction_names": 17,
+    "realized_count": 2,
+    "sum_q_F2": 8.895073,
+    "sum_q_v3": 4.0863,
+    "target": "2024-11-07"
+   },
+   {
+    "diff": 4.639382,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "none"
+    },
+    "names": 134,
+    "origin_m_pct": 0.4132,
+    "q95_leave_out_20": {
+     "naive": 64.6,
+     "replay": 59.5,
+     "rescaled": 34.97039,
+     "v3": 17.55
+    },
+    "reaction_names": 17,
+    "realized_count": 6,
+    "sum_q_F2": 9.313282,
+    "sum_q_v3": 4.6739,
+    "target": "2026-08-06"
+   },
+   {
+    "diff": 4.776015,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "above"
+    },
+    "names": 132,
+    "origin_m_pct": -1.6608,
+    "q95_leave_out_20": {
+     "naive": 37.4,
+     "replay": 29.35,
+     "rescaled": 21.785582,
+     "v3": 8.0
+    },
+    "reaction_names": 16,
+    "realized_count": 10,
+    "sum_q_F2": 7.547615,
+    "sum_q_v3": 2.7716,
+    "target": "2025-07-31"
+   },
+   {
+    "diff": 4.514134,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "none"
+    },
+    "names": 134,
+    "origin_m_pct": -0.0181,
+    "q95_leave_out_20": {
+     "naive": 62.15,
+     "replay": 37.4,
+     "rescaled": 27.060363,
+     "v3": 13.0
+    },
+    "reaction_names": 16,
+    "realized_count": 3,
+    "sum_q_F2": 8.687834,
+    "sum_q_v3": 4.1737,
+    "target": "2026-05-06"
+   },
+   {
+    "diff": 4.388627,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "none"
+    },
+    "names": 132,
+    "origin_m_pct": 0.0445,
+    "q95_leave_out_20": {
+     "naive": 66.0,
+     "replay": 36.75,
+     "rescaled": 31.609556,
+     "v3": 16.0
+    },
+    "reaction_names": 16,
+    "realized_count": 11,
+    "sum_q_F2": 8.887027,
+    "sum_q_v3": 4.4984,
+    "target": "2025-08-07"
+   },
+   {
+    "diff": 3.652387,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "none"
+    },
+    "names": 134,
+    "origin_m_pct": 1.216,
+    "q95_leave_out_20": {
+     "naive": 81.660497,
+     "replay": 80.25,
+     "rescaled": 40.816981,
+     "v3": 26.15
+    },
+    "reaction_names": 15,
+    "realized_count": 13,
+    "sum_q_F2": 10.164287,
+    "sum_q_v3": 6.5119,
+    "target": "2025-11-06"
+   },
+   {
+    "diff": 3.871461,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "none"
+    },
+    "names": 131,
+    "origin_m_pct": -0.2321,
+    "q95_leave_out_20": {
+     "naive": 31.8,
+     "replay": 31.4,
+     "rescaled": 25.078851,
+     "v3": 12.7
+    },
+    "reaction_names": 14,
+    "realized_count": 1,
+    "sum_q_F2": 7.843361,
+    "sum_q_v3": 3.9719,
+    "target": "2025-05-08"
+   },
+   {
+    "diff": 3.703644,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "none"
+    },
+    "names": 122,
+    "origin_m_pct": 0.2214,
+    "q95_leave_out_20": {
+     "naive": 37.35,
+     "replay": 34.2,
+     "rescaled": 25.753483,
+     "v3": 13.55
+    },
+    "reaction_names": 14,
+    "realized_count": 1,
+    "sum_q_F2": 7.815944,
+    "sum_q_v3": 4.1123,
+    "target": "2023-11-02"
+   },
+   {
+    "diff": 3.688327,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "none"
+    },
+    "names": 134,
+    "origin_m_pct": 0.1017,
+    "q95_leave_out_20": {
+     "naive": 34.25,
+     "replay": 37.35,
+     "rescaled": 24.373195,
+     "v3": 13.0
+    },
+    "reaction_names": 14,
+    "realized_count": 4,
+    "sum_q_F2": 7.904227,
+    "sum_q_v3": 4.2159,
+    "target": "2026-10-29"
+   },
+   {
+    "diff": 3.724254,
+    "flag_leave_out_20": {
+     "naive": "none",
+     "replay": "none",
+     "rescaled": "none",
+     "v3": "above"
+    },
+    "names": 126,
+    "origin_m_pct": -0.8873,
+    "q95_leave_out_20": {
+     "naive": 30.9,
+     "replay": 26.0,
+     "rescaled": 17.36831,
+     "v3": 8.0
+    },
+    "reaction_names": 13,
+    "realized_count": 13,
+    "sum_q_F2": 6.904554,
+    "sum_q_v3": 3.1803,
+    "target": "2024-10-31"
+   }
+  ],
+  "heaviest_rule": "most reaction names, then the largest diff",
+  "heavy_report_days": {
+   "diff": {
+    "days": 43,
+    "max": 4.808773,
+    "mean": 2.916108,
+    "min": 1.038844,
+    "p05": 1.787781,
+    "p10": 2.054699,
+    "p25": 2.372326,
+    "p50": 2.659673,
+    "p75": 3.584127,
+    "p90": 4.285193,
+    "p95": 4.626858
+   },
+   "ratio_F2_over_v3": {
+    "days": 43,
+    "max": 2.723198,
+    "mean": 1.639517,
+    "min": 1.093931,
+    "p05": 1.248497,
+    "p10": 1.308736,
+    "p25": 1.448162,
+    "p50": 1.560879,
+    "p75": 1.844946,
+    "p90": 1.989211,
+    "p95": 2.162091
+   },
+   "reaction_names": {
+    "days": 43,
+    "max": 17.0,
+    "mean": 11.697674,
+    "min": 9.0,
+    "p50": 11.0,
+    "p90": 15.8
+   },
+   "sum_q_v3": {
+    "days": 43,
+    "mean": 5.136405,
+    "p10": 3.67864,
+    "p50": 4.6855,
+    "p90": 6.84486
+   }
+  },
+  "non_report_days": {
+   "diff": {
+    "days": 332,
+    "max": -0.246054,
+    "mean": -0.534644,
+    "min": -1.791439,
+    "p05": -0.864571,
+    "p10": -0.77548,
+    "p25": -0.663175,
+    "p50": -0.476966,
+    "p75": -0.380696,
+    "p90": -0.325065,
+    "p95": -0.304268
+   },
+   "ratio_F2_over_v3": {
+    "days": 332,
+    "max": 0.883793,
+    "mean": 0.873266,
+    "min": 0.870586,
+    "p05": 0.871092,
+    "p10": 0.871426,
+    "p25": 0.87209,
+    "p50": 0.873001,
+    "p75": 0.874052,
+    "p90": 0.875,
+    "p95": 0.875828
+   },
+   "reaction_names": {
+    "days": 332,
+    "max": 0.0,
+    "mean": 0.0,
+    "min": 0.0,
+    "p50": 0.0,
+    "p90": 0.0
+   },
+   "sum_q_v3": {
+    "days": 332,
+    "mean": 4.243392,
+    "p10": 2.52975,
+    "p50": 3.7451,
+    "p90": 6.2193
+   }
+  },
+  "report_days": {
+   "diff": {
+    "days": 429,
+    "max": 4.808773,
+    "mean": 0.562863,
+    "min": -0.884897,
+    "p05": -0.481321,
+    "p10": -0.374569,
+    "p25": -0.121596,
+    "p50": 0.213102,
+    "p75": 0.998661,
+    "p90": 1.955348,
+    "p95": 2.655505
+   },
+   "ratio_F2_over_v3": {
+    "days": 429,
+    "max": 2.723198,
+    "mean": 1.139302,
+    "min": 0.907887,
+    "p05": 0.922309,
+    "p10": 0.930808,
+    "p25": 0.965938,
+    "p50": 1.053682,
+    "p75": 1.239858,
+    "p90": 1.475426,
+    "p95": 1.622024
+   },
+   "reaction_names": {
+    "days": 429,
+    "max": 17.0,
+    "mean": 3.769231,
+    "min": 1.0,
+    "p50": 3.0,
+    "p90": 8.2
+   },
+   "sum_q_v3": {
+    "days": 429,
+    "mean": 4.648976,
+    "p10": 2.77024,
+    "p50": 4.4123,
+    "p90": 6.70376
+   }
+  }
+ },
+ "what": "F2's promotion switch measured on pre-sample days (eval audit 2026-12-05, completeness gap 5); reported only: it changes no spec, sample, threshold, test, read, promote flag or pinned code"
+}

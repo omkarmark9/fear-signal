@@ -144,6 +144,27 @@ bin over-predicts (12.1% forecast vs 8.5% observed). A slope below 1 means
 the forecasts were somewhat too spread out: the riskiest-looking days in 2026
 were less risky than the 2023–2025 regimes implied.
 
+*Note (2026-12-07; addendum A3 of `docs/PREREGISTRATION_v3.md`, eval audit
+F6 item B).* The H2 pass above shows calibration pooled over all scored
+stock-days, and only as the pooled slope and Brier skill measure it; the
+slope sat at the floor (0.801 against 0.8). The H2b claim shows only that
+q's Brier score beat the |x| EWMA's, as a point estimate with no interval.
+Neither shows that the per-name probabilities are right, or that q ranks
+names well within a day. Neither tests day-level calibration either: the
+between-day slope is not part of the rule (A3.2). The same reading applies
+to item 2 under "What v2 contributes", to section 1's "its probabilities
+mean what they say", and to a P-H2 pass or a P-H2b claim of v3. For v3, a
+P-H2b claim counts as evidence of an edge only under A3.6's rule.
+- On 2026, a forecast giving every name that day's mean q would also have
+  met H2's rule (Brier skill +0.38%, slope 1.06, s.e. 0.40). q ranked names
+  within a day slightly worse than the |x| EWMA (within-day AUC difference
+  −0.026, 95% interval −0.051 to −0.001). These are audit estimates
+  (2026-12-05).
+- In v3's in-sample reference values, the within-day AUC was 0.574 for q
+  and 0.577 for the EWMA, and the within-day part of q's Brier skill was
+  0.0011 of 0.0142 (`research/v3/read_companions_reference.json`,
+  `insample.f6_lines.all_days`).
+
 **Not a volatility increment (H4 fails), not a return predictor (H5
 fails).** M's out-of-sample gain over a HAR volatility forecast is positive
 but insignificant (DM-HLN t = 0.86). Forward returns show no relation that

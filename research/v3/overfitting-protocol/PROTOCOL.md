@@ -329,3 +329,33 @@ spa.spa_functional_calibrated(stat_fn, n, block=20, B=499, R=499)
 
 Tests: `/home/user/fear-signal/.venv/bin/python -m pytest -q -p no:cacheprovider test_spa.py`
 (18 tests, about 8 s), run from this directory.
+
+## 12. Dated note (2026-12-07): the daily Brier score and within-day changes
+
+Added with addendum A3 of `docs/PREREGISTRATION_v3.md` (eval audit F6,
+item B). It changes no selection already made.
+
+* §2 item 4 scores the tail forecast by the daily Brier score, the daily
+  mean of the per-stock Brier scores. A change that moves q across names
+  within a day, and leaves the day's level alone, does move that score. But
+  the score has little power for such a change.
+* The tail-calibration candidate C3, a mean-preserving within-day
+  dispersion shrinkage (`research/v3/tail-calibration/candidates.md:104`;
+  quarantined, `docs/V3.md:57`), shows this. Pooled over folds A to C, the
+  t of its dev Brier gain was +0.66, against +1.65 for its log-loss gain.
+  By fold, the Brier t was −1.04, −1.08 and +4.65 (A, B, C). Source:
+  `research/v3/tail-calibration/score_c3_results.json:22` and `:25`
+  (`dev.ABC`), `:58`, `:76` and `:94` (`dev.fold0` to `dev.fold2`); the
+  audit quotes the same figures. This directory's `c3_*` files are a
+  different item C3, the adoption rules' operating characteristics.
+* In v3's in-sample reference values, the within-day part of q's Brier
+  skill was 0.0011 of 0.0142, SB(20) [−0.0020, +0.0038]
+  (`research/v3/read_companions_reference.json`,
+  `insample.f6_lines.all_days.brier_split` and its `stationary_bootstrap`).
+* **Rule from this date.** A future candidate that changes q within a day
+  names a within-day statistic when it is declared (§2 item 1), before any
+  scoring, beside the daily Brier score: for example the within-day AUC or
+  the within-day part of the Brier score, as
+  `research/v3/read_companions.py` defines them, or the read's within-day
+  slope (`P_H2_detail.within_between`). The declaration also states how
+  that statistic is used.

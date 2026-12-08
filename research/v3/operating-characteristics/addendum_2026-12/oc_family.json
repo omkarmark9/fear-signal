@@ -1,0 +1,1714 @@
+{
+ "P-H2b": {
+  "dev_walkforward_edge": {
+   "cite": "outputs/dev/walkforward.json:771",
+   "value": 0.003544,
+   "what": "S1's dev walk-forward Brier skill vs the |x| EWMA (summary.S1_v1_refit)"
+  },
+  "in_sample_rebuild_check": {
+   "abs_diff_bss": 4.14e-07,
+   "bss_vs_ewma_abs": 0.01563905,
+   "cite": "outputs/v3/estimation_reference.json:203",
+   "committed_bss_vs_ewma_abs": 0.01563863,
+   "committed_n": 109082,
+   "n_stock_days": 109082,
+   "note": "q_next is read from the committed in-sample file, rounded to 4 dp; the committed values come from the unrounded signal"
+  },
+  "models": {
+   "all_days_block20": {
+    "audit_construction_recentred": {
+     "dev_walkforward_edge": {
+      "P_claim": 0.67875,
+      "P_claim_mc_se": 0.00738,
+      "edge": 0.00354
+     },
+     "no_edge": {
+      "P_claim": 0.525,
+      "P_claim_mc_se": 0.0079,
+      "edge": 0.0
+     },
+     "what": "the same outer draws, unscaled, recentred on their own mean, with an additive edge: P(BSS - mean + edge > 0)"
+    },
+    "dev_walkforward_edge": {
+     "P_claim": 0.69775,
+     "P_claim_mc_se": 0.00726,
+     "P_lower_bound_gt_0": 0.186,
+     "P_lower_bound_gt_0_mc_se": 0.00615,
+     "mean_bss": 0.00409,
+     "mean_bss_mc_se": 0.00015,
+     "median_bss": 0.00465,
+     "median_bss_mc_se": 0.00017,
+     "sd_bss": 0.00971,
+     "sd_bss_mc_se": 0.00014
+    },
+    "generation_block": 20.0,
+    "inner_resamples": 2000,
+    "interval_block": 20.0,
+    "likelihood_ratio_of_a_claim": 1.265,
+    "likelihood_ratio_of_a_claim_mc_se": 0.012,
+    "likelihood_ratio_of_lower_bound_gt_0": 2.439,
+    "likelihood_ratio_of_lower_bound_gt_0_mc_se": 0.107,
+    "no_edge": {
+     "P_claim": 0.55175,
+     "P_claim_mc_se": 0.00786,
+     "P_lower_bound_gt_0": 0.07625,
+     "P_lower_bound_gt_0_mc_se": 0.0042,
+     "mean_bss": 0.00055,
+     "mean_bss_mc_se": 0.00015,
+     "median_bss": 0.00111,
+     "median_bss_mc_se": 0.00017,
+     "sd_bss": 0.00974,
+     "sd_bss_mc_se": 0.00014
+    },
+    "outer_draws": 4000,
+    "pool": {
+     "days": 849,
+     "first_day": "2023-07-10",
+     "last_day": "2026-11-23",
+     "pool_bss": 0.015639,
+     "stock_days": 109082
+    },
+    "seed_stream": [
+     20261205,
+     100
+    ]
+   },
+   "all_days_block60": {
+    "audit_construction_recentred": {
+     "dev_walkforward_edge": {
+      "P_claim": 0.6945,
+      "P_claim_mc_se": 0.00728,
+      "edge": 0.00354
+     },
+     "no_edge": {
+      "P_claim": 0.51975,
+      "P_claim_mc_se": 0.0079,
+      "edge": 0.0
+     },
+     "what": "the same outer draws, unscaled, recentred on their own mean, with an additive edge: P(BSS - mean + edge > 0)"
+    },
+    "dev_walkforward_edge": {
+     "P_claim": 0.72325,
+     "P_claim_mc_se": 0.00707,
+     "P_lower_bound_gt_0": 0.197,
+     "P_lower_bound_gt_0_mc_se": 0.00629,
+     "mean_bss": 0.00428,
+     "mean_bss_mc_se": 0.00012,
+     "median_bss": 0.0047,
+     "median_bss_mc_se": 0.00016,
+     "sd_bss": 0.00754,
+     "sd_bss_mc_se": 0.0001
+    },
+    "generation_block": 60.0,
+    "inner_resamples": 2000,
+    "interval_block": 20.0,
+    "likelihood_ratio_of_a_claim": 1.293,
+    "likelihood_ratio_of_a_claim_mc_se": 0.013,
+    "likelihood_ratio_of_lower_bound_gt_0": 3.631,
+    "likelihood_ratio_of_lower_bound_gt_0_mc_se": 0.21,
+    "no_edge": {
+     "P_claim": 0.5595,
+     "P_claim_mc_se": 0.00785,
+     "P_lower_bound_gt_0": 0.05425,
+     "P_lower_bound_gt_0_mc_se": 0.00358,
+     "mean_bss": 0.00074,
+     "mean_bss_mc_se": 0.00012,
+     "median_bss": 0.00116,
+     "median_bss_mc_se": 0.00016,
+     "sd_bss": 0.00757,
+     "sd_bss_mc_se": 0.0001
+    },
+    "outer_draws": 4000,
+    "pool": {
+     "days": 849,
+     "first_day": "2023-07-10",
+     "last_day": "2026-11-23",
+     "pool_bss": 0.015639,
+     "stock_days": 109082
+    },
+    "seed_stream": [
+     20261205,
+     101
+    ]
+   },
+   "days_2026_block20": {
+    "audit_construction_recentred": {
+     "dev_walkforward_edge": {
+      "P_claim": 0.81175,
+      "P_claim_mc_se": 0.00618,
+      "edge": 0.00354
+     },
+     "no_edge": {
+      "P_claim": 0.48625,
+      "P_claim_mc_se": 0.0079,
+      "edge": 0.0
+     },
+     "what": "the same outer draws, unscaled, recentred on their own mean, with an additive edge: P(BSS - mean + edge > 0)"
+    },
+    "dev_walkforward_edge": {
+     "P_claim": 0.81625,
+     "P_claim_mc_se": 0.00612,
+     "P_lower_bound_gt_0": 0.092,
+     "P_lower_bound_gt_0_mc_se": 0.00457,
+     "mean_bss": 0.00366,
+     "mean_bss_mc_se": 7e-05,
+     "median_bss": 0.00353,
+     "median_bss_mc_se": 7e-05,
+     "sd_bss": 0.00412,
+     "sd_bss_mc_se": 5e-05
+    },
+    "generation_block": 20.0,
+    "inner_resamples": 2000,
+    "interval_block": 20.0,
+    "likelihood_ratio_of_a_claim": 1.637,
+    "likelihood_ratio_of_a_claim_mc_se": 0.023,
+    "likelihood_ratio_of_lower_bound_gt_0": 6.691,
+    "likelihood_ratio_of_lower_bound_gt_0_mc_se": 0.832,
+    "no_edge": {
+     "P_claim": 0.49875,
+     "P_claim_mc_se": 0.00791,
+     "P_lower_bound_gt_0": 0.01375,
+     "P_lower_bound_gt_0_mc_se": 0.00184,
+     "mean_bss": 0.00012,
+     "mean_bss_mc_se": 7e-05,
+     "median_bss": -1e-05,
+     "median_bss_mc_se": 7e-05,
+     "sd_bss": 0.00413,
+     "sd_bss_mc_se": 5e-05
+    },
+    "outer_draws": 4000,
+    "pool": {
+     "days": 225,
+     "first_day": "2026-01-02",
+     "last_day": "2026-11-23",
+     "pool_bss": 0.017564,
+     "stock_days": 30148
+    },
+    "seed_stream": [
+     20261205,
+     102
+    ]
+   }
+  }
+ },
+ "P-H4": {
+  "analytic_triangular_ma4": {
+   "autocorrelations": [
+    0.8,
+    0.6,
+    0.4,
+    0.2
+   ],
+   "bartlett4_share_of_long_run_variance": 0.68,
+   "size_of_nominal_one_sided_5pct": 0.0875
+  },
+  "calibration": {
+   "basket_returns": {
+    "first": "2023-01-04",
+    "last": "2026-11-23",
+    "n": 976,
+    "sd": 0.022567
+   },
+   "garch_t": {
+    "alpha": 0.07999993,
+    "beta": 0.89495325,
+    "loglik": 2399.6444901,
+    "n": 976,
+    "nu": 9.91234805,
+    "omega": 1.347e-05,
+    "persistence": 0.97495318
+   },
+   "m_null": {
+    "beta_on_har_regressors": [
+     7.438252,
+     0.074312,
+     1.136428,
+     0.659821
+    ],
+    "only_the_residual_matters": "the projection on the HAR regressors lies in their span and drops out of every forecast; the residual's scale drops out of the t",
+    "r2": 0.483,
+    "residual_ar1_phi": 0.8439,
+    "residual_autocorrelation_check": {
+     "in_sample": [
+      0.8439,
+      0.7376,
+      0.5654,
+      0.4484,
+      0.2915
+     ],
+     "lags": [
+      1,
+      2,
+      5,
+      10,
+      20
+     ],
+     "models": {
+      "ar1_ols": {
+       "implied": [
+        0.8439,
+        0.7122,
+        0.4281,
+        0.1832,
+        0.0336
+       ],
+       "sample_acf_at_in_sample_length": [
+        0.8381,
+        0.7018,
+        0.4105,
+        0.1628,
+        0.0171
+       ],
+       "sample_acf_at_in_sample_length_mc_se": [
+        0.0004,
+        0.0007,
+        0.0013,
+        0.0017,
+        0.0018
+       ]
+      },
+      "ar1_phi_0.95": {
+       "implied": [
+        0.95,
+        0.9025,
+        0.7738,
+        0.5987,
+        0.3585
+       ],
+       "sample_acf_at_in_sample_length": [
+        0.9439,
+        0.8909,
+        0.7487,
+        0.5591,
+        0.3049
+       ],
+       "sample_acf_at_in_sample_length_mc_se": [
+        0.0003,
+        0.0005,
+        0.0011,
+        0.0018,
+        0.0025
+       ]
+      },
+      "ar1_phi_0.97": {
+       "implied": [
+        0.97,
+        0.9409,
+        0.8587,
+        0.7374,
+        0.5438
+       ],
+       "sample_acf_at_in_sample_length": [
+        0.9642,
+        0.9295,
+        0.8324,
+        0.6914,
+        0.4713
+       ],
+       "sample_acf_at_in_sample_length_mc_se": [
+        0.0002,
+        0.0004,
+        0.0009,
+        0.0016,
+        0.0026
+       ]
+      },
+      "two_component": {
+       "implied": [
+        0.8403,
+        0.7381,
+        0.5783,
+        0.4447,
+        0.276
+       ],
+       "sample_acf_at_in_sample_length": [
+        0.8282,
+        0.7185,
+        0.548,
+        0.4071,
+        0.2326
+       ],
+       "sample_acf_at_in_sample_length_mc_se": [
+        0.0006,
+        0.001,
+        0.0016,
+        0.002,
+        0.0023
+       ]
+      }
+     },
+     "series_length": 850,
+     "series_per_model": 2000
+    },
+    "residual_autocorrelation_check_seed_stream": [
+     20261205,
+     250
+    ],
+    "residual_innovation_sd": 0.3859,
+    "residual_two_component": {
+     "acf_fit_rmse": 0.009428,
+     "kind": "two_ar1",
+     "lags": 20,
+     "phi_fast": 0.557588,
+     "phi_slow": 0.953608,
+     "sd_innov_fast": 0.319134,
+     "sd_innov_slow": 0.182781,
+     "w_slow": 0.713804
+    },
+    "rows": 850
+   },
+   "sv_t": {
+    "lags": 20,
+    "n": 976,
+    "nu": 6.843718,
+    "phi": 0.982505,
+    "sample_kurtosis": 7.161625,
+    "scale": 0.020741,
+    "sd_eta": 0.054101,
+    "var_h": 0.084389
+   }
+  },
+  "design": {
+   "first_training_row": "2023-07-07",
+   "horizon": 5,
+   "last_training_row_at_first_prospective_session": "2026-11-17",
+   "minimum_rows": 60,
+   "n_clark_west_rows": 395,
+   "n_train_rows_at_first_prospective_session": 846
+  },
+  "in_sample_reference_not_null": {
+   "cite": "outputs/v3/estimation_reference.json:306",
+   "clark_west_t": 3.8999,
+   "n": 781,
+   "note": "in-sample (tier C); M does add there; printed for orientation, not used"
+  },
+  "models": {
+   "garch_t": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.73828,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00037,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.07878,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 5e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.6456,
+     0.3943,
+     0.2127,
+     0.0822,
+     -0.01,
+     -0.0054,
+     -0.0042,
+     -0.004
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00048,
+     0.00065,
+     0.00071,
+     0.00072,
+     0.00072,
+     0.00067,
+     0.00063,
+     0.00061
+    ],
+    "mean_differential_in_sd_units": -0.02639,
+    "mean_differential_in_sd_units_mc_se": 0.0007,
+    "mean_t_bartlett4": -0.31303,
+    "mean_t_bartlett4_mc_se": 0.00842,
+    "mean_t_rect4": -0.2682,
+    "mean_t_rect4_mc_se": 0.00729,
+    "median_t_bartlett4": -0.4023,
+    "median_t_bartlett4_mc_se": 0.01233,
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 20000,
+    "residual_model": "ar1",
+    "sd_t_bartlett4": 1.19058,
+    "sd_t_bartlett4_mc_se": 0.0057,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.16383,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.00029,
+    "sd_t_rect4": 1.03052,
+    "sd_t_rect4_mc_se": 0.00497,
+    "seed_stream": [
+     20261205,
+     200
+    ],
+    "share_t_bartlett4_below_0": 0.6226,
+    "share_t_bartlett4_below_0_mc_se": 0.00343,
+    "size_rect4_robustness_line": 0.0391,
+    "size_rect4_robustness_line_mc_se": 0.00137,
+    "size_registered_bartlett4": 0.0596,
+    "size_registered_bartlett4_mc_se": 0.00167
+   },
+   "garch_t_two_component_residual": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.7292,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00037,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.08007,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 5e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.6371,
+     0.4018,
+     0.2318,
+     0.0988,
+     -0.0111,
+     -0.0035,
+     -0.0001,
+     0.0023
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00052,
+     0.00068,
+     0.00075,
+     0.00078,
+     0.0008,
+     0.00074,
+     0.0007,
+     0.00068
+    ],
+    "mean_differential_in_sd_units": -0.02679,
+    "mean_differential_in_sd_units_mc_se": 0.0007,
+    "mean_t_bartlett4": -0.31723,
+    "mean_t_bartlett4_mc_se": 0.00846,
+    "mean_t_rect4": -0.27051,
+    "mean_t_rect4_mc_se": 0.00728,
+    "median_t_bartlett4": -0.41347,
+    "median_t_bartlett4_mc_se": 0.01177,
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 20000,
+    "residual_model": "two_ar1",
+    "sd_t_bartlett4": 1.19673,
+    "sd_t_bartlett4_mc_se": 0.00575,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.17105,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.0003,
+    "sd_t_rect4": 1.02901,
+    "sd_t_rect4_mc_se": 0.00498,
+    "seed_stream": [
+     20261205,
+     203
+    ],
+    "share_t_bartlett4_below_0": 0.6254,
+    "share_t_bartlett4_below_0_mc_se": 0.00342,
+    "size_rect4_robustness_line": 0.0421,
+    "size_rect4_robustness_line_mc_se": 0.00142,
+    "size_registered_bartlett4": 0.06365,
+    "size_registered_bartlett4_mc_se": 0.00173
+   },
+   "sv_t": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.74004,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00037,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.07853,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 5e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.641,
+     0.3889,
+     0.2082,
+     0.0799,
+     -0.0094,
+     -0.0047,
+     -0.0036,
+     -0.0038
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00048,
+     0.00066,
+     0.00072,
+     0.00072,
+     0.00072,
+     0.00066,
+     0.00062,
+     0.0006
+    ],
+    "mean_differential_in_sd_units": -0.0296,
+    "mean_differential_in_sd_units_mc_se": 0.00068,
+    "mean_t_bartlett4": -0.35276,
+    "mean_t_bartlett4_mc_se": 0.00826,
+    "mean_t_rect4": -0.30318,
+    "mean_t_rect4_mc_se": 0.00716,
+    "median_t_bartlett4": -0.44804,
+    "median_t_bartlett4_mc_se": 0.01069,
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 20000,
+    "residual_model": "ar1",
+    "sd_t_bartlett4": 1.16778,
+    "sd_t_bartlett4_mc_se": 0.00559,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.16244,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.00029,
+    "sd_t_rect4": 1.01191,
+    "sd_t_rect4_mc_se": 0.00489,
+    "seed_stream": [
+     20261205,
+     201
+    ],
+    "share_t_bartlett4_below_0": 0.63855,
+    "share_t_bartlett4_below_0_mc_se": 0.0034,
+    "size_rect4_robustness_line": 0.03595,
+    "size_rect4_robustness_line_mc_se": 0.00132,
+    "size_registered_bartlett4": 0.0537,
+    "size_registered_bartlett4_mc_se": 0.00159
+   },
+   "sv_t_two_component_residual": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.73082,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00037,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.07984,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 5e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.6332,
+     0.3975,
+     0.2278,
+     0.0962,
+     -0.0115,
+     -0.0046,
+     -0.0018,
+     0.0
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00051,
+     0.00067,
+     0.00073,
+     0.00076,
+     0.00079,
+     0.00073,
+     0.0007,
+     0.00067
+    ],
+    "mean_differential_in_sd_units": -0.02499,
+    "mean_differential_in_sd_units_mc_se": 0.00072,
+    "mean_t_bartlett4": -0.29558,
+    "mean_t_bartlett4_mc_se": 0.00866,
+    "mean_t_rect4": -0.25188,
+    "mean_t_rect4_mc_se": 0.00745,
+    "median_t_bartlett4": -0.39118,
+    "median_t_bartlett4_mc_se": 0.01024,
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 20000,
+    "residual_model": "two_ar1",
+    "sd_t_bartlett4": 1.22401,
+    "sd_t_bartlett4_mc_se": 0.00586,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.16975,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.00029,
+    "sd_t_rect4": 1.05382,
+    "sd_t_rect4_mc_se": 0.00508,
+    "seed_stream": [
+     20261205,
+     204
+    ],
+    "share_t_bartlett4_below_0": 0.61735,
+    "share_t_bartlett4_below_0_mc_se": 0.00344,
+    "size_rect4_robustness_line": 0.0464,
+    "size_rect4_robustness_line_mc_se": 0.00149,
+    "size_registered_bartlett4": 0.069,
+    "size_registered_bartlett4_mc_se": 0.00179
+   }
+  },
+  "sensitivity": {
+   "audit_finding_sv_residual_ar1_phi_0.95": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.70819,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00048,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.08315,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 7e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.7205,
+     0.4939,
+     0.299,
+     0.1308,
+     -0.0166,
+     -0.0008,
+     0.0056,
+     0.0102
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00058,
+     0.00089,
+     0.00111,
+     0.00126,
+     0.00136,
+     0.00125,
+     0.00117,
+     0.00111
+    ],
+    "mean_differential_in_sd_units": -0.02686,
+    "mean_differential_in_sd_units_mc_se": 0.0011,
+    "mean_t_bartlett4": -0.30106,
+    "mean_t_bartlett4_mc_se": 0.01249,
+    "mean_t_rect4": -0.25232,
+    "mean_t_rect4_mc_se": 0.01055,
+    "median_t_bartlett4": -0.39808,
+    "median_t_bartlett4_mc_se": 0.01481,
+    "note": "not calibrated: the audit finding's data model: SV log-vol persistence 0.985, s.d. 0.45, t(5); AR(1) residual 0.95 (audit estimate (2026-12-05) settings)",
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 10000,
+    "residual_model": "ar1",
+    "sd_t_bartlett4": 1.24868,
+    "sd_t_bartlett4_mc_se": 0.00867,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.1883,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.0004,
+    "sd_t_rect4": 1.05536,
+    "sd_t_rect4_mc_se": 0.00735,
+    "seed_stream": [
+     20261205,
+     209
+    ],
+    "share_t_bartlett4_below_0": 0.614,
+    "share_t_bartlett4_below_0_mc_se": 0.00487,
+    "size_rect4_robustness_line": 0.0441,
+    "size_rect4_robustness_line_mc_se": 0.00205,
+    "size_registered_bartlett4": 0.0702,
+    "size_registered_bartlett4_mc_se": 0.00255
+   },
+   "audit_skeptic_sv_residual_ar1_phi_0.97": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.70278,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00048,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.08396,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 7e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.7345,
+     0.5165,
+     0.3193,
+     0.1397,
+     -0.0265,
+     0.0003,
+     0.0125,
+     0.0228
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00056,
+     0.00087,
+     0.00113,
+     0.00134,
+     0.00149,
+     0.00136,
+     0.00127,
+     0.0012
+    ],
+    "mean_differential_in_sd_units": -0.02563,
+    "mean_differential_in_sd_units_mc_se": 0.00113,
+    "mean_t_bartlett4": -0.28265,
+    "mean_t_bartlett4_mc_se": 0.0127,
+    "mean_t_rect4": -0.23542,
+    "mean_t_rect4_mc_se": 0.01068,
+    "median_t_bartlett4": -0.39079,
+    "median_t_bartlett4_mc_se": 0.01475,
+    "note": "not calibrated: the audit skeptic's data model: SV log-vol persistence 0.98, innovation s.d. 0.12, t(5); AR(1) residual 0.97 (audit estimate (2026-12-05) settings)",
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 10000,
+    "residual_model": "ar1",
+    "sd_t_bartlett4": 1.2704,
+    "sd_t_bartlett4_mc_se": 0.00873,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.19286,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.0004,
+    "sd_t_rect4": 1.06816,
+    "sd_t_rect4_mc_se": 0.00732,
+    "seed_stream": [
+     20261205,
+     210
+    ],
+    "share_t_bartlett4_below_0": 0.6109,
+    "share_t_bartlett4_below_0_mc_se": 0.00488,
+    "size_rect4_robustness_line": 0.0501,
+    "size_rect4_robustness_line_mc_se": 0.00218,
+    "size_registered_bartlett4": 0.0766,
+    "size_registered_bartlett4_mc_se": 0.00266
+   },
+   "garch_t_residual_ar1_phi_0.95": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.70688,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00047,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.08334,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 7e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.7269,
+     0.4991,
+     0.3031,
+     0.1339,
+     -0.0134,
+     -0.0032,
+     0.0017,
+     0.0055
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00058,
+     0.00088,
+     0.0011,
+     0.00125,
+     0.00134,
+     0.00124,
+     0.00117,
+     0.00112
+    ],
+    "mean_differential_in_sd_units": -0.02951,
+    "mean_differential_in_sd_units_mc_se": 0.00109,
+    "mean_t_bartlett4": -0.32956,
+    "mean_t_bartlett4_mc_se": 0.01235,
+    "mean_t_rect4": -0.2759,
+    "mean_t_rect4_mc_se": 0.01043,
+    "median_t_bartlett4": -0.43279,
+    "median_t_bartlett4_mc_se": 0.01373,
+    "note": "not calibrated: AR(1) residual with persistence 0.95 (the audit's setting) instead of the fitted 0.844",
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 10000,
+    "residual_model": "ar1",
+    "sd_t_bartlett4": 1.23463,
+    "sd_t_bartlett4_mc_se": 0.0083,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.1894,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.00039,
+    "sd_t_rect4": 1.04338,
+    "sd_t_rect4_mc_se": 0.00704,
+    "seed_stream": [
+     20261205,
+     205
+    ],
+    "share_t_bartlett4_below_0": 0.6286,
+    "share_t_bartlett4_below_0_mc_se": 0.00483,
+    "size_rect4_robustness_line": 0.0427,
+    "size_rect4_robustness_line_mc_se": 0.00202,
+    "size_registered_bartlett4": 0.0671,
+    "size_registered_bartlett4_mc_se": 0.0025
+   },
+   "garch_t_residual_ar1_phi_0.97": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.70086,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00046,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.08425,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 7e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.7429,
+     0.5216,
+     0.3238,
+     0.1462,
+     -0.0148,
+     -0.0028,
+     0.0032,
+     0.0078
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00055,
+     0.00087,
+     0.00112,
+     0.00131,
+     0.00143,
+     0.00132,
+     0.00125,
+     0.00121
+    ],
+    "mean_differential_in_sd_units": -0.0266,
+    "mean_differential_in_sd_units_mc_se": 0.0011,
+    "mean_t_bartlett4": -0.29314,
+    "mean_t_bartlett4_mc_se": 0.01238,
+    "mean_t_rect4": -0.24405,
+    "mean_t_rect4_mc_se": 0.01041,
+    "median_t_bartlett4": -0.39224,
+    "median_t_bartlett4_mc_se": 0.01457,
+    "note": "not calibrated: AR(1) residual with persistence 0.97 (the audit's setting) instead of the fitted 0.844",
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 10000,
+    "residual_model": "ar1",
+    "sd_t_bartlett4": 1.23789,
+    "sd_t_bartlett4_mc_se": 0.00835,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.1945,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.00039,
+    "sd_t_rect4": 1.04084,
+    "sd_t_rect4_mc_se": 0.00703,
+    "seed_stream": [
+     20261205,
+     207
+    ],
+    "share_t_bartlett4_below_0": 0.6152,
+    "share_t_bartlett4_below_0_mc_se": 0.00487,
+    "size_rect4_robustness_line": 0.0431,
+    "size_rect4_robustness_line_mc_se": 0.00203,
+    "size_registered_bartlett4": 0.0705,
+    "size_registered_bartlett4_mc_se": 0.00256
+   },
+   "sv_t_level_shift_0.4": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.72929,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00051,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.08006,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 7e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.6515,
+     0.4057,
+     0.2281,
+     0.1017,
+     0.0123,
+     0.012,
+     0.0088,
+     0.0062
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00068,
+     0.00093,
+     0.00104,
+     0.00106,
+     0.00105,
+     0.00097,
+     0.00091,
+     0.00088
+    ],
+    "mean_differential_in_sd_units": -0.02859,
+    "mean_differential_in_sd_units_mc_se": 0.001,
+    "mean_t_bartlett4": -0.33422,
+    "mean_t_bartlett4_mc_se": 0.01201,
+    "mean_t_rect4": -0.2833,
+    "mean_t_rect4_mc_se": 0.01032,
+    "median_t_bartlett4": -0.42434,
+    "median_t_bartlett4_mc_se": 0.01596,
+    "note": "not calibrated: log volatility +0.4 from the first prospective session (audit stress setting)",
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 10000,
+    "residual_model": "ar1",
+    "sd_t_bartlett4": 1.20109,
+    "sd_t_bartlett4_mc_se": 0.00816,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.17098,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.00041,
+    "sd_t_rect4": 1.03179,
+    "sd_t_rect4_mc_se": 0.00705,
+    "seed_stream": [
+     20261205,
+     202
+    ],
+    "share_t_bartlett4_below_0": 0.624,
+    "share_t_bartlett4_below_0_mc_se": 0.00484,
+    "size_rect4_robustness_line": 0.0398,
+    "size_rect4_robustness_line_mc_se": 0.00195,
+    "size_registered_bartlett4": 0.0596,
+    "size_registered_bartlett4_mc_se": 0.00237
+   },
+   "sv_t_residual_ar1_phi_0.95": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.70811,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00048,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.08316,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 7e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.7229,
+     0.4939,
+     0.2988,
+     0.1317,
+     -0.0116,
+     -0.0023,
+     0.0015,
+     0.004
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00059,
+     0.0009,
+     0.00112,
+     0.00126,
+     0.00135,
+     0.00124,
+     0.00117,
+     0.00112
+    ],
+    "mean_differential_in_sd_units": -0.02711,
+    "mean_differential_in_sd_units_mc_se": 0.00111,
+    "mean_t_bartlett4": -0.30309,
+    "mean_t_bartlett4_mc_se": 0.0126,
+    "mean_t_rect4": -0.25383,
+    "mean_t_rect4_mc_se": 0.01065,
+    "median_t_bartlett4": -0.4101,
+    "median_t_bartlett4_mc_se": 0.01537,
+    "note": "not calibrated: AR(1) residual with persistence 0.95 (the audit's setting) instead of the fitted 0.844",
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 10000,
+    "residual_model": "ar1",
+    "sd_t_bartlett4": 1.25973,
+    "sd_t_bartlett4_mc_se": 0.00867,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.18836,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.0004,
+    "sd_t_rect4": 1.06538,
+    "sd_t_rect4_mc_se": 0.00735,
+    "seed_stream": [
+     20261205,
+     206
+    ],
+    "share_t_bartlett4_below_0": 0.6175,
+    "share_t_bartlett4_below_0_mc_se": 0.00486,
+    "size_rect4_robustness_line": 0.0478,
+    "size_rect4_robustness_line_mc_se": 0.00213,
+    "size_registered_bartlett4": 0.0723,
+    "size_registered_bartlett4_mc_se": 0.00259
+   },
+   "sv_t_residual_ar1_phi_0.97": {
+    "analytic_bartlett4_share_from_simulated_ac_1_4": 0.70073,
+    "analytic_bartlett4_share_from_simulated_ac_1_4_mc_se": 0.00045,
+    "analytic_bartlett4_size_from_simulated_ac_1_4": 0.08427,
+    "analytic_bartlett4_size_from_simulated_ac_1_4_mc_se": 7e-05,
+    "mean_autocorrelation_of_f_lags_1_8": [
+     0.7396,
+     0.5177,
+     0.3221,
+     0.1479,
+     -0.0078,
+     0.002,
+     0.0057,
+     0.0081
+    ],
+    "mean_autocorrelation_of_f_lags_1_8_mc_se": [
+     0.00056,
+     0.00087,
+     0.00111,
+     0.00128,
+     0.0014,
+     0.0013,
+     0.00124,
+     0.00119
+    ],
+    "mean_differential_in_sd_units": -0.02359,
+    "mean_differential_in_sd_units_mc_se": 0.00114,
+    "mean_t_bartlett4": -0.25811,
+    "mean_t_bartlett4_mc_se": 0.01284,
+    "mean_t_rect4": -0.21374,
+    "mean_t_rect4_mc_se": 0.01078,
+    "median_t_bartlett4": -0.36284,
+    "median_t_bartlett4_mc_se": 0.01784,
+    "note": "not calibrated: AR(1) residual with persistence 0.97 (the audit's setting) instead of the fitted 0.844",
+    "rect4_fallback_share": 0.0,
+    "rect4_fallback_share_mc_se": 0.0,
+    "reps": 10000,
+    "residual_model": "ar1",
+    "sd_t_bartlett4": 1.28363,
+    "sd_t_bartlett4_mc_se": 0.00856,
+    "sd_t_if_analytic_from_simulated_ac_1_4": 1.19461,
+    "sd_t_if_analytic_from_simulated_ac_1_4_mc_se": 0.00038,
+    "sd_t_rect4": 1.07822,
+    "sd_t_rect4_mc_se": 0.00721,
+    "seed_stream": [
+     20261205,
+     208
+    ],
+    "share_t_bartlett4_below_0": 0.6003,
+    "share_t_bartlett4_below_0_mc_se": 0.0049,
+    "size_rect4_robustness_line": 0.0548,
+    "size_rect4_robustness_line_mc_se": 0.00228,
+    "size_registered_bartlett4": 0.0818,
+    "size_registered_bartlett4_mc_se": 0.00274
+   }
+  }
+ },
+ "P-H5": {
+  "calibration": {
+   "coupling": -0.679663,
+   "k": 0.260308,
+   "mean_M": -1e-06,
+   "mean_e_before_centring": -0.004798,
+   "mu": 0.038415,
+   "mu_r": 0.001444,
+   "n_pairs": 849,
+   "phi": 0.928956,
+   "s0": 0.02174,
+   "sd_M": 0.99941,
+   "sd_innov": 0.376882,
+   "window": "2023-07-07..2026-11-23 (M from outputs/v3/market_fear_v3_insample.csv; basket returns from the estimation panel)"
+  },
+  "design": {
+   "hodrick_1b_rows": 400,
+   "horizon": 20,
+   "n_sessions": 400,
+   "slope_rows": 380
+  },
+  "models": {
+   "gauss_coupled": {
+    "P_claim_registered_negative_reference": 0.01035,
+    "P_claim_registered_negative_reference_mc_se": 0.00072,
+    "P_significant_and_slope_gt_0": 0.0484,
+    "P_significant_and_slope_gt_0_mc_se": 0.00152,
+    "P_significant_and_slope_le_0": 0.01035,
+    "P_significant_and_slope_le_0_mc_se": 0.00072,
+    "P_significant_either_sign": 0.05875,
+    "P_significant_either_sign_mc_se": 0.00166,
+    "mean_1b_t": 0.33219,
+    "mean_1b_t_mc_se": 0.00699,
+    "mean_slope": 0.00631,
+    "mean_slope_mc_se": 0.00014,
+    "n_significant": 1175,
+    "reps": 20000,
+    "sd_1b_t": 0.98838,
+    "sd_1b_t_mc_se": 0.00498,
+    "seed_stream": [
+     20261205,
+     300
+    ],
+    "share_of_significant_with_1b_t_and_slope_of_opposite_sign": 0.0,
+    "share_of_significant_with_1b_t_and_slope_of_opposite_sign_mc_se": 0.0
+   },
+   "resid_bootstrap": {
+    "P_claim_registered_negative_reference": 0.0099,
+    "P_claim_registered_negative_reference_mc_se": 0.0007,
+    "P_significant_and_slope_gt_0": 0.0515,
+    "P_significant_and_slope_gt_0_mc_se": 0.00156,
+    "P_significant_and_slope_le_0": 0.0099,
+    "P_significant_and_slope_le_0_mc_se": 0.0007,
+    "P_significant_either_sign": 0.0614,
+    "P_significant_either_sign_mc_se": 0.0017,
+    "mean_1b_t": 0.34537,
+    "mean_1b_t_mc_se": 0.00703,
+    "mean_slope": 0.00639,
+    "mean_slope_mc_se": 0.00014,
+    "n_significant": 1228,
+    "reps": 20000,
+    "sd_1b_t": 0.99482,
+    "sd_1b_t_mc_se": 0.00496,
+    "seed_stream": [
+     20261205,
+     301
+    ],
+    "share_of_significant_with_1b_t_and_slope_of_opposite_sign": 0.0,
+    "share_of_significant_with_1b_t_and_slope_of_opposite_sign_mc_se": 0.0
+   },
+   "uncoupled_reference": {
+    "P_claim_registered_negative_reference": 0.02475,
+    "P_claim_registered_negative_reference_mc_se": 0.0011,
+    "P_significant_and_slope_gt_0": 0.02485,
+    "P_significant_and_slope_gt_0_mc_se": 0.0011,
+    "P_significant_and_slope_le_0": 0.02475,
+    "P_significant_and_slope_le_0_mc_se": 0.0011,
+    "P_significant_either_sign": 0.0496,
+    "P_significant_either_sign_mc_se": 0.00154,
+    "mean_1b_t": -0.00891,
+    "mean_1b_t_mc_se": 0.0071,
+    "mean_slope": -8e-05,
+    "mean_slope_mc_se": 0.00013,
+    "n_significant": 992,
+    "reps": 20000,
+    "sd_1b_t": 1.00397,
+    "sd_1b_t_mc_se": 0.0051,
+    "seed_stream": [
+     20261205,
+     302
+    ],
+    "share_of_significant_with_1b_t_and_slope_of_opposite_sign": 0.0,
+    "share_of_significant_with_1b_t_and_slope_of_opposite_sign_mc_se": 0.0
+   }
+  },
+  "not_a_reference": {
+   "cite": "outputs/v3/estimation_reference.json:268",
+   "estimation_window_hodrick_1b_t": -0.01625863605604278,
+   "estimation_window_slope_per_M": 0.0013695969662276927,
+   "why": "tier C in-sample fit (docs/V3.md:24: 'never a choice'); not dev"
+  },
+  "reference": {
+   "cite_1b_t": "outputs/dev/dev_reference.json:269",
+   "cite_slope": "outputs/dev/dev_reference.json:268",
+   "claim_needs": "Hodrick 1B p < 0.05 and a prospective 20-day slope <= 0",
+   "dev_hodrick_1b_t": -0.3272828876063915,
+   "dev_n": 605,
+   "dev_slope_per_M": -0.004842028732301979,
+   "read_as_by": "src/fearsignal/report.py:41-42 (h5_pass: p < 0.05 and (slope > 0) == (dev slope > 0)); report.py:71 passes dev['forward_returns_20d']['slope_per_M']",
+   "significant_positive_written": "not claimed: opposite to dev"
+  },
+  "sensitivity": {
+   "gauss_coupled_phi_0.98": {
+    "P_claim_registered_negative_reference": 0.0056,
+    "P_claim_registered_negative_reference_mc_se": 0.00075,
+    "P_significant_and_slope_gt_0": 0.0671,
+    "P_significant_and_slope_gt_0_mc_se": 0.0025,
+    "P_significant_and_slope_le_0": 0.0056,
+    "P_significant_and_slope_le_0_mc_se": 0.00075,
+    "P_significant_either_sign": 0.0727,
+    "P_significant_either_sign_mc_se": 0.0026,
+    "mean_1b_t": 0.49738,
+    "mean_1b_t_mc_se": 0.0098,
+    "mean_slope": 0.01414,
+    "mean_slope_mc_se": 0.00027,
+    "n_significant": 727,
+    "note": "not calibrated: M persistence 0.98 instead of the fitted 0.929 (audit upper setting)",
+    "reps": 10000,
+    "sd_1b_t": 0.98002,
+    "sd_1b_t_mc_se": 0.00706,
+    "seed_stream": [
+     20261205,
+     303
+    ],
+    "share_of_significant_with_1b_t_and_slope_of_opposite_sign": 0.0,
+    "share_of_significant_with_1b_t_and_slope_of_opposite_sign_mc_se": 0.0
+   }
+  }
+ },
+ "about": {
+  "calibration": "sessions through 2026-11-23 only; no prospective session is read or simulated from data",
+  "changes_nothing": "no hypothesis, statistic, threshold, N = 400, verdict mapping or claim rule of docs/PREREGISTRATION_v3.md changes",
+  "cutoff": "2026-11-23",
+  "false_claim_rate": "the probability that a registered claim rule claims when there is no effect",
+  "script": "research/v3/operating-characteristics/addendum_2026-12/oc_family.py",
+  "script_sha256": "28300b33c85e43c3dc08cc44f21d4e1fc9f28a7ae1a7d845163fe659a4381de1",
+  "what": "A3 (2026-12): simulated false-claim rates for v3's claim family at N = 400 with day-level dependence (audit F20 (1), (2), (4), (5)); reported only"
+ },
+ "audit_comparison": {
+  "P-H2b": {
+   "audit estimate (2026-12-05)": {
+    "P_claim_at_the_dev_edge": "0.64-0.69; 0.80-0.90 on 2026-like days (quant_result)",
+    "P_claim_no_edge": "0.51-0.53 (quant_result); 52-55% (claim)",
+    "construction": "400-day BSS draws recentred on their own mean, an additive edge",
+    "likelihood_ratio_of_a_claim": "about 1.2-1.9 (corrected_claim); 1.3-1.8 (claim)",
+    "sd_bss_at_N400_pp": "0.93 (block 20), 0.78 (block 60); 0.41 / 0.28 on 2026-like days (quant_result)"
+   },
+   "audit_construction_from_this_files_draws": {
+    "all_days_block20": {
+     "P_claim_at_the_dev_edge": 0.67875,
+     "P_claim_at_the_dev_edge_mc_se": 0.00738,
+     "P_claim_no_edge": 0.525,
+     "P_claim_no_edge_mc_se": 0.0079
+    },
+    "all_days_block60": {
+     "P_claim_at_the_dev_edge": 0.6945,
+     "P_claim_at_the_dev_edge_mc_se": 0.00728,
+     "P_claim_no_edge": 0.51975,
+     "P_claim_no_edge_mc_se": 0.0079
+    },
+    "days_2026_block20": {
+     "P_claim_at_the_dev_edge": 0.81175,
+     "P_claim_at_the_dev_edge_mc_se": 0.00618,
+     "P_claim_no_edge": 0.48625,
+     "P_claim_no_edge_mc_se": 0.0079
+    }
+   },
+   "cause": "The no-edge world's construction. This file scales q's daily Brier sums so the pool's pooled BSS is 0 (equal expected Brier sums in the pool). The audit recentred its 400-day BSS draws on their own mean. A rule 'BSS > 0' claims more than half the time when the draws' median is above 0; recentring sets their mean, not their median, to 0. In this file's no-edge world (all days, block 20) the draws' mean is +0.00055 (s.e. 0.00015) and their median +0.00111 (s.e. 0.00017). Recentred, this file's own draws give P(claim | no edge) 0.525 / 0.520 / 0.486 and P(claim) at the dev edge 0.679 / 0.695 / 0.812 (all days block 20 / block 60 / 2026 days), against this file's scaled figures below.",
+   "this_file": {
+    "all_days_block20": {
+     "P_claim_at_the_dev_edge": 0.69775,
+     "P_claim_no_edge": 0.55175,
+     "likelihood_ratio_of_a_claim": 1.265,
+     "sd_bss_no_edge_pp": 0.974
+    },
+    "all_days_block60": {
+     "P_claim_at_the_dev_edge": 0.72325,
+     "P_claim_no_edge": 0.5595,
+     "likelihood_ratio_of_a_claim": 1.293,
+     "sd_bss_no_edge_pp": 0.757
+    },
+    "days_2026_block20": {
+     "P_claim_at_the_dev_edge": 0.81625,
+     "P_claim_no_edge": 0.49875,
+     "likelihood_ratio_of_a_claim": 1.637,
+     "sd_bss_no_edge_pp": 0.413
+    }
+   }
+  },
+  "P-H4": {
+   "analytic": {
+    "from_simulated_autocorrelations": {
+     "garch_t": 0.07878,
+     "garch_t_two_component_residual": 0.08007,
+     "sv_t": 0.07853,
+     "sv_t_two_component_residual": 0.07984
+    },
+    "triangular_ma4": 0.0875,
+    "why_the_simulated_size_is_lower": "the analytic figure assumes a centred t; the simulated t's mean is -0.353 to -0.296 across the calibrated models"
+   },
+   "audit estimate (2026-12-05)": {
+    "analytic": "8.7% (claim); about 8.4% from simulated autocorrelations (quant_result)",
+    "residual_persistence_in_its_data_models": "AR(1) 0.95 (finding; 0.93 in one variant); 0.97 (quant_result)",
+    "simulated_bartlett4": "6.3-8.1% (claim, the finding's simulation); 7.9-8.9% (quant_result, 1,500 reps)",
+    "simulated_rect4": "3.9-5.5% (claim); 5.1-5.9% (quant_result)"
+   },
+   "audit_data_models_run_here": {
+    "finding": {
+     "bartlett4": 0.0702,
+     "bartlett4_mc_se": 0.00255,
+     "rect4": 0.0441,
+     "rect4_mc_se": 0.00205
+    },
+    "skeptic": {
+     "bartlett4": 0.0766,
+     "bartlett4_mc_se": 0.00266,
+     "rect4": 0.0501,
+     "rect4_mc_se": 0.00218
+    }
+   },
+   "cause_bartlett4": "The persistence of M's part beyond the HAR regressors. Under this null only that part's dependence enters the test: the projection on the HAR regressors drops out of every forecast and the residual's scale drops out of the t (tests/test_oc_addendum_family.py checks both). In sample, the residual's autocorrelations at lags [1, 2, 5, 10, 20] are [0.844, 0.738, 0.565, 0.448, 0.291]. The AR(1) fitted by OLS (persistence 0.844) matches lag 1, but its own sample autocorrelations at the in-sample length are [0.838, 0.702, 0.410, 0.163, 0.017]; the two-component residual's are [0.828, 0.719, 0.548, 0.407, 0.233]; AR(1)s with persistence 0.95 and 0.97 give [0.944, 0.891, 0.749, 0.559, 0.305] and [0.964, 0.929, 0.832, 0.691, 0.471]. Size of the registered rule in this design: AR(1) residual 0.0537-0.0596; two-component residual 0.0636-0.0690; not calibrated: AR(1) 0.95 0.0671-0.0723, AR(1) 0.97 0.0705-0.0818. The audit's own data models (not calibrated), run here: the finding's 0.0702 (s.e. 0.0026), the skeptic's 0.0766 (s.e. 0.0027).",
+   "cause_rect4": "The same cause. Rect-4 size in this design: AR(1) residual 0.0360-0.0391; two-component residual 0.0421-0.0464; the audit finding's data model 0.0441, the skeptic's 0.0501.",
+   "this_file_calibrated": {
+    "garch_t": {
+     "bartlett4": 0.0596,
+     "rect4": 0.0391,
+     "residual_model": "ar1"
+    },
+    "garch_t_two_component_residual": {
+     "bartlett4": 0.06365,
+     "rect4": 0.0421,
+     "residual_model": "two_ar1"
+    },
+    "sv_t": {
+     "bartlett4": 0.0537,
+     "rect4": 0.03595,
+     "residual_model": "ar1"
+    },
+    "sv_t_two_component_residual": {
+     "bartlett4": 0.069,
+     "rect4": 0.0464,
+     "residual_model": "two_ar1"
+    }
+   }
+  },
+  "P-H5": {
+   "audit estimate (2026-12-05)": {
+    "coupled": "'+' 4.4-4.9%, '-' 1.1-1.3%, mean 1B t +0.28 to +0.33 (coupling -0.5 to -0.7, persistence 0.93); persistence 0.98: '+' 6.2%, mean t +0.45 (quant_result); '-' 0.5-1.8% (fix_verdict)",
+    "uncoupled": "'+' 2.6%, '-' 2.2% (quant_result)"
+   },
+   "cause": "No gap of substance. Here the coupling, persistence and volatility slope are fitted in sample (coupling -0.680, persistence 0.929, k 0.260); the audit set coupling -0.5 to -0.7 and persistence 0.93. Coupled rates here: '-' 0.0099-0.0103, '+' 0.0484-0.0515, mean 1B t +0.332 to +0.345; at persistence 0.98 '+' 0.0671, mean t +0.497.",
+   "this_file": {
+    "gauss_coupled": {
+     "mean_1b_t": 0.33219,
+     "minus": 0.01035,
+     "plus": 0.0484
+    },
+    "gauss_coupled_phi_0.98": {
+     "mean_1b_t": 0.49738,
+     "minus": 0.0056,
+     "plus": 0.0671
+    },
+    "resid_bootstrap": {
+     "mean_1b_t": 0.34537,
+     "minus": 0.0099,
+     "plus": 0.0515
+    },
+    "uncoupled_reference": {
+     "mean_1b_t": -0.00891,
+     "minus": 0.02475,
+     "plus": 0.02485
+    }
+   }
+  },
+  "about": "each figure the audit gives for this family (audit estimate (2026-12-05): quoted from its result.json, finding F20; not a committed file) beside this file's, and the cause of any gap, computed here",
+  "family_wise": {
+   "audit estimate (2026-12-05)": "about 0.6, or 0.16-0.19 without P-H2b (claim)",
+   "cause": "With P-H2b, the line is dominated by its no-edge claim rate (0.537, mean of its models). Without it, the line moves mainly with P-H4's size (P-H1b and P-F5 are nominal; P-H5's coupled rate is 0.0101): 0.161 at the calibrated mean size 0.0615, 0.179 at the largest not-calibrated sensitivity 0.0818 and 0.184 at the analytic 0.0875.",
+   "this_file": {
+    "all": 0.611,
+    "without_P-H2b": 0.161
+   },
+   "without_P-H2b_by_P-H4_size": {
+    "analytic_triangular_ma4": {
+     "P-H4": 0.0875,
+     "family_wise": 0.184
+    },
+    "calibrated_mean": {
+     "P-H4": 0.0615,
+     "family_wise": 0.161
+    },
+    "largest_not_calibrated_sensitivity": {
+     "P-H4": 0.0818,
+     "family_wise": 0.179
+    }
+   }
+  }
+ },
+ "family_table": [
+  {
+   "cite": "docs/PREREGISTRATION_v3.md:48",
+   "claim_rule": "reported; \"better\" claimed only if the lower bound > 0 (minimum detectable effect \u2248 0.05: the dev-scale gains of 0.02\u20130.04 are **not** detectable, as stated in advance)",
+   "nominal_basis": "lower bound of a 95% stationary-bootstrap percentile interval > 0, i.e. one-sided 2.5%, for each of the two comparisons (v3 vs v2-frozen, v3 vs v1)",
+   "nominal_false_claim_rate": 0.025,
+   "statistic": "paired bootstrap \u03c1 differences",
+   "status": "not simulated, nominal",
+   "test": "P-H1b"
+  },
+  {
+   "cite": "docs/PREREGISTRATION_v3.md:50",
+   "claim_rule": "claimed if > 0",
+   "data_model": "in-sample scored days (2023-07-10..2026-11-23, 849 days; or the 225 days of 2026 only) drawn whole by a stationary bootstrap (mean block 20 or 60), q's Brier sums scaled to zero pooled edge",
+   "interval_reading": {
+    "P_lower_bound_gt_0_given_no_edge": {
+     "all_days_block20": {
+      "mc_se": 0.0042,
+      "rate": 0.07625
+     },
+     "all_days_block60": {
+      "mc_se": 0.00358,
+      "rate": 0.05425
+     },
+     "days_2026_block20": {
+      "mc_se": 0.00184,
+      "rate": 0.01375
+     }
+    },
+    "definition": "called evidence of an edge only if the lower bound of the 95% percentile interval (2000 stationary-bootstrap resamples of whole days, mean block 20) is > 0",
+    "range": [
+     0.01375,
+     0.07625
+    ]
+   },
+   "likelihood_ratio_of_a_claim_at_the_dev_edge": {
+    "all_days_block20": {
+     "mc_se": 0.012,
+     "value": 1.265
+    },
+    "all_days_block60": {
+     "mc_se": 0.013,
+     "value": 1.293
+    },
+    "days_2026_block20": {
+     "mc_se": 0.023,
+     "value": 1.637
+    }
+   },
+   "nominal_basis": "a point-estimate rule has no nominal level",
+   "nominal_false_claim_rate": null,
+   "simulated_false_claim_rate": {
+    "all_days_block20": {
+     "mc_se": 0.00786,
+     "rate": 0.55175
+    },
+    "all_days_block60": {
+     "mc_se": 0.00785,
+     "rate": 0.5595
+    },
+    "days_2026_block20": {
+     "mc_se": 0.00791,
+     "rate": 0.49875
+    }
+   },
+   "simulated_false_claim_rate_range": [
+    0.49875,
+    0.5595
+   ],
+   "statistic": "Brier skill",
+   "test": "P-H2b"
+  },
+  {
+   "analytic_assumes": "a centred normal t with s.d. 1 / sqrt(the Bartlett(4) share of the long-run variance)",
+   "analytic_from_simulated_autocorrelations": {
+    "garch_t": {
+     "mc_se": 5e-05,
+     "value": 0.07878
+    },
+    "garch_t_two_component_residual": {
+     "mc_se": 5e-05,
+     "value": 0.08007
+    },
+    "sv_t": {
+     "mc_se": 5e-05,
+     "value": 0.07853
+    },
+    "sv_t_two_component_residual": {
+     "mc_se": 5e-05,
+     "value": 0.07984
+    }
+   },
+   "analytic_triangular_ma4": 0.0875,
+   "cite": "docs/PREREGISTRATION_v3.md:52",
+   "claim_rule": "\"adds\" claimed if the one-sided p < 0.05; **underpowered** (about 5 years are needed for 80% power at the dev effect size)",
+   "data_model": "recursive HAR vs HAR+M at 846 training rows and 395 Clark-West rows; basket returns from GARCH(1,1)-t (ML) or log-AR(1) SV with t shocks (moments), fitted in sample; M = in-sample projection on the HAR regressors + an independent residual, an AR(1) (OLS) or a sum of two AR(1)s (fitted to lags 1-20), both fitted in sample",
+   "nominal_basis": "one-sided p < 0.05",
+   "nominal_false_claim_rate": 0.05,
+   "robustness_line_rect4": {
+    "definition": "same Clark-West differential; rectangular 4-lag long-run variance (stats.py:88-101), Bartlett weights 1 - k/5 if not positive; one-sided normal p",
+    "range": [
+     0.03595,
+     0.0464
+    ],
+    "simulated_size": {
+     "garch_t": {
+      "mc_se": 0.00137,
+      "rate": 0.0391
+     },
+     "garch_t_two_component_residual": {
+      "mc_se": 0.00142,
+      "rate": 0.0421
+     },
+     "sv_t": {
+      "mc_se": 0.00132,
+      "rate": 0.03595
+     },
+     "sv_t_two_component_residual": {
+      "mc_se": 0.00149,
+      "rate": 0.0464
+     }
+    }
+   },
+   "sensitivity_not_calibrated": {
+    "audit_finding_sv_residual_ar1_phi_0.95": {
+     "mc_se": 0.00255,
+     "rate": 0.0702,
+     "rect4_mc_se": 0.00205,
+     "rect4_rate": 0.0441,
+     "setting": "not calibrated: the audit finding's data model: SV log-vol persistence 0.985, s.d. 0.45, t(5); AR(1) residual 0.95 (audit estimate (2026-12-05) settings)"
+    },
+    "audit_skeptic_sv_residual_ar1_phi_0.97": {
+     "mc_se": 0.00266,
+     "rate": 0.0766,
+     "rect4_mc_se": 0.00218,
+     "rect4_rate": 0.0501,
+     "setting": "not calibrated: the audit skeptic's data model: SV log-vol persistence 0.98, innovation s.d. 0.12, t(5); AR(1) residual 0.97 (audit estimate (2026-12-05) settings)"
+    },
+    "garch_t_residual_ar1_phi_0.95": {
+     "mc_se": 0.0025,
+     "rate": 0.0671,
+     "rect4_mc_se": 0.00202,
+     "rect4_rate": 0.0427,
+     "setting": "not calibrated: AR(1) residual with persistence 0.95 (the audit's setting) instead of the fitted 0.844"
+    },
+    "garch_t_residual_ar1_phi_0.97": {
+     "mc_se": 0.00256,
+     "rate": 0.0705,
+     "rect4_mc_se": 0.00203,
+     "rect4_rate": 0.0431,
+     "setting": "not calibrated: AR(1) residual with persistence 0.97 (the audit's setting) instead of the fitted 0.844"
+    },
+    "sv_t_level_shift_0.4": {
+     "mc_se": 0.00237,
+     "rate": 0.0596,
+     "rect4_mc_se": 0.00195,
+     "rect4_rate": 0.0398,
+     "setting": "not calibrated: log volatility +0.4 from the first prospective session (audit stress setting)"
+    },
+    "sv_t_residual_ar1_phi_0.95": {
+     "mc_se": 0.00259,
+     "rate": 0.0723,
+     "rect4_mc_se": 0.00213,
+     "rect4_rate": 0.0478,
+     "setting": "not calibrated: AR(1) residual with persistence 0.95 (the audit's setting) instead of the fitted 0.844"
+    },
+    "sv_t_residual_ar1_phi_0.97": {
+     "mc_se": 0.00274,
+     "rate": 0.0818,
+     "rect4_mc_se": 0.00228,
+     "rect4_rate": 0.0548,
+     "setting": "not calibrated: AR(1) residual with persistence 0.97 (the audit's setting) instead of the fitted 0.844"
+    }
+   },
+   "simulated_false_claim_rate": {
+    "garch_t": {
+     "mc_se": 0.00167,
+     "rate": 0.0596,
+     "residual_model": "ar1"
+    },
+    "garch_t_two_component_residual": {
+     "mc_se": 0.00173,
+     "rate": 0.06365,
+     "residual_model": "two_ar1"
+    },
+    "sv_t": {
+     "mc_se": 0.00159,
+     "rate": 0.0537,
+     "residual_model": "ar1"
+    },
+    "sv_t_two_component_residual": {
+     "mc_se": 0.00179,
+     "rate": 0.069,
+     "residual_model": "two_ar1"
+    }
+   },
+   "simulated_false_claim_rate_range": [
+    0.0537,
+    0.069
+   ],
+   "statistic": "recursive expanding-window HAR vs HAR+M (rows s \u2264 t\u22125), **Clark\u2013West** t; frozen-coefficient DM-HLN reported as secondary",
+   "t_of_registered_statistic": {
+    "garch_t": {
+     "mean": -0.31303,
+     "mean_differential_in_sd_units": -0.02639,
+     "mean_mc_se": 0.00842,
+     "median": -0.4023,
+     "median_mc_se": 0.01233,
+     "sd": 1.19058,
+     "sd_if_analytic": 1.16383,
+     "sd_mc_se": 0.0057,
+     "share_below_0": 0.6226
+    },
+    "garch_t_two_component_residual": {
+     "mean": -0.31723,
+     "mean_differential_in_sd_units": -0.02679,
+     "mean_mc_se": 0.00846,
+     "median": -0.41347,
+     "median_mc_se": 0.01177,
+     "sd": 1.19673,
+     "sd_if_analytic": 1.17105,
+     "sd_mc_se": 0.00575,
+     "share_below_0": 0.6254
+    },
+    "sv_t": {
+     "mean": -0.35276,
+     "mean_differential_in_sd_units": -0.0296,
+     "mean_mc_se": 0.00826,
+     "median": -0.44804,
+     "median_mc_se": 0.01069,
+     "sd": 1.16778,
+     "sd_if_analytic": 1.16244,
+     "sd_mc_se": 0.00559,
+     "share_below_0": 0.63855
+    },
+    "sv_t_two_component_residual": {
+     "mean": -0.29558,
+     "mean_differential_in_sd_units": -0.02499,
+     "mean_mc_se": 0.00866,
+     "median": -0.39118,
+     "median_mc_se": 0.01024,
+     "sd": 1.22401,
+     "sd_if_analytic": 1.16975,
+     "sd_mc_se": 0.00586,
+     "share_below_0": 0.61735
+    }
+   },
+   "test": "P-H4"
+  },
+  {
+   "cite": "docs/PREREGISTRATION_v3.md:53",
+   "claim_rule": "claimed only if p < 0.05 **and** the sign matches dev",
+   "coupling_bias_mean_1b_t": {
+    "gauss_coupled": {
+     "mc_se": 0.00699,
+     "value": 0.33219
+    },
+    "resid_bootstrap": {
+     "mc_se": 0.00703,
+     "value": 0.34537
+    },
+    "uncoupled_reference": {
+     "mc_se": 0.0071,
+     "value": -0.00891
+    }
+   },
+   "data_model": "M AR(1) fitted in sample; next-session basket log return with constant mean, volatility rising with M, shock coupled to M's same-day innovation (Gaussian, or in-sample pairs drawn together); uncoupled Gaussian reference",
+   "nominal_basis": "two-sided 5% test, one sign",
+   "nominal_false_claim_rate": 0.025,
+   "reference_resolved": {
+    "cite_1b_t": "outputs/dev/dev_reference.json:269",
+    "cite_slope": "outputs/dev/dev_reference.json:268",
+    "claim_needs": "Hodrick 1B p < 0.05 and a prospective 20-day slope <= 0",
+    "dev_hodrick_1b_t": -0.3272828876063915,
+    "dev_n": 605,
+    "dev_slope_per_M": -0.004842028732301979,
+    "read_as_by": "src/fearsignal/report.py:41-42 (h5_pass: p < 0.05 and (slope > 0) == (dev slope > 0)); report.py:71 passes dev['forward_returns_20d']['slope_per_M']",
+    "significant_positive_written": "not claimed: opposite to dev"
+   },
+   "significant_positive_not_claimed": {
+    "gauss_coupled": {
+     "mc_se": 0.00152,
+     "rate": 0.0484
+    },
+    "resid_bootstrap": {
+     "mc_se": 0.00156,
+     "rate": 0.0515
+    },
+    "uncoupled_reference": {
+     "mc_se": 0.0011,
+     "rate": 0.02485
+    }
+   },
+   "significant_positive_range_coupled": [
+    0.0484,
+    0.0515
+   ],
+   "simulated_false_claim_rate": {
+    "gauss_coupled": {
+     "mc_se": 0.00072,
+     "rate": 0.01035
+    },
+    "resid_bootstrap": {
+     "mc_se": 0.0007,
+     "rate": 0.0099
+    },
+    "uncoupled_reference": {
+     "mc_se": 0.0011,
+     "rate": 0.02475
+    }
+   },
+   "simulated_false_claim_rate_range_coupled": [
+    0.0099,
+    0.01035
+   ],
+   "statistic": "20-day slope; Hodrick 1B",
+   "test": "P-H5"
+  },
+  {
+   "cite": "docs/PREREGISTRATION_v3.md:55",
+   "claim_rule": "\"F5 better\" claimed if the one-sided p < 0.05 **and** the challenger's market-layer \u03c1 is not lower than v3's by more than one s.e. (these test dev criteria (a)/(b) and (d) again. Criterion (c), the mechanism signature, is a property of the frozen parameters, not of the prospective sample. It held in only 1 of 3 dev folds, and it holds in the frozen full-window fit: stressed self-transition 0.851 after idiosyncratic days vs 0.976 after systemic days; panic 0.128 vs 0.475. It is reported, not re-tested)",
+   "nominal_basis": "one-sided p < 0.05 (NW(10) s.e.); the market-layer condition can only lower the claim rate",
+   "nominal_false_claim_rate": 0.05,
+   "statistic": "daily one-step log-score gain, NW(10) s.e.",
+   "status": "not simulated, nominal",
+   "test": "P-F5"
+  }
+ ],
+ "family_wise_independence_approximation": {
+  "P_at_least_one_false_claim": 0.611,
+  "P_at_least_one_false_claim_mc_se": 0.0038,
+  "P_at_least_one_false_claim_without_P-H2b": 0.161,
+  "P_at_least_one_false_claim_without_P-H2b_mc_se": 0.0009,
+  "assumption": "independent tests (they are not: P-H1b's two comparisons share v3's rho); not simulated jointly",
+  "parts": {
+   "P-F5 (nominal)": 0.05,
+   "P-H1b (two comparisons, nominal)": 0.0494,
+   "P-H2b (simulated, mean of models)": 0.5367,
+   "P-H4 (simulated, mean of calibrated models)": 0.0615,
+   "P-H5 (simulated, mean of coupled models)": 0.0101
+  },
+  "parts_mc_se": {
+   "P-F5 (nominal)": 0.0,
+   "P-H1b (two comparisons, nominal)": 0.0,
+   "P-H2b (simulated, mean of models)": 0.0045,
+   "P-H4 (simulated, mean of calibrated models)": 0.0008,
+   "P-H5 (simulated, mean of coupled models)": 0.0005
+  }
+ },
+ "inputs": {
+  "config/frozen_v3.json": {
+   "sha256": "c3804d1ffe9822ebc1d8c6408f2429cb68794a4cda38bd4c964d9a24965fd14a"
+  },
+  "data/raw/dev.parquet": {
+   "first_date": "2023-01-03",
+   "last_date": "2025-12-31",
+   "rows": 96739,
+   "sha256": "0f2b346ccd07c4058087e55b9482eccc281e4a1e006da46b6a10bd9f173e023d"
+  },
+  "data/raw/holdout.parquet": {
+   "first_date": "2025-12-01",
+   "last_date": "2026-11-23",
+   "rows": 33097,
+   "sha256": "ffd8fdef1d17bec6c702fa79ae062f27ea9b639acffad10c9547739d320b114b"
+  },
+  "docs/PREREGISTRATION_v3.md": {
+   "hashed": "the '## Hypotheses' section only (to the next '## ' heading), its lines joined by newlines with a final newline; not the whole file, so text appended under the Addenda does not change this output",
+   "section_lines": [
+    39,
+    63
+   ],
+   "sha256_of_hypotheses_section": "cb0e6f5666172014f1d1405b29bdd7af27777d601e24eb74c759a0b9c0f419b7"
+  },
+  "outputs/dev/dev_reference.json": {
+   "sha256": "91c152bf9268b1e36b9467890e8cbf763f461b034cc838ade5aeabf7964602ca"
+  },
+  "outputs/dev/walkforward.json": {
+   "sha256": "597434043ea2f3d91b727c56c563110278cdcf9aa94e2ca42d663766092723d7"
+  },
+  "outputs/v3/estimation_reference.json": {
+   "sha256": "ecbb1c81036eec64e229d05afa61c2b49a3f7dfb87b21bf2bb5a1afccb93ba3f"
+  },
+  "outputs/v3/market_fear_v3_insample.csv": {
+   "first_date": "2023-01-03",
+   "last_date": "2026-11-23",
+   "rows": 977,
+   "sha256": "bbd3849411bcfbba724f0b325166c61f8b991d781273ca1671319e8d27dbeb6d"
+  },
+  "outputs/v3/stock_fear_v3_insample.csv.gz": {
+   "first_date": "2023-07-07",
+   "last_date": "2026-11-23",
+   "rows": 109216,
+   "sha256": "f816832be8c3974e79aa96bbec866b8ac3f2af896075d0c59826141c2cb8f5c1"
+  }
+ },
+ "monte_carlo": {
+  "P-H2b": {
+   "inner_resamples": 2000,
+   "outer_draws": 4000
+  },
+  "P-H4": {
+   "burn": 500,
+   "reps": 20000,
+   "residual_autocorrelation_check_series": 2000,
+   "sensitivity_reps": 10000
+  },
+  "P-H5": {
+   "burn": 300,
+   "reps": 20000,
+   "sensitivity_reps": 10000
+  },
+  "mc_se": "rates: binomial, sqrt(p (1 - p) / draws); means: s.d. / sqrt(draws); s.d.s: sqrt((m4 - s^4) / (4 s^2 draws)); medians: half the distance between the quantiles at 0.5 -+ sqrt(0.25 / draws); likelihood ratios, analytic sizes from simulated autocorrelations and the family-wise line: delta method",
+  "seed": 20261205,
+  "streams": "np.random.SeedSequence([seed, k]); k is listed per data model"
+ }
+}
