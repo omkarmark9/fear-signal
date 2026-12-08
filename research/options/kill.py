@@ -1,0 +1,727 @@
+"""KT1, the options kill test: does model 1's sigma-tilde pick cheap straddles within a month?
+
+Everything the test uses is fixed in research/options/KILL_TEST.md, which was committed
+before any option price for it was collected. This module:
+- reproduces the declared sample of 30 names (``select_names``) and the task list (``build_tasks``);
+- copies the Robinhood option calls made by the collection agents out of their transcripts into
+  one raw file (``extract``), so no price is ever retyped by hand;
+- applies the declared strike rule to those raw calls (``build_records``);
+- turns records into pairs and applies the exclusions (``pairs``);
+- runs the primary test and the reported secondaries (``analyse``), once (``main``).
+
+It imports src/fearsignal read-only (hvol, options, protocol) and changes nothing there.
+Vendor prices stay in data/raw/options_kill (never committed); outputs/options holds derived
+quantities only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from fearsignal import universe  # noqa: E402
+from fearsignal.trading import hvol, options, protocol  # noqa: E402
+
+HERE = ROOT / "research" / "options"
+RAW = protocol.RAW / "options_kill"
+OUT = ROOT / "outputs" / "options"
+TASKS = RAW / "tasks.json"
+CALLS = RAW / "calls.jsonl"               # every collection call, input and result, copied from transcripts
+ACTIONS = RAW / "corp_actions_yahoo.json"  # split and dividend history used by the name filter
+QUOTES = RAW / "cost_quotes.jsonl"         # the cost snapshot's quote calls, copied from the transcript
+LOCK = HERE / "inputs_lock.json"
+RUNLOG = OUT / "KILL_RUNLOG.md"
+RESULT = OUT / "kill_result.json"
+
+# ------------------------------------------------------------------------------- declared constants
+
+NAMES = ("TSLA", "AAPL", "AMZN", "META", "GOOGL", "ADBE", "APP", "ASML", "CSCO", "MRVL",
+         "INTU", "IBM", "SNOW", "DELL", "VRT", "VST", "ETN", "CEG", "SNPS", "DDOG",
+         "WDAY", "CDNS", "MPWR", "MDB", "EQIX", "ZS", "NET", "BIDU", "PWR", "STX")
+N_NAMES = 30
+LIQ_FROM, LIQ_TO = "2024-01-01", "2025-12-31"     # median daily dollar volume window (dev only)
+FIRST_SESSION_BY = "2023-06-30"                   # sigma-tilde's 126-session scale exists by the first signal day
+TRADES_THROUGH = "2026-11-20"                     # the last expiry in the sample
+ACTIONS_FROM, ACTIONS_TO = "2023-12-01", "2026-11-30"
+SPECIAL_DIV_MULT, SPECIAL_DIV_YIELD = 3.0, 0.02   # a dividend > 3x the name's median or > 2% of price is special
+
+FIRST_MONTH, LAST_MONTH = hvol.FIRST_MONTH, hvol.LAST_MONTH   # 2024-02 .. 2026-11
+RATE = hvol.RATE                                  # 4%, as H_VOL
+TICK = hvol.TICK                                  # a close at or below 0.01 is a placeholder
+GRIDS_ROUND = (0.5, 1.0, 2.5, 5.0, 10.0)          # H_VOL's candidates
+GRIDS_SIDE = (5.0, 10.0, 25.0)                    # plus the listed-grid neighbours on both sides
+MIN_PAIRS = 6                                     # a month counts in the primary test with >= 6 primary pairs
+MIN_MONTHS = 20                                   # fewer countable months: inconclusive (not a pass)
+B = 20_000
+SEED = 0
+ALPHA = 0.05
+DEV_LAST_EXPIRY = hvol.DEV_LAST_EXPIRY            # 2025-12-31, for the by-period secondary
+
+# costs (KILL_TEST.md, "Costs")
+COST_FLOOR = 0.005          # the per-leg half-spread fraction never goes below 0.5% of the price
+COST_EXPIRY = "2027-01-15"  # the snapshot uses the ATM call and put of this expiry
+HVOL_ROUND_TRIP = 0.05      # H_VOL's flat cost, for the sensitivity table
+
+
+# ------------------------------------------------------------------------------- sample
+
+def trade_start(t: str) -> pd.Timestamp | None:
+    m = {x.ticker: x.trade_start for x in universe.members()}
+    return pd.Timestamp(m[t]) if m.get(t) else None
+
+
+def eligibility(ohlcv: pd.DataFrame, actions: dict) -> pd.DataFrame:
+    """One row per universe name: the filter columns and the liquidity rank used by ``select_names``."""
+    o = ohlcv.copy()
+    o["date"] = pd.to_datetime(o["date"])
+    first, last = o.groupby("ticker")["date"].min(), o.groupby("ticker")["date"].max()
+    w = o[(o["date"] >= LIQ_FROM) & (o["date"] <= LIQ_TO)]
+    dvol = (w["close"] * w["volume"]).groupby(w["ticker"]).median()
+    px = o.set_index(["ticker", "date"])["close"]
+    rows = []
+    for t in universe.tickers():
+        f = first.get(t)
+        ts = trade_start(t)
+        if f is not None and ts is not None:
+            f = max(f, ts)
+        a = actions.get(t, {"splits": [], "dividends": []})
+        splits = [s for s in a["splits"] if ACTIONS_FROM <= s[0] <= ACTIONS_TO and float(s[1]) not in (0.0, 1.0)]
+        divs = a["dividends"]
+        special = []
+        if divs:
+            med = float(np.median([float(v) for _, v in divs]))
+            for d, v in divs:
+                if not ACTIONS_FROM <= d <= ACTIONS_TO:
+                    continue
+                c = px.get((t, pd.Timestamp(d)), np.nan)
+                if float(v) > SPECIAL_DIV_MULT * med or (np.isfinite(c) and float(v) / c > SPECIAL_DIV_YIELD):
+                    special.append(d)
+        rows.append({"ticker": t, "first": f, "last": last.get(t), "dvol": float(dvol.get(t, np.nan)),
+                     "hvol10": t in hvol.NAMES, "splits": len(splits), "special_dividends": len(special)})
+    df = pd.DataFrame(rows).set_index("ticker")
+    df["eligible"] = (~df["hvol10"] & (df["first"] <= pd.Timestamp(FIRST_SESSION_BY))
+                      & (df["last"] >= pd.Timestamp(TRADES_THROUGH)) & (df["splits"] == 0)
+                      & (df["special_dividends"] == 0) & df["dvol"].notna())
+    return df.sort_values("dvol", ascending=False)
+
+
+def select_names(ohlcv: pd.DataFrame, actions: dict) -> tuple[str, ...]:
+    df = eligibility(ohlcv, actions)
+    return tuple(df[df["eligible"]].index[:N_NAMES])
+
+
+def strike_candidates(spot: float) -> list[float]:
+    """H_VOL's round(S/g)*g candidates plus the floor and ceiling on the 5, 10 and 25 grids,
+    nearest first, lower strike first on ties."""
+    ks = {round(spot / g) * g for g in GRIDS_ROUND}
+    for g in GRIDS_SIDE:
+        ks |= {math.floor(spot / g) * g, math.ceil(spot / g) * g}
+    ks = {round(k, 4) for k in ks if k > 0}
+    return sorted(ks, key=lambda k: (abs(k - spot), k))
+
+
+def kstr(k: float) -> str:
+    return f"{float(k):.4f}"
+
+
+def signal_session(sessions: pd.DatetimeIndex, trade: pd.Timestamp) -> pd.Timestamp:
+    return sessions[sessions.get_loc(trade) - 1]
+
+
+def build_tasks(close: pd.DataFrame, names=NAMES) -> list[dict]:
+    sessions = close.index
+    rows = []
+    for e in hvol.expiries(sessions, FIRST_MONTH, LAST_MONTH):
+        trade = hvol.entry_session(sessions, e)
+        sig = signal_session(sessions, trade)
+        for n in names:
+            s = float(close.loc[sig, n])
+            rows.append({"name": n, "expiry": str(e.date()), "signal_date": str(sig.date()),
+                         "trade_date": str(trade.date()), "spot_signal": round(s, 4),
+                         "candidates": [kstr(k) for k in strike_candidates(s)]})
+    return rows
+
+
+# ------------------------------------------------------------------------------- raw calls
+
+TOOLS = ("get_option_instruments", "get_option_historicals", "get_option_quotes")
+
+
+def _result_text(content) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(b.get("text", "") for b in content if isinstance(b, dict))
+    return ""
+
+
+def transcript_calls(path: Path) -> list[dict]:
+    """Every Robinhood option call in one transcript: tool, input, parsed result."""
+    uses, out = {}, []
+    for line in Path(path).read_text().splitlines():
+        if not line.strip():
+            continue
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        content = (ev.get("message") or {}).get("content")
+        if not isinstance(content, list):
+            continue
+        for b in content:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_use":
+                tool = str(b.get("name", "")).split("__")[-1]
+                if tool in TOOLS:
+                    uses[b.get("id")] = (tool, b.get("input") or {})
+            elif b.get("type") == "tool_result" and b.get("tool_use_id") in uses:
+                tool, inp = uses.pop(b["tool_use_id"])
+                text = _result_text(b.get("content"))
+                try:
+                    res = json.loads(text)
+                except json.JSONDecodeError:
+                    res = {"unparsed": text[:2000]}
+                out.append({"tool": tool, "input": inp, "result": res, "is_error": bool(b.get("is_error")),
+                            "source": Path(path).name, "tool_use_id": b["tool_use_id"]})
+    return out
+
+
+def extract(paths: list[Path], dest: Path = CALLS, tools=("get_option_instruments", "get_option_historicals")) -> int:
+    """Append the calls found in ``paths`` to ``dest``, skipping tool_use ids already there."""
+    seen = set()
+    if dest.exists():
+        seen = {json.loads(l)["tool_use_id"] for l in dest.read_text().splitlines() if l.strip()}
+    n = 0
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with open(dest, "a") as fh:
+        for p in paths:
+            for c in transcript_calls(p):
+                if c["tool"] in tools and c["tool_use_id"] not in seen:
+                    fh.write(json.dumps(c, sort_keys=True) + "\n")
+                    seen.add(c["tool_use_id"])
+                    n += 1
+    return n
+
+
+def _jsonl(path: Path) -> list[dict]:
+    return [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip()]
+
+
+class Raw:
+    """Lookup tables built from the raw calls."""
+
+    def __init__(self, calls: list[dict]):
+        self.types: dict[tuple, set] = {}              # (name, expiry, strike) -> option types queried
+        self.ids: dict[tuple, dict[str, str]] = {}     # (name, expiry, strike) -> type -> instrument id
+        self.bars: dict[str, dict[str, dict]] = {}     # id -> date -> bar
+        self.covered: dict[str, list[tuple]] = {}      # id -> requested [start, end) date ranges
+        self.errors = 0
+        for c in calls:
+            if c.get("is_error") or "unparsed" in c["result"]:
+                self.errors += 1
+                continue
+            inp, data = c["input"], (c["result"].get("data") or {})
+            if c["tool"] == "get_option_instruments":
+                # a strike lookup: one name, one expiry, one strike, expired state, first page
+                if inp.get("state") != "expired" or not inp.get("strike_price") or inp.get("cursor"):
+                    continue
+                exps = str(inp.get("expiration_dates", "")).split(",")
+                kind = inp.get("type")
+                if len(exps) != 1 or kind not in (None, "", "call", "put") or data.get("next"):
+                    continue
+                key = (inp.get("chain_symbol"), exps[0].strip(), kstr(inp["strike_price"]))
+                self.types.setdefault(key, set()).update({kind} if kind else {"call", "put"})
+                for i in data.get("instruments", []):
+                    if (i.get("chain_symbol") == key[0] and i.get("expiration_date") == key[1]
+                            and kstr(i.get("strike_price", "nan")) == key[2] and i.get("type") in ("call", "put")
+                            and (not kind or i.get("type") == kind)):
+                        self.ids.setdefault(key, {})[i["type"]] = i["id"]
+            elif c["tool"] == "get_option_historicals":
+                if inp.get("interval") != "day":
+                    continue
+                start = str(inp.get("start_time", ""))[:10]
+                end = str(inp.get("end_time", ""))[:10]
+                if not start or not end:
+                    continue
+                for i in inp.get("instrument_ids") or []:
+                    self.covered.setdefault(i, []).append((start, end))
+                for r in data.get("results", []):
+                    for bar in r.get("bars", []):
+                        self.bars.setdefault(r["instrument_id"], {})[str(bar["begins_at"])[:10]] = bar
+
+    def leg_ids(self, name, expiry, k) -> tuple[str | None, str | None] | None:
+        """None until both types were looked up; then the call and put ids (None if not listed)."""
+        key = (name, expiry, kstr(k))
+        if not {"call", "put"} <= self.types.get(key, set()):
+            return None
+        ids = self.ids.get(key, {})
+        return ids.get("call"), ids.get("put")
+
+    def fetched(self, iid: str, day: str) -> bool:
+        """A bar for the day came back, or a daily-bar call covered the day. A range's end is
+        exclusive (a date is read as that day's 00:00Z, before the session)."""
+        if day in self.bars.get(iid, {}):
+            return True
+        return any(s <= day < e for s, e in self.covered.get(iid, []))
+
+    def real(self, iid: str, day: str) -> bool | None:
+        """None if no call fetched that day; else whether its bar is a real price."""
+        if not self.fetched(iid, day):
+            return None
+        bar = self.bars.get(iid, {}).get(day)
+        if bar is None or bar.get("interpolated") is True:
+            return False
+        try:
+            return float(bar["close_price"]) > TICK
+        except (TypeError, ValueError, KeyError):
+            return False
+
+    def close(self, iid: str, day: str) -> float:
+        return float(self.bars[iid][day]["close_price"])
+
+
+def choose(raw: Raw, task: dict) -> dict:
+    """The declared strike rule: the first candidate, nearest first, whose call and put both have a
+    real bar on the signal day and on the trade day. 'unchecked' means collection must continue."""
+    tried = []
+    for k in task["candidates"]:
+        legs = raw.leg_ids(task["name"], task["expiry"], k)
+        if legs is None:
+            return {**_ident(task), "status": "unchecked", "next_candidate": k, "tried": tried}
+        c, p = legs
+        if not (c and p):
+            tried.append({"strike": k, "listed": False})
+            continue
+        flags = [raw.real(i, d) for i in (c, p) for d in (task["signal_date"], task["trade_date"])]
+        if any(f is None for f in flags):
+            return {**_ident(task), "status": "unchecked", "next_candidate": k, "tried": tried,
+                    "need_bars": [c, p]}
+        if all(flags):
+            s, t = task["signal_date"], task["trade_date"]
+            return {**_ident(task), "status": "ok", "strike": k, "call_id": c, "put_id": p,
+                    "call_signal": raw.close(c, s), "put_signal": raw.close(p, s),
+                    "call_trade": raw.close(c, t), "put_trade": raw.close(p, t), "tried": tried}
+        tried.append({"strike": k, "listed": True, "real": flags})
+    return {**_ident(task), "status": "not_listed_at_signal", "tried": tried}
+
+
+def _ident(task: dict) -> dict:
+    return {k: task[k] for k in ("name", "expiry", "signal_date", "trade_date", "spot_signal")}
+
+
+def build_records(tasks: list[dict], calls: list[dict]) -> list[dict]:
+    raw = Raw(calls)
+    return [choose(raw, t) for t in tasks]
+
+
+def follow_up(records: list[dict], tasks: list[dict]) -> list[dict]:
+    """The tasks still unchecked, with the candidates from the first unchecked one on."""
+    by = {(t["name"], t["expiry"]): t for t in tasks}
+    out = []
+    for r in records:
+        if r["status"] == "unchecked":
+            t = by[(r["name"], r["expiry"])]
+            i = t["candidates"].index(r["next_candidate"])
+            out.append({**t, "candidates": t["candidates"][i:]})
+    return out
+
+
+# ------------------------------------------------------------------------------- costs
+
+def cost_fractions(quote_calls: list[dict], instruments: dict[str, str]) -> dict[str, float]:
+    """Per-name half-spread fraction from the snapshot: the mean over the ATM call and put of
+    (ask - bid) / (ask + bid), floored at COST_FLOOR. ``instruments`` maps instrument id -> name."""
+    per: dict[str, list[float]] = {}
+    for c in quote_calls:
+        if c["tool"] != "get_option_quotes" or c.get("is_error"):
+            continue
+        data = c["result"].get("data") or {}
+        for q in data.get("quotes", data.get("results", [])) or []:
+            iid = q.get("instrument_id") or q.get("id")
+            name = instruments.get(iid)
+            try:
+                bid, ask = float(q["bid_price"]), float(q["ask_price"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if name and ask > 0 and bid > 0 and ask >= bid:
+                per.setdefault(name, []).append((ask - bid) / (ask + bid))
+    got = {n: max(COST_FLOOR, float(np.mean(v))) for n, v in per.items() if len(v) == 2}
+    # a name without a usable snapshot pays the widest fraction any other name showed (conservative)
+    worst = max(got.values()) if got else HVOL_ROUND_TRIP / 2
+    return {n: got.get(n, worst) for n in NAMES}
+
+
+def net_return(spot_T: float, K: float, call: float, put: float, f: float) -> float:
+    """Buy both legs at close*(1+f); at expiry sell the in-the-money leg at intrinsic minus the
+    same dollar half-spread, f*(call+put)/2, or abandon it if that is negative."""
+    prem = (call + put) * (1.0 + f)
+    exit_ = max(abs(spot_T - K) - f * (call + put) / 2.0, 0.0)
+    return (exit_ - prem) / prem
+
+
+def net_flat(spot_T: float, K: float, call: float, put: float, rt: float = HVOL_ROUND_TRIP) -> float:
+    return hvol.straddle_net(spot_T, K, call, put, cost=rt)
+
+
+# ------------------------------------------------------------------------------- pairs
+
+def pairs(records: list[dict], close: pd.DataFrame, r: pd.DataFrame, stilde, kappa20: float,
+          earn: pd.DataFrame, cost: dict[str, float]) -> tuple[pd.DataFrame, dict]:
+    sessions = close.index
+    rows, excl = [], {}
+
+    def drop(why):
+        excl[why] = excl.get(why, 0) + 1
+
+    for b in records:
+        if b["status"] != "ok":
+            drop(b["status"])
+            continue
+        n, e = b["name"], pd.Timestamp(b["expiry"])
+        s, t = pd.Timestamp(b["signal_date"]), pd.Timestamp(b["trade_date"])
+        S_s, S_t, S_T = float(close.loc[s, n]), float(close.loc[t, n]), float(close.loc[e, n])
+        if abs(S_s - float(b["spot_signal"])) > 1e-3 * S_s:
+            raise ValueError(f"spot mismatch for {n} {b['expiry']}: {S_s} vs {b['spot_signal']}")
+        K = float(b["strike"])
+        Cs, Ps, Ct, Pt = (float(b[k]) for k in ("call_signal", "put_signal", "call_trade", "put_trade"))
+        Ts, Tt = (e - s).days / options.YEAR, (e - t).days / options.YEAR
+        ivc, ivp = options.implied_vol(Cs, S_s, K, Ts, "call", r=RATE), options.implied_vol(Ps, S_s, K, Ts, "put", r=RATE)
+        if not (np.isfinite(ivc) and np.isfinite(ivp)):
+            drop("no_arbitrage_signal")
+            continue
+        i_s, i_t, i_e = sessions.get_loc(s), sessions.get_loc(t), sessions.get_loc(e)
+        h_s, h_t = int(i_e - i_s), int(i_e - i_t)
+        st_s = kappa20 * float(stilde(h_s).loc[s, n])
+        life = r[n].iloc[i_s + 1: i_e + 1]
+        if not np.isfinite(st_s) or life.isna().any() or len(life) != h_s:
+            drop("no_forecast_or_returns")
+            continue
+        if n not in cost:
+            drop("no_cost_snapshot")
+            continue
+        iv_s = 0.5 * (ivc + ivp)
+        ivct, ivpt = options.implied_vol(Ct, S_t, K, Tt, "call", r=RATE), options.implied_vol(Pt, S_t, K, Tt, "put", r=RATE)
+        st_t = kappa20 * float(stilde(h_t).loc[t, n])
+        iv_t = 0.5 * (ivct + ivpt) if np.isfinite(ivct) and np.isfinite(ivpt) else float("nan")
+        f = float(cost[n])
+        rows.append({
+            "name": n, "expiry": e, "month": str(e.to_period("M")),
+            "period": "dev" if e <= DEV_LAST_EXPIRY else "2026",
+            "signal": s, "trade": t, "S_s": S_s, "S_t": S_t, "S_T": S_T, "K": K,
+            "call_s": Cs, "put_s": Ps, "call_t": Ct, "put_t": Pt,
+            "h": h_s, "iv": iv_s, "iv_tot": iv_s * math.sqrt(Ts), "st_tot": st_s,
+            "x": math.log(st_s / (iv_s * math.sqrt(Ts))),
+            "x_same_day": (math.log(st_t / (iv_t * math.sqrt(Tt))) if np.isfinite(iv_t) and np.isfinite(st_t)
+                           else float("nan")),
+            "rv_tot": float(np.sqrt((life ** 2).sum())),
+            "earnings_in_life": bool(earn[n].iloc[i_s + 1: i_e + 1].any()),
+            "f": f,
+            "net": net_return(S_T, K, Ct, Pt, f),
+            "net_zero": net_return(S_T, K, Ct, Pt, 0.0),
+            "net_2x": net_return(S_T, K, Ct, Pt, 2.0 * f),
+            "net_hvol": net_flat(S_T, K, Ct, Pt),
+            "parity_resid": ((Ct - Pt) - (S_t - K * math.exp(-RATE * Tt))) / (Ct + Pt),
+        })
+    return pd.DataFrame(rows), excl
+
+
+VENDOR_COLS = ("S_s", "S_t", "S_T", "K", "call_s", "put_s", "call_t", "put_t")
+
+
+# ------------------------------------------------------------------------------- tests
+
+def _spearman(a: np.ndarray, b: np.ndarray) -> float:
+    ra, rb = pd.Series(a).rank().to_numpy(), pd.Series(b).rank().to_numpy()
+    if ra.std() == 0 or rb.std() == 0:
+        return float("nan")
+    return float(np.corrcoef(ra, rb)[0, 1])
+
+
+def monthly(df: pd.DataFrame, signal: str = "x", outcome: str = "net", min_pairs: int = MIN_PAIRS) -> pd.DataFrame:
+    """Per countable month: n, Spearman(signal, outcome), and the tercile groups' mean outcomes."""
+    rows = []
+    for m, g in df.dropna(subset=[signal, outcome]).groupby("month"):
+        n = len(g)
+        if n < min_pairs:
+            continue
+        gs = g.sort_values(signal, kind="mergesort")
+        k = n // 3
+        top, bot = gs[outcome].iloc[n - k:], gs[outcome].iloc[:k]
+        rows.append({"month": m, "n": n, "rho": _spearman(g[signal].to_numpy(), g[outcome].to_numpy()),
+                     "top": float(top.mean()), "bottom": float(bot.mean()), "spread": float(top.mean() - bot.mean()),
+                     "k": k})
+    return pd.DataFrame(rows)
+
+
+def _boot_idx(G: int, B_: int = B, seed: int = SEED) -> np.ndarray:
+    return np.random.default_rng(seed).integers(0, G, size=(B_, G))
+
+
+def boot_mean(values: np.ndarray, weights: np.ndarray | None = None, B_: int = B, seed: int = SEED) -> dict:
+    """Weighted mean over months, with the null-centred month bootstrap: p = (1 + #{d* - d >= d}) / (1 + B)."""
+    v = np.asarray(values, float)
+    w = np.ones_like(v) if weights is None else np.asarray(weights, float)
+    ok = np.isfinite(v)
+    v, w = v[ok], w[ok]
+    G = len(v)
+    if G == 0:
+        return {"months": 0}
+    d0 = float((v * w).sum() / w.sum())
+    idx = _boot_idx(G, B_, seed)
+    d = (v[idx] * w[idx]).sum(1) / w[idx].sum(1)
+    return {"months": G, "estimate": d0, "se": float(d.std(ddof=1)),
+            "p_one_sided": float((1 + np.sum(d - d0 >= d0)) / (1 + B_)),
+            "ci95": [float(np.quantile(d, 0.025)), float(np.quantile(d, 0.975))]}
+
+
+def primary(df: pd.DataFrame) -> dict:
+    """KT1's decision. df: the pairs of the primary sample (no earnings in life)."""
+    m = monthly(df)
+    if len(m) < MIN_MONTHS:
+        return {"months": int(len(m)), "inconclusive": True, "pass": False,
+                "note": f"fewer than {MIN_MONTHS} countable months"}
+    p1 = boot_mean(m["rho"].to_numpy(), (m["n"] - 1).to_numpy())
+    top = boot_mean(m["top"].to_numpy())
+    spread = boot_mean(m["spread"].to_numpy())
+    P1 = bool(p1["estimate"] > 0 and p1["p_one_sided"] < ALPHA)
+    P2 = bool(top["estimate"] > 0)
+    P3 = bool(spread["estimate"] > 0)
+    return {"months": int(len(m)), "pairs": int(m["n"].sum()), "inconclusive": False,
+            "P1_rank_correlation": p1, "P2_top_third_mean_net": top, "P3_tercile_spread": spread,
+            "P1": P1, "P2": P2, "P3": P3, "pass": P1 and P2 and P3,
+            "months_top_third_positive": int((m["top"] > 0).sum()),
+            "months_spread_positive": int((m["spread"] > 0).sum()),
+            "monthly": m.to_dict("records")}
+
+
+def within_month_hilo(df: pd.DataFrame, flag: str = "hi", outcome: str = "net") -> dict:
+    """The H_VOL threshold rule compared within months: sum_m w_m (mean_hi - mean_lo) / sum w_m,
+    w_m = n_hi n_lo / n (the month-fixed-effects weights), month bootstrap."""
+    rows = []
+    for _, g in df.groupby("month"):
+        hi, lo = g[g[flag]], g[~g[flag]]
+        if len(hi) and len(lo):
+            rows.append((hi[outcome].mean() - lo[outcome].mean(), len(hi) * len(lo) / len(g)))
+    if not rows:
+        return {"months": 0}
+    a = np.array(rows)
+    return {**boot_mean(a[:, 0], a[:, 1]), "n_hi": int(df[flag].sum()), "n_lo": int((~df[flag]).sum())}
+
+
+def demean_by_name(df: pd.DataFrame, cols=("x", "net")) -> pd.DataFrame:
+    out = df.copy()
+    for c in cols:
+        out[c] = out[c] - out.groupby("name")[c].transform("mean")
+    return out
+
+
+def secondary(df_all: pd.DataFrame) -> dict:
+    d = df_all.copy()
+    d["hi"] = d["x"] >= 0
+    ne = d[~d["earnings_in_life"]]
+    out = {}
+    m = monthly(d)
+    out["S1_all_pairs_rank_correlation"] = boot_mean(m["rho"].to_numpy(), (m["n"] - 1).to_numpy()) if len(m) else {}
+    # earnings-stratified: the correlation within each (month, earnings status) cell
+    cells = []
+    for (mo, ea), g in d.groupby(["month", "earnings_in_life"]):
+        if len(g) >= 4:
+            cells.append((mo, _spearman(g["x"].to_numpy(), g["net"].to_numpy()), len(g) - 1))
+    if cells:
+        c = pd.DataFrame(cells, columns=["month", "rho", "w"]).dropna()
+        per_month = c.groupby("month").apply(lambda x: pd.Series({"rho": (x.rho * x.w).sum() / x.w.sum(),
+                                                                   "w": x.w.sum()}), include_groups=False)
+        out["S2_earnings_stratified_rank_correlation"] = boot_mean(per_month["rho"].to_numpy(), per_month["w"].to_numpy())
+    ea = d[d["earnings_in_life"]]
+    me = monthly(ea, min_pairs=4)
+    out["S3_earnings_pairs_rank_correlation"] = (boot_mean(me["rho"].to_numpy(), (me["n"] - 1).to_numpy())
+                                                 if len(me) else {"months": 0})
+    out["S4_threshold_within_month_primary_sample"] = within_month_hilo(ne)
+    out["S4_threshold_within_month_all_pairs"] = within_month_hilo(d)
+    out["S4_threshold_pooled_H_VOL2_style"] = hvol.h_vol2(d, B=B, seed=SEED)
+    out["S4_threshold_hi_group_mean_H_VOL3_style"] = hvol.h_vol3(d, B=B, seed=SEED)
+    out["S5_H_VOL1_regression"] = hvol.h_vol1(d)
+    mn = monthly(demean_by_name(ne))
+    out["S6_within_name_rank_correlation"] = boot_mean(mn["rho"].to_numpy(), (mn["n"] - 1).to_numpy()) if len(mn) else {}
+    ms = monthly(ne, signal="x_same_day")
+    out["S7_same_day_signal_rank_correlation"] = boot_mean(ms["rho"].to_numpy(), (ms["n"] - 1).to_numpy()) if len(ms) else {}
+    for p in ("dev", "2026"):
+        mp = monthly(ne[ne["period"] == p])
+        out[f"S8_{p}_rank_correlation"] = boot_mean(mp["rho"].to_numpy(), (mp["n"] - 1).to_numpy()) if len(mp) else {}
+    # costs: the money conditions under each cost model (primary sample)
+    sens = {}
+    for col, label in (("net_zero", "zero"), ("net", "snapshot"), ("net_hvol", "hvol_5pct_round_trip"),
+                       ("net_2x", "twice_snapshot")):
+        mc = monthly(ne, outcome=col)
+        sens[label] = {"top_third_mean": float(mc["top"].mean()), "tercile_spread": float(mc["spread"].mean()),
+                       "rank_correlation": float((mc["rho"] * (mc["n"] - 1)).sum() / (mc["n"] - 1).sum())}
+    out["S9_cost_sensitivity"] = sens
+    return out
+
+
+def describe(df: pd.DataFrame) -> dict:
+    return {"n": int(len(df)), "names": int(df["name"].nunique()), "months": int(df["month"].nunique()),
+            "share_earnings_in_life": float(df["earnings_in_life"].mean()),
+            "median_iv": float(df["iv"].median()),
+            "mean_log_rv_over_iv": float(np.log(df["rv_tot"] / df["iv_tot"]).mean()),
+            "mean_x": float(df["x"].mean()), "share_x_ge_0": float((df["x"] >= 0).mean()),
+            "mean_net_all": float(df["net"].mean()), "median_net_all": float(df["net"].median()),
+            "net_quantiles": {str(q): float(df["net"].quantile(q)) for q in (0.05, 0.25, 0.5, 0.75, 0.95)},
+            "share_total_loss_over_90pct": float((df["net"] <= -0.9).mean()),
+            "median_cost_f": float(df["f"].median()),
+            "median_abs_parity_resid": float(df["parity_resid"].abs().median())}
+
+
+def analyse(df: pd.DataFrame) -> dict:
+    ne = df[~df["earnings_in_life"]].reset_index(drop=True)
+    return {"describe_all": describe(df), "describe_primary": describe(ne) if len(ne) else {},
+            "primary": primary(ne), "secondary": secondary(df)}
+
+
+# ------------------------------------------------------------------------------- run once
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def check_lock() -> dict:
+    lock = json.loads(LOCK.read_text())["sha256"]
+    now = {f: sha256(RAW / f) for f in lock}
+    bad = sorted(f for f in lock if lock[f] != now[f])
+    if bad:
+        raise RuntimeError(f"inputs differ from {LOCK.relative_to(ROOT)}: {bad}")
+    return now
+
+
+def git(*args) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def code_state() -> dict:
+    dirty = git("status", "--porcelain", "--untracked-files=all", "--", "research/options", "src/fearsignal")
+    if dirty:
+        raise RuntimeError("commit research/options and src/fearsignal before the read:\n" + dirty)
+    return {"head": git("rev-parse", "HEAD"), "src_tree": git("rev-parse", "HEAD:src/fearsignal"),
+            "options_tree": git("rev-parse", "HEAD:research/options")}
+
+
+def snapshot_instruments() -> dict[str, str]:
+    """instrument id -> name for the cost snapshot, from the instrument calls in QUOTES."""
+    m = {}
+    for c in _jsonl(QUOTES):
+        if c["tool"] == "get_option_instruments":
+            for i in (c["result"].get("data") or {}).get("instruments", []):
+                if i.get("expiration_date") == COST_EXPIRY and i.get("chain_symbol") in NAMES:
+                    m[i["id"]] = i["chain_symbol"]
+    return m
+
+
+def main(rerun_reason: str | None = None) -> dict:
+    if RESULT.exists() and not rerun_reason:
+        raise RuntimeError("KT1 has already been read; a rerun needs a logged reason")
+    hashes = check_lock()
+    code = code_state()
+    OUT.mkdir(parents=True, exist_ok=True)
+    with open(RUNLOG, "a") as fh:
+        fh.write(f"| {datetime.now(timezone.utc):%Y-%m-%d %H:%M} | read started | {rerun_reason or 'first read'} | {code['head'][:12]} |\n")
+    close, r, stilde, kappa20, earn = hvol.inputs()
+    ohlcv = pd.read_parquet(protocol.RAW / "trade_ohlcv.parquet")
+    if select_names(ohlcv, json.loads(ACTIONS.read_text())) != NAMES:
+        raise RuntimeError("the declared names no longer follow from the selection rule")
+    tasks = json.loads(TASKS.read_text())
+    if tasks != build_tasks(close):
+        raise RuntimeError("the task list no longer matches the sample definition")
+    records = build_records(tasks, _jsonl(CALLS))
+    status = pd.Series([x["status"] for x in records]).value_counts().to_dict()
+    if status.get("unchecked"):
+        raise RuntimeError(f"collection incomplete: {status}")
+    cost = cost_fractions(_jsonl(QUOTES), snapshot_instruments())
+    df, excl = pairs(records, close, r, stilde, kappa20, earn, cost)
+    res = {"test": "KT1", "n_tasks": len(tasks), "record_status": {k: int(v) for k, v in status.items()},
+           "excluded": excl, "n_pairs": int(len(df)), "kappa20": kappa20, "rate": RATE,
+           "cost_fractions": cost, "cost_floor": COST_FLOOR, "inputs": hashes, "code": code,
+           "bootstrap": {"B": B, "seed": SEED}, **analyse(df)}
+    res["decision"] = ("inconclusive" if res["primary"].get("inconclusive")
+                       else "pass" if res["primary"]["pass"] else "fail")
+    protocol.write_json(RESULT, res)
+    keep = [c for c in df.columns if c not in VENDOR_COLS]
+    out = df[keep].copy()
+    for c in ("expiry", "signal", "trade"):
+        out[c] = out[c].dt.date.astype(str)
+    out.to_csv(OUT / "kill_pairs.csv", index=False)
+    with open(RUNLOG, "a") as fh:
+        fh.write(f"| {datetime.now(timezone.utc):%Y-%m-%d %H:%M} | read completed | n={len(df)} | {res['decision']} |\n")
+    return res
+
+
+def cli(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("names", help="print the selection table")
+    t = sub.add_parser("tasks", help="write the task list (only before collection)")
+    t.add_argument("--force", action="store_true")
+    e = sub.add_parser("extract", help="copy option calls from transcripts into the raw file")
+    e.add_argument("transcripts", nargs="+")
+    e.add_argument("--quotes", action="store_true", help="the cost snapshot (to cost_quotes.jsonl)")
+    sub.add_parser("status", help="apply the strike rule to the raw calls and count statuses")
+    f = sub.add_parser("follow-up", help="write the tasks still unchecked")
+    f.add_argument("dest")
+    sub.add_parser("lock", help="write the inputs lock")
+    rd = sub.add_parser("read", help="run KT1 once")
+    rd.add_argument("--rerun-reason")
+    a = ap.parse_args(argv)
+    if a.cmd == "names":
+        df = eligibility(pd.read_parquet(protocol.RAW / "trade_ohlcv.parquet"), json.loads(ACTIONS.read_text()))
+        print(df.head(60).to_string())
+        print("selected:", select_names(pd.read_parquet(protocol.RAW / "trade_ohlcv.parquet"),
+                                        json.loads(ACTIONS.read_text())))
+    elif a.cmd == "tasks":
+        if TASKS.exists() and not a.force:
+            raise SystemExit(f"{TASKS} exists")
+        close = hvol.inputs()[0]
+        tasks = build_tasks(close)
+        TASKS.parent.mkdir(parents=True, exist_ok=True)
+        TASKS.write_text(json.dumps(tasks, indent=1) + "\n")
+        print(len(tasks), "tasks;", sha256(TASKS))
+    elif a.cmd == "extract":
+        if a.quotes:
+            print(extract([Path(p) for p in a.transcripts], QUOTES,
+                          tools=("get_option_instruments", "get_option_quotes")), "calls added to", QUOTES)
+        else:
+            print(extract([Path(p) for p in a.transcripts]), "calls added to", CALLS)
+    elif a.cmd == "status":
+        recs = build_records(json.loads(TASKS.read_text()), _jsonl(CALLS) if CALLS.exists() else [])
+        print(pd.Series([x["status"] for x in recs]).value_counts().to_dict())
+    elif a.cmd == "follow-up":
+        tasks = json.loads(TASKS.read_text())
+        fu = follow_up(build_records(tasks, _jsonl(CALLS) if CALLS.exists() else []), tasks)
+        Path(a.dest).write_text(json.dumps(fu, indent=1) + "\n")
+        print(len(fu), "tasks to", a.dest)
+    elif a.cmd == "lock":
+        files = [p.name for p in (TASKS, CALLS, ACTIONS, QUOTES)]
+        LOCK.write_text(json.dumps({"sha256": {f: sha256(RAW / f) for f in files},
+                                    "rows": {f: len((RAW / f).read_text().splitlines()) for f in files},
+                                    "written_utc": f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"},
+                                   indent=1) + "\n")
+        print(LOCK.read_text())
+    elif a.cmd == "read":
+        res = main(a.rerun_reason)
+        print(json.dumps({k: res[k] for k in ("decision", "n_pairs", "record_status", "excluded")}, indent=1))
+        print(json.dumps({k: v for k, v in res["primary"].items() if k != "monthly"}, indent=1, default=str))
+
+
+if __name__ == "__main__":
+    cli()
