@@ -1,0 +1,1654 @@
+{
+ "about": {
+  "cutoff": "2026-11-23",
+  "script": "research/v3/operating-characteristics/addendum_2026-12/timing_g1.py",
+  "script_sha256": "01a7fec08085ac5e77a72ca1a0edd5bdc3090e53950f50e51d55935cd7ab0e57",
+  "supports": "A3 scope line: a pass shows that q forecasts drops measured from the previous close; it does not show that acting at the open avoids them",
+  "what": "completeness gap 1 (decision timing), reported only: (a) how much of each x >= 3 drop was already in place at the next session's open; (b) q's skill on two events still ahead at the open; and the audit's trigger, all in sample"
+ },
+ "alignment_check": {
+  "abs_diff": 4.146e-07,
+  "bss_vs_climatology": 0.01420084,
+  "committed_bss_vs_climatology": 0.01420043,
+  "committed_in": "outputs/v3/estimation_reference.json (tail_forecast)",
+  "committed_n": 109082,
+  "n_stock_days": 109082
+ },
+ "arm_b_skill_on_events_still_ahead_at_the_open": {
+  "audit_window_2024_2025": {
+   "events": {
+    "open_to_low_ge_3sigma": {
+     "auc_ewma_abs": 0.6398,
+     "auc_ewma_abs_ci95": [
+      0.5557,
+      0.7088
+     ],
+     "auc_ewma_abs_ci95_mc_se": [
+      0.00089,
+      0.00239
+     ],
+     "auc_q": 0.6618,
+     "auc_q_ci95": [
+      0.5868,
+      0.7255
+     ],
+     "auc_q_ci95_mc_se": [
+      0.00149,
+      0.00269
+     ],
+     "auc_q_minus_ewma_abs": 0.022,
+     "auc_q_minus_ewma_abs_ci95": [
+      0.0004,
+      0.0446
+     ],
+     "auc_q_minus_ewma_abs_ci95_mc_se": [
+      0.00065,
+      0.00055
+     ],
+     "bss_interval_covers_0": true,
+     "bss_vs_climatology": 0.01007,
+     "bss_vs_climatology_ci95": [
+      -0.00604,
+      0.03002
+     ],
+     "bss_vs_climatology_ci95_mc_se": [
+      0.000393,
+      0.000921
+     ],
+     "event_rate": 0.02141,
+     "n_events": 1371
+    },
+    "x_ge_3_and_open_not_already_3sigma_down": {
+     "auc_ewma_abs": 0.6509,
+     "auc_ewma_abs_ci95": [
+      0.5521,
+      0.7286
+     ],
+     "auc_ewma_abs_ci95_mc_se": [
+      0.00206,
+      0.00203
+     ],
+     "auc_q": 0.6641,
+     "auc_q_ci95": [
+      0.58,
+      0.7292
+     ],
+     "auc_q_ci95_mc_se": [
+      0.00149,
+      0.00243
+     ],
+     "auc_q_minus_ewma_abs": 0.0131,
+     "auc_q_minus_ewma_abs_ci95": [
+      -0.0105,
+      0.0434
+     ],
+     "auc_q_minus_ewma_abs_ci95_mc_se": [
+      0.00044,
+      0.00093
+     ],
+     "bss_interval_covers_0": true,
+     "bss_vs_climatology": 0.01576,
+     "bss_vs_climatology_ci95": [
+      -0.00344,
+      0.03522
+     ],
+     "bss_vs_climatology_ci95_mc_se": [
+      0.000303,
+      0.000438
+     ],
+     "event_rate": 0.02995,
+     "n_events": 1918
+    },
+    "x_ge_3_registered_reference": {
+     "auc_ewma_abs": 0.6362,
+     "auc_ewma_abs_ci95": [
+      0.544,
+      0.7087
+     ],
+     "auc_ewma_abs_ci95_mc_se": [
+      0.00163,
+      0.00247
+     ],
+     "auc_q": 0.6584,
+     "auc_q_ci95": [
+      0.58,
+      0.7201
+     ],
+     "auc_q_ci95_mc_se": [
+      0.00167,
+      0.00269
+     ],
+     "auc_q_minus_ewma_abs": 0.0221,
+     "auc_q_minus_ewma_abs_ci95": [
+      -0.003,
+      0.051
+     ],
+     "auc_q_minus_ewma_abs_ci95_mc_se": [
+      0.00069,
+      0.0008
+     ],
+     "bss_interval_covers_0": true,
+     "bss_vs_climatology": 0.01791,
+     "bss_vs_climatology_ci95": [
+      -0.00167,
+      0.03638
+     ],
+     "bss_vs_climatology_ci95_mc_se": [
+      0.000524,
+      0.000475
+     ],
+     "event_rate": 0.03647,
+     "n_events": 2336
+    }
+   },
+   "first_day": "2024-01-02",
+   "last_day": "2025-12-31",
+   "seed": [
+    20261205,
+    10
+   ],
+   "sessions": 502,
+   "stock_days": 64050
+  },
+  "in_sample": {
+   "events": {
+    "open_to_low_ge_3sigma": {
+     "auc_ewma_abs": 0.6463,
+     "auc_ewma_abs_ci95": [
+      0.5934,
+      0.6925
+     ],
+     "auc_ewma_abs_ci95_mc_se": [
+      0.00147,
+      0.00161
+     ],
+     "auc_q": 0.6601,
+     "auc_q_ci95": [
+      0.6116,
+      0.7039
+     ],
+     "auc_q_ci95_mc_se": [
+      0.00157,
+      0.00136
+     ],
+     "auc_q_minus_ewma_abs": 0.0138,
+     "auc_q_minus_ewma_abs_ci95": [
+      -0.0037,
+      0.0331
+     ],
+     "auc_q_minus_ewma_abs_ci95_mc_se": [
+      0.00054,
+      0.00037
+     ],
+     "bss_interval_covers_0": true,
+     "bss_vs_climatology": 0.0063,
+     "bss_vs_climatology_ci95": [
+      -0.00473,
+      0.01882
+     ],
+     "bss_vs_climatology_ci95_mc_se": [
+      0.000179,
+      0.000347
+     ],
+     "event_rate": 0.01961,
+     "n_events": 2139
+    },
+    "x_ge_3_and_open_not_already_3sigma_down": {
+     "auc_ewma_abs": 0.6462,
+     "auc_ewma_abs_ci95": [
+      0.5876,
+      0.6986
+     ],
+     "auc_ewma_abs_ci95_mc_se": [
+      0.00137,
+      0.00147
+     ],
+     "auc_q": 0.6623,
+     "auc_q_ci95": [
+      0.6118,
+      0.7041
+     ],
+     "auc_q_ci95_mc_se": [
+      0.00152,
+      0.00141
+     ],
+     "auc_q_minus_ewma_abs": 0.0161,
+     "auc_q_minus_ewma_abs_ci95": [
+      -0.0035,
+      0.0398
+     ],
+     "auc_q_minus_ewma_abs_ci95_mc_se": [
+      0.00041,
+      0.00039
+     ],
+     "bss_interval_covers_0": false,
+     "bss_vs_climatology": 0.01242,
+     "bss_vs_climatology_ci95": [
+      0.00033,
+      0.02526
+     ],
+     "bss_vs_climatology_ci95_mc_se": [
+      0.000233,
+      0.000396
+     ],
+     "event_rate": 0.02847,
+     "n_events": 3106
+    },
+    "x_ge_3_registered_reference": {
+     "auc_ewma_abs": 0.6345,
+     "auc_ewma_abs_ci95": [
+      0.5784,
+      0.6849
+     ],
+     "auc_ewma_abs_ci95_mc_se": [
+      0.00186,
+      0.00148
+     ],
+     "auc_q": 0.6561,
+     "auc_q_ci95": [
+      0.6064,
+      0.6961
+     ],
+     "auc_q_ci95_mc_se": [
+      0.00098,
+      0.00131
+     ],
+     "auc_q_minus_ewma_abs": 0.0216,
+     "auc_q_minus_ewma_abs_ci95": [
+      0.0018,
+      0.0438
+     ],
+     "auc_q_minus_ewma_abs_ci95_mc_se": [
+      0.00043,
+      0.00053
+     ],
+     "bss_interval_covers_0": false,
+     "bss_vs_climatology": 0.0142,
+     "bss_vs_climatology_ci95": [
+      0.00209,
+      0.02658
+     ],
+     "bss_vs_climatology_ci95_mc_se": [
+      0.000293,
+      0.000328
+     ],
+     "event_rate": 0.03383,
+     "n_events": 3690
+    }
+   },
+   "first_day": "2023-07-10",
+   "last_day": "2026-11-23",
+   "seed": [
+    20261205,
+    11
+   ],
+   "sessions": 849,
+   "stock_days": 109082
+  },
+  "tier_C_2026": {
+   "events": {
+    "open_to_low_ge_3sigma": {
+     "auc_ewma_abs": 0.6587,
+     "auc_ewma_abs_ci95": [
+      0.6003,
+      0.7169
+     ],
+     "auc_ewma_abs_ci95_mc_se": [
+      0.00123,
+      0.00245
+     ],
+     "auc_q": 0.6463,
+     "auc_q_ci95": [
+      0.5765,
+      0.7177
+     ],
+     "auc_q_ci95_mc_se": [
+      0.00261,
+      0.00216
+     ],
+     "auc_q_minus_ewma_abs": -0.0124,
+     "auc_q_minus_ewma_abs_ci95": [
+      -0.0483,
+      0.035
+     ],
+     "auc_q_minus_ewma_abs_ci95_mc_se": [
+      0.00153,
+      0.00126
+     ],
+     "bss_interval_covers_0": true,
+     "bss_vs_climatology": -0.00487,
+     "bss_vs_climatology_ci95": [
+      -0.01646,
+      0.00687
+     ],
+     "bss_vs_climatology_ci95_mc_se": [
+      0.000234,
+      0.000449
+     ],
+     "event_rate": 0.0198,
+     "n_events": 597
+    },
+    "x_ge_3_and_open_not_already_3sigma_down": {
+     "auc_ewma_abs": 0.6224,
+     "auc_ewma_abs_ci95": [
+      0.5727,
+      0.6715
+     ],
+     "auc_ewma_abs_ci95_mc_se": [
+      0.00082,
+      0.0017
+     ],
+     "auc_q": 0.6362,
+     "auc_q_ci95": [
+      0.5843,
+      0.6873
+     ],
+     "auc_q_ci95_mc_se": [
+      0.00166,
+      0.00131
+     ],
+     "auc_q_minus_ewma_abs": 0.0138,
+     "auc_q_minus_ewma_abs_ci95": [
+      -0.0246,
+      0.0517
+     ],
+     "auc_q_minus_ewma_abs_ci95_mc_se": [
+      0.00103,
+      0.00118
+     ],
+     "bss_interval_covers_0": true,
+     "bss_vs_climatology": 0.00593,
+     "bss_vs_climatology_ci95": [
+      -0.00095,
+      0.01269
+     ],
+     "bss_vs_climatology_ci95_mc_se": [
+      0.000179,
+      0.000137
+     ],
+     "event_rate": 0.03247,
+     "n_events": 979
+    },
+    "x_ge_3_registered_reference": {
+     "auc_ewma_abs": 0.6193,
+     "auc_ewma_abs_ci95": [
+      0.5725,
+      0.6651
+     ],
+     "auc_ewma_abs_ci95_mc_se": [
+      0.00068,
+      0.00141
+     ],
+     "auc_q": 0.632,
+     "auc_q_ci95": [
+      0.5863,
+      0.675
+     ],
+     "auc_q_ci95_mc_se": [
+      0.00061,
+      0.00121
+     ],
+     "auc_q_minus_ewma_abs": 0.0127,
+     "auc_q_minus_ewma_abs_ci95": [
+      -0.0214,
+      0.0455
+     ],
+     "auc_q_minus_ewma_abs_ci95_mc_se": [
+      0.00063,
+      0.00101
+     ],
+     "bss_interval_covers_0": false,
+     "bss_vs_climatology": 0.00739,
+     "bss_vs_climatology_ci95": [
+      0.00136,
+      0.01277
+     ],
+     "bss_vs_climatology_ci95_mc_se": [
+      0.000241,
+      0.000153
+     ],
+     "event_rate": 0.03645,
+     "n_events": 1099
+    }
+   },
+   "first_day": "2026-01-02",
+   "last_day": "2026-11-23",
+   "seed": [
+    20261205,
+    12
+   ],
+   "sessions": 225,
+   "stock_days": 30148
+  }
+ },
+ "consequences": {
+  "applies": true,
+  "asked_by_the_audit_when_fired": [
+   "an A3 sentence that a P-H2 pass certifies only the close-anchored event",
+   "a fixed pre-open line giving the in-sample gap share",
+   "a post-read companion line that takes opens from the trade archive"
+  ],
+  "fixed_pre_open_line_text": "In sample (2023-07-07..2026-11-23), 16% of stock-days with a drop of at least 3 own sigma to the low had already opened at least 3 sigma below the previous close (41% at least 1.5 sigma); the median share of the drop already in place at the open was 0.31.",
+  "left_to_A3": "This file computes the trigger and the text of the pre-open line. The A3 sentence, the channel for the pre-open line and the post-read line are outside it. Under conflict C2, read_companions.py is committed with A3 and its SHA-256 is recorded there, so a post-read line left out of it can be added later only by a dated addendum. A3 should state that the trigger fired and where each item is handled."
+ },
+ "data_check": {
+  "arm_b": {
+   "failing_the_drop_agreement_check": 0,
+   "kept": 109082,
+   "open_below_low": 0,
+   "p_h2_scored_stock_days": 109082,
+   "without_usable_trade_bar": 0
+  },
+  "failing_the_drop_agreement_check": 0,
+  "kept": 3690,
+  "max_abs_drop_difference_sigma": 4.1e-05,
+  "open_below_low_rows": 0,
+  "without_usable_trade_bar_on_t_or_t_minus_1": 0,
+  "x_ge_3_stock_days": 3690
+ },
+ "definitions": {
+  "E1": "x >= 3 and g > -3 (the event, not already 3 sigma down at the open)",
+  "E2": "open-to-low ln(O / L) / sigma >= 3",
+  "arm_b_scored_stock_days": "P-H2's scored stock-days (finite q, y and both EWMA baselines) with a usable trade bar on t and t-1 that passes the data check and has O >= L",
+  "auc": "Mann-Whitney, ties one half, pooled over the window's stock-days",
+  "bss_vs_climatology": "1 - sum (q - E)^2 / sum (climatology - E)^2 over the window's stock-days",
+  "climatology": "0.033786258423674186 (config/frozen_v3.json dev_tail_climatology)",
+  "composition": "n_hit = names with x >= 3 that session; groups: >= 10 names hit, 3-9, 1-2 (audit gap 1's split, by count). Not the shock-day rule A3 declares for P-H2 (rules_h2.py)",
+  "data_check": "|max(ln(C / L), 0) / sigma - model 1's d| <= 0.01 sigma",
+  "event": "model 1's x >= 3 (model.tail_event): the low at least 3 own sigma below the previous close",
+  "ewma_abs": "evaluate.ewma_tail_forecast(power=1) with config/frozen_v3.json's dev_zero_rate",
+  "gap": "g = ln(O / C) / sigma (trading.signals.gap_sigma)",
+  "intervals": "95% percentile, 2000 circular stationary-bootstrap resamples of the window's days, mean block 20; *_ci95_mc_se: each endpoint's Monte Carlo s.e. (quantiles at p -+ sqrt(p (1 - p) / resamples))",
+  "open_already_1p5sigma_down": "g <= -1.5 (the audit's second threshold)",
+  "open_already_3sigma_down": "g <= -3",
+  "overnight_share": "s = min(max(ln(C / O), 0) / ln(C / L), 1); 0 if the open was at or above C; measured to the session's low, which no order realizes",
+  "pooled_overnight_share": "sum max(ln(C / O), 0) / sum ln(C / L) over the group's stock-days",
+  "prices": "C = previous session's adjusted close, O = adjusted open, L = adjusted low, all from data/raw/trade_ohlcv.parquet, adjusted with the same day's adj_close / close",
+  "q": "the committed in-sample q_next (outputs/v3/stock_fear_v3_insample.csv.gz, 4 dp), lagged one session",
+  "sigma": "model 1's robust scale (features.compute)"
+ },
+ "inputs": {
+  "config/frozen_v3.json": {
+   "sha256": "c3804d1ffe9822ebc1d8c6408f2429cb68794a4cda38bd4c964d9a24965fd14a"
+  },
+  "data/raw/dev.parquet": {
+   "first_date": "2023-01-03",
+   "last_date": "2025-12-31",
+   "rows": 96739,
+   "sha256": "0f2b346ccd07c4058087e55b9482eccc281e4a1e006da46b6a10bd9f173e023d"
+  },
+  "data/raw/holdout.parquet": {
+   "first_date": "2025-12-01",
+   "last_date": "2026-11-23",
+   "rows": 33097,
+   "sha256": "ffd8fdef1d17bec6c702fa79ae062f27ea9b639acffad10c9547739d320b114b"
+  },
+  "data/raw/trade_ohlcv.parquet": {
+   "first_date": "2023-01-03",
+   "last_date": "2026-11-23",
+   "rows": 126887,
+   "sha256": "3acf09dca1fce03c0a7d53c7b9172565d69ad757f3ea06b271249cb3190cdd3a"
+  },
+  "outputs/v3/estimation_reference.json": {
+   "sha256": "ecbb1c81036eec64e229d05afa61c2b49a3f7dfb87b21bf2bb5a1afccb93ba3f"
+  },
+  "outputs/v3/stock_fear_v3_insample.csv.gz": {
+   "first_date": "2023-07-07",
+   "last_date": "2026-11-23",
+   "rows": 109216,
+   "sha256": "f816832be8c3974e79aa96bbec866b8ac3f2af896075d0c59826141c2cb8f5c1"
+  }
+ },
+ "reading": {
+  "audit_text_compared": "The audit's gap 1 says 'Isolated drops look mostly overnight as well.' On days with 1-2 names hit in 2024-2025 (241 stock-days), the median overnight share here is 0.38 and the pooled share 0.46, below one half; 30% had opened at least 3 sigma down and 51% at least 1.5 sigma down.",
+  "descriptive": "In sample (2023-07-07..2026-11-23), 16% of the 3,690 x >= 3 stock-days had opened at least 3 sigma below the previous close and 41% at least 1.5 sigma (46% on days with 1-2 names hit; 51% on those days in 2024-2025). The median share of the close-to-low drop already in place at the open was 0.31.",
+  "skill_on_events_still_ahead_at_the_open": "q's Brier skill against the frozen climatology (0.0338) in 2024-2025: E1 (x >= 3 and not already 3 sigma down at the open) +0.0158 [-0.0034, +0.0352]; E2 (open-to-low >= 3 sigma) +0.0101 [-0.0060, +0.0300]; the registered event on the same stock-days +0.0179 [-0.0017, +0.0364]. Both E1's and E2's intervals cover 0; so does the registered event's, so at this sample size an interval that covers 0 is not specific to the events still ahead at the open.",
+  "trigger": "Trigger fired. Arm (b) fires (see above). Arm (a) fires as read here: the largest 2024-2025 share is 0.510 [0.433, 0.589] (days_1_2_names_hit, g <= -1.5); 4 of 8 cells have an interval that covers one half; every g <= -3 cell is at most 0.303.",
+  "what_it_is_not": "These shares describe price paths to the session's low, which no order realizes. They are not what an order at the open would have saved, and they support no trading inference."
+ },
+ "trigger": {
+  "arm_a": {
+   "cells": [
+    {
+     "ci95": [
+      0.1322,
+      0.2334
+     ],
+     "group": "all",
+     "share": 0.1789,
+     "threshold": "g <= -3"
+    },
+    {
+     "ci95": [
+      0.3458,
+      0.5394
+     ],
+     "group": "all",
+     "share": 0.4503,
+     "threshold": "g <= -1.5"
+    },
+    {
+     "ci95": [
+      0.0617,
+      0.21
+     ],
+     "group": "days_ge_10_names_hit",
+     "share": 0.1313,
+     "threshold": "g <= -3"
+    },
+    {
+     "ci95": [
+      0.2397,
+      0.5667
+     ],
+     "group": "days_ge_10_names_hit",
+     "share": 0.4381,
+     "threshold": "g <= -1.5"
+    },
+    {
+     "ci95": [
+      0.251,
+      0.3562
+     ],
+     "group": "days_1_2_names_hit",
+     "share": 0.3029,
+     "threshold": "g <= -3"
+    },
+    {
+     "ci95": [
+      0.4335,
+      0.5888
+     ],
+     "group": "days_1_2_names_hit",
+     "share": 0.5104,
+     "threshold": "g <= -1.5"
+    },
+    {
+     "ci95": [
+      0.1986,
+      0.2859
+     ],
+     "group": "days_3_9_names_hit",
+     "share": 0.2432,
+     "threshold": "g <= -3"
+    },
+    {
+     "ci95": [
+      0.3925,
+      0.5173
+     ],
+     "group": "days_3_9_names_hit",
+     "share": 0.456,
+     "threshold": "g <= -1.5"
+    }
+   ],
+   "cells_at_or_above_one_half": [
+    "days_1_2_names_hit, g <= -1.5"
+   ],
+   "cells_whose_interval_covers_one_half": [
+    "all, g <= -1.5",
+    "days_ge_10_names_hit, g <= -1.5",
+    "days_1_2_names_hit, g <= -1.5",
+    "days_3_9_names_hit, g <= -1.5"
+   ],
+   "fires": true,
+   "fires_if": "a primary-window share (g <= -3 or g <= -1.5; any composition group) is >= 0.5",
+   "largest_share": {
+    "ci95": [
+     0.4335,
+     0.5888
+    ],
+    "group": "days_1_2_names_hit",
+    "share": 0.5104,
+    "threshold": "g <= -1.5"
+   }
+  },
+  "arm_b": {
+   "events": {
+    "open_to_low_ge_3sigma": {
+     "bss_vs_climatology": 0.01007,
+     "ci95": [
+      -0.00604,
+      0.03002
+     ],
+     "interval_covers_0": true
+    },
+    "x_ge_3_and_open_not_already_3sigma_down": {
+     "bss_vs_climatology": 0.01576,
+     "ci95": [
+      -0.00344,
+      0.03522
+     ],
+     "interval_covers_0": true
+    }
+   },
+   "fires": true,
+   "fires_if": "the primary-window 95% interval of q's BSS against the climatology covers 0 for E1 or E2",
+   "registered_event_on_the_same_stock_days": {
+    "bss_vs_climatology": 0.01791,
+    "ci95": [
+     -0.00167,
+     0.03638
+    ],
+    "interval_covers_0": true
+   }
+  },
+  "fired": true,
+  "primary_window": "audit_window_2024_2025",
+  "rule_quoted": "audit gap 1: 'If (a) is above about one half, or (b)'s BSS interval covers 0, add three things: an A3 sentence that a P-H2 pass certifies only the close-anchored event; a fixed pre-open line giving the in-sample gap share; and a post-read companion line that takes opens from the trade archive.'"
+ },
+ "windows": {
+  "audit_window_2024_2025": {
+   "first_day": "2024-01-02",
+   "groups": {
+    "all": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3617,
+     "mean_overnight_share_ci95": [
+      0.3094,
+      0.4056
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00166,
+      0.00171
+     ],
+     "median_overnight_share": 0.3301,
+     "median_overnight_share_ci95": [
+      0.2361,
+      0.3874
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00298,
+      0.00133
+     ],
+     "n_sessions": 353,
+     "n_stock_days": 2336,
+     "pooled_overnight_share": 0.3995,
+     "pooled_overnight_share_ci95": [
+      0.3567,
+      0.4392
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00181,
+      0.0011
+     ],
+     "share_open_already_1p5sigma_down": 0.4503,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.3458,
+      0.5394
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00323,
+      0.00268
+     ],
+     "share_open_already_3sigma_down": 0.1789,
+     "share_open_already_3sigma_down_ci95": [
+      0.1322,
+      0.2334
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00071,
+      0.00139
+     ],
+     "share_opened_at_or_above_prev_close": 0.1438,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.0974,
+      0.2071
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.0007,
+      0.0024
+     ]
+    },
+    "days_1_2_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.4219,
+     "mean_overnight_share_ci95": [
+      0.375,
+      0.4698
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00235,
+      0.00183
+     ],
+     "median_overnight_share": 0.3848,
+     "median_overnight_share_ci95": [
+      0.2843,
+      0.5163
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00123,
+      0.00096
+     ],
+     "n_sessions": 174,
+     "n_stock_days": 241,
+     "pooled_overnight_share": 0.4587,
+     "pooled_overnight_share_ci95": [
+      0.4122,
+      0.5051
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00143,
+      0.00129
+     ],
+     "share_open_already_1p5sigma_down": 0.5104,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.4335,
+      0.5888
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00156,
+      0.00215
+     ],
+     "share_open_already_3sigma_down": 0.3029,
+     "share_open_already_3sigma_down_ci95": [
+      0.251,
+      0.3562
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00102,
+      0.00137
+     ],
+     "share_opened_at_or_above_prev_close": 0.1494,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.0919,
+      0.2098
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00123,
+      0.00121
+     ]
+    },
+    "days_3_9_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.381,
+     "mean_overnight_share_ci95": [
+      0.3349,
+      0.4229
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00163,
+      0.00125
+     ],
+     "median_overnight_share": 0.3464,
+     "median_overnight_share_ci95": [
+      0.2531,
+      0.4093
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.0062,
+      0.00032
+     ],
+     "n_sessions": 132,
+     "n_stock_days": 625,
+     "pooled_overnight_share": 0.446,
+     "pooled_overnight_share_ci95": [
+      0.3965,
+      0.4912
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00135,
+      0.00086
+     ],
+     "share_open_already_1p5sigma_down": 0.456,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.3925,
+      0.5173
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00187,
+      0.00168
+     ],
+     "share_open_already_3sigma_down": 0.2432,
+     "share_open_already_3sigma_down_ci95": [
+      0.1986,
+      0.2859
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00177,
+      0.00087
+     ],
+     "share_opened_at_or_above_prev_close": 0.1264,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.0923,
+      0.1598
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.001,
+      0.00079
+     ]
+    },
+    "days_ge_10_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3436,
+     "mean_overnight_share_ci95": [
+      0.2388,
+      0.4136
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00196,
+      0.00135
+     ],
+     "median_overnight_share": 0.3231,
+     "median_overnight_share_ci95": [
+      0.1788,
+      0.4003
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00206,
+      0.00342
+     ],
+     "n_sessions": 47,
+     "n_stock_days": 1470,
+     "pooled_overnight_share": 0.3668,
+     "pooled_overnight_share_ci95": [
+      0.2726,
+      0.4273
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00368,
+      0.00148
+     ],
+     "share_open_already_1p5sigma_down": 0.4381,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.2397,
+      0.5667
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00465,
+      0.00467
+     ],
+     "share_open_already_3sigma_down": 0.1313,
+     "share_open_already_3sigma_down_ci95": [
+      0.0617,
+      0.21
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00112,
+      0.00232
+     ],
+     "share_opened_at_or_above_prev_close": 0.1503,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.0782,
+      0.2633
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00098,
+      0.00517
+     ]
+    }
+   },
+   "last_day": "2025-12-31",
+   "seed": [
+    20261205,
+    2
+   ],
+   "sessions": 502,
+   "sessions_1_2_names_hit": 174,
+   "sessions_ge_10_names_hit": 47,
+   "sessions_with_any_x_ge_3": 353,
+   "share_of_x_ge_3_stock_days_on_days_ge_10_names_hit": 0.6293,
+   "x_ge_3_stock_days_all_events": 2336,
+   "x_ge_3_stock_days_on_days_1_2_names_hit": 241
+  },
+  "dev_part": {
+   "first_day": "2023-07-07",
+   "groups": {
+    "all": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.356,
+     "mean_overnight_share_ci95": [
+      0.3059,
+      0.3976
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00188,
+      0.00065
+     ],
+     "median_overnight_share": 0.318,
+     "median_overnight_share_ci95": [
+      0.2275,
+      0.3798
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00276,
+      0.0011
+     ],
+     "n_sessions": 440,
+     "n_stock_days": 2591,
+     "pooled_overnight_share": 0.3956,
+     "pooled_overnight_share_ci95": [
+      0.3543,
+      0.4317
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00204,
+      0.00114
+     ],
+     "share_open_already_1p5sigma_down": 0.4384,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.3398,
+      0.5208
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00207,
+      0.00236
+     ],
+     "share_open_already_3sigma_down": 0.1791,
+     "share_open_already_3sigma_down_ci95": [
+      0.1378,
+      0.23
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00057,
+      0.00145
+     ],
+     "share_opened_at_or_above_prev_close": 0.147,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.1037,
+      0.2063
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00106,
+      0.00157
+     ]
+    },
+    "days_1_2_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3929,
+     "mean_overnight_share_ci95": [
+      0.3499,
+      0.4388
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00091,
+      0.00142
+     ],
+     "median_overnight_share": 0.338,
+     "median_overnight_share_ci95": [
+      0.2512,
+      0.4338
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00187,
+      0.00319
+     ],
+     "n_sessions": 232,
+     "n_stock_days": 327,
+     "pooled_overnight_share": 0.4323,
+     "pooled_overnight_share_ci95": [
+      0.3872,
+      0.4786
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00094,
+      0.00095
+     ],
+     "share_open_already_1p5sigma_down": 0.4709,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.4022,
+      0.5438
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00185,
+      0.0024
+     ],
+     "share_open_already_3sigma_down": 0.2752,
+     "share_open_already_3sigma_down_ci95": [
+      0.2282,
+      0.3259
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00124,
+      0.00098
+     ],
+     "share_opened_at_or_above_prev_close": 0.156,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.1058,
+      0.2037
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.002,
+      0.00138
+     ]
+    },
+    "days_3_9_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3677,
+     "mean_overnight_share_ci95": [
+      0.3266,
+      0.4064
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00087,
+      0.00166
+     ],
+     "median_overnight_share": 0.3146,
+     "median_overnight_share_ci95": [
+      0.2421,
+      0.3752
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00239,
+      0.00215
+     ],
+     "n_sessions": 157,
+     "n_stock_days": 751,
+     "pooled_overnight_share": 0.4333,
+     "pooled_overnight_share_ci95": [
+      0.387,
+      0.4742
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00127,
+      0.00087
+     ],
+     "share_open_already_1p5sigma_down": 0.4368,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.3818,
+      0.4904
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.0014,
+      0.00184
+     ],
+     "share_open_already_3sigma_down": 0.237,
+     "share_open_already_3sigma_down_ci95": [
+      0.1969,
+      0.2756
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00089,
+      0.00096
+     ],
+     "share_opened_at_or_above_prev_close": 0.1398,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.1081,
+      0.1711
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00054,
+      0.00071
+     ]
+    },
+    "days_ge_10_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3421,
+     "mean_overnight_share_ci95": [
+      0.2322,
+      0.4099
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.0036,
+      0.00151
+     ],
+     "median_overnight_share": 0.3179,
+     "median_overnight_share_ci95": [
+      0.1724,
+      0.3927
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00415,
+      0.00209
+     ],
+     "n_sessions": 51,
+     "n_stock_days": 1513,
+     "pooled_overnight_share": 0.3661,
+     "pooled_overnight_share_ci95": [
+      0.2656,
+      0.4251
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00442,
+      0.00131
+     ],
+     "share_open_already_1p5sigma_down": 0.4323,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.218,
+      0.5583
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.0046,
+      0.00327
+     ],
+     "share_open_already_3sigma_down": 0.1295,
+     "share_open_already_3sigma_down_ci95": [
+      0.062,
+      0.2071
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00162,
+      0.00259
+     ],
+     "share_opened_at_or_above_prev_close": 0.1487,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.0787,
+      0.2638
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.0019,
+      0.00336
+     ]
+    }
+   },
+   "last_day": "2025-12-31",
+   "seed": [
+    20261205,
+    1
+   ],
+   "sessions": 625,
+   "sessions_1_2_names_hit": 232,
+   "sessions_ge_10_names_hit": 51,
+   "sessions_with_any_x_ge_3": 440,
+   "share_of_x_ge_3_stock_days_on_days_ge_10_names_hit": 0.5839,
+   "x_ge_3_stock_days_all_events": 2591,
+   "x_ge_3_stock_days_on_days_1_2_names_hit": 327
+  },
+  "in_sample": {
+   "first_day": "2023-07-07",
+   "groups": {
+    "all": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3447,
+     "mean_overnight_share_ci95": [
+      0.3061,
+      0.3801
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00105,
+      0.00092
+     ],
+     "median_overnight_share": 0.3057,
+     "median_overnight_share_ci95": [
+      0.2427,
+      0.3603
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00252,
+      0.00132
+     ],
+     "n_sessions": 601,
+     "n_stock_days": 3690,
+     "pooled_overnight_share": 0.3789,
+     "pooled_overnight_share_ci95": [
+      0.3435,
+      0.4107
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00061,
+      0.00072
+     ],
+     "share_open_already_1p5sigma_down": 0.4081,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.3344,
+      0.4804
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00164,
+      0.00163
+     ],
+     "share_open_already_3sigma_down": 0.1583,
+     "share_open_already_3sigma_down_ci95": [
+      0.1256,
+      0.196
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00108,
+      0.00156
+     ],
+     "share_opened_at_or_above_prev_close": 0.142,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.1079,
+      0.1839
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00089,
+      0.00132
+     ]
+    },
+    "days_1_2_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3911,
+     "mean_overnight_share_ci95": [
+      0.3553,
+      0.4293
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00077,
+      0.00064
+     ],
+     "median_overnight_share": 0.3316,
+     "median_overnight_share_ci95": [
+      0.2549,
+      0.4038
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00311,
+      0.00115
+     ],
+     "n_sessions": 309,
+     "n_stock_days": 428,
+     "pooled_overnight_share": 0.4359,
+     "pooled_overnight_share_ci95": [
+      0.3983,
+      0.4734
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00106,
+      0.00111
+     ],
+     "share_open_already_1p5sigma_down": 0.4626,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.4084,
+      0.5207
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00115,
+      0.00127
+     ],
+     "share_open_already_3sigma_down": 0.271,
+     "share_open_already_3sigma_down_ci95": [
+      0.2328,
+      0.3111
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00071,
+      0.00061
+     ],
+     "share_opened_at_or_above_prev_close": 0.1659,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.1217,
+      0.2088
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.0021,
+      0.00083
+     ]
+    },
+    "days_3_9_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3686,
+     "mean_overnight_share_ci95": [
+      0.3292,
+      0.4071
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00106,
+      0.00098
+     ],
+     "median_overnight_share": 0.3171,
+     "median_overnight_share_ci95": [
+      0.2526,
+      0.3808
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00094,
+      0.00077
+     ],
+     "n_sessions": 209,
+     "n_stock_days": 1021,
+     "pooled_overnight_share": 0.4323,
+     "pooled_overnight_share_ci95": [
+      0.3892,
+      0.4703
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00157,
+      0.00073
+     ],
+     "share_open_already_1p5sigma_down": 0.4368,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.3768,
+      0.4964
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00124,
+      0.00129
+     ],
+     "share_open_already_3sigma_down": 0.2233,
+     "share_open_already_3sigma_down_ci95": [
+      0.1884,
+      0.2575
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00111,
+      0.0013
+     ],
+     "share_opened_at_or_above_prev_close": 0.1342,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.1032,
+      0.1654
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00083,
+      0.00091
+     ]
+    },
+    "days_ge_10_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3249,
+     "mean_overnight_share_ci95": [
+      0.2563,
+      0.3817
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.0022,
+      0.00195
+     ],
+     "median_overnight_share": 0.2992,
+     "median_overnight_share_ci95": [
+      0.2137,
+      0.367
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00243,
+      0.00194
+     ],
+     "n_sessions": 83,
+     "n_stock_days": 2241,
+     "pooled_overnight_share": 0.3419,
+     "pooled_overnight_share_ci95": [
+      0.2804,
+      0.3922
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00139,
+      0.00096
+     ],
+     "share_open_already_1p5sigma_down": 0.3846,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.254,
+      0.4947
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00373,
+      0.00234
+     ],
+     "share_open_already_3sigma_down": 0.1071,
+     "share_open_already_3sigma_down_ci95": [
+      0.0606,
+      0.1617
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00081,
+      0.00221
+     ],
+     "share_opened_at_or_above_prev_close": 0.141,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.0877,
+      0.2108
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00096,
+      0.00259
+     ]
+    }
+   },
+   "last_day": "2026-11-23",
+   "seed": [
+    20261205,
+    0
+   ],
+   "sessions": 850,
+   "sessions_1_2_names_hit": 309,
+   "sessions_ge_10_names_hit": 83,
+   "sessions_with_any_x_ge_3": 601,
+   "share_of_x_ge_3_stock_days_on_days_ge_10_names_hit": 0.6073,
+   "x_ge_3_stock_days_all_events": 3690,
+   "x_ge_3_stock_days_on_days_1_2_names_hit": 428
+  },
+  "tier_C_2026": {
+   "first_day": "2026-01-02",
+   "groups": {
+    "all": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3181,
+     "mean_overnight_share_ci95": [
+      0.2746,
+      0.3716
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00099,
+      0.00238
+     ],
+     "median_overnight_share": 0.2831,
+     "median_overnight_share_ci95": [
+      0.2259,
+      0.344
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00308,
+      0.00124
+     ],
+     "n_sessions": 161,
+     "n_stock_days": 1099,
+     "pooled_overnight_share": 0.3434,
+     "pooled_overnight_share_ci95": [
+      0.3025,
+      0.3965
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00144,
+      0.0017
+     ],
+     "share_open_already_1p5sigma_down": 0.3367,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.2768,
+      0.4112
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00116,
+      0.00177
+     ],
+     "share_open_already_3sigma_down": 0.1092,
+     "share_open_already_3sigma_down_ci95": [
+      0.0834,
+      0.1487
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00077,
+      0.00113
+     ],
+     "share_opened_at_or_above_prev_close": 0.1301,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.0892,
+      0.1667
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.0013,
+      0.00208
+     ]
+    },
+    "days_1_2_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.3852,
+     "mean_overnight_share_ci95": [
+      0.3245,
+      0.4445
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00228,
+      0.00197
+     ],
+     "median_overnight_share": 0.3162,
+     "median_overnight_share_ci95": [
+      0.2257,
+      0.3943
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00174,
+      0.0
+     ],
+     "n_sessions": 77,
+     "n_stock_days": 101,
+     "pooled_overnight_share": 0.4484,
+     "pooled_overnight_share_ci95": [
+      0.386,
+      0.5143
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00145,
+      0.002
+     ],
+     "share_open_already_1p5sigma_down": 0.4356,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.3548,
+      0.5146
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00353,
+      0.00233
+     ],
+     "share_open_already_3sigma_down": 0.2574,
+     "share_open_already_3sigma_down_ci95": [
+      0.1959,
+      0.3173
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00178,
+      0.00167
+     ],
+     "share_opened_at_or_above_prev_close": 0.198,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.1237,
+      0.2788
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00255,
+      0.003
+     ]
+    },
+    "days_3_9_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.371,
+     "mean_overnight_share_ci95": [
+      0.2819,
+      0.4569
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00197,
+      0.00291
+     ],
+     "median_overnight_share": 0.3403,
+     "median_overnight_share_ci95": [
+      0.2209,
+      0.4787
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00282,
+      0.01345
+     ],
+     "n_sessions": 52,
+     "n_stock_days": 270,
+     "pooled_overnight_share": 0.4294,
+     "pooled_overnight_share_ci95": [
+      0.3409,
+      0.5052
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.00163,
+      0.00178
+     ],
+     "share_open_already_1p5sigma_down": 0.437,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.2828,
+      0.5892
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00387,
+      0.0061
+     ],
+     "share_open_already_3sigma_down": 0.1852,
+     "share_open_already_3sigma_down_ci95": [
+      0.1281,
+      0.2671
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00101,
+      0.00268
+     ],
+     "share_opened_at_or_above_prev_close": 0.1185,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.0565,
+      0.2
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00132,
+      0.00251
+     ]
+    },
+    "days_ge_10_names_hit": {
+     "bootstrap_resamples_without_this_group": 0,
+     "mean_overnight_share": 0.2892,
+     "mean_overnight_share_ci95": [
+      0.2448,
+      0.3495
+     ],
+     "mean_overnight_share_ci95_mc_se": [
+      0.00127,
+      0.00261
+     ],
+     "median_overnight_share": 0.2726,
+     "median_overnight_share_ci95": [
+      0.1998,
+      0.3294
+     ],
+     "median_overnight_share_ci95_mc_se": [
+      0.00319,
+      0.00157
+     ],
+     "n_sessions": 32,
+     "n_stock_days": 728,
+     "pooled_overnight_share": 0.3,
+     "pooled_overnight_share_ci95": [
+      0.2557,
+      0.3563
+     ],
+     "pooled_overnight_share_ci95_mc_se": [
+      0.0015,
+      0.00155
+     ],
+     "share_open_already_1p5sigma_down": 0.2857,
+     "share_open_already_1p5sigma_down_ci95": [
+      0.2257,
+      0.3655
+     ],
+     "share_open_already_1p5sigma_down_ci95_mc_se": [
+      0.00218,
+      0.00224
+     ],
+     "share_open_already_3sigma_down": 0.0604,
+     "share_open_already_3sigma_down_ci95": [
+      0.037,
+      0.0919
+     ],
+     "share_open_already_3sigma_down_ci95_mc_se": [
+      0.00083,
+      0.00186
+     ],
+     "share_opened_at_or_above_prev_close": 0.125,
+     "share_opened_at_or_above_prev_close_ci95": [
+      0.0555,
+      0.1886
+     ],
+     "share_opened_at_or_above_prev_close_ci95_mc_se": [
+      0.00202,
+      0.00248
+     ]
+    }
+   },
+   "last_day": "2026-11-23",
+   "seed": [
+    20261205,
+    3
+   ],
+   "sessions": 225,
+   "sessions_1_2_names_hit": 77,
+   "sessions_ge_10_names_hit": 32,
+   "sessions_with_any_x_ge_3": 161,
+   "share_of_x_ge_3_stock_days_on_days_ge_10_names_hit": 0.6624,
+   "x_ge_3_stock_days_all_events": 1099,
+   "x_ge_3_stock_days_on_days_1_2_names_hit": 101
+  }
+ }
+}
