@@ -274,14 +274,14 @@ T is the target session and O the session before it (the origin).
    Never "none".
 4. **Scores.** The scores line, then caveat C on a flag day.
 5. **Monitors.** The monitors line.
-6. **Model 2.** The model-2 line, from the last close's record. A typed
-   exit's caveat may take its own line.
-7. **CW.** The CW line, from the last close's session file.
+6. **Model 2.** Retired on 2026-12-08: no line (see "Retirement of model
+   2 and CW (2026-12-08)" at the end of this file).
+7. **CW.** Retired on 2026-12-08: no line (same section).
 8. **Triggers.** One line for each trigger that fired since the last
    message; left out when none did (Triggers, below).
-9. **Notes.** Left out when empty: uncommitted files in
-   research/trading/long (the close's CW step skips while they remain),
-   and the one-time statement.
+9. **Notes.** Left out when empty: the one-time statement. The note on
+   uncommitted files in research/trading/long ended with CW's retirement
+   (2026-12-08).
 
 **On a day that is not a session** (`livecal.is_session`), lines 1-3 are
 one line: "No session on T; the next session is D: its forecast and layers
@@ -301,9 +301,9 @@ latest layers file. Lines 4-9 are as above.
    caveat C on a flag day. Left out when there are none.
 3. **Monitors.** The monitors line, with F2's state from the latest layers
    file.
-4. **Model 2.** The model-2 line for the next session, from tonight's
-   record (close step 4). A typed exit's caveat may take its own line.
-5. **CW.** The CW line, from tonight's session file.
+4. **Model 2.** Retired on 2026-12-08: no line. Close step 4 still runs
+   trading-live, only for line 1's model-1 row (Retirement, at the end).
+5. **CW.** Retired on 2026-12-08: no line; the tracker no longer runs.
 6. **Triggers.** One line for each trigger that fired tonight; left out
    when none did.
 7. **Notes.** Left out when empty: the one-time statement, if the
@@ -330,11 +330,11 @@ needs:
   `happened`;
 - the newest extra-score file of each kind, for the fields The monitors
   line names;
-- action_sheet.py's full output, and, when a firing is new, the
-  trading-live record's `status.ND.monitor.new_firings` (rule, at_event
-  and event);
-- CW's session file, the tickets' `sample` tags and the fills' `status`,
-  as The CW line names them; never marks, or the values in exits.jsonl;
+- (retired 2026-12-08) action_sheet.py and the trading-live record's
+  model-2 fields are no longer read; only the record's model-1 row for T
+  is (first item);
+- (retired 2026-12-08) CW's files are no longer read: never marks, or the
+  values in exits.jsonl;
 - the process items.
 
 It checks each trigger below. A firing is handled by the declared rule and
@@ -611,3 +611,34 @@ Model 2 (2027-06-16): none in the record. ND Tier 0, changed from Tier 1 since t
 CW: not run tonight (uncommitted files in research/trading/long); the next run catches up and flags the session late. CW (paper research test, Tier 0, not advice; not adopted on dev; harm look at session 242, read after 2028-11-08): CW1 countable 6/21, CW2 countable 6/18; next open 2027-06-15: no tickets; at the 2027-06-14 close: fills 0, exits 0; open: CW1 21, CW2 17; new divergences 0; stopped: no.
 TRIGGER: ND demotion at event 40: Tier 1 to Tier 0. By chance at least one demotion happens in about 1 run in 5 at the dev effect, 2 in 5 at half of it, 2 in 3 with no edge. It stands until the read. The mean basket return over the last 40 windows: not computed (Open items, item 3). Caveats in full: docs/DAILY_MESSAGE.md#fixed-caveats.
 ```
+
+## Retirement of model 2 and CW (2026-12-08)
+
+On 2026-12-08 the owner retired model 2 (SR, ND, RF) and CW. Neither has
+shown an edge, and ND's advice (do not buy a stock that just gapped down
+on its own news; sell it if held) is common sense that needs ownership to
+act on. Model 1 and its layers stay locked and unchanged. From the
+pre-open of 2026-12-09:
+- No message carries a model-2 line or a CW line: pre-open items 6 and 7
+  and close items 4 and 5 are retired. A normal pre-open now has 5 lines,
+  and a normal close 2 (3 with a scores line). The caveat pointer still
+  ends the last line.
+- The pre-open and the backstop no longer run action_sheet.py or read
+  CW's files. The close no longer runs action_sheet.py or the CW tracker.
+- The close still runs `fearsignal trading-live`, only because line 1
+  ("Today") and caveat R-shock read its model-1 row (`M_pct`, `band`,
+  `n_x_ge_3`, `x_ge_3`). Its model-2 entries are written but not read or
+  quoted, and a STALE record is no longer a process item.
+- The Triggers rows for ND's guard, ND's demotion, CW's interim harm
+  stop, CW's read and CW's section-7 monitors no longer apply, and no
+  message states them. The parts of the drop order and of "Nothing is
+  ever left out" that name a STALE line, a typed exit or the CW line
+  lapse with them.
+- The reads end with them. Model 2's prospective read (after 2028-07-03)
+  and CW's read (after 2028-11-08, with its interim look on 2027-11-23)
+  will not run unless the owner revives them, which needs a new
+  pre-registered test. CW's paper record ends at the 2026-12-08 close
+  (fills 18; open CW1 9, CW2 9) and stays as written, unread.
+- The sections above that define the model-2 line, the CW line and their
+  trigger rows stay as the record of what was sent through 2026-12-08.
+  Their line numbers do not move, because other files cite them.

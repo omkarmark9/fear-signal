@@ -86,3 +86,12 @@ accepted.
   SHA-256s logged.
 
 Delete this folder in a later commit once M2 and S are merged.
+
+## Update, 2026-12-08 evening
+
+The owner retired model 2 and CW. So M2 and S's CW items are cancelled,
+and their work in progress here will not be merged. S's model-1 items
+(S-F2PE, S-V1C, S-F2INF, S-F2NULL, S-ALARM, S-POOL, S-ANALOG) stay
+stopped. They no longer wait for M2, so their args' `__M2_MERGE_SHA__` and
+`__M2_DM_NOTE__` need replanning before any build. Their earliest deadline
+is S-F2PE's: before the January 2027 earnings season, about 2027-01-13.

@@ -1391,3 +1391,29 @@ At 23:13 New York on 2026-12-07 the user wrote "Stop all work."
   `research/checkpoints/2026-12-08/README.md`.
 - The three daily runs (06:12, 08:38 and 16:47 New York) were left
   scheduled; the user was asked whether to stop them too.
+
+## 2026-12-08, model 2 retired at the owner's request
+
+The owner reviewed the evidence and retired model 2. No family has shown an
+edge: SR failed dev, RF failed its 2026 read, ND's 2026 read was
+uninformative, and v2's 215 further trials, H_VOL and IB found nothing. ND's
+advice, in the owner's words, is common sense that needs ownership to act
+on.
+- No message carries a model-2 line from 2026-12-09
+  (`docs/DAILY_MESSAGE.md`, "Retirement of model 2 and CW (2026-12-08)").
+  `action_sheet.py` no longer runs in any routine.
+- The close still runs `fearsignal trading-live`, only for the model-1 row
+  that the close message's first line and caveat R-shock read. Its model-2
+  entries are written but not read.
+- The prospective read (PROSPECTIVE.md: 400 sessions, 2026-11-30 ..
+  2028-07-03) will not run unless the owner revives model 2, which would
+  need a new pre-registered test. No prospective event was ever read; none
+  could close before 2026-12-30.
+- Batch M2 (Amendment 4 and the F22 docs) is cancelled. Its work in
+  progress stays in checkpoint 06b0754 (`research/checkpoints/2026-12-08/`)
+  and is not merged.
+- No locked file changed: `src/fearsignal`, `config` and the declarations
+  are as locked.
+- The one lead the owner kept is in options: a kill test of H_VOL's
+  straddle sorting on new names, with a forward paper test only if it
+  passes (`research/options/`, from 2026-12-09).

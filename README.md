@@ -230,3 +230,15 @@ research/trading/  the trading model's design proposals, declaration, amendments
   interval here.
 * Raw vendor data is not redistributed. `data/manifest_*.json` records
   hashes so a fresh download can be checked.
+
+## Status (2026-12-08)
+
+* Model 1 (the fear index, v3, with its layers) is frozen and locked, and
+  runs every session: a forecast before the open, scores after the close.
+* Model 2 (the trading model) and CW (the paper buy rule) were retired on
+  2026-12-08 at the owner's request: neither showed an edge
+  (`research/trading/v2/LOG.md` and `research/trading/long/LOG.md`, same
+  date).
+* Next: a kill test of the one options lead, H_VOL's straddle sorting, on
+  new names (`research/options/`), with a forward paper test only if it
+  passes.

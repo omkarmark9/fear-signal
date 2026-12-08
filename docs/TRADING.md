@@ -485,3 +485,10 @@ fearsignal trading-prospective             # once, from the declared code tree, 
 fearsignal refresh                         # both live caches with one end (30 min or more after the close)
 fearsignal archive-drop --date D --reason R  # remove archived bars on a date (e.g. an unscheduled closure)
 ```
+
+## Status, 2026-12-08: retired
+
+The owner retired model 2 on 2026-12-08 (`research/trading/v2/LOG.md`, same
+date). No message carries its line, and its prospective read will not run
+unless it is revived through a new pre-registered test. The close still runs
+`fearsignal trading-live`, only for model 1's row in its record.

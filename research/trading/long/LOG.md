@@ -3549,3 +3549,22 @@ cohort behind each. It changes no consequence, no tier and no reading of the cla
 data/. The audit estimates were read from the audit's outputs, not rerun; the four shifted rates in item A3 were
 rechecked with CW.md 6.5's normal formula (CW.md:338) at se_p = 3.12 bp/day, and √2 times that at session 242,
 half the 484 sessions (CW.md:306). The scripts named above do not exist yet.
+
+## 2026-12-08, CW retired at the owner's request
+
+The owner retired CW together with model 2. It was not adopted on dev and
+has shown no edge.
+- The tracker no longer runs: the close routine's CW step is removed, so no
+  further tickets, fills, marks or exits are written.
+- The paper record ends at the 2026-12-08 close. The 18 tickets of the
+  2026-12-07 close filled at the 2026-12-08 open (CW1 9, CW2 9, all
+  entered), and those 9 paper positions per variant stay open in the
+  record. No mark or exit value was read, and none will be.
+- No interim harm look (2027-11-23) and no read (after 2028-11-08) will
+  run unless the owner revives CW, which would need a new pre-registered
+  test.
+- Batch S's CW companion scripts are cancelled. Their build was stopped
+  before it wrote any file.
+- No locked file changed: `CW.md`, `config/trading_long_cw*.json`,
+  `research/trading/long/cw*.py`, `tests/test_long_cw.py` and the paper
+  files are as committed.
