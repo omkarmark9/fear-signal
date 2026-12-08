@@ -1304,3 +1304,73 @@ declared test. It is also the declared default. Amendment 4 states it.
 M2's first run (wf_53994c2a-3a9) was stopped before it wrote any file, so
 that its amendment track writes the user's choice rather than the default.
 M2 restarts from this commit.
+
+## 2026-12-08, A3 merged (02:02 UTC; 21:02 New York on 12-07)
+
+The container restarted at about 01:00 UTC. Both runs stopped and were
+resumed from their journals at 01:22 UTC. Checkpoint 6b17995 saved their
+work in git.
+
+**A3 is in production.** Its final recheck passed at 01:54 UTC. I
+committed the batch as four commits and merged them with --no-ff:
+- c3e23c9: P-H2's episode rules and operating characteristics at
+  N = 400 (rules_h2, oc_h2_episodes, oc_family, timing_g1);
+- d66224d: read_companions.py and its in-sample reference;
+- 30520e6: what F2's promotion switches (docs/LAYERS.md and
+  f2_switch_size.py; audit gap 5);
+- e09d78d: addendum A3 in docs/PREREGISTRATION_v3.md, with notes in
+  RESULTS, README and PROTOCOL;
+- 13dfa88: the merge.
+
+This meets A3's "When" bullet: A3 was committed before the 2026-12-08
+open, after the nine sample sessions it lists (2026-11-24..12-07). The
+merge changes 22 files, none of them locked. src/fearsignal's tree is
+still e448f96, and no frozen spec, layer spec, pinned file or CW lock
+file changed. The prospective read was not run.
+
+The recheck found that:
+- the 152 new tests and the existing report, action-sheet and alarm
+  suites (47 tests) pass;
+- the outputs reproduce byte for byte in a fresh clone;
+- read_companions.py's SHA-256 matches A3.14;
+- the nine sessions match the trading calendar (2026-11-26 was closed).
+
+After the recheck I added two sentences. Both only add text:
+- A3's Sources bullet now says that line numbers A3 cites in other files
+  refer to those files as committed with A3. M2's work in progress
+  inserts lines above four of those citations (in README.md,
+  research/trading/PROSPECTIVE.md twice, and
+  research/trading/v2/H_VOL.md). The sentence fixes which version they
+  mean, so M2 need not edit A3.
+- docs/LAYERS.md's 2026-12-05 section now says it was written on
+  2026-12-05, saved in checkpoint 8bf6aa2 that day, and committed with
+  A3 on 2026-12-07 (New York time). The rest of the section is identical
+  to that checkpoint.
+
+The four new test files passed again after the edits (152 passed).
+
+**A process slip, disclosed.** During its scope check, the recheck agent
+ran one `git diff --stat 0d1f6d9 HEAD` in production. It printed file
+paths, with git's per-file changed-line counts, under outputs/live/,
+outputs/trading/live/ and outputs/trading/long/CW/paper/.
+- No file's contents were opened, and the agent changed nothing in
+  production.
+- The batch's files were final before the recheck began; the recheck
+  made no edits.
+- My two later sentences concern dates and line numbers only.
+- After the slip the agent used only git commands limited to specific
+  paths.
+
+**Checkpoints.** This commit removes `research/checkpoints/2026-12-05/`
+and the a3_* files in `research/checkpoints/2026-12-08/`. They stay in
+git history (8bf6aa2, 6b17995). M2's files stay until M2 is merged.
+
+**Next.**
+1. M2 (run wf_ef98d775-9fe) continues in its scratch clone. When it
+   finishes, review its recheck. Then commit its three groups outside
+   the run windows:
+   - the docs known limits;
+   - nd_firing_basket and the DAILY_MESSAGE notes;
+   - Amendment 4 with its scripts, stating F13 = (b).
+2. Then batch S.
+3. The daily runs continue: pre-open 2026-12-08 at 06:12 New York.
