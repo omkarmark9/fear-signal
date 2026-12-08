@@ -41,6 +41,7 @@ TASKS = RAW / "tasks.json"
 CALLS = RAW / "calls.jsonl"               # every collection call, input and result, copied from transcripts
 ACTIONS = RAW / "corp_actions_yahoo.json"  # split and dividend history used by the name filter
 QUOTES = RAW / "cost_quotes.jsonl"         # the cost snapshot's quote calls, copied from the transcript
+SNAP_TASKS = RAW / "snapshot_tasks.json"   # the cost snapshot's last closes and strike candidates
 LOCK = HERE / "inputs_lock.json"
 RUNLOG = OUT / "KILL_RUNLOG.md"
 RESULT = OUT / "kill_result.json"
@@ -72,6 +73,8 @@ DEV_LAST_EXPIRY = hvol.DEV_LAST_EXPIRY            # 2025-12-31, for the by-perio
 # costs (KILL_TEST.md, "Costs")
 COST_FLOOR = 0.005          # the per-leg half-spread fraction never goes below 0.5% of the price
 COST_EXPIRY = "2027-01-15"  # the snapshot uses the ATM call and put of this expiry
+SNAP_CLOSE_DATE = "2026-12-08"                                      # "the last close" before the snapshot
+SNAP_WINDOW_UTC = ("2026-12-09T15:30:00Z", "2026-12-09T20:30:00Z")  # 10:30-15:30 ET, first full session after the commit
 HVOL_ROUND_TRIP = 0.05      # H_VOL's flat cost, for the sensitivity table
 
 
@@ -195,7 +198,8 @@ def transcript_calls(path: Path) -> list[dict]:
                 except json.JSONDecodeError:
                     res = {"unparsed": text[:2000]}
                 out.append({"tool": tool, "input": inp, "result": res, "is_error": bool(b.get("is_error")),
-                            "source": Path(path).name, "tool_use_id": b["tool_use_id"]})
+                            "source": Path(path).name, "tool_use_id": b["tool_use_id"],
+                            "ts": ev.get("timestamp")})
     return out
 
 
@@ -223,7 +227,7 @@ def _jsonl(path: Path) -> list[dict]:
 class Raw:
     """Lookup tables built from the raw calls."""
 
-    def __init__(self, calls: list[dict]):
+    def __init__(self, calls: list[dict], state: str = "expired"):
         self.types: dict[tuple, set] = {}              # (name, expiry, strike) -> option types queried
         self.ids: dict[tuple, dict[str, str]] = {}     # (name, expiry, strike) -> type -> instrument id
         self.bars: dict[str, dict[str, dict]] = {}     # id -> date -> bar
@@ -235,8 +239,8 @@ class Raw:
                 continue
             inp, data = c["input"], (c["result"].get("data") or {})
             if c["tool"] == "get_option_instruments":
-                # a strike lookup: one name, one expiry, one strike, expired state, first page
-                if inp.get("state") != "expired" or not inp.get("strike_price") or inp.get("cursor"):
+                # a strike lookup: one name, one expiry, one strike, the given state, first page
+                if inp.get("state") != state or not inp.get("strike_price") or inp.get("cursor"):
                     continue
                 exps = str(inp.get("expiration_dates", "")).split(",")
                 kind = inp.get("type")
@@ -341,25 +345,92 @@ def follow_up(records: list[dict], tasks: list[dict]) -> list[dict]:
 
 # ------------------------------------------------------------------------------- costs
 
-def cost_fractions(quote_calls: list[dict], instruments: dict[str, str]) -> dict[str, float]:
-    """Per-name half-spread fraction from the snapshot: the mean over the ATM call and put of
-    (ask - bid) / (ask + bid), floored at COST_FLOOR. ``instruments`` maps instrument id -> name."""
-    per: dict[str, list[float]] = {}
+def last_closes(day: str = SNAP_CLOSE_DATE) -> dict[str, float]:
+    """Each name's close on ``day`` from the after-close Yahoo archive (data/raw/archive/trade)."""
+    out = {}
+    for n in NAMES:
+        x = pd.read_parquet(protocol.RAW / "archive" / "trade" / f"{n}.parquet")
+        row = x[pd.to_datetime(x["date"]) == pd.Timestamp(day)]
+        if len(row) != 1 or not np.isfinite(float(row["close"].iloc[0])):
+            raise RuntimeError(f"{n}: no close for {day} in the archive")
+        out[n] = float(row["close"].iloc[0])
+    return out
+
+
+def build_snapshot_tasks(closes: dict[str, float]) -> list[dict]:
+    """One task per name: the 2027-01-15 strikes to look up, nearest the last close first."""
+    return [{"name": n, "expiry": COST_EXPIRY, "close_date": SNAP_CLOSE_DATE, "last_close": round(closes[n], 4),
+             "candidates": [kstr(k) for k in strike_candidates(closes[n])]} for n in NAMES]
+
+
+def quote_rows(result: dict) -> list[dict]:
+    """The quote dicts in a get_option_quotes result. Robinhood nests each under
+    data.results[].quote (beside a 'close' block); flat rows are accepted too."""
+    data = (result or {}).get("data") or {}
+    rows = data.get("results", data.get("quotes", [])) or []
+    return [r["quote"] if isinstance(r.get("quote"), dict) else r for r in rows if isinstance(r, dict)]
+
+
+def in_window(ts, window=SNAP_WINDOW_UTC) -> bool:
+    """Whether a transcript timestamp lies inside the declared snapshot window."""
+    try:
+        t = pd.Timestamp(ts)
+    except (TypeError, ValueError):
+        return False
+    if pd.isna(t) or t.tzinfo is None:
+        return False
+    return pd.Timestamp(window[0]) <= t <= pd.Timestamp(window[1])
+
+
+def snapshot(quote_calls: list[dict], snap_tasks: list[dict], window=SNAP_WINDOW_UTC) -> dict[str, dict]:
+    """The declared snapshot, per name. The strike is the first listed candidate (the listed strike
+    nearest the last close), found from the active-state lookups in the snapshot transcript; each
+    leg's quote is the first one for its instrument returned inside the window (window=None: any time).
+    status: ok (with half_spread), unchecked (a lookup is missing), not_listed, or no_quote."""
+    raw = Raw(quote_calls, state="active")
+    first: dict[str, dict] = {}
     for c in quote_calls:
         if c["tool"] != "get_option_quotes" or c.get("is_error"):
             continue
-        data = c["result"].get("data") or {}
-        for q in data.get("quotes", data.get("results", [])) or []:
-            iid = q.get("instrument_id") or q.get("id")
-            name = instruments.get(iid)
-            try:
-                bid, ask = float(q["bid_price"]), float(q["ask_price"])
-            except (KeyError, TypeError, ValueError):
+        if window is not None and not in_window(c.get("ts"), window):
+            continue
+        for q in quote_rows(c["result"]):
+            iid = q.get("instrument_id")
+            if iid and iid not in first:
+                first[iid] = q
+    out = {}
+    for t in snap_tasks:
+        rec = {"status": "not_listed"}
+        for k in t["candidates"]:
+            legs = raw.leg_ids(t["name"], t["expiry"], k)
+            if legs is None:
+                rec = {"status": "unchecked", "next_candidate": k}
+                break
+            c, p = legs
+            if not (c and p):
                 continue
-            if name and ask > 0 and bid > 0 and ask >= bid:
-                per.setdefault(name, []).append((ask - bid) / (ask + bid))
-    got = {n: max(COST_FLOOR, float(np.mean(v))) for n, v in per.items() if len(v) == 2}
-    # a name without a usable snapshot pays the widest fraction any other name showed (conservative)
+            rec = {"status": "no_quote", "strike": k, "call_id": c, "put_id": p}
+            fr = []
+            for i in (c, p):
+                q = first.get(i) or {}
+                try:
+                    bid, ask = float(q["bid_price"]), float(q["ask_price"])
+                except (KeyError, TypeError, ValueError):
+                    break
+                if not (bid > 0 and ask >= bid):
+                    break
+                fr.append((ask - bid) / (ask + bid))
+            if len(fr) == 2:
+                rec.update(status="ok", half_spread=float(np.mean(fr)))
+            break
+        out[t["name"]] = rec
+    return out
+
+
+def cost_fractions(snap: dict[str, dict]) -> dict[str, float]:
+    """Per-name f: the snapshot's mean half-spread fraction over the ATM call and put, floored at
+    COST_FLOOR. A name without a usable quote pays the widest f any other name showed."""
+    got = {n: max(COST_FLOOR, r["half_spread"]) for n, r in snap.items() if r["status"] == "ok"}
     worst = max(got.values()) if got else HVOL_ROUND_TRIP / 2
     return {n: got.get(n, worst) for n in NAMES}
 
@@ -618,17 +689,6 @@ def code_state() -> dict:
             "options_tree": git("rev-parse", "HEAD:research/options")}
 
 
-def snapshot_instruments() -> dict[str, str]:
-    """instrument id -> name for the cost snapshot, from the instrument calls in QUOTES."""
-    m = {}
-    for c in _jsonl(QUOTES):
-        if c["tool"] == "get_option_instruments":
-            for i in (c["result"].get("data") or {}).get("instruments", []):
-                if i.get("expiration_date") == COST_EXPIRY and i.get("chain_symbol") in NAMES:
-                    m[i["id"]] = i["chain_symbol"]
-    return m
-
-
 def main(rerun_reason: str | None = None) -> dict:
     if RESULT.exists() and not rerun_reason:
         raise RuntimeError("KT1 has already been read; a rerun needs a logged reason")
@@ -648,11 +708,16 @@ def main(rerun_reason: str | None = None) -> dict:
     status = pd.Series([x["status"] for x in records]).value_counts().to_dict()
     if status.get("unchecked"):
         raise RuntimeError(f"collection incomplete: {status}")
-    cost = cost_fractions(_jsonl(QUOTES), snapshot_instruments())
+    snap = snapshot(_jsonl(QUOTES), json.loads(SNAP_TASKS.read_text()))
+    if any(s["status"] == "unchecked" for s in snap.values()):
+        raise RuntimeError("cost snapshot incomplete: " + str({n: s for n, s in snap.items() if s["status"] == "unchecked"}))
+    cost = cost_fractions(snap)
     df, excl = pairs(records, close, r, stilde, kappa20, earn, cost)
     res = {"test": "KT1", "n_tasks": len(tasks), "record_status": {k: int(v) for k, v in status.items()},
            "excluded": excl, "n_pairs": int(len(df)), "kappa20": kappa20, "rate": RATE,
-           "cost_fractions": cost, "cost_floor": COST_FLOOR, "inputs": hashes, "code": code,
+           "cost_fractions": cost, "cost_floor": COST_FLOOR,
+           "cost_snapshot": {n: {k: s.get(k) for k in ("status", "strike", "half_spread")} for n, s in snap.items()},
+           "inputs": hashes, "code": code,
            "bootstrap": {"B": B, "seed": SEED}, **analyse(df)}
     res["decision"] = ("inconclusive" if res["primary"].get("inconclusive")
                        else "pass" if res["primary"]["pass"] else "fail")
@@ -679,6 +744,10 @@ def cli(argv=None) -> None:
     sub.add_parser("status", help="apply the strike rule to the raw calls and count statuses")
     f = sub.add_parser("follow-up", help="write the tasks still unchecked")
     f.add_argument("dest")
+    st = sub.add_parser("snapshot-tasks", help="write the cost snapshot's tasks from the last closes")
+    st.add_argument("--force", action="store_true")
+    sf = sub.add_parser("snapshot-follow-up", help="write the snapshot tasks still unchecked")
+    sf.add_argument("dest")
     sub.add_parser("lock", help="write the inputs lock")
     rd = sub.add_parser("read", help="run KT1 once")
     rd.add_argument("--rerun-reason")
@@ -704,14 +773,30 @@ def cli(argv=None) -> None:
             print(extract([Path(p) for p in a.transcripts]), "calls added to", CALLS)
     elif a.cmd == "status":
         recs = build_records(json.loads(TASKS.read_text()), _jsonl(CALLS) if CALLS.exists() else [])
-        print(pd.Series([x["status"] for x in recs]).value_counts().to_dict())
+        print("collection:", pd.Series([x["status"] for x in recs]).value_counts().to_dict())
+        if SNAP_TASKS.exists():
+            snap = snapshot(_jsonl(QUOTES) if QUOTES.exists() else [], json.loads(SNAP_TASKS.read_text()))
+            print("snapshot:", pd.Series([s["status"] for s in snap.values()]).value_counts().to_dict(),
+                  {n: s["status"] for n, s in snap.items() if s["status"] != "ok"})
     elif a.cmd == "follow-up":
         tasks = json.loads(TASKS.read_text())
         fu = follow_up(build_records(tasks, _jsonl(CALLS) if CALLS.exists() else []), tasks)
         Path(a.dest).write_text(json.dumps(fu, indent=1) + "\n")
         print(len(fu), "tasks to", a.dest)
+    elif a.cmd == "snapshot-tasks":
+        if SNAP_TASKS.exists() and not a.force:
+            raise SystemExit(f"{SNAP_TASKS} exists")
+        SNAP_TASKS.write_text(json.dumps(build_snapshot_tasks(last_closes()), indent=1) + "\n")
+        print(len(NAMES), "snapshot tasks;", sha256(SNAP_TASKS))
+    elif a.cmd == "snapshot-follow-up":
+        st_ = json.loads(SNAP_TASKS.read_text())
+        snap = snapshot(_jsonl(QUOTES) if QUOTES.exists() else [], st_)
+        fu = [{**t, "candidates": t["candidates"][t["candidates"].index(snap[t["name"]]["next_candidate"]):]}
+              for t in st_ if snap[t["name"]]["status"] == "unchecked"]
+        Path(a.dest).write_text(json.dumps(fu, indent=1) + "\n")
+        print(len(fu), "snapshot tasks to", a.dest)
     elif a.cmd == "lock":
-        files = [p.name for p in (TASKS, CALLS, ACTIONS, QUOTES)]
+        files = [p.name for p in (TASKS, CALLS, ACTIONS, QUOTES, SNAP_TASKS)]
         LOCK.write_text(json.dumps({"sha256": {f: sha256(RAW / f) for f in files},
                                     "rows": {f: len((RAW / f).read_text().splitlines()) for f in files},
                                     "written_utc": f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"},

@@ -116,7 +116,8 @@ def test_transcript_calls_and_extract(tmp_path):
     lines = [
         {"message": {"content": [{"type": "tool_use", "id": "t1", "name": "mcp__Robinhood__get_option_instruments",
                                   "input": {"chain_symbol": "XYZ"}}]}},
-        {"message": {"content": [{"type": "tool_result", "tool_use_id": "t1",
+        {"timestamp": "2026-12-09T16:00:00.000Z",
+         "message": {"content": [{"type": "tool_result", "tool_use_id": "t1",
                                   "content": [{"type": "text", "text": json.dumps({"data": {"instruments": []}})}]}]}},
         {"message": {"content": [{"type": "tool_use", "id": "t2", "name": "Bash", "input": {}}]}},
         {"message": {"content": [{"type": "tool_result", "tool_use_id": "t2", "content": "ok"}]}},
@@ -129,6 +130,7 @@ def test_transcript_calls_and_extract(tmp_path):
     calls = kill.transcript_calls(p)
     assert [c["tool"] for c in calls] == ["get_option_instruments", "get_option_historicals"]
     assert "unparsed" in calls[1]["result"]
+    assert calls[0]["ts"] == "2026-12-09T16:00:00.000Z" and calls[1]["ts"] is None   # the result's event time
     dest = tmp_path / "calls.jsonl"
     assert kill.extract([p], dest) == 2
     assert kill.extract([p], dest) == 0                     # idempotent: tool_use ids already there
@@ -143,17 +145,91 @@ def test_net_return():
     assert kill.net_return(100.01, 100, 3, 3, f) == pytest.approx(-1.0)   # haircut exceeds intrinsic: abandon
 
 
+IN_WIN = "2026-12-09T16:05:00.123Z"      # 11:05 ET, inside the snapshot window
+EXP = kill.COST_EXPIRY
+
+
+def _acall(name, k, instruments):
+    """An active-state strike lookup at the snapshot expiry."""
+    return {"tool": "get_option_instruments", "ts": IN_WIN, "tool_use_id": f"a-{name}-{k}",
+            "input": {"chain_symbol": name, "expiration_dates": EXP, "strike_price": kill.kstr(k), "state": "active"},
+            "result": {"data": {"instruments": instruments}}}
+
+
+def _qcall(rows, ts=IN_WIN, nested=True, tid="q"):
+    """A get_option_quotes call in Robinhood's observed form: data.results[{quote: {...}, close: {...}}]."""
+    res = [{"quote": {"instrument_id": i, "bid_price": b, "ask_price": a}, "close": {"instrument_id": i}}
+           if nested else {"instrument_id": i, "bid_price": b, "ask_price": a} for i, b, a in rows]
+    return {"tool": "get_option_quotes", "ts": ts, "tool_use_id": tid,
+            "input": {"instrument_ids": [r[0] for r in rows]}, "result": {"data": {"results": res}}}
+
+
+def _legs(name, k):
+    return [_ins(name, EXP, k, "call", f"{name}c{k}"), _ins(name, EXP, k, "put", f"{name}p{k}")]
+
+
+SNAP = [{"name": "TSLA", "expiry": EXP, "candidates": ["430.0000", "432.5000", "425.0000"]},
+        {"name": "STX", "expiry": EXP, "candidates": ["301.0000", "300.0000"]}]
+
+
+def test_quote_rows_nested_and_flat():
+    assert kill.quote_rows(_qcall([("a", "1", "2")])["result"]) == [{"instrument_id": "a", "bid_price": "1", "ask_price": "2"}]
+    assert kill.quote_rows(_qcall([("a", "1", "2")], nested=False)["result"])[0]["bid_price"] == "1"
+    assert kill.quote_rows({"unparsed": "x"}) == []
+
+
+def test_in_window():
+    assert kill.in_window("2026-12-09T15:30:00Z") and kill.in_window("2026-12-09T20:30:00Z")
+    assert kill.in_window(IN_WIN)
+    assert not kill.in_window("2026-12-09T15:29:59.999Z") and not kill.in_window("2026-12-09T20:30:00.001Z")
+    assert not kill.in_window("2026-12-10T16:00:00Z") and not kill.in_window(None)
+    assert not kill.in_window("2026-12-09T16:00:00")          # no zone: refused
+
+
+def test_snapshot_strike_rule_window_and_duplicates():
+    calls = [
+        _acall("TSLA", 430.0, []),                                         # nearest candidate not listed
+        _acall("TSLA", 432.5, _legs("TSLA", 432.5)),
+        _acall("STX", 301.0, _legs("STX", 301.0)),
+        _qcall([("TSLAc432.5", "9.90", "10.10")], ts="2026-12-09T15:00:00Z", tid="early"),   # before the window
+        _qcall([("TSLAc432.5", "9.80", "10.20"), ("TSLAp432.5", "9.95", "10.05")], tid="q1"),
+        _qcall([("TSLAc432.5", "1.00", "9.00")], tid="dup"),             # a repeat: the first in-window quote counts
+        _qcall([("STXc301.0", "1.00", "1.20"), ("STXp301.0", "0", "1.20")], tid="q2"),     # no bid on the put
+    ]
+    s = kill.snapshot(calls, SNAP)
+    assert s["TSLA"]["status"] == "ok" and s["TSLA"]["strike"] == "432.5000"
+    assert s["TSLA"]["half_spread"] == pytest.approx((0.4 / 20 + 0.1 / 20) / 2)
+    assert s["STX"]["status"] == "no_quote" and s["STX"]["strike"] == "301.0000"
+    # a missing lookup stops the walk: TSLA's 430 never looked up -> unchecked
+    s2 = kill.snapshot(calls[1:], SNAP)
+    assert s2["TSLA"] == {"status": "unchecked", "next_candidate": "430.0000"}
+    # without the window every quote counts in transcript order: the early quote is then the first
+    s3 = kill.snapshot(calls, SNAP, window=None)
+    assert s3["TSLA"]["half_spread"] == pytest.approx((0.2 / 20 + 0.1 / 20) / 2)
+    # expired-state lookups do not count for the snapshot
+    exp_only = [dict(c, input={**c["input"], "state": "expired"}) if c["tool"] == "get_option_instruments" else c
+                for c in calls]
+    assert kill.snapshot(exp_only, SNAP)["TSLA"]["status"] == "unchecked"
+    # every candidate looked up and none listed
+    assert kill.snapshot([_acall("STX", 301.0, []), _acall("STX", 300.0, [])], SNAP[1:])["STX"] == {"status": "not_listed"}
+
+
 def test_cost_fractions_floor_and_fallback():
-    q = [{"tool": "get_option_quotes", "result": {"data": {"results": [
-        {"instrument_id": "c1", "bid_price": "9.90", "ask_price": "10.10"},
-        {"instrument_id": "p1", "bid_price": "9.95", "ask_price": "10.05"},
-        {"instrument_id": "c2", "bid_price": "1.00", "ask_price": "1.20"},
-        {"instrument_id": "p2", "bid_price": "1.00", "ask_price": "1.20"}]}}}]
-    m = kill.cost_fractions(q, {"c1": "TSLA", "p1": "TSLA", "c2": "STX", "p2": "STX"})
-    assert m["TSLA"] == pytest.approx(max(kill.COST_FLOOR, (0.01 + 0.005) / 2))
-    assert m["STX"] == pytest.approx(0.2 / 2.2)
-    assert m["AAPL"] == pytest.approx(0.2 / 2.2)             # missing -> widest seen
+    snap = {"TSLA": {"status": "ok", "half_spread": 0.001}, "STX": {"status": "ok", "half_spread": 0.09},
+            "AAPL": {"status": "no_quote"}, "META": {"status": "not_listed"}}
+    m = kill.cost_fractions(snap)
+    assert m["TSLA"] == kill.COST_FLOOR                       # floored
+    assert m["STX"] == pytest.approx(0.09)
+    assert m["AAPL"] == m["META"] == m["CSCO"] == pytest.approx(0.09)   # missing -> widest seen
     assert set(m) == set(kill.NAMES)
+    assert kill.cost_fractions({})["TSLA"] == kill.HVOL_ROUND_TRIP / 2
+
+
+def test_snapshot_tasks_follow_the_candidate_rule():
+    t = kill.build_snapshot_tasks({n: 211.88 for n in kill.NAMES})
+    assert [x["name"] for x in t] == list(kill.NAMES)
+    assert t[0]["candidates"][:4] == ["212.0000", "212.5000", "210.0000", "215.0000"]
+    assert t[0]["expiry"] == EXP and t[0]["close_date"] == kill.SNAP_CLOSE_DATE
 
 
 def _panel(seed, beta, months=34, n=20):
