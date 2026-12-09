@@ -94,3 +94,91 @@ result in this session's transcript: keys only, no values.
 **What has been seen.** No option price, return or derived quantity for
 the 30 names has been looked at. Only call counts, strike-rule statuses,
 candidate strikes and instrument ids were printed.
+
+## 2026-12-09, code review of kill.py before the snapshot and the read
+
+A review workflow read `kill.py` from a copy of the repository that holds
+no price data. It raised 19 findings. Three skeptics checked each of the
+10 main ones, and 8 were confirmed. The other 9 were left unverified, and
+all 9 were fixed anyway. Nothing below changes a declared rule. Each
+change makes the code refuse, or report, where it used to pass silently.
+
+**Fixed.**
+- **DS-1 (critical).** The harness saves a large tool result to a file.
+  Its notice was stored as "unparsed", so a batched quote call would have
+  lost its quotes. `parse_result` now reads the saved file, in either
+  format, and keeps the file's path and SHA-256. A missing file raises,
+  so the call must be repeated. This never arose in the collection.
+- **DS-2.** With no usable quote at all, `cost_fractions` used to give
+  every name 2.5%. That fallback was never declared. Now it raises. The
+  declared fallback, the widest f any other name showed, is unchanged.
+  `snapshot_health` counts failed quote calls and lookups. `status`
+  prints it, the result records it, and the read refuses if no quote call
+  falls inside the window.
+- **DS-3.** A body without a data object (a throttle or error message) was
+  read as an empty answer, which made the nearest strike look unlisted.
+  Such a body now answers nothing, so the candidate stays unchecked. A
+  bars result now covers only the ids it returned.
+  `collection_health` counts these cases.
+- **Q1.** A missing stock close on the signal, trade or expiry day used
+  to make the pair NaN and drop it silently. It is now excluded and
+  counted as `no_stock_close`.
+- **Q2.** A missing daily return no longer excludes a pair. It only blanks
+  RV_tot, which is secondary. A missing σ̃ is counted as `no_forecast`.
+- **DS-6.** The first in-window quote is now picked by transcript time,
+  not by file order.
+- **DS-7.** A read that started counts as a read, even if it crashed, so
+  another run needs a logged reason. A rerun writes `kill_result_r<k>.json`
+  and keeps the first result. Every refusal that needs no option outcome
+  now runs before "read started" is logged.
+- **DS-8.**
+  - The lock must list exactly the five raw inputs.
+  - `tasks.json` and `corp_actions_yahoo.json` must match the SHA-256s
+    declared in KILL_TEST.md.
+  - The read refuses unless the price and fear-panel inputs match
+    `config/trading_inputs.json`, the earnings calendar is 8b1991bb…, the
+    κ file is ae4b3d83…, and κ₂₀ rounds to 0.9516.
+  - All of these hashes go into the result.
+- **Q3, STAT-4.** `describe` now reports the signed median parity residual,
+  as declared, as well as the absolute one. The trade-day closes and q = 0
+  are noted beside it. The large-loss share now counts net < −0.9, named
+  `share_losing_more_than_90pct`.
+- **Q4, STAT-1.** S9 is guarded. If there are no pairs, `analyse` returns
+  inconclusive. A secondary that fails is recorded and cannot block the
+  decision.
+- **STAT-2.** S9's rank correlation now drops months whose ρ is undefined
+  from both sums.
+- **STAT-3.** The 20-month rule now counts only months with a defined ρ.
+  The result reports both counts.
+- **STAT-5.** B and the seed are now read when the test runs, so the tests'
+  smaller B takes effect. The read uses B = 20,000 and seed 0, as declared.
+- **STAT-6.** S4's n_hi and n_lo now count only the months that carry
+  weight.
+
+**Checked and not changed.**
+- **DS-4, strike candidates at an exact half tie.**
+  - The code computes "H_VOL's round(S/g)·g" with Python's round, which
+    rounds halves to even. hvol.py does the same. So the code follows the
+    declared text, and the candidates are fixed in `tasks.json`, whose
+    hash was declared before collection.
+  - The reviewer's reading would add the other strike at the same distance
+    in 26 tasks. In 19 of them it would come before the strike chosen,
+    which is 0.25 to 1.5 away. Those strikes were never looked up.
+  - It is not changed, because changing it would change the declared task
+    list. At most 19 of 1,020 pairs could move to an adjacent strike near
+    the money.
+- **DS-5 (a start_time with a time of day): it did not arise.** There are
+  0 such requests among the 3,130 calls.
+- **DS-9 (conflicting repeated calls): it did not arise.** 0 bars and 0
+  instrument ids conflict.
+
+**Checks after the fixes.**
+- 32 unit tests pass.
+- The synthetic smoke test passes: real closes, σ̃ and earnings, made-up
+  option prices. It gives 1,020 pairs, no NaN and no secondary error.
+- `kill.py status` on the real calls gives 1,020 ok, with 0 unanswered,
+  0 error and 0 unparsed calls.
+
+**What has been seen.** Still no option price, return or derived quantity.
+The DS-4 and DS-5 checks printed only strikes, distances, statuses and
+counts.

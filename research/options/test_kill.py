@@ -222,7 +222,228 @@ def test_cost_fractions_floor_and_fallback():
     assert m["STX"] == pytest.approx(0.09)
     assert m["AAPL"] == m["META"] == m["CSCO"] == pytest.approx(0.09)   # missing -> widest seen
     assert set(m) == set(kill.NAMES)
-    assert kill.cost_fractions({})["TSLA"] == kill.HVOL_ROUND_TRIP / 2
+    # no usable quote at all: nothing to take the widest of, so the read refuses (no silent 2.5%)
+    with pytest.raises(RuntimeError):
+        kill.cost_fractions({})
+    with pytest.raises(RuntimeError):
+        kill.cost_fractions({"TSLA": {"status": "no_quote"}, "STX": {"status": "not_listed"}})
+
+
+# ---------------------------------------------------------------- review fixes (KT1 code review, 12-09)
+
+def _saved_notice(path):
+    return f"Error: result exceeds maximum allowed tokens. Output has been saved to {path}"
+
+
+def test_parse_result_follows_saved_output(tmp_path):
+    payload = {"data": {"results": [{"quote": {"instrument_id": "a", "bid_price": "1", "ask_price": "2"}}]}}
+    plain = tmp_path / "plain.txt"
+    plain.write_text(json.dumps(payload))
+    parts = tmp_path / "parts.txt"
+    parts.write_text(json.dumps([{"type": "text", "text": json.dumps(payload)}]))
+    for p in (plain, parts):
+        r = kill.parse_result(_saved_notice(p))
+        assert r["data"] == payload["data"] and r["saved_file"] == str(p) and len(r["saved_sha256"]) == 64
+        assert kill.quote_rows(r)[0]["instrument_id"] == "a"
+    with pytest.raises(FileNotFoundError):
+        kill.parse_result(_saved_notice(tmp_path / "gone.txt"))
+    junk = tmp_path / "junk.txt"
+    junk.write_text("not json")
+    assert "unparsed" in kill.parse_result(_saved_notice(junk))
+    assert kill.parse_result("plain words") == {"unparsed": "plain words"}
+
+
+def test_transcript_calls_reads_a_saved_result(tmp_path):
+    payload = {"data": {"instruments": [_ins("XYZ", "2024-02-16", 101.0, "call", "c")]}}
+    saved = tmp_path / "toolu_big.txt"
+    saved.write_text(json.dumps(payload))
+    lines = [
+        {"message": {"content": [{"type": "tool_use", "id": "t1", "name": "mcp__Robinhood__get_option_instruments",
+                                  "input": {"chain_symbol": "XYZ"}}]}},
+        {"timestamp": "2026-12-09T16:00:00Z",
+         "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": _saved_notice(saved)}]}},
+    ]
+    p = tmp_path / "agent.jsonl"
+    p.write_text("\n".join(json.dumps(x) for x in lines) + "\n")
+    (c,) = kill.transcript_calls(p)
+    assert c["result"]["data"] == payload["data"] and c["result"]["saved_file"] == str(saved)
+
+
+def test_raw_ignores_bodies_without_data_and_unreturned_ids():
+    throttle = {"tool": "get_option_instruments", "tool_use_id": "x",
+                "input": {"chain_symbol": "XYZ", "expiration_dates": "2024-02-16", "strike_price": "101.0000",
+                          "state": "expired"},
+                "result": {"detail": "Request was throttled."}}
+    raw = kill.Raw([throttle])
+    assert raw.errors == 1 and raw.leg_ids("XYZ", "2024-02-16", 101.0) is None   # still unchecked
+    r = kill.choose(raw, TASK)
+    assert r["status"] == "unchecked" and r["next_candidate"] == "101.0000"
+    # a bars call answered with a throttle body covers nothing
+    legs = _icall("XYZ", "2024-02-16", 101.0, [_ins("XYZ", "2024-02-16", 101.0, "call", "c"),
+                                                _ins("XYZ", "2024-02-16", 101.0, "put", "p")])
+    bad_bars = dict(_hcall(["c", "p"], "2024-01-18", "2024-01-20", {}), result={"detail": "Request was throttled."})
+    r = kill.choose(kill.Raw([legs, bad_bars]), TASK)
+    assert r["status"] == "unchecked" and r["need_bars"] == ["c", "p"]
+    # a bars result that leaves out one requested id covers only the ids it returned
+    partial = _hcall(["c"], "2024-01-18", "2024-01-20",
+                     {"c": [("2024-01-18", 2.0, False), ("2024-01-19", 2.1, False)]})
+    partial["input"]["instrument_ids"] = ["c", "p"]
+    raw = kill.Raw([legs, partial])
+    assert raw.real("c", "2024-01-18") is True and raw.real("p", "2024-01-18") is None
+    assert kill.choose(raw, TASK)["status"] == "unchecked"
+    h = kill.collection_health([legs, partial, throttle, dict(throttle, is_error=True, tool_use_id="y")])
+    assert h == {"calls": 4, "unanswered": 2, "is_error": 1, "unparsed": 0, "results_saved_to_file": 0}
+
+
+def test_snapshot_first_quote_is_by_time_not_file_order():
+    late = _qcall([("TSLAc432.5", "1.00", "9.00"), ("TSLAp432.5", "1.00", "9.00")],
+                  ts="2026-12-09T19:00:00Z", tid="late")
+    early = _qcall([("TSLAc432.5", "9.90", "10.10"), ("TSLAp432.5", "9.90", "10.10")],
+                   ts="2026-12-09T16:00:00Z", tid="early")
+    calls = [_acall("TSLA", 430.0, []), _acall("TSLA", 432.5, _legs("TSLA", 432.5)), late, early]
+    s = kill.snapshot(calls, SNAP[:1])
+    assert s["TSLA"]["half_spread"] == pytest.approx(0.2 / 20)
+
+
+def test_snapshot_health_counts_failures():
+    bad = dict(_qcall([("a", "1", "2")], tid="bad"), result={"unparsed": "x"})
+    err = dict(_qcall([("a", "1", "2")], tid="err"), is_error=True)
+    early = _qcall([("a", "1", "2")], ts="2026-12-09T15:00:00Z", tid="early")
+    look = dict(_acall("TSLA", 430.0, []), result={"detail": "throttled"})
+    h = kill.snapshot_health([_qcall([("a", "1", "2")]), bad, err, early, look])
+    assert h == {"quote_calls": 4, "quote_calls_in_window": 3, "quote_calls_in_window_failed": 2,
+                 "results_saved_to_file": 0, "lookups_failed": 1}
+
+
+def _close_panel():
+    days = pd.bdate_range("2024-01-02", "2024-03-29")
+    close = pd.DataFrame({"XYZ": np.linspace(100, 110, len(days))}, index=days)
+    r = np.log(close).diff()
+    earn = pd.DataFrame(False, index=days, columns=["XYZ"])
+    return close, r, earn
+
+
+def _rec(expiry="2024-02-16", signal="2024-01-18", trade="2024-01-19", close=None):
+    s = float(close.loc[signal, "XYZ"])
+    return {"status": "ok", "name": "XYZ", "expiry": expiry, "signal_date": signal, "trade_date": trade,
+            "spot_signal": s, "strike": kill.kstr(round(s)), "call_signal": 3.0, "put_signal": 3.0,
+            "call_trade": 3.1, "put_trade": 2.9}
+
+
+def test_pairs_drop_reasons_and_secondary_only_returns():
+    close, r, earn = _close_panel()
+    stilde = lambda h: pd.DataFrame({"XYZ": 0.02 * np.sqrt(h)}, index=close.index)
+    cost = {"XYZ": 0.01}
+    rec = _rec(close=close)
+    df, excl = kill.pairs([rec], close, r, stilde, 1.0, earn, cost)
+    assert len(df) == 1 and excl == {} and np.isfinite(df.loc[0, "net"]) and np.isfinite(df.loc[0, "rv_tot"])
+    # no expiry close: dropped and counted, never a silent NaN
+    c2 = close.copy()
+    c2.loc["2024-02-16", "XYZ"] = np.nan
+    df, excl = kill.pairs([rec], c2, r, stilde, 1.0, earn, cost)
+    assert len(df) == 0 and excl == {"no_stock_close": 1}
+    # no forecast: dropped as no_forecast
+    nan_st = lambda h: pd.DataFrame({"XYZ": np.nan}, index=close.index)
+    assert kill.pairs([rec], close, r, nan_st, 1.0, earn, cost)[1] == {"no_forecast": 1}
+    # a missing daily return only blanks RV_tot (secondary); the pair stays in the sample
+    r2 = r.copy()
+    r2.loc["2024-02-01", "XYZ"] = np.nan
+    df, excl = kill.pairs([rec], close, r2, stilde, 1.0, earn, cost)
+    assert len(df) == 1 and excl == {} and np.isnan(df.loc[0, "rv_tot"]) and np.isfinite(df.loc[0, "net"])
+    # a record that is not ok is counted under its status
+    assert kill.pairs([{**rec, "status": "not_listed_at_signal"}], close, r, stilde, 1.0, earn, cost)[1] == \
+        {"not_listed_at_signal": 1}
+
+
+def test_primary_counts_only_months_with_a_rank_correlation():
+    df = _panel(4, beta=0.5, months=kill.MIN_MONTHS)
+    flat = df["month"] == "m00"
+    df.loc[flat, "net"] = 0.0                                    # a month with a constant outcome: rho undefined
+    out = kill.primary(df)
+    assert out["months_with_enough_pairs"] == kill.MIN_MONTHS and out["months"] == kill.MIN_MONTHS - 1
+    assert out["inconclusive"] and not out["pass"]
+
+
+def test_within_month_hilo_counts_only_the_months_used():
+    df = pd.DataFrame({"month": ["a"] * 4 + ["b"] * 3, "hi": [True, False, True, False, True, True, True],
+                       "net": [1.0, 0.0, 1.0, 0.0, 5.0, 5.0, 5.0]})
+    out = kill.within_month_hilo(df)
+    assert out["n_hi"] == 2 and out["n_lo"] == 2 and out["months"] == 1
+
+
+def test_boot_mean_resolves_b_at_call_time(monkeypatch):
+    monkeypatch.setattr(kill, "B", 7)
+    assert kill._boot_idx(3).shape == (7, 3)
+
+
+def test_analyse_without_pairs_or_months_is_inconclusive():
+    out = kill.analyse(pd.DataFrame())
+    assert out["primary"]["inconclusive"] and not out["primary"]["pass"]
+    # too few months for any monthly secondary: the secondaries cannot block the decision
+    rows = [{"name": f"N{i}", "month": "2024-03", "period": "dev", "x": 0.1 * i, "x_same_day": 0.1 * i,
+             "net": 0.05 * i, "net_zero": 0.05 * i, "net_2x": 0.05 * i, "net_hvol": 0.05 * i, "rv_tot": 0.1,
+             "iv_tot": 0.1, "st_tot": 0.1, "iv": 0.3, "f": 0.01, "parity_resid": 0.0,
+             "earnings_in_life": False} for i in range(3)]
+    out = kill.analyse(pd.DataFrame(rows))
+    assert out["primary"]["inconclusive"] and "describe_all" in out
+
+
+def test_describe_reports_the_declared_fields():
+    df = pd.DataFrame({"name": ["A", "B", "C"], "month": ["m"] * 3, "earnings_in_life": [False] * 3,
+                       "iv": [0.3] * 3, "rv_tot": [0.1] * 3, "iv_tot": [0.1] * 3, "x": [0.0] * 3,
+                       "net": [-1.0, -0.9, 0.5], "f": [0.01] * 3, "parity_resid": [-0.02, -0.01, 0.03]})
+    d = kill.describe(df)
+    assert d["share_losing_more_than_90pct"] == pytest.approx(1 / 3)      # -0.9 exactly is not "more than"
+    assert d["median_parity_resid"] == pytest.approx(-0.01) and d["median_abs_parity_resid"] == pytest.approx(0.02)
+
+
+def test_check_lock_requires_exactly_the_five_files(tmp_path, monkeypatch):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    for p in kill.LOCK_FILES:
+        (raw / p.name).write_text(p.name)
+    monkeypatch.setattr(kill, "RAW", raw)
+    lock = tmp_path / "inputs_lock.json"
+    monkeypatch.setattr(kill, "LOCK", lock)
+    monkeypatch.setattr(kill, "ROOT", tmp_path)
+    full = {p.name: kill.sha256(raw / p.name) for p in kill.LOCK_FILES}
+    lock.write_text(json.dumps({"sha256": {k: v for k, v in full.items() if k != kill.QUOTES.name}}))
+    with pytest.raises(RuntimeError, match="exactly"):
+        kill.check_lock()
+    lock.write_text(json.dumps({"sha256": full}))
+    with pytest.raises(RuntimeError, match="declared"):          # the dummy task list is not the declared one
+        kill.check_lock()
+    monkeypatch.setattr(kill, "TASKS_SHA256", full[kill.TASKS.name])
+    monkeypatch.setattr(kill, "ACTIONS_SHA256", full[kill.ACTIONS.name])
+    assert kill.check_lock() == full
+    (raw / kill.CALLS.name).write_text("changed")
+    with pytest.raises(RuntimeError, match="differ"):
+        kill.check_lock()
+
+
+def test_declared_hashes_match_the_committed_configs():
+    root = kill.ROOT
+    v2 = json.loads((root / "config" / "trading_v2_inputs.json").read_text())["sha256"]
+    assert v2["earnings_calendar.json"] == kill.CALENDAR_SHA256
+    pro = json.loads((root / "config" / "trading_prospective.json").read_text())["committed_inputs_sha256"]
+    assert pro["outputs/trading/sizing_calibration.json"] == kill.KAPPA_FILE_SHA256
+    text = (root / "research" / "options" / "KILL_TEST.md").read_text()
+    assert kill.TASKS_SHA256 in text and kill.ACTIONS_SHA256 in text and "0.9516" in text
+
+
+def test_reads_are_counted_and_reruns_keep_the_first_result(tmp_path, monkeypatch):
+    monkeypatch.setattr(kill, "OUT", tmp_path)
+    monkeypatch.setattr(kill, "RUNLOG", tmp_path / "KILL_RUNLOG.md")
+    monkeypatch.setattr(kill, "RESULT", tmp_path / "kill_result.json")
+    assert kill.prior_reads() == 0 and kill.output_paths()[0].name == "kill_result.json"
+    kill._runlog("read started | first read | abc")             # a read that crashed after its start
+    assert kill.prior_reads() == 1
+    with pytest.raises(RuntimeError, match="already been read"):
+        kill.main()
+    (tmp_path / "kill_result.json").write_text("{}")
+    assert kill.output_paths() == (tmp_path / "kill_result_r1.json", tmp_path / "kill_pairs_r1.csv")
+    (tmp_path / "kill_result_r1.json").write_text("{}")
+    assert kill.output_paths()[0].name == "kill_result_r2.json"
 
 
 def test_snapshot_tasks_follow_the_candidate_rule():

@@ -20,6 +20,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -42,6 +43,16 @@ CALLS = RAW / "calls.jsonl"               # every collection call, input and res
 ACTIONS = RAW / "corp_actions_yahoo.json"  # split and dividend history used by the name filter
 QUOTES = RAW / "cost_quotes.jsonl"         # the cost snapshot's quote calls, copied from the transcript
 SNAP_TASKS = RAW / "snapshot_tasks.json"   # the cost snapshot's last closes and strike candidates
+LOCK_FILES = (TASKS, CALLS, ACTIONS, QUOTES, SNAP_TASKS)
+TASKS_SHA256 = "0ce499ec47970c6f62f5de98cb6025a38f24286d8bf0415e3ea313f95da0e5f7"    # KILL_TEST.md
+ACTIONS_SHA256 = "8eaf9167e1c6631323fd9fe0fb44e5316fb76ff1b32b6ccf95cb0fdf8e59c0d8"  # KILL_TEST.md
+KAPPA20_DECLARED = 0.9516                                                             # KILL_TEST.md
+# inputs outside the lock that set x, the earnings mask and S_T
+CALENDAR = protocol.RAW / "earnings_calendar.json"   # "the v2 calendar, fetched 2026-11-28" (KILL_TEST.md)
+CALENDAR_SHA256 = "8b1991bb6880f4ba5630c987f6f77b077d28d515b92e8211094cf4251711efae"   # config/trading_v2_inputs.json
+KAPPA_FILE = protocol.OUT / "sizing_calibration.json"  # kappa_20 = 0.9516, the dev calibration H_VOL declared
+KAPPA_FILE_SHA256 = "ae4b3d835702668f730747819ffb766d9347affe46e154aa5f06265e94ed771b"  # config/trading_prospective.json
+SAVED = re.compile(r"Output has been saved to (\S+?\.txt)")   # the harness's notice for a result too large to show
 LOCK = HERE / "inputs_lock.json"
 RUNLOG = OUT / "KILL_RUNLOG.md"
 RESULT = OUT / "kill_result.json"
@@ -170,6 +181,32 @@ def _result_text(content) -> str:
     return ""
 
 
+def parse_result(text: str) -> dict:
+    """A tool result's JSON payload. A result too large to show arrives as the harness's notice
+    naming the file it was saved to, holding the payload itself or a list of text parts; that file
+    is read, and its path and SHA-256 are kept beside the payload. A missing saved file raises (the
+    call must be repeated). Any other text that is not JSON is kept as 'unparsed'."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    m = SAVED.search(text)
+    if not m:
+        return {"unparsed": text[:2000]}
+    path = Path(m.group(1))
+    if not path.exists():
+        raise FileNotFoundError(f"saved tool result {path} is missing; repeat the call")
+    raw = path.read_bytes()
+    meta = {"saved_file": str(path), "saved_sha256": hashlib.sha256(raw).hexdigest()}
+    try:
+        doc = json.loads(raw)
+        if isinstance(doc, list):
+            doc = json.loads("".join(p.get("text", "") for p in doc if isinstance(p, dict)))
+    except (json.JSONDecodeError, AttributeError, TypeError):
+        return {"unparsed": text[:2000], **meta}
+    return {**doc, **meta} if isinstance(doc, dict) else {"unparsed": text[:2000], **meta}
+
+
 def transcript_calls(path: Path) -> list[dict]:
     """Every Robinhood option call in one transcript: tool, input, parsed result."""
     uses, out = {}, []
@@ -192,11 +229,7 @@ def transcript_calls(path: Path) -> list[dict]:
                     uses[b.get("id")] = (tool, b.get("input") or {})
             elif b.get("type") == "tool_result" and b.get("tool_use_id") in uses:
                 tool, inp = uses.pop(b["tool_use_id"])
-                text = _result_text(b.get("content"))
-                try:
-                    res = json.loads(text)
-                except json.JSONDecodeError:
-                    res = {"unparsed": text[:2000]}
+                res = parse_result(_result_text(b.get("content")))
                 out.append({"tool": tool, "input": inp, "result": res, "is_error": bool(b.get("is_error")),
                             "source": Path(path).name, "tool_use_id": b["tool_use_id"],
                             "ts": ev.get("timestamp")})
@@ -234,10 +267,12 @@ class Raw:
         self.covered: dict[str, list[tuple]] = {}      # id -> requested [start, end) date ranges
         self.errors = 0
         for c in calls:
-            if c.get("is_error") or "unparsed" in c["result"]:
+            # an error, an unreadable result, or a body without a data object (a throttle or error
+            # message) answers nothing: the lookups and bars it would have given stay unchecked
+            if c.get("is_error") or "unparsed" in c["result"] or not isinstance(c["result"].get("data"), dict):
                 self.errors += 1
                 continue
-            inp, data = c["input"], (c["result"].get("data") or {})
+            inp, data = c["input"], c["result"]["data"]
             if c["tool"] == "get_option_instruments":
                 # a strike lookup: one name, one expiry, one strike, the given state, first page
                 if inp.get("state") != state or not inp.get("strike_price") or inp.get("cursor"):
@@ -260,8 +295,11 @@ class Raw:
                 end = str(inp.get("end_time", ""))[:10]
                 if not start or not end:
                     continue
+                # a range counts as fetched only for the ids the result actually answered
+                returned = {r.get("instrument_id") for r in data.get("results", []) if isinstance(r, dict)}
                 for i in inp.get("instrument_ids") or []:
-                    self.covered.setdefault(i, []).append((start, end))
+                    if i in returned:
+                        self.covered.setdefault(i, []).append((start, end))
                 for r in data.get("results", []):
                     for bar in r.get("bars", []):
                         self.bars.setdefault(r["instrument_id"], {})[str(bar["begins_at"])[:10]] = bar
@@ -331,6 +369,15 @@ def build_records(tasks: list[dict], calls: list[dict]) -> list[dict]:
     return [choose(raw, t) for t in tasks]
 
 
+def collection_health(calls: list[dict]) -> dict:
+    """Counts of the collection's calls that answered nothing (errors, unreadable results, bodies
+    without data), so a failed call is visible rather than read as 'not listed'."""
+    return {"calls": len(calls), "unanswered": Raw(calls).errors,
+            "is_error": sum(bool(c.get("is_error")) for c in calls),
+            "unparsed": sum("unparsed" in c["result"] for c in calls),
+            "results_saved_to_file": sum("saved_file" in c["result"] for c in calls)}
+
+
 def follow_up(records: list[dict], tasks: list[dict]) -> list[dict]:
     """The tasks still unchecked, with the candidates from the first unchecked one on."""
     by = {(t["name"], t["expiry"]): t for t in tasks}
@@ -389,7 +436,7 @@ def snapshot(quote_calls: list[dict], snap_tasks: list[dict], window=SNAP_WINDOW
     status: ok (with half_spread), unchecked (a lookup is missing), not_listed, or no_quote."""
     raw = Raw(quote_calls, state="active")
     first: dict[str, dict] = {}
-    for c in quote_calls:
+    for c in sorted(quote_calls, key=_time_key):         # "first" by transcript time, not file order
         if c["tool"] != "get_option_quotes" or c.get("is_error"):
             continue
         if window is not None and not in_window(c.get("ts"), window):
@@ -427,11 +474,36 @@ def snapshot(quote_calls: list[dict], snap_tasks: list[dict], window=SNAP_WINDOW
     return out
 
 
+def _time_key(c: dict) -> tuple:
+    """Order by transcript time; a call without a readable zoned time goes last (file order kept)."""
+    try:
+        t = pd.Timestamp(c.get("ts"))
+    except (TypeError, ValueError):
+        return (1, 0.0)
+    if pd.isna(t) or t.tzinfo is None:
+        return (1, 0.0)
+    return (0, t.timestamp())
+
+
+def snapshot_health(quote_calls: list[dict], window=SNAP_WINDOW_UTC) -> dict:
+    """Counts of the snapshot's calls, so that a failed call cannot pass for the declared fallback."""
+    bad = lambda c: bool(c.get("is_error")) or "unparsed" in c["result"] or not isinstance(c["result"].get("data"), dict)
+    q = [c for c in quote_calls if c["tool"] == "get_option_quotes"]
+    inw = [c for c in q if window is None or in_window(c.get("ts"), window)]
+    return {"quote_calls": len(q), "quote_calls_in_window": len(inw),
+            "quote_calls_in_window_failed": sum(bad(c) for c in inw),
+            "results_saved_to_file": sum("saved_file" in c["result"] for c in quote_calls),
+            "lookups_failed": sum(bad(c) for c in quote_calls if c["tool"] == "get_option_instruments")}
+
+
 def cost_fractions(snap: dict[str, dict]) -> dict[str, float]:
     """Per-name f: the snapshot's mean half-spread fraction over the ATM call and put, floored at
-    COST_FLOOR. A name without a usable quote pays the widest f any other name showed."""
+    COST_FLOOR. A name without a usable quote pays the widest f any other name showed; with no
+    usable quote at all there is nothing to take the widest of, and the read refuses."""
     got = {n: max(COST_FLOOR, r["half_spread"]) for n, r in snap.items() if r["status"] == "ok"}
-    worst = max(got.values()) if got else HVOL_ROUND_TRIP / 2
+    if not got:
+        raise RuntimeError("no name has a usable snapshot quote; the declared fallback needs at least one")
+    worst = max(got.values())
     return {n: got.get(n, worst) for n in NAMES}
 
 
@@ -464,6 +536,9 @@ def pairs(records: list[dict], close: pd.DataFrame, r: pd.DataFrame, stilde, kap
         n, e = b["name"], pd.Timestamp(b["expiry"])
         s, t = pd.Timestamp(b["signal_date"]), pd.Timestamp(b["trade_date"])
         S_s, S_t, S_T = float(close.loc[s, n]), float(close.loc[t, n]), float(close.loc[e, n])
+        if not (np.isfinite(S_s) and np.isfinite(S_t) and np.isfinite(S_T)):
+            drop("no_stock_close")
+            continue
         if abs(S_s - float(b["spot_signal"])) > 1e-3 * S_s:
             raise ValueError(f"spot mismatch for {n} {b['expiry']}: {S_s} vs {b['spot_signal']}")
         K = float(b["strike"])
@@ -476,10 +551,11 @@ def pairs(records: list[dict], close: pd.DataFrame, r: pd.DataFrame, stilde, kap
         i_s, i_t, i_e = sessions.get_loc(s), sessions.get_loc(t), sessions.get_loc(e)
         h_s, h_t = int(i_e - i_s), int(i_e - i_t)
         st_s = kappa20 * float(stilde(h_s).loc[s, n])
-        life = r[n].iloc[i_s + 1: i_e + 1]
-        if not np.isfinite(st_s) or life.isna().any() or len(life) != h_s:
-            drop("no_forecast_or_returns")
+        if not (np.isfinite(st_s) and st_s > 0):
+            drop("no_forecast")
             continue
+        life = r[n].iloc[i_s + 1: i_e + 1]
+        rv_ok = len(life) == h_s and not life.isna().any()     # RV_tot is secondary only: never a reason to drop
         if n not in cost:
             drop("no_cost_snapshot")
             continue
@@ -497,7 +573,7 @@ def pairs(records: list[dict], close: pd.DataFrame, r: pd.DataFrame, stilde, kap
             "x": math.log(st_s / (iv_s * math.sqrt(Ts))),
             "x_same_day": (math.log(st_t / (iv_t * math.sqrt(Tt))) if np.isfinite(iv_t) and np.isfinite(st_t)
                            else float("nan")),
-            "rv_tot": float(np.sqrt((life ** 2).sum())),
+            "rv_tot": float(np.sqrt((life ** 2).sum())) if rv_ok else float("nan"),
             "earnings_in_life": bool(earn[n].iloc[i_s + 1: i_e + 1].any()),
             "f": f,
             "net": net_return(S_T, K, Ct, Pt, f),
@@ -537,12 +613,16 @@ def monthly(df: pd.DataFrame, signal: str = "x", outcome: str = "net", min_pairs
     return pd.DataFrame(rows)
 
 
-def _boot_idx(G: int, B_: int = B, seed: int = SEED) -> np.ndarray:
-    return np.random.default_rng(seed).integers(0, G, size=(B_, G))
+def _boot_idx(G: int, B_: int | None = None, seed: int | None = None) -> np.ndarray:
+    return np.random.default_rng(SEED if seed is None else seed).integers(0, G, size=(B if B_ is None else B_, G))
 
 
-def boot_mean(values: np.ndarray, weights: np.ndarray | None = None, B_: int = B, seed: int = SEED) -> dict:
-    """Weighted mean over months, with the null-centred month bootstrap: p = (1 + #{d* - d >= d}) / (1 + B)."""
+def boot_mean(values: np.ndarray, weights: np.ndarray | None = None, B_: int | None = None,
+              seed: int | None = None) -> dict:
+    """Weighted mean over months, with the null-centred month bootstrap: p = (1 + #{d* - d >= d}) / (1 + B).
+    B and the seed default to the module's values at call time (B = 20,000, seed 0)."""
+    B_ = B if B_ is None else B_
+    seed = SEED if seed is None else seed
     v = np.asarray(values, float)
     w = np.ones_like(v) if weights is None else np.asarray(weights, float)
     ok = np.isfinite(v)
@@ -561,16 +641,19 @@ def boot_mean(values: np.ndarray, weights: np.ndarray | None = None, B_: int = B
 def primary(df: pd.DataFrame) -> dict:
     """KT1's decision. df: the pairs of the primary sample (no earnings in life)."""
     m = monthly(df)
-    if len(m) < MIN_MONTHS:
-        return {"months": int(len(m)), "inconclusive": True, "pass": False,
-                "note": f"fewer than {MIN_MONTHS} countable months"}
+    # a month counts if it has >= MIN_PAIRS pairs and a defined rank correlation (boot_mean drops the rest)
+    countable = int(m["rho"].notna().sum()) if len(m) else 0
+    if countable < MIN_MONTHS:
+        return {"months": countable, "months_with_enough_pairs": int(len(m)), "inconclusive": True,
+                "pass": False, "note": f"fewer than {MIN_MONTHS} countable months"}
     p1 = boot_mean(m["rho"].to_numpy(), (m["n"] - 1).to_numpy())
     top = boot_mean(m["top"].to_numpy())
     spread = boot_mean(m["spread"].to_numpy())
     P1 = bool(p1["estimate"] > 0 and p1["p_one_sided"] < ALPHA)
     P2 = bool(top["estimate"] > 0)
     P3 = bool(spread["estimate"] > 0)
-    return {"months": int(len(m)), "pairs": int(m["n"].sum()), "inconclusive": False,
+    return {"months": countable, "months_with_enough_pairs": int(len(m)), "pairs": int(m["n"].sum()),
+            "inconclusive": False,
             "P1_rank_correlation": p1, "P2_top_third_mean_net": top, "P3_tercile_spread": spread,
             "P1": P1, "P2": P2, "P3": P3, "pass": P1 and P2 and P3,
             "months_top_third_positive": int((m["top"] > 0).sum()),
@@ -581,15 +664,16 @@ def primary(df: pd.DataFrame) -> dict:
 def within_month_hilo(df: pd.DataFrame, flag: str = "hi", outcome: str = "net") -> dict:
     """The H_VOL threshold rule compared within months: sum_m w_m (mean_hi - mean_lo) / sum w_m,
     w_m = n_hi n_lo / n (the month-fixed-effects weights), month bootstrap."""
-    rows = []
+    rows, n_hi, n_lo = [], 0, 0
     for _, g in df.groupby("month"):
         hi, lo = g[g[flag]], g[~g[flag]]
         if len(hi) and len(lo):
             rows.append((hi[outcome].mean() - lo[outcome].mean(), len(hi) * len(lo) / len(g)))
+            n_hi, n_lo = n_hi + len(hi), n_lo + len(lo)       # only the months that carry weight
     if not rows:
         return {"months": 0}
     a = np.array(rows)
-    return {**boot_mean(a[:, 0], a[:, 1]), "n_hi": int(df[flag].sum()), "n_lo": int((~df[flag]).sum())}
+    return {**boot_mean(a[:, 0], a[:, 1]), "n_hi": n_hi, "n_lo": n_lo}
 
 
 def demean_by_name(df: pd.DataFrame, cols=("x", "net")) -> pd.DataFrame:
@@ -624,7 +708,8 @@ def secondary(df_all: pd.DataFrame) -> dict:
     out["S4_threshold_within_month_all_pairs"] = within_month_hilo(d)
     out["S4_threshold_pooled_H_VOL2_style"] = hvol.h_vol2(d, B=B, seed=SEED)
     out["S4_threshold_hi_group_mean_H_VOL3_style"] = hvol.h_vol3(d, B=B, seed=SEED)
-    out["S5_H_VOL1_regression"] = hvol.h_vol1(d)
+    d5 = d.dropna(subset=["rv_tot"])
+    out["S5_H_VOL1_regression"] = hvol.h_vol1(d5) if len(d5) else {}
     mn = monthly(demean_by_name(ne))
     out["S6_within_name_rank_correlation"] = boot_mean(mn["rho"].to_numpy(), (mn["n"] - 1).to_numpy()) if len(mn) else {}
     ms = monthly(ne, signal="x_same_day")
@@ -637,8 +722,13 @@ def secondary(df_all: pd.DataFrame) -> dict:
     for col, label in (("net_zero", "zero"), ("net", "snapshot"), ("net_hvol", "hvol_5pct_round_trip"),
                        ("net_2x", "twice_snapshot")):
         mc = monthly(ne, outcome=col)
+        if not len(mc):
+            sens[label] = {}
+            continue
+        ok = mc["rho"].notna()
+        w = (mc["n"] - 1)[ok]
         sens[label] = {"top_third_mean": float(mc["top"].mean()), "tercile_spread": float(mc["spread"].mean()),
-                       "rank_correlation": float((mc["rho"] * (mc["n"] - 1)).sum() / (mc["n"] - 1).sum())}
+                       "rank_correlation": float((mc["rho"][ok] * w).sum() / w.sum()) if w.sum() else float("nan")}
     out["S9_cost_sensitivity"] = sens
     return out
 
@@ -651,15 +741,27 @@ def describe(df: pd.DataFrame) -> dict:
             "mean_x": float(df["x"].mean()), "share_x_ge_0": float((df["x"] >= 0).mean()),
             "mean_net_all": float(df["net"].mean()), "median_net_all": float(df["net"].median()),
             "net_quantiles": {str(q): float(df["net"].quantile(q)) for q in (0.05, 0.25, 0.5, 0.75, 0.95)},
-            "share_total_loss_over_90pct": float((df["net"] <= -0.9).mean()),
+            "share_losing_more_than_90pct": float((df["net"] < -0.9).mean()),
             "median_cost_f": float(df["f"].median()),
+            "median_parity_resid": float(df["parity_resid"].median()),
             "median_abs_parity_resid": float(df["parity_resid"].abs().median())}
 
 
 def analyse(df: pd.DataFrame) -> dict:
+    """The primary test and the reported secondaries. No pairs, or too few countable months, is
+    inconclusive. A secondary that fails is recorded as an error and cannot block the decision."""
+    if not len(df):
+        return {"describe_all": {}, "describe_primary": {}, "secondary": {},
+                "primary": {"months": 0, "inconclusive": True, "pass": False, "note": "no pairs"}}
     ne = df[~df["earnings_in_life"]].reset_index(drop=True)
+    try:
+        sec = secondary(df)
+    except Exception as e:                       # reported, never decisive
+        sec = {"error": f"{type(e).__name__}: {e}"}
     return {"describe_all": describe(df), "describe_primary": describe(ne) if len(ne) else {},
-            "primary": primary(ne), "secondary": secondary(df)}
+            "primary": primary(ne), "secondary": sec,
+            "notes": {"parity_resid": "from the trade-day closes with q = 0, as a share of C + P; "
+                                      "dividend payers show a signed residual"}}
 
 
 # ------------------------------------------------------------------------------- run once
@@ -669,12 +771,37 @@ def sha256(path: Path) -> str:
 
 
 def check_lock() -> dict:
+    """Refuse unless the lock lists exactly the five raw inputs, each still matches it, and the task
+    list and corporate actions match the hashes KILL_TEST.md declared before collection."""
     lock = json.loads(LOCK.read_text())["sha256"]
-    now = {f: sha256(RAW / f) for f in lock}
-    bad = sorted(f for f in lock if lock[f] != now[f])
+    want = sorted(p.name for p in LOCK_FILES)
+    if sorted(lock) != want:
+        raise RuntimeError(f"{LOCK.relative_to(ROOT)} must list exactly {want}; it lists {sorted(lock)}")
+    now = {f: sha256(RAW / f) for f in want}
+    bad = sorted(f for f in want if lock[f] != now[f])
     if bad:
         raise RuntimeError(f"inputs differ from {LOCK.relative_to(ROOT)}: {bad}")
+    declared = {TASKS.name: TASKS_SHA256, ACTIONS.name: ACTIONS_SHA256}
+    off = sorted(f for f, h in declared.items() if now[f] != h)
+    if off:
+        raise RuntimeError(f"{off} differ from the SHA-256s declared in KILL_TEST.md")
     return now
+
+
+def input_provenance() -> dict:
+    """Refuse unless the inputs outside the lock are the declared ones: the price and fear-panel files
+    (config/trading_inputs.json), the earnings calendar and the kappa file. Returns their hashes."""
+    manifest = protocol.check_inputs()
+    found = {"earnings calendar": (sha256(CALENDAR), CALENDAR_SHA256),
+             "sizing calibration": (sha256(KAPPA_FILE), KAPPA_FILE_SHA256)}
+    off = sorted(k for k, (now, want) in found.items() if now != want)
+    if off:
+        raise RuntimeError(f"{off} differ from the declared SHA-256s")
+    kappa = float(json.loads(KAPPA_FILE.read_text())["kappa"]["20"])
+    if round(kappa, 4) != KAPPA20_DECLARED:
+        raise RuntimeError(f"kappa_20 = {kappa}, not the declared {KAPPA20_DECLARED}")
+    return {"price_and_model_inputs": manifest, "earnings_calendar_sha256": found["earnings calendar"][0],
+            "sizing_calibration_sha256": found["sizing calibration"][0], "kappa20": kappa}
 
 
 def git(*args) -> str:
@@ -689,46 +816,80 @@ def code_state() -> dict:
             "options_tree": git("rev-parse", "HEAD:research/options")}
 
 
-def main(rerun_reason: str | None = None) -> dict:
-    if RESULT.exists() and not rerun_reason:
-        raise RuntimeError("KT1 has already been read; a rerun needs a logged reason")
-    hashes = check_lock()
-    code = code_state()
+def prior_reads() -> int:
+    """How many reads have started: a 'read started' line in the run log, or a result on disk."""
+    n = RUNLOG.read_text().count("| read started |") if RUNLOG.exists() else 0
+    return max(n, int(RESULT.exists()))
+
+
+def output_paths() -> tuple[Path, Path]:
+    """The first read writes kill_result.json and kill_pairs.csv; a rerun never overwrites them."""
+    if not RESULT.exists():
+        return RESULT, OUT / "kill_pairs.csv"
+    k = 1
+    while (OUT / f"kill_result_r{k}.json").exists():
+        k += 1
+    return OUT / f"kill_result_r{k}.json", OUT / f"kill_pairs_r{k}.csv"
+
+
+def _runlog(line: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     with open(RUNLOG, "a") as fh:
-        fh.write(f"| {datetime.now(timezone.utc):%Y-%m-%d %H:%M} | read started | {rerun_reason or 'first read'} | {code['head'][:12]} |\n")
+        fh.write(f"| {datetime.now(timezone.utc):%Y-%m-%d %H:%M} | {line} |\n")
+
+
+def main(rerun_reason: str | None = None) -> dict:
+    """Run KT1. Every refusal that needs no option outcome comes before the start is logged; once
+    'read started' is written, the read counts, and another one needs a logged reason."""
+    prior = prior_reads()
+    if prior and not rerun_reason:
+        raise RuntimeError("KT1 has already been read (or a read started); a rerun needs a logged reason")
+    hashes = check_lock()
+    code = code_state()
+    provenance = input_provenance()
     close, r, stilde, kappa20, earn = hvol.inputs()
+    if kappa20 != provenance["kappa20"]:
+        raise RuntimeError("kappa_20 changed between the provenance check and the read")
     ohlcv = pd.read_parquet(protocol.RAW / "trade_ohlcv.parquet")
     if select_names(ohlcv, json.loads(ACTIONS.read_text())) != NAMES:
         raise RuntimeError("the declared names no longer follow from the selection rule")
     tasks = json.loads(TASKS.read_text())
     if tasks != build_tasks(close):
         raise RuntimeError("the task list no longer matches the sample definition")
-    records = build_records(tasks, _jsonl(CALLS))
+    calls = _jsonl(CALLS)
+    records = build_records(tasks, calls)
     status = pd.Series([x["status"] for x in records]).value_counts().to_dict()
     if status.get("unchecked"):
         raise RuntimeError(f"collection incomplete: {status}")
-    snap = snapshot(_jsonl(QUOTES), json.loads(SNAP_TASKS.read_text()))
+    quotes = _jsonl(QUOTES)
+    snap = snapshot(quotes, json.loads(SNAP_TASKS.read_text()))
     if any(s["status"] == "unchecked" for s in snap.values()):
         raise RuntimeError("cost snapshot incomplete: " + str({n: s for n, s in snap.items() if s["status"] == "unchecked"}))
-    cost = cost_fractions(snap)
+    health = snapshot_health(quotes)
+    if not health["quote_calls_in_window"]:
+        raise RuntimeError(f"no quote call inside the declared snapshot window: {health}")
+    cost = cost_fractions(snap)                  # refuses when no name has a usable quote
+    result_path, pairs_path = output_paths()
+    _runlog(f"read started | {rerun_reason or 'first read'} | {code['head'][:12]}")
     df, excl = pairs(records, close, r, stilde, kappa20, earn, cost)
-    res = {"test": "KT1", "n_tasks": len(tasks), "record_status": {k: int(v) for k, v in status.items()},
+    res = {"test": "KT1", "read": {"rerun_reason": rerun_reason, "prior_reads": prior},
+           "n_tasks": len(tasks), "record_status": {k: int(v) for k, v in status.items()},
+           "collection_health": collection_health(calls),
            "excluded": excl, "n_pairs": int(len(df)), "kappa20": kappa20, "rate": RATE,
-           "cost_fractions": cost, "cost_floor": COST_FLOOR,
+           "cost_fractions": cost, "cost_floor": COST_FLOOR, "snapshot_health": health,
            "cost_snapshot": {n: {k: s.get(k) for k in ("status", "strike", "half_spread")} for n, s in snap.items()},
-           "inputs": hashes, "code": code,
+           "inputs": hashes, "provenance": provenance, "code": code,
            "bootstrap": {"B": B, "seed": SEED}, **analyse(df)}
     res["decision"] = ("inconclusive" if res["primary"].get("inconclusive")
                        else "pass" if res["primary"]["pass"] else "fail")
-    protocol.write_json(RESULT, res)
-    keep = [c for c in df.columns if c not in VENDOR_COLS]
-    out = df[keep].copy()
-    for c in ("expiry", "signal", "trade"):
-        out[c] = out[c].dt.date.astype(str)
-    out.to_csv(OUT / "kill_pairs.csv", index=False)
-    with open(RUNLOG, "a") as fh:
-        fh.write(f"| {datetime.now(timezone.utc):%Y-%m-%d %H:%M} | read completed | n={len(df)} | {res['decision']} |\n")
+    protocol.write_json(result_path, res)
+    if len(df):
+        keep = [c for c in df.columns if c not in VENDOR_COLS]
+        out = df[keep].copy()
+        for c in ("expiry", "signal", "trade"):
+            out[c] = out[c].dt.date.astype(str)
+        out.to_csv(pairs_path, index=False)
+    _runlog(f"read completed | n={len(df)} | {res['decision']} | {result_path.name}")
     return res
 
 
@@ -772,12 +933,17 @@ def cli(argv=None) -> None:
         else:
             print(extract([Path(p) for p in a.transcripts]), "calls added to", CALLS)
     elif a.cmd == "status":
-        recs = build_records(json.loads(TASKS.read_text()), _jsonl(CALLS) if CALLS.exists() else [])
+        calls = _jsonl(CALLS) if CALLS.exists() else []
+        recs = build_records(json.loads(TASKS.read_text()), calls)
         print("collection:", pd.Series([x["status"] for x in recs]).value_counts().to_dict())
+        print("collection health:", collection_health(calls))
         if SNAP_TASKS.exists():
-            snap = snapshot(_jsonl(QUOTES) if QUOTES.exists() else [], json.loads(SNAP_TASKS.read_text()))
+            quotes = _jsonl(QUOTES) if QUOTES.exists() else []
+            snap = snapshot(quotes, json.loads(SNAP_TASKS.read_text()))
             print("snapshot:", pd.Series([s["status"] for s in snap.values()]).value_counts().to_dict(),
                   {n: s["status"] for n, s in snap.items() if s["status"] != "ok"})
+            print("snapshot health:", snapshot_health(quotes))
+        print("reads started so far:", prior_reads())
     elif a.cmd == "follow-up":
         tasks = json.loads(TASKS.read_text())
         fu = follow_up(build_records(tasks, _jsonl(CALLS) if CALLS.exists() else []), tasks)
@@ -796,7 +962,7 @@ def cli(argv=None) -> None:
         Path(a.dest).write_text(json.dumps(fu, indent=1) + "\n")
         print(len(fu), "snapshot tasks to", a.dest)
     elif a.cmd == "lock":
-        files = [p.name for p in (TASKS, CALLS, ACTIONS, QUOTES, SNAP_TASKS)]
+        files = [p.name for p in LOCK_FILES]
         LOCK.write_text(json.dumps({"sha256": {f: sha256(RAW / f) for f in files},
                                     "rows": {f: len((RAW / f).read_text().splitlines()) for f in files},
                                     "written_utc": f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"},
