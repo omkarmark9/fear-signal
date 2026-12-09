@@ -497,3 +497,113 @@ def test_boot_mean_null_centred_p():
     assert out["p_one_sided"] < 0.01
     out = kill.boot_mean(np.random.default_rng(1).normal(0, 1, 30), B_=999)
     assert 0.0 < out["p_one_sided"] <= 1.0
+
+
+# ---------------------------------------------------------------- amendment 1 (P1b, stale trade-day prints)
+
+def _named_panel(seed, beta=0.0, months=34, n=30, per=20, sx=0.5, sy=0.2):
+    """Months of `per` names drawn from n, with persistent name effects in x (share sx of its variance)
+    and in net (share sy), independent of each other, so the null holds unless beta > 0. Some nets are
+    exactly -1 (ties)."""
+    rng = np.random.default_rng(seed)
+    u, v = rng.normal(size=n), rng.normal(size=n)
+    rows = []
+    for m in range(months):
+        names = rng.choice(n, per, replace=False)
+        common = rng.normal(0, 0.5)
+        x = np.sqrt(sx) * u[names] + np.sqrt(1 - sx) * rng.normal(size=per)
+        net = common + np.sqrt(sy) * v[names] + np.sqrt(1 - sy) * rng.standard_t(4, per) / np.sqrt(2) + beta * x
+        net = np.where(rng.random(per) < 0.1, -1.0, net)
+        rows += [{"month": f"m{m:02d}", "name": f"N{i}", "x": x[j], "net": net[j]} for j, i in enumerate(names)]
+    return pd.DataFrame(rows)
+
+
+def test_p1b_estimate_is_p1s_weighted_mean_with_ties():
+    d = _named_panel(1)
+    m = kill.monthly(d)
+    p1 = kill.boot_mean(m["rho"].to_numpy(), (m["n"] - 1).to_numpy(), B_=9)["estimate"]
+    out = kill.p1b_two_way(d)
+    assert out["estimate"] == pytest.approx(p1, abs=1e-12)
+    assert out["months"] == len(m) and out["names"] == d["name"].nunique() and out["dof"] == min(len(m), 30) - 1
+    assert out["v_two_way"] == pytest.approx(out["v_month"] + out["v_name"] - out["v_pair"])
+    assert out["se"] ** 2 == pytest.approx(max(out["v_two_way"], out["v_month"], out["v_name"]))
+
+
+def test_p1b_holds_its_size_under_name_effects_where_the_month_bootstrap_does_not(monkeypatch):
+    monkeypatch.setattr(kill, "B", 499)
+    R = 200
+    boot = two = 0
+    for s in range(R):
+        d = _named_panel(1000 + s)
+        m = kill.monthly(d)
+        b = kill.boot_mean(m["rho"].to_numpy(), (m["n"] - 1).to_numpy())
+        t = kill.p1b_two_way(d)
+        boot += b["estimate"] > 0 and b["p_one_sided"] < 0.05
+        two += t["estimate"] > 0 and t["p_one_sided"] < 0.05
+    assert two / R <= 0.09                 # near the nominal 5% (binomial s.d. about 1.5 points)
+    assert boot / R > two / R              # the month-only bootstrap passes false effects more often
+
+
+def test_p1b_detects_a_real_effect_and_needs_months_with_a_defined_rho():
+    assert kill.p1b_two_way(_named_panel(7, beta=0.25, sx=0.3, sy=0.1))["p_one_sided"] < 0.05
+    d = _named_panel(8, months=3)
+    d.loc[d["month"] == "m00", "net"] = 0.0          # rho undefined: the month is dropped, as in P1
+    assert kill.p1b_two_way(d)["months"] == 2
+    assert kill.p1b_two_way(d.iloc[:0]) == {"months": 0}
+
+
+def test_primary_pass_needs_p1b(monkeypatch):
+    monkeypatch.setattr(kill, "B", 999)
+    out = kill.primary(_named_panel(9, beta=0.3, sx=0.3, sy=0.1).assign(net=lambda f: f["net"] + 1.0))
+    assert out["P1"] and out["P1b"] and out["pass"] == (out["P1"] and out["P1b"] and out["P2"] and out["P3"])
+    monkeypatch.setattr(kill, "p1b_two_way", lambda df: {"estimate": 0.1, "p_one_sided": 0.2})
+    out = kill.primary(_named_panel(9, beta=0.3, sx=0.3, sy=0.1).assign(net=lambda f: f["net"] + 1.0))
+    assert out["P1"] and not out["P1b"] and not out["pass"]
+
+
+def _bar(day, o, h, l, c, **kw):
+    return {"begins_at": f"{day}T00:00:00Z", "open_price": str(o), "high_price": str(h), "low_price": str(l),
+            "close_price": str(c), **kw}
+
+
+def test_carry_flags_only_carried_forward_bars():
+    raw = kill.Raw([])
+    s, t = "2024-01-18", "2024-01-19"
+    raw.bars = {
+        "same_close": {s: _bar(s, 3.0, 3.4, 2.9, 3.2), t: _bar(t, 3.3, 3.5, 3.1, 3.2)},   # a new session, same close
+        "whole": {s: _bar(s, 3.0, 3.4, 2.9, 3.2), t: _bar(t, 3.0, 3.4, 2.9, 3.2)},        # the whole bar repeated
+        "flat": {s: _bar(s, 3.0, 3.4, 2.9, 3.2), t: _bar(t, 3.2, 3.2, 3.2, 3.2)},         # one price, yesterday's close
+        "flat_new": {s: _bar(s, 3.0, 3.4, 2.9, 3.2), t: _bar(t, 3.6, 3.6, 3.6, 3.6)},     # one trade at a new price
+        "traded": {s: _bar(s, 3.0, 3.4, 2.9, 3.2), t: _bar(t, 3.0, 3.4, 2.9, 3.2, volume=5)},
+    }
+    assert raw.carry("same_close", s, t) == {"same_close": True, "repeat": False}
+    assert raw.carry("whole", s, t) == {"same_close": True, "repeat": True}
+    assert raw.carry("flat", s, t) == {"same_close": True, "repeat": True}
+    assert raw.carry("flat_new", s, t) == {"same_close": False, "repeat": False}
+    assert raw.carry("traded", s, t) == {"same_close": False, "repeat": False}
+    rec = {"call_carry": raw.carry("whole", s, t), "put_carry": raw.carry("flat_new", s, t)}
+    assert kill.stale_trade_day(rec) and kill.equal_close(rec)
+    rec = {"call_carry": raw.carry("same_close", s, t), "put_carry": raw.carry("flat_new", s, t)}
+    assert not kill.stale_trade_day(rec) and kill.equal_close(rec)
+    assert not kill.stale_trade_day({}) and not kill.equal_close({})
+
+
+def test_pairs_exclude_carried_forward_bars_and_flag_equal_closes():
+    close, r, earn = _close_panel()
+    stilde = lambda h: pd.DataFrame({"XYZ": 0.02 * np.sqrt(h)}, index=close.index)
+    base = _rec(close=close)
+    rec = {**base, "put_carry": {"same_close": True, "repeat": True}}
+    df, excl = kill.pairs([rec], close, r, stilde, 1.0, earn, {"XYZ": 0.01})
+    assert len(df) == 0 and excl == {"stale_trade_day": 1}
+    rec = {**base, "put_carry": {"same_close": True, "repeat": False}}
+    df, excl = kill.pairs([rec], close, r, stilde, 1.0, earn, {"XYZ": 0.01})
+    assert len(df) == 1 and excl == {} and bool(df.loc[0, "equal_close"])
+    calls = [_icall("XYZ", "2024-02-16", 101.0, [_ins("XYZ", "2024-02-16", 101.0, "call", "c"),
+                                                 _ins("XYZ", "2024-02-16", 101.0, "put", "p")]),
+             _hcall(["c", "p"], "2024-01-18", "2024-01-20",
+                    {"c": [("2024-01-18", 2.0, False), ("2024-01-19", 2.1, False)],
+                     "p": [("2024-01-18", 2.0, False), ("2024-01-19", 2.0, False)]})]
+    r_ = kill.choose(kill.Raw(calls), TASK)
+    # the test helper's bars carry only a close: equal closes, no open/high/low to compare
+    assert r_["status"] == "ok" and r_["call_carry"] == {"same_close": False, "repeat": False}
+    assert r_["put_carry"] == {"same_close": True, "repeat": False}

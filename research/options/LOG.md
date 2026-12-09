@@ -182,3 +182,54 @@ change makes the code refuse, or report, where it used to pass silently.
 **What has been seen.** Still no option price, return or derived quantity.
 The DS-4 and DS-5 checks printed only strikes, distances, statuses and
 counts.
+
+## 2026-12-09, Amendment 1 drafted (pending verification; not adopted)
+
+The options-learning workflow compared KT1 with the primer's requirements.
+It found two gaps that could produce a false pass, and both can be closed
+before the read. The code for both is committed here as a **draft**. KT1
+will not be read until this amendment's adoption or withdrawal is logged,
+after a three-skeptic check of the final text.
+
+- **P1b.** P1's estimate gets a two-way cluster-robust t-test, clustered
+  by expiry month and by name (Cameron, Gelbach and Miller 2011).
+  - It uses the identical statistic: the weighted least-squares slope of
+    standardised within-month ranks, with weight (n_m − 1)/n_m. This
+    equals P1's weighted mean exactly.
+  - The variance is V_month + V_name − V_pair. Each one-way part has a
+    G/(G − 1) factor, and the result is floored at the larger one-way
+    variance.
+  - It uses t with min(G_month, G_name) − 1 degrees of freedom.
+  - The draft rule: a pass needs P1, P1b, P2 and P3.
+  - Simulated on null panels with persistent name effects, the month-only
+    bootstrap passed 10–17% of the time against a nominal 5%. P1b passed
+    5–6%.
+- **Carried-forward bars.** A pair is excluded and counted as
+  `stale_trade_day` if its call's or put's trade-day bar looks carried
+  forward from the signal day: either the same open, high, low and close,
+  or a single price equal to the signal-day close. Reported volume above
+  zero clears it, but Robinhood's daily option bars report none. The
+  strike rule is unchanged.
+- **S10 (reported only).** P1 and P1b without the pairs where a leg closed
+  at the same price on both days.
+
+**Counts seen (bar fields only; no price, return or derived quantity was
+printed).**
+- No chosen leg has a carried-forward bar: 0 whole-bar repeats and 0
+  single-price bars on either day.
+- 11 legs (11 pairs, 10 names, 9 months) closed at the same price on both
+  days, each with a different open, high and low. These are ordinary
+  sessions that ended at the same tick. So the exclusion removes 0 pairs,
+  and S10 drops 11.
+- No bar carries a volume field.
+- A correction: an earlier quick check, reported in chat only, found no
+  repeated closes. That check skipped every leg, because it stopped at the
+  missing volume field.
+- Structure checks for context:
+  - 26 of the 30 names would also be chosen by H2-2023 dollar volume. The
+    other four are APP, VST, PWR and STX.
+  - 146 of the 688 pairs without earnings have a reaction within 5
+    sessions after expiry or 5 sessions before the signal day.
+
+Tests: 38 pass. The synthetic rehearsal of the full read passes with the
+draft code.

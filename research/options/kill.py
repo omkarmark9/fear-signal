@@ -28,6 +28,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
@@ -334,6 +335,26 @@ class Raw:
     def close(self, iid: str, day: str) -> float:
         return float(self.bars[iid][day]["close_price"])
 
+    def carry(self, iid: str, s: str, t: str) -> dict:
+        """How the trade-day bar compares with the signal-day bar (Amendment 1). same_close: identical
+        closes. repeat: the bar looks carried forward, either the same open, high, low and close as the
+        signal day, or a single price equal to the signal-day close. Either is cleared when the
+        trade-day bar reports volume above zero (Robinhood's daily option bars report none)."""
+        bs, bt = self.bars[iid][s], self.bars[iid][t]
+
+        def px(b, k):
+            try:
+                return float(b[f"{k}_price"])
+            except (KeyError, TypeError, ValueError):
+                return float("nan")
+
+        vol = bt.get("volume")
+        traded = vol is not None and float(vol) > 0
+        same_close = px(bt, "close") == px(bs, "close")
+        whole = same_close and all(px(bt, k) == px(bs, k) for k in ("open", "high", "low"))
+        flat = same_close and px(bt, "open") == px(bt, "high") == px(bt, "low") == px(bt, "close")
+        return {"same_close": bool(same_close and not traded), "repeat": bool((whole or flat) and not traded)}
+
 
 def choose(raw: Raw, task: dict) -> dict:
     """The declared strike rule: the first candidate, nearest first, whose call and put both have a
@@ -355,7 +376,8 @@ def choose(raw: Raw, task: dict) -> dict:
             s, t = task["signal_date"], task["trade_date"]
             return {**_ident(task), "status": "ok", "strike": k, "call_id": c, "put_id": p,
                     "call_signal": raw.close(c, s), "put_signal": raw.close(p, s),
-                    "call_trade": raw.close(c, t), "put_trade": raw.close(p, t), "tried": tried}
+                    "call_trade": raw.close(c, t), "put_trade": raw.close(p, t),
+                    "call_carry": raw.carry(c, s, t), "put_carry": raw.carry(p, s, t), "tried": tried}
         tried.append({"strike": k, "listed": True, "real": flags})
     return {**_ident(task), "status": "not_listed_at_signal", "tried": tried}
 
@@ -521,6 +543,19 @@ def net_flat(spot_T: float, K: float, call: float, put: float, rt: float = HVOL_
 
 # ------------------------------------------------------------------------------- pairs
 
+def stale_trade_day(rec: dict) -> bool:
+    """Amendment 1: a pair whose call or put trade-day bar looks carried forward from the signal day
+    (Raw.carry: repeat) could let one print set both the sort and the entry price (H_VOL's HV-9). It is
+    excluded and counted; the strike rule is unchanged."""
+    return any((rec.get(f"{leg}_carry") or {}).get("repeat") for leg in ("call", "put"))
+
+
+def equal_close(rec: dict) -> bool:
+    """A leg's trade-day close equals its signal-day close (no volume reported). Reported as a
+    sensitivity only: on a tick grid this also happens between genuinely different sessions."""
+    return any((rec.get(f"{leg}_carry") or {}).get("same_close") for leg in ("call", "put"))
+
+
 def pairs(records: list[dict], close: pd.DataFrame, r: pd.DataFrame, stilde, kappa20: float,
           earn: pd.DataFrame, cost: dict[str, float]) -> tuple[pd.DataFrame, dict]:
     sessions = close.index
@@ -541,6 +576,9 @@ def pairs(records: list[dict], close: pd.DataFrame, r: pd.DataFrame, stilde, kap
             continue
         if abs(S_s - float(b["spot_signal"])) > 1e-3 * S_s:
             raise ValueError(f"spot mismatch for {n} {b['expiry']}: {S_s} vs {b['spot_signal']}")
+        if stale_trade_day(b):
+            drop("stale_trade_day")
+            continue
         K = float(b["strike"])
         Cs, Ps, Ct, Pt = (float(b[k]) for k in ("call_signal", "put_signal", "call_trade", "put_trade"))
         Ts, Tt = (e - s).days / options.YEAR, (e - t).days / options.YEAR
@@ -575,6 +613,7 @@ def pairs(records: list[dict], close: pd.DataFrame, r: pd.DataFrame, stilde, kap
                            else float("nan")),
             "rv_tot": float(np.sqrt((life ** 2).sum())) if rv_ok else float("nan"),
             "earnings_in_life": bool(earn[n].iloc[i_s + 1: i_e + 1].any()),
+            "equal_close": equal_close(b),     # sensitivity S10 only
             "f": f,
             "net": net_return(S_T, K, Ct, Pt, f),
             "net_zero": net_return(S_T, K, Ct, Pt, 0.0),
@@ -638,8 +677,62 @@ def boot_mean(values: np.ndarray, weights: np.ndarray | None = None, B_: int | N
             "ci95": [float(np.quantile(d, 0.025)), float(np.quantile(d, 0.975))]}
 
 
+def _std_ranks(v: np.ndarray) -> np.ndarray:
+    """Average ranks (ties share a rank), centred and scaled to mean 0 and population SD 1."""
+    a = pd.Series(v).rank().to_numpy()
+    a = a - a.mean()
+    s = math.sqrt(float((a ** 2).mean()))
+    return a / s if s > 0 else np.full(len(a), np.nan)
+
+
+def p1b_two_way(df: pd.DataFrame, signal: str = "x", outcome: str = "net", min_pairs: int = MIN_PAIRS) -> dict:
+    """Amendment 1, P1b: P1's estimate with a two-way (expiry month, name) cluster-robust t.
+
+    P1's weighted mean of within-month Spearman correlations equals the weighted least-squares slope
+    of each pair's within-month standardised rank of the outcome on its standardised rank of the
+    signal, weight (n_m - 1)/n_m per pair, over the same months (>= min_pairs pairs, rho defined).
+    The slope's variance is Cameron, Gelbach and Miller's (2011) two-way estimator from residual
+    scores: V_month + V_name - V_pair, each one-way part with a G/(G - 1) factor, floored at the
+    larger one-way variance (which also covers a non-positive two-way value). The one-sided p-value
+    uses t with min(G_month, G_name) - 1 degrees of freedom. No resampling."""
+    rows = []
+    for m, g in df.dropna(subset=[signal, outcome]).groupby("month"):
+        n = len(g)
+        if n < min_pairs:
+            continue
+        zx, zy = _std_ranks(g[signal].to_numpy()), _std_ranks(g[outcome].to_numpy())
+        if not (np.isfinite(zx).all() and np.isfinite(zy).all()):
+            continue                                     # rho undefined: P1 drops the month as well
+        rows += [(m, nm, (n - 1) / n, a, b) for nm, a, b in zip(g["name"], zx, zy)]
+    if not rows:
+        return {"months": 0}
+    d = pd.DataFrame(rows, columns=["month", "name", "w", "zx", "zy"])
+    H = float((d["w"] * d["zx"] ** 2).sum())
+    beta = float((d["w"] * d["zx"] * d["zy"]).sum() / H)
+    d["score"] = d["w"] * d["zx"] * (d["zy"] - beta * d["zx"])
+
+    def one_way(key):
+        s = d.groupby(key)["score"].sum() if key else d["score"]
+        G = len(s)
+        return G / (G - 1) * float((s ** 2).sum()) / H ** 2
+
+    v_month, v_name, v_pair = one_way("month"), one_way("name"), one_way(None)
+    v_two = v_month + v_name - v_pair
+    v = max(v_two, v_month, v_name)
+    used = "two_way" if v == v_two else ("month" if v == v_month else "name")
+    g_m, g_n = int(d["month"].nunique()), int(d["name"].nunique())
+    dof = min(g_m, g_n) - 1
+    se = math.sqrt(v) if v > 0 else float("nan")
+    t = beta / se if se > 0 else float("nan")
+    p = float(stats.t.sf(t, dof)) if np.isfinite(t) and dof > 0 else float("nan")
+    return {"estimate": beta, "se": se, "t": t, "dof": dof, "p_one_sided": p, "variance_used": used,
+            "v_two_way": v_two, "v_month": v_month, "v_name": v_name, "v_pair": v_pair,
+            "months": g_m, "names": g_n, "pairs": int(len(d))}
+
+
 def primary(df: pd.DataFrame) -> dict:
-    """KT1's decision. df: the pairs of the primary sample (no earnings in life)."""
+    """KT1's decision. df: the pairs of the primary sample (no earnings in life).
+    Amendment 1 adds P1b: the pass needs P1, P1b, P2 and P3."""
     m = monthly(df)
     # a month counts if it has >= MIN_PAIRS pairs and a defined rank correlation (boot_mean drops the rest)
     countable = int(m["rho"].notna().sum()) if len(m) else 0
@@ -647,15 +740,18 @@ def primary(df: pd.DataFrame) -> dict:
         return {"months": countable, "months_with_enough_pairs": int(len(m)), "inconclusive": True,
                 "pass": False, "note": f"fewer than {MIN_MONTHS} countable months"}
     p1 = boot_mean(m["rho"].to_numpy(), (m["n"] - 1).to_numpy())
+    p1b = p1b_two_way(df)
     top = boot_mean(m["top"].to_numpy())
     spread = boot_mean(m["spread"].to_numpy())
     P1 = bool(p1["estimate"] > 0 and p1["p_one_sided"] < ALPHA)
+    P1b = bool(p1b.get("estimate", 0) > 0 and p1b.get("p_one_sided", 1.0) < ALPHA)
     P2 = bool(top["estimate"] > 0)
     P3 = bool(spread["estimate"] > 0)
     return {"months": countable, "months_with_enough_pairs": int(len(m)), "pairs": int(m["n"].sum()),
             "inconclusive": False,
-            "P1_rank_correlation": p1, "P2_top_third_mean_net": top, "P3_tercile_spread": spread,
-            "P1": P1, "P2": P2, "P3": P3, "pass": P1 and P2 and P3,
+            "P1_rank_correlation": p1, "P1b_two_way_cluster_t": p1b,
+            "P2_top_third_mean_net": top, "P3_tercile_spread": spread,
+            "P1": P1, "P1b": P1b, "P2": P2, "P3": P3, "pass": P1 and P1b and P2 and P3,
             "months_top_third_positive": int((m["top"] > 0).sum()),
             "months_spread_positive": int((m["spread"] > 0).sum()),
             "monthly": m.to_dict("records")}
@@ -730,6 +826,14 @@ def secondary(df_all: pd.DataFrame) -> dict:
         sens[label] = {"top_third_mean": float(mc["top"].mean()), "tercile_spread": float(mc["spread"].mean()),
                        "rank_correlation": float((mc["rho"][ok] * w).sum() / w.sum()) if w.sum() else float("nan")}
     out["S9_cost_sensitivity"] = sens
+    # Amendment 1: P1 and P1b without the pairs where a leg closed at the same price on both days
+    if "equal_close" in ne:
+        keep = ne[~ne["equal_close"].astype(bool)]
+        mk = monthly(keep)
+        out["S10_without_equal_close_pairs"] = {
+            "pairs_dropped": int(len(ne) - len(keep)),
+            "P1": boot_mean(mk["rho"].to_numpy(), (mk["n"] - 1).to_numpy()) if len(mk) else {},
+            "P1b": p1b_two_way(keep)}
     return out
 
 
