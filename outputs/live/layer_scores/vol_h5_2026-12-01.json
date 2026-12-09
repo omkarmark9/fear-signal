@@ -1,0 +1,70 @@
+{
+ "origin": "2026-12-01",
+ "h": 5,
+ "source": "robinhood",
+ "window": [
+  "2026-12-02",
+  "2026-12-03",
+  "2026-12-04",
+  "2026-12-07",
+  "2026-12-08"
+ ],
+ "target_bars": {
+  "bars": "robinhood",
+  "robinhood_final_through": "2026-12-08"
+ },
+ "stocks": 134,
+ "qlike_yardstick": 0.5322211700783694,
+ "qlike_layer": 0.35537042997463014,
+ "diff_layer_minus_yardstick": -0.17685074010373936,
+ "scored_at_utc": "2026-12-09T11:18:00Z",
+ "code": {
+  "sha256": {
+   "research/live/layers.py": "8444565c423dd0b09738be0a805c7b0e512d869adf1b568544936cef9e61f6bd",
+   "research/live/earnings_pit.py": "cdce1f7f884692b2dd30021f988da4e051c885382cb8446d2c950a7afc4bd684",
+   "research/live/guard.py": "28312aabffa43239cfece4e741df388881b0eff2ce596bdf93dae921f848a395",
+   "research/live/livecal.py": "d3ae78201f9e4d63e69e5e479f5cee978f2cbbd915b4e1e859bcbc01dca7a45b",
+   "research/live/fit_layers.py": "9fa8c6e86adec87eb5c0fe01267773772b76343227826702389b312300e2eb71"
+  },
+  "git_head": "24e5bcb705c10729bc73364ea97af4c303244425",
+  "dirty": false
+ },
+ "layers": {
+  "file": "layers_2026-12-02.json",
+  "target_session": "2026-12-02",
+  "written_utc": "2026-12-02T10:18:07Z",
+  "target_open_utc": "2026-12-02T14:30:00Z",
+  "earnings_snapshot": {
+   "file": "20261201T214608Z_GSd7vP3V.json",
+   "sha256": "49ebb5bdef2dd9c01ecfcbcea5593779d81221a62edeaca88836db46021ee034",
+   "fetched_utc": "2026-12-01T21:46:08Z",
+   "start_date": "2026-12-01",
+   "days": 14
+  },
+  "provenance": {
+   "specs_sha256": {
+    "config/layer_earnings_f2.json": "004da931c855a8bbcd6ccbd93895101b628d09996199c723e695eba0052ed46e",
+    "config/layer_halfday_h.json": "74a1224591f03a3209cf03e582974283c5270d03a2d0c19266c7d2b4f2f12b57",
+    "config/layer_vol_v1.json": "1ae3c6dd6d226b6a420570da26f4687a5405cc8c098bb54aad6f1a7dfc93a7e1"
+   },
+   "code": {
+    "sha256": {
+     "research/live/layers.py": "8444565c423dd0b09738be0a805c7b0e512d869adf1b568544936cef9e61f6bd",
+     "research/live/earnings_pit.py": "cdce1f7f884692b2dd30021f988da4e051c885382cb8446d2c950a7afc4bd684",
+     "research/live/guard.py": "28312aabffa43239cfece4e741df388881b0eff2ce596bdf93dae921f848a395",
+     "research/live/livecal.py": "d3ae78201f9e4d63e69e5e479f5cee978f2cbbd915b4e1e859bcbc01dca7a45b",
+     "research/live/fit_layers.py": "9fa8c6e86adec87eb5c0fe01267773772b76343227826702389b312300e2eb71"
+    },
+    "git_head": "36964ffbcc32d36ee152d3b88d5ac85ac02b2b77",
+    "dirty": false
+   },
+   "closures": {
+    "file": "config/live_closures.json",
+    "dates": [],
+    "retracted": [],
+    "sha256": "ac7e5e1430ded0b47a70b167dfba69e1d451c17c318c9d587fc386930e422763"
+   },
+   "stored_calendar_sha256": "8b1991bb6880f4ba5630c987f6f77b077d28d515b92e8211094cf4251711efae"
+  }
+ }
+}
