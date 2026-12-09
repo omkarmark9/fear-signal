@@ -379,6 +379,7 @@ def test_boot_mean_resolves_b_at_call_time(monkeypatch):
 def test_analyse_without_pairs_or_months_is_inconclusive():
     out = kill.analyse(pd.DataFrame())
     assert out["primary"]["inconclusive"] and not out["primary"]["pass"]
+    assert out["labels"]["name_driven"] is None and out["labels"]["equal_close_sensitive"] is None
     # too few months for any monthly secondary: the secondaries cannot block the decision
     rows = [{"name": f"N{i}", "month": "2024-03", "period": "dev", "x": 0.1 * i, "x_same_day": 0.1 * i,
              "net": 0.05 * i, "net_zero": 0.05 * i, "net_2x": 0.05 * i, "net_hvol": 0.05 * i, "rv_tot": 0.1,
@@ -499,7 +500,7 @@ def test_boot_mean_null_centred_p():
     assert 0.0 < out["p_one_sided"] <= 1.0
 
 
-# ---------------------------------------------------------------- amendment 1 (P1b, stale trade-day prints)
+# ---------------------------------------------------------------- amendment 1 (reported only: S10-S12, labels)
 
 def _named_panel(seed, beta=0.0, months=34, n=30, per=20, sx=0.5, sy=0.2):
     """Months of `per` names drawn from n, with persistent name effects in x (share sx of its variance)
@@ -518,47 +519,185 @@ def _named_panel(seed, beta=0.0, months=34, n=30, per=20, sx=0.5, sy=0.2):
     return pd.DataFrame(rows)
 
 
-def test_p1b_estimate_is_p1s_weighted_mean_with_ties():
+def test_two_way_t_estimate_is_p1s_weighted_mean_with_ties():
     d = _named_panel(1)
     m = kill.monthly(d)
     p1 = kill.boot_mean(m["rho"].to_numpy(), (m["n"] - 1).to_numpy(), B_=9)["estimate"]
-    out = kill.p1b_two_way(d)
-    assert out["estimate"] == pytest.approx(p1, abs=1e-12)
+    out = kill.two_way_t(d)
+    assert out["estimate"] == pytest.approx(p1, abs=1e-12) and kill.p1_estimate(d) == pytest.approx(p1, abs=1e-12)
     assert out["months"] == len(m) and out["names"] == d["name"].nunique() and out["dof"] == min(len(m), 30) - 1
     assert out["v_two_way"] == pytest.approx(out["v_month"] + out["v_name"] - out["v_pair"])
     assert out["se"] ** 2 == pytest.approx(max(out["v_two_way"], out["v_month"], out["v_name"]))
+    assert out["se_ratio_to_month_only"] == pytest.approx(out["se"] / np.sqrt(out["v_month"]))
+    assert out["se_ratio_to_month_only"] >= 1.0          # the floored s.e. is never below the month-only one
 
 
-def test_p1b_holds_its_size_under_name_effects_where_the_month_bootstrap_does_not(monkeypatch):
+def test_two_way_t_variance_matches_an_independent_sandwich():
+    """S11's variance recomputed without kill's helpers: scipy ranks, cluster sums by label, G/(G - 1)."""
+    from scipy import stats
+    d = _named_panel(4, months=8, n=10, per=7)
+    rows = []
+    for m, g in d.groupby("month"):
+        n = len(g)
+        rx, ry = stats.rankdata(g["x"].to_numpy()), stats.rankdata(g["net"].to_numpy())
+        zx, zy = (rx - rx.mean()) / rx.std(), (ry - ry.mean()) / ry.std()
+        rows += [(m, nm, (n - 1) / n, a, b) for nm, a, b in zip(g["name"], zx, zy)]
+    t = pd.DataFrame(rows, columns=["month", "name", "w", "zx", "zy"])
+    X, y, w = t["zx"].to_numpy(), t["zy"].to_numpy(), t["w"].to_numpy()
+    H = float(np.sum(w * X * X))
+    beta = float(np.sum(w * X * y)) / H
+    u = w * X * (y - beta * X)
+
+    def V(labels):
+        codes, uniq = pd.factorize(labels)
+        S = np.bincount(codes, weights=u, minlength=len(uniq))
+        return len(uniq) / (len(uniq) - 1) * float(np.sum(S ** 2)) / H ** 2
+
+    vm, vn, vp = V(t["month"].to_numpy()), V(t["name"].to_numpy()), V((t["month"] + "|" + t["name"]).to_numpy())
+    v = max(vm + vn - vp, vm, vn)
+    dof = min(t["month"].nunique(), t["name"].nunique()) - 1
+    out = kill.two_way_t(d)
+    assert out["estimate"] == pytest.approx(beta, abs=1e-12)
+    for k, want in (("v_month", vm), ("v_name", vn), ("v_pair", vp)):
+        assert out[k] == pytest.approx(want, rel=1e-10)
+    assert out["se"] == pytest.approx(np.sqrt(v), rel=1e-10) and out["dof"] == dof
+    assert out["p_one_sided"] == pytest.approx(stats.t.sf(beta / np.sqrt(v), dof), rel=1e-8)
+    assert out["se_ratio_unfloored"] == pytest.approx(np.sqrt((vm + vn - vp) / vm), rel=1e-10)
+
+
+def test_reported_checks_hold_their_size_under_name_effects(monkeypatch):
+    """Why S11 and S6 are reported: with lasting name effects in both x and net, P1's month bootstrap
+    passes a null effect too often, while the two-way t and the within-name S6 stay near 5%."""
     monkeypatch.setattr(kill, "B", 499)
     R = 200
-    boot = two = 0
+    boot = two = s6 = 0
     for s in range(R):
         d = _named_panel(1000 + s)
         m = kill.monthly(d)
         b = kill.boot_mean(m["rho"].to_numpy(), (m["n"] - 1).to_numpy())
-        t = kill.p1b_two_way(d)
+        t = kill.two_way_t(d)
+        mn = kill.monthly(kill.demean_by_name(d))
+        w = kill.boot_mean(mn["rho"].to_numpy(), (mn["n"] - 1).to_numpy())
         boot += b["estimate"] > 0 and b["p_one_sided"] < 0.05
         two += t["estimate"] > 0 and t["p_one_sided"] < 0.05
-    assert two / R <= 0.09                 # near the nominal 5% (binomial s.d. about 1.5 points)
-    assert boot / R > two / R              # the month-only bootstrap passes false effects more often
+        s6 += w["estimate"] > 0 and w["p_one_sided"] < 0.05
+    assert two / R <= 0.09 and s6 / R <= 0.10      # near the nominal 5% (binomial s.d. about 1.5 points)
+    assert boot / R > two / R                      # the month-only bootstrap passes false effects more often
 
 
-def test_p1b_detects_a_real_effect_and_needs_months_with_a_defined_rho():
-    assert kill.p1b_two_way(_named_panel(7, beta=0.25, sx=0.3, sy=0.1))["p_one_sided"] < 0.05
+def test_two_way_t_detects_a_real_effect_and_needs_months_with_a_defined_rho():
+    assert kill.two_way_t(_named_panel(7, beta=0.25, sx=0.3, sy=0.1))["p_one_sided"] < 0.05
     d = _named_panel(8, months=3)
     d.loc[d["month"] == "m00", "net"] = 0.0          # rho undefined: the month is dropped, as in P1
-    assert kill.p1b_two_way(d)["months"] == 2
-    assert kill.p1b_two_way(d.iloc[:0]) == {"months": 0}
+    assert kill.two_way_t(d)["months"] == 2
+    assert kill.two_way_t(d.iloc[:0]) == {"months": 0}
 
 
-def test_primary_pass_needs_p1b(monkeypatch):
+def test_primary_pass_is_p1_p2_p3_only(monkeypatch):
+    """Amendment 1 changes no decision: the reported checks cannot turn a pass into a fail."""
     monkeypatch.setattr(kill, "B", 999)
-    out = kill.primary(_named_panel(9, beta=0.3, sx=0.3, sy=0.1).assign(net=lambda f: f["net"] + 1.0))
-    assert out["P1"] and out["P1b"] and out["pass"] == (out["P1"] and out["P1b"] and out["P2"] and out["P3"])
-    monkeypatch.setattr(kill, "p1b_two_way", lambda df: {"estimate": 0.1, "p_one_sided": 0.2})
-    out = kill.primary(_named_panel(9, beta=0.3, sx=0.3, sy=0.1).assign(net=lambda f: f["net"] + 1.0))
-    assert out["P1"] and not out["P1b"] and not out["pass"]
+    df = _named_panel(9, beta=0.3, sx=0.3, sy=0.1).assign(net=lambda f: f["net"] + 1.0)
+    out = kill.primary(df)
+    assert out["P1"] and out["P2"] and out["P3"] and out["pass"]
+    assert not any(k.startswith("P1b") for k in out)
+    monkeypatch.setattr(kill, "two_way_t", lambda *a, **k: {"estimate": 0.1, "p_one_sided": 0.9})
+    monkeypatch.setattr(kill, "name_bootstrap", lambda *a, **k: {"estimate": 0.1, "p_one_sided": 0.9})
+    assert kill.primary(df)["pass"]
+
+
+def test_ranks_with_copies_match_the_expanded_sample():
+    rng = np.random.default_rng(3)
+    for trial in range(40):
+        n = int(rng.integers(3, 12))
+        x = rng.normal(size=n)
+        y = np.where(rng.random(n) < 0.3, -1.0, rng.normal(size=n))     # ties between different pairs
+        x[0] = x[1] if trial % 2 else x[0]                                 # and sometimes in x
+        c = rng.integers(0, 3, size=(5, n)).astype(float)
+        got = kill._weighted_corr(kill._ranks_with_copies(x, c), kill._ranks_with_copies(y, c), c)
+        for b in range(5):
+            k = c[b].astype(int)
+            want = kill._spearman(np.repeat(x, k), np.repeat(y, k)) if k.sum() > 1 else float("nan")
+            assert (np.isnan(got[b]) and np.isnan(want)) or got[b] == pytest.approx(want, abs=1e-12)
+
+
+def test_name_bootstrap_matches_p1_and_reports_ranges():
+    d = _named_panel(11, beta=0.25, sx=0.3, sy=0.1)
+    out = kill.name_bootstrap(d, B_=999)
+    assert out["estimate"] == pytest.approx(kill.p1_estimate(d), abs=1e-12)
+    assert out["p_one_sided"] < 0.05 and out["names"] == d["name"].nunique()
+    assert out["replicates_without_a_countable_month"] == 0
+    lm, ln = out["leave_one_month_out"], out["leave_one_name_out"]
+    assert lm["min"] <= out["estimate"] <= lm["max"]               # a weighted mean lies inside its leave-one-out range
+    assert np.isfinite(ln["min"]) and ln["min_without"] in set(d["name"])
+    # one replicate drawn by hand: the same draw as the code's, expanded and scored with P1's own functions
+    G = d["name"].nunique()
+    names = sorted(d["name"].unique())
+    idx = kill._boot_idx(G, 3, 0)[1]
+    big = pd.concat([d[d["name"] == names[i]] for i in idx])
+    by_hand = kill.p1_estimate(big)
+    counts = np.bincount(idx, minlength=G)
+    pos = {nm: i for i, nm in enumerate(names)}
+    num = den = 0.0
+    for _, g in d.groupby("month"):
+        c = counts[g["name"].map(pos).to_numpy()][None, :].astype(float)
+        r = kill._weighted_corr(kill._ranks_with_copies(g["x"].to_numpy(float), c),
+                                kill._ranks_with_copies(g["net"].to_numpy(float), c), c)[0]
+        N = c.sum()
+        if N >= kill.MIN_PAIRS and np.isfinite(r):
+            num, den = num + (N - 1) * r, den + (N - 1)
+    assert num / den == pytest.approx(by_hand, abs=1e-12)
+    assert kill.name_bootstrap(d.iloc[:0], B_=9)["names"] == 0
+
+
+def test_name_bootstrap_p_counts_only_replicates_with_a_countable_month():
+    """Small months: some replicates have no month with 6 pairs. p uses the others only, and every
+    replicate matches a brute-force expansion scored with P1's own functions."""
+    rng = np.random.default_rng(5)
+    rows = [{"month": f"m{m}", "name": f"N{i}", "x": rng.normal(), "net": rng.normal()}
+            for m in range(3) for i in rng.choice(10, 6, replace=False)]
+    d = pd.DataFrame(rows)
+    B_ = 300
+    out = kill.name_bootstrap(d, B_=B_)
+    names = sorted(d["name"].unique())
+    dstar = np.array([kill.p1_estimate(pd.concat([d[d["name"] == names[i]] for i in row]))
+                      for row in kill._boot_idx(len(names), B_, 0)])
+    fin = np.isfinite(dstar)
+    d0 = kill.p1_estimate(d)
+    assert out["replicates_without_a_countable_month"] == int((~fin).sum()) > 0
+    assert out["p_one_sided"] == pytest.approx((1 + np.sum(dstar[fin] - d0 >= d0)) / (1 + fin.sum()))
+    assert out["se"] == pytest.approx(np.std(dstar[fin], ddof=1))
+
+
+def test_labels_never_decide_and_need_their_inputs():
+    no = kill.labels({"pass": False}, {})
+    assert no["name_driven"] is None and no["equal_close_sensitive"] is None and no["equal_close_reduced_sample"] is None
+    sec = {"S6_within_name_rank_correlation": {"estimate": 0.05}, "S11_two_way_cluster_t": {"p_one_sided": 0.01},
+           "S12_name_bootstrap": {"p_one_sided": 0.02},
+           "S10_equal_close_pairs": {"equal_close_one_leg": 2, "equal_close_both_legs": 0,
+                                     "without_equal_close_pairs": {"pass": True}}}
+    out = kill.labels({"pass": True}, sec)
+    assert out["name_driven"] is False and out["equal_close_sensitive"] is False
+    assert out["equal_close_reduced_sample"] == "pass"
+    for k, v in (("S6_within_name_rank_correlation", {"estimate": -0.01}), ("S11_two_way_cluster_t", {"p_one_sided": 0.2}),
+                 ("S12_name_bootstrap", {"p_one_sided": 0.05})):
+        assert kill.labels({"pass": True}, {**sec, k: v})["name_driven"] is True
+    assert kill.labels({"pass": True}, {**sec, "S12_name_bootstrap": {"error": "x"}})["name_driven"] is None
+    # a trigger that fires is enough, even when another input is missing or failed
+    s12_failed = {**sec, "S12_name_bootstrap": {"error": "x"}}
+    assert kill.labels({"pass": True}, {**s12_failed, "S6_within_name_rank_correlation": {"estimate": -0.02}})["name_driven"] is True
+    assert kill.labels({"pass": True}, {**s12_failed, "S11_two_way_cluster_t": {"p_one_sided": 0.30}})["name_driven"] is True
+    assert kill.labels({"pass": True}, {**sec, "S11_two_way_cluster_t": {"p_one_sided": float("nan")},
+                                        "S6_within_name_rank_correlation": {"estimate": -0.02}})["name_driven"] is True
+    assert kill.labels({"pass": True}, {**sec, "S11_two_way_cluster_t": {"p_one_sided": float("nan")}})["name_driven"] is None
+    s10 = {**sec["S10_equal_close_pairs"], "without_equal_close_pairs": {"pass": False}}
+    assert kill.labels({"pass": True}, {**sec, "S10_equal_close_pairs": s10})["equal_close_sensitive"] is True
+    # an inconclusive reduced sample (fewer than 20 countable months) does not survive either, and says so
+    s10i = {**s10, "without_equal_close_pairs": {"pass": False, "inconclusive": True}}
+    lab = kill.labels({"pass": True}, {**sec, "S10_equal_close_pairs": s10i})
+    assert lab["equal_close_sensitive"] is True and lab["equal_close_reduced_sample"] == "inconclusive"
+    s10 = {**s10, "equal_close_one_leg": 0}                      # nothing flagged: nothing to be sensitive to
+    assert kill.labels({"pass": True}, {**sec, "S10_equal_close_pairs": s10})["equal_close_sensitive"] is False
+    assert kill.labels({"pass": True}, {**sec, "S10_equal_close_pairs": {"error": "x"}})["equal_close_sensitive"] is None
 
 
 def _bar(day, o, h, l, c, **kw):
@@ -576,28 +715,35 @@ def test_carry_flags_only_carried_forward_bars():
         "flat_new": {s: _bar(s, 3.0, 3.4, 2.9, 3.2), t: _bar(t, 3.6, 3.6, 3.6, 3.6)},     # one trade at a new price
         "traded": {s: _bar(s, 3.0, 3.4, 2.9, 3.2), t: _bar(t, 3.0, 3.4, 2.9, 3.2, volume=5)},
     }
-    assert raw.carry("same_close", s, t) == {"same_close": True, "repeat": False}
-    assert raw.carry("whole", s, t) == {"same_close": True, "repeat": True}
-    assert raw.carry("flat", s, t) == {"same_close": True, "repeat": True}
-    assert raw.carry("flat_new", s, t) == {"same_close": False, "repeat": False}
-    assert raw.carry("traded", s, t) == {"same_close": False, "repeat": False}
+    no_vol = {"volume_reported": False}
+    assert raw.carry("same_close", s, t) == {"same_close": True, "repeat": False, **no_vol}
+    assert raw.carry("whole", s, t) == {"same_close": True, "repeat": True, **no_vol}
+    assert raw.carry("flat", s, t) == {"same_close": True, "repeat": True, **no_vol}
+    assert raw.carry("flat_new", s, t) == {"same_close": False, "repeat": False, **no_vol}
+    assert raw.carry("traded", s, t) == {"same_close": False, "repeat": False, "volume_reported": True}
     rec = {"call_carry": raw.carry("whole", s, t), "put_carry": raw.carry("flat_new", s, t)}
-    assert kill.stale_trade_day(rec) and kill.equal_close(rec)
-    rec = {"call_carry": raw.carry("same_close", s, t), "put_carry": raw.carry("flat_new", s, t)}
-    assert not kill.stale_trade_day(rec) and kill.equal_close(rec)
-    assert not kill.stale_trade_day({}) and not kill.equal_close({})
+    assert kill.carry_flags(rec) == {"equal_close_legs": 1, "carried_forward": True, "volume_reported_legs": 0}
+    rec = {"call_carry": raw.carry("same_close", s, t), "put_carry": raw.carry("whole", s, t)}
+    assert kill.carry_flags(rec) == {"equal_close_legs": 2, "carried_forward": True, "volume_reported_legs": 0}
+    rec = {"call_carry": raw.carry("same_close", s, t), "put_carry": raw.carry("traded", s, t)}
+    assert kill.carry_flags(rec) == {"equal_close_legs": 1, "carried_forward": False, "volume_reported_legs": 1}
+    assert kill.carry_flags({}) == {"equal_close_legs": 0, "carried_forward": False, "volume_reported_legs": 0}
+    # an unreadable volume is reported as present but never counts as a trade, and never raises
+    for bad in ("", "n/a", [1]):
+        raw.bars["odd"] = {s: _bar(s, 3.0, 3.4, 2.9, 3.2), t: _bar(t, 3.0, 3.4, 2.9, 3.2, volume=bad)}
+        assert raw.carry("odd", s, t) == {"same_close": True, "repeat": True, "volume_reported": True}
 
 
-def test_pairs_exclude_carried_forward_bars_and_flag_equal_closes():
+def test_pairs_keep_carried_forward_bars_and_flag_them():
+    """Amendment 1 drops nothing: a carried-forward or equal-close pair stays in the primary sample."""
     close, r, earn = _close_panel()
     stilde = lambda h: pd.DataFrame({"XYZ": 0.02 * np.sqrt(h)}, index=close.index)
     base = _rec(close=close)
-    rec = {**base, "put_carry": {"same_close": True, "repeat": True}}
+    rec = {**base, "put_carry": {"same_close": True, "repeat": True, "volume_reported": False}}
     df, excl = kill.pairs([rec], close, r, stilde, 1.0, earn, {"XYZ": 0.01})
-    assert len(df) == 0 and excl == {"stale_trade_day": 1}
-    rec = {**base, "put_carry": {"same_close": True, "repeat": False}}
-    df, excl = kill.pairs([rec], close, r, stilde, 1.0, earn, {"XYZ": 0.01})
-    assert len(df) == 1 and excl == {} and bool(df.loc[0, "equal_close"])
+    assert len(df) == 1 and excl == {} and bool(df.loc[0, "carried_forward"]) and df.loc[0, "equal_close_legs"] == 1
+    df, excl = kill.pairs([base], close, r, stilde, 1.0, earn, {"XYZ": 0.01})
+    assert len(df) == 1 and excl == {} and not df.loc[0, "carried_forward"] and df.loc[0, "equal_close_legs"] == 0
     calls = [_icall("XYZ", "2024-02-16", 101.0, [_ins("XYZ", "2024-02-16", 101.0, "call", "c"),
                                                  _ins("XYZ", "2024-02-16", 101.0, "put", "p")]),
              _hcall(["c", "p"], "2024-01-18", "2024-01-20",
@@ -605,5 +751,72 @@ def test_pairs_exclude_carried_forward_bars_and_flag_equal_closes():
                      "p": [("2024-01-18", 2.0, False), ("2024-01-19", 2.0, False)]})]
     r_ = kill.choose(kill.Raw(calls), TASK)
     # the test helper's bars carry only a close: equal closes, no open/high/low to compare
-    assert r_["status"] == "ok" and r_["call_carry"] == {"same_close": False, "repeat": False}
-    assert r_["put_carry"] == {"same_close": True, "repeat": False}
+    assert r_["status"] == "ok" and r_["call_carry"] == {"same_close": False, "repeat": False, "volume_reported": False}
+    assert r_["put_carry"] == {"same_close": True, "repeat": False, "volume_reported": False}
+
+
+def _full_panel(seed, beta=0.25):
+    """A synthetic pairs table with every column analyse() reads."""
+    d = _named_panel(seed, beta=beta, sx=0.3, sy=0.1).assign(net=lambda f: f["net"] + 1.0)
+    rng = np.random.default_rng(seed)
+    n = len(d)
+    return d.assign(
+        x_same_day=d["x"] + rng.normal(0, 0.05, n), net_zero=d["net"] + 0.02, net_2x=d["net"] - 0.02,
+        net_hvol=d["net"] - 0.03, rv_tot=np.exp(rng.normal(-2.5, 0.3, n)), iv_tot=np.exp(rng.normal(-2.5, 0.2, n)),
+        st_tot=0.08, iv=0.4, f=0.01, parity_resid=0.0, earnings_in_life=rng.random(n) < 0.25,
+        period=np.where(d["month"] < "m23", "dev", "2026"),
+        equal_close_legs=np.where(rng.random(n) < 0.02, 1, 0), carried_forward=False, volume_reported_legs=0)
+
+
+def test_analyse_reports_the_amendment_checks_without_changing_the_decision(monkeypatch):
+    monkeypatch.setattr(kill, "B", 499)
+    df = _full_panel(21)
+    out = kill.analyse(df)
+    sec = out["secondary"]
+    assert "error" not in sec
+    for k in ("S10_equal_close_pairs", "S11_two_way_cluster_t", "S12_name_bootstrap"):
+        assert k in sec and "error" not in sec[k], (k, sec.get(k))
+    s10 = sec["S10_equal_close_pairs"]
+    ne = df[~df["earnings_in_life"]]
+    assert s10["pairs"] == len(ne) and s10["equal_close_one_leg"] == int((ne["equal_close_legs"] == 1).sum())
+    assert s10["without_equal_close_pairs"]["pairs"] == int(kill.monthly(ne[ne["equal_close_legs"] == 0])["n"].sum())
+    assert sec["S11_two_way_cluster_t"]["estimate"] == pytest.approx(out["primary"]["P1_rank_correlation"]["estimate"])
+    assert sec["S12_name_bootstrap"]["estimate"] == pytest.approx(out["primary"]["P1_rank_correlation"]["estimate"])
+    assert set(out["labels"]) == {"name_driven", "equal_close_sensitive", "equal_close_reduced_sample", "note"}
+    # a failing reported check is recorded in its own place and changes nothing else
+    def boom(*a, **k):
+        raise ValueError("boom")
+    monkeypatch.setattr(kill, "name_bootstrap", boom)
+    out2 = kill.analyse(df)
+    assert out2["secondary"]["S12_name_bootstrap"] == {"error": "ValueError: boom"}
+    assert "error" not in out2["secondary"]["S11_two_way_cluster_t"]
+    assert out2["primary"]["pass"] == out["primary"]["pass"]
+    if out2["primary"]["pass"]:
+        assert out2["labels"]["name_driven"] is None
+
+
+def test_amendment_checks_survive_a_failing_older_secondary(monkeypatch):
+    monkeypatch.setattr(kill, "B", 199)
+    df = _full_panel(22)
+    def boom(*a, **k):
+        raise IndexError("older secondary")
+    monkeypatch.setattr(kill, "secondary", boom)
+    out = kill.analyse(df)
+    sec = out["secondary"]
+    assert sec["error"] == "IndexError: older secondary"
+    for k in ("S10_equal_close_pairs", "S11_two_way_cluster_t", "S12_name_bootstrap"):
+        assert k in sec and "error" not in sec[k]
+    assert "pass" in out["primary"] and "name_driven" in out["labels"]
+
+
+def test_result_with_the_amendment_checks_writes_as_strict_json(tmp_path, monkeypatch):
+    """The result is written after 'read started': every new field must serialise like the old ones."""
+    monkeypatch.setattr(kill, "B", 199)
+    res = kill.analyse(_full_panel(23))
+    path = tmp_path / "r.json"
+    kill.protocol.write_json(path, res)
+    def no_constants(c):
+        raise ValueError(f"non-standard JSON constant {c}")
+    back = json.loads(path.read_text(), parse_constant=no_constants)
+    assert {"S10_equal_close_pairs", "S11_two_way_cluster_t", "S12_name_bootstrap"} <= set(back["secondary"])
+    assert set(back["labels"]) == {"name_driven", "equal_close_sensitive", "equal_close_reduced_sample", "note"}

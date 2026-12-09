@@ -233,3 +233,184 @@ printed).**
 
 Tests: 38 pass. The synthetic rehearsal of the full read passes with the
 draft code.
+
+## 2026-12-09, Amendment 1 adopted as reporting only
+
+The draft's decision changes are withdrawn, and only reported checks are
+adopted. KT1 has not been read, and the cost snapshot has not been taken.
+
+**The verification.** Three skeptics each judged the five material findings
+behind the draft: R1, R2, R8, R13 and R14. That was the options-learning
+workflow's Verify phase.
+- All 15 votes refuted the findings as proposed.
+- 12 of the 15 recommended no binding change. Their alternatives were
+  reported checks only, or leaving the design alone.
+- 3 of the 15 recommended a different binding test:
+  - R1 skeptics 1 and 3, a two-way (CGM) P1b. R1 skeptic 3 judged two-way
+    inference material. R1 skeptic 1 also wanted the `stale_trade_day`
+    exclusion.
+  - R14 skeptic 3, a name-bootstrap P1b.
+- Two more offered optional rules for equal closes:
+  - R2 skeptic 1, an exclusion of equal-close pairs;
+  - R8 skeptic 3, a strike-rule change that passes over them.
+- No binding change had all three votes on its finding. The rule set
+  before this check was that a change is logged only if three skeptics
+  agree. So nothing binding is adopted.
+
+The skeptics accepted the facts:
+- P1's bootstrap resamples months only.
+- `real()` checks only the `interpolated` flag and close > 0.01.
+
+**Their evidence on a binding two-way test (R1, R13, R14).**
+- H_VOL's already-seen pairs cover 10 other names, the same months and the
+  same method. On them, names explain about 0–2.4% of the variance of the
+  within-month net-return ranks, and 6–10% of x's.
+- At those levels the month bootstrap falsely passes about 6.4–8.5% of the
+  time. With no name effects the rate is 5.4–6.4%, so the gap is about one
+  to three points. It reaches 8.5–9.2% only with both shares at their 95%
+  upper bounds.
+- Requiring the CGM test costs about 1–10 points of power, by skeptic:
+  - R14: 1–5 points;
+  - R1: 3–5 points (0.755 to 0.721 at ρ = 0.10);
+  - R13: 5–10 points (0.79 to 0.74 at ρ = 0.10, and 0.57 to 0.49 at
+    ρ = 0.075).
+- Its floor at the larger one-way variance makes it conservative even
+  without name effects, with a size of 3.9–4.6%.
+- A fail retires the lead for good. A pass only starts a paper test with
+  no money, on the same names.
+- S6, the within-name correlation already declared, held 5.9–6.6% where P1
+  rose to 11–17%. So a pass driven by names would show in the report.
+
+**Their evidence on carried-forward bars and volume (R1, R2, R8).**
+- Nothing shows that Robinhood carries a real close forward without setting
+  the `interpolated` flag.
+- Robinhood displays the mark (the bid-ask midpoint) for options, and $0.01
+  when there is no bid. The close > 0.01 test already rejects that.
+- A rule inside `choose()` would move pairs to strikes whose bars were never
+  fetched. The sample definition was fixed before collection.
+
+**Sources the skeptics cited:**
+- Petersen (2009, RFS 22:435-480);
+- Cameron, Gelbach and Miller (2011, JBES 29:238-249);
+- Heston, Jones, Khorram, Li and Mo (2023, J. Finance 78(6):3141-3192);
+- MacKinnon, Nielsen and Webb (2021, JBES 39(2):505-519);
+- MacKinnon, Nielsen and Webb (2024, arXiv:2406.08880).
+
+**Withdrawn.** Neither was ever in force.
+- P1b as part of the pass. KT1 passes on P1, P2 and P3 exactly as
+  KILL_TEST.md declared, with the 20-month rule.
+- The `stale_trade_day` exclusion. Nothing is dropped beyond KILL_TEST.md's
+  own exclusions. On the collected bars it would have removed 0 pairs.
+
+**Adopted, reported only.** Each check runs on the primary sample. An error
+in one is recorded in its place and touches neither the others nor the
+decision.
+- **S10, equal closes.**
+  - It counts primary pairs with one or both legs closing at the same
+    price on the signal and trade days. A leg whose trade-day bar reports a
+    volume above zero is not counted.
+  - It also counts pairs whose trade-day bar looks carried forward: the
+    whole bar repeated, or one price equal to the signal-day close.
+  - It counts the legs whose trade-day bar has a volume field.
+  - It recomputes P1, P2 and P3 with the same `primary()` code, without the
+    pairs that have an equal close.
+- **S11, two-way clustered t.** This is the draft's P1b with the same
+  statistic, now reported only.
+  - It is P1's estimate as a weighted least-squares slope of standardised
+    within-month ranks (population SD, weight (n_m − 1)/n_m).
+  - The variance is V_month + V_name − V_pair. Each one-way part has a
+    G/(G − 1) factor, and the result is floored at the larger one-way
+    variance.
+  - It uses t with min(G_month, G_name) − 1 degrees of freedom.
+  - It also reports the ratio of the two-way s.e. to the month-only s.e.,
+    both floored (at least 1 by construction) and unfloored.
+- **S12, name bootstrap.**
+  - It is P1's estimate with a null-centred bootstrap over the 30 names,
+    months fixed. A name drawn k times enters each of its months k times.
+  - Ranks are averaged, and the weights are n − 1 counting copies.
+  - A month counts with at least 6 pairs, counting copies, and a defined ρ.
+  - B = 20,000 and seed 0. p counts only the replicates with a countable
+    month, and their number is reported.
+  - Because months stay fixed, p reflects clustering by name only. It
+    over-rejects if the within-month relation varies by month; S11 allows
+    for both.
+  - It also reports the range of P1's estimate with each name, and each
+    month, left out in turn.
+- **Labels on a pass.** These never change the decision. They set what the
+  step-2 paper test must check.
+  - **`name_driven`** applies when S11's p is 0.05 or more, S12's p is
+    0.05 or more, or S6's estimate is 0 or below.
+    - Any one trigger is enough, even if another input failed.
+    - It is null only when no trigger fires and an input is missing.
+    - The paper test then reports results by name.
+  - **`equal_close_sensitive`** applies when some pair has an equal close
+    and the pass does not survive without those pairs: the reduced sample
+    fails or is inconclusive, recorded as `equal_close_reduced_sample`. The
+    paper test then takes its prices from quotes.
+- **Synthetic size check.** Null panels with lasting name effects (x share
+  0.5, net share 0.2), 200 panels, B = 499:
+  - month bootstrap (P1): 16.5%;
+  - two-way t (S11): 6.5%;
+  - S6: 5.0%;
+  - name bootstrap (S12): 7.0%.
+  - These shares are far above what H_VOL's pairs show. They were chosen to
+    make the gap visible.
+
+**Corrections to KILL_TEST.md.** They are appended to the file, and the
+original text stays as committed.
+- **"Costs", exit.** "Which a $10,000 account does not have" is wrong at
+  the low end.
+  - After buying a straddle, the account still holds about $9,000. That is
+    enough to exercise a call on a stock below about $90.
+  - Robinhood tries to exercise any long option $0.01 or more in the money
+    at expiry, if the account has the buying power (calls) or the shares
+    (puts).
+  - The exit rule does not change: the in-the-money leg is sold before the
+    close, and KT1 never assumes exercise.
+  - The step-2 paper test is meant to sell in-the-money legs by about 15:15
+    ET.
+  - Sources: `PRIMER.md` section 4, from
+    https://robinhood.com/us/en/support/articles/expiration-exercise-and-assignment/.
+- **"Quantities", IV.** "Breaks the no-arbitrage bounds" means that the
+  implied-volatility inversion has no solution between 0.01% and 500%
+  volatility.
+
+**What was seen.** This amendment used the skeptics' reports, synthetic
+panels and the bar-structure counts already logged. No KT1 option price,
+return or derived quantity has been seen.
+
+**Checks.**
+- Tests: 46 pass, on synthetic data only.
+- The synthetic rehearsal of the full read passes, with real stock closes
+  and σ̃ and made-up option prices and quotes. Every new check computed.
+- `kill.py status` on the collected calls with the final code: 1,020 ok
+  and 0 reads started. It prints statuses and counts only.
+- **Final check.** Three fresh skeptics read the final code and text in the
+  blind copy. Their lenses were decision integrity and text, statistics,
+  and robustness and operations.
+  - Verdicts: adopt with fixes, adopt with fixes, and adopt. None found
+    anything blocking.
+  - Each confirmed that the decision code and the primary sample are
+    identical to the reviewed 9bd56c3 code.
+  - They reproduced the size figures above exactly.
+- **Fixes applied before this entry:**
+  - The verification summary above now records the skeptics' split. An
+    earlier chat message to the owner said all 15 votes favoured keeping
+    the rule as committed; 12 of 15 did.
+  - `name_driven` fires as soon as any available trigger does.
+  - An unreadable volume value can no longer stop the record builder. It
+    would have refused before "read started", so the read was never at
+    risk.
+  - S12's p counts only the replicates with a countable month.
+  - S10-S12 run apart from S1-S9, and a result with no pairs carries
+    labels.
+  - The texts now state S11's G/(G − 1) factors, which counts S10 skips,
+    that S12 holds months fixed, and the source for the exercise
+    correction.
+- **New tests:**
+  - S11's variance against an independent sandwich. It catches a missing
+    G/(G − 1) factor and an unweighted score.
+  - S12's replicates against a brute-force expansion.
+  - The labels' edge cases and an unreadable volume.
+  - S10-S12 surviving a failing older secondary.
+  - A strict-JSON write of the result.

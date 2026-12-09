@@ -279,3 +279,62 @@ Also reported:
 - A second read needs a logged reason, and both results are reported.
 - Nothing in src/fearsignal changes: `hvol.py`, `options.py` and
   `protocol.py` are imported read-only.
+
+## Amendment 1 and corrections (logged 2026-12-09, before the read)
+
+Added after the commit above, before the cost snapshot and before any
+option price, return or derived quantity was seen. Only the bar-structure
+counts logged in `LOG.md` had been seen, such as the 11 legs with an
+unchanged close. The text above stays as committed. The reasons are in `LOG.md`, entry "2026-12-09, Amendment 1
+adopted as reporting only".
+
+- **The decision is unchanged.** KT1 passes on P1, P2 and P3 as declared
+  above, with the 20-month rule. A draft that would also have required a
+  two-way clustered test, and dropped pairs with carried-forward bars, was
+  withdrawn before the read.
+- **Three reported checks** are added. Each runs on the primary sample.
+  None can change the decision. An error in one is recorded in its place
+  and touches neither the others nor the decision.
+  - **S10, equal closes.**
+    - Counts of pairs with one or both legs closing at the same price on
+      the signal and trade days. A leg whose trade-day bar reports a
+      volume above zero is not counted.
+    - Counts of pairs whose trade-day bar looks carried forward, and of
+      legs whose trade-day bar has a volume field.
+    - P1, P2 and P3 recomputed without the pairs with an equal close.
+  - **S11, two-way clustered t.** It uses P1's estimate with a
+    cluster-robust t by expiry month and by name (Cameron, Gelbach and
+    Miller 2011).
+    - The variance is V_month + V_name − V_pair, each one-way part with a
+      G/(G − 1) factor, floored at the larger one-way variance.
+    - It uses t with min(G_month, G_name) − 1 degrees of freedom.
+  - **S12, name bootstrap.**
+    - P1's estimate with a null-centred bootstrap over the 30 names,
+      months fixed, with B = 20,000 and seed 0. Because months stay fixed,
+      its p reflects clustering by name only; S11 allows for both.
+    - The range of P1's estimate with each name, and each month, left out
+      in turn.
+- **Labels on a pass.** These set what the step-2 paper test must check
+  and never change the decision.
+  - **`name_driven`** applies when S11's or S12's one-sided p is 0.05 or
+    more, or S6's estimate is 0 or below. The paper test then reports
+    results by name.
+  - **`equal_close_sensitive`** applies when the pass does not survive
+    without the pairs with an equal close, meaning the reduced sample fails
+    or is inconclusive. The paper test then takes its prices from quotes.
+- **Correction ("Costs", exit).** "Which a $10,000 account does not have"
+  is wrong at the low end.
+  - After buying a straddle, the account still holds about $9,000. That is
+    enough to exercise a call on a stock below about $90.
+  - Robinhood tries to exercise any long option $0.01 or more in the money
+    at expiry, if the account has the buying power (calls) or the shares
+    (puts). Sources: `PRIMER.md` section 4, from
+    https://robinhood.com/us/en/support/articles/expiration-exercise-and-assignment/.
+  - The exit rule does not change: the in-the-money leg is sold before the
+    close, and KT1 never assumes exercise. The step-2 paper test is meant
+    to sell in-the-money legs by about 15:15 ET.
+- **Wording ("Quantities", IV).** "Breaks the no-arbitrage bounds" means
+  that the implied-volatility inversion has no solution: the price is not
+  strictly between the Black–Scholes prices at 0.01% and 500% volatility
+  (`options.implied_vol`). For 28-day at-the-money options this matches
+  the no-arbitrage bounds in practice.
