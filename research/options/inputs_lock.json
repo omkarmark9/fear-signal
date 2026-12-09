@@ -1,0 +1,17 @@
+{
+ "sha256": {
+  "tasks.json": "0ce499ec47970c6f62f5de98cb6025a38f24286d8bf0415e3ea313f95da0e5f7",
+  "calls.jsonl": "14166f38f09285982f12662532e4b8739aebbeae4914688f757343aef901f1e3",
+  "corp_actions_yahoo.json": "8eaf9167e1c6631323fd9fe0fb44e5316fb76ff1b32b6ccf95cb0fdf8e59c0d8",
+  "cost_quotes.jsonl": "f4d245cbb9602bee985b0a2fb9b34549a67abf351220a6e5af142aa9f5cf093b",
+  "snapshot_tasks.json": "682400171d7e69b1c49d0f4186790e9ea228815e86ade2c9398dbf820f484df4"
+ },
+ "rows": {
+  "tasks.json": 15371,
+  "calls.jsonl": 3130,
+  "corp_actions_yahoo.json": 3408,
+  "cost_quotes.jsonl": 93,
+  "snapshot_tasks.json": 425
+ },
+ "written_utc": "2026-12-09T16:08:39Z"
+}

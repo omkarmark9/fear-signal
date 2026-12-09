@@ -414,3 +414,27 @@ return or derived quantity has been seen.
   - The labels' edge cases and an unreadable volume.
   - S10-S12 surviving a failing older secondary.
   - A strict-JSON write of the result.
+
+## 2026-12-09, cost snapshot taken and inputs locked
+
+- **Snapshot.** One read-only collection agent worked inside the declared
+  window (10:30-15:30 ET, `kill.SNAP_WINDOW_UTC`).
+  - Strike lookups: 87 calls, 16:06:49-16:07:55 UTC, state active, each
+    name's candidates in order, no type filter.
+  - Quotes: 6 calls, 16:08:12-16:08:23 UTC (11:08 ET), 60 instruments,
+    each quoted once, at most 10 per call.
+- **Statuses** (`kill.py status`):
+  - Snapshot: ok 30 of 30. No name is unchecked, not_listed or no_quote,
+    so no name pays the declared widest-f fallback.
+  - Collection: 1,020 ok. Health: 3,130 calls, 0 unanswered, 0 errors,
+    0 unparsed.
+- **Snapshot health:** 6 quote calls, 6 in the window, 0 failed in the
+  window, 0 results saved to file, 0 lookups failed. No follow-up agent
+  was needed.
+- **Lock.** `kill.py lock` wrote `research/options/inputs_lock.json` at
+  16:08:39 UTC. It lists the five raw inputs with their SHA-256s:
+  tasks.json, calls.jsonl, corp_actions_yahoo.json, cost_quotes.jsonl (93
+  rows) and snapshot_tasks.json.
+- **What was seen.** Statuses, counts and call times only. No option
+  price, spread, cost fraction or return was printed or looked at.
+- **Next.** The read runs once, on the committed lock and a clean tree.
