@@ -438,3 +438,63 @@ return or derived quantity has been seen.
 - **What was seen.** Statuses, counts and call times only. No option
   price, spread, cost fraction or return was printed or looked at.
 - **Next.** The read runs once, on the committed lock and a clean tree.
+
+## 2026-12-09, KT1 read: fail; the options lead is retired
+
+- **The read.** `kill.py read` ran once at 16:09 UTC on the committed lock
+  (head 0bfe8a7). The run log shows "read started | first read", then
+  "read completed | n=1020 | fail". It refused nothing.
+  - 1,020 records ok, with no exclusions.
+  - 688 primary pairs (no earnings in the straddle's life) over 34
+    countable months.
+- **Decision: fail.** KT1 needs all three of P1, P2 and P3; P1 fails.
+  - P1, the weighted within-month rank correlation: 0.027 (95% interval
+    -0.047 to 0.100; bootstrap SE 0.037), one-sided p = 0.24. That is
+    not below 0.05, so P1 fails.
+  - P2, the top third's mean net return: +2.8% per straddle (interval
+    -13.6% to +20.5%). It is above zero, so P2 holds.
+  - P3, the tercile spread: +1.0% (interval -19.7% to +20.2%). It is
+    above zero, so P3 holds.
+  - The top third made money in 14 of 34 months; the spread was positive
+    in 17 of 34.
+- **Secondary analyses (reported, never decide).**
+  - S6, within names (each name's own mean removed): 0.022, p = 0.30.
+  - S10, equal closes:
+    - 6 of 688 pairs (0.9%) had an equal close on one leg, none on both;
+      0 carried-forward bars; no leg reported volume.
+    - Without those 6 pairs: P1 0.017 (p = 0.34), P2 +1.5%, P3 -0.7%.
+      Still a fail.
+  - S11, two-way clustered t: t = 0.66 on 29 dof, p = 0.26. The SE is
+    1.09 times the month-only SE (the name variance was used).
+  - S12, name bootstrap: p = 0.27.
+    - Leaving one name out moves P1 between 0.011 (without VRT) and 0.047
+      (without BIDU).
+    - Leaving one month out moves it between 0.018 (without 2026-11) and
+      0.047 (without 2025-07).
+  - Labels: not applied; they apply to a pass only.
+  - S1, all pairs with earnings: 0.007 (p = 0.43). S7, the same-day
+    signal: 0.039 (p = 0.17). S8: dev expiries 0.025 (p = 0.29, 23
+    months); 2026 0.032 (p = 0.33, 11 months).
+  - S9, the money conditions under each cost model:
+    - the top third's mean is +8.2% at zero cost, +3.2% at H_VOL's flat
+      5%, +2.8% at the snapshot costs and -2.0% at twice them;
+    - the spread is between -0.1% and +2.1% under every cost model.
+  - All primary straddles: median net -18.7%, mean -1.7%; 8.7% lost more
+    than 90%.
+- **Independent check.** Separate code recomputed P1, P2 and P3 from
+  `kill_pairs.csv`. All three match the stored values exactly.
+- **What it means.**
+  - P1's 95% interval (-0.047 to 0.100) excludes H_VOL's in-sample 0.125,
+    so the in-sample effect was overstated.
+  - An effect up to about 0.10 is not ruled out. KILL_TEST.md's power
+    table gave P1 about a 0.36 chance of passing at 0.05; an edge that
+    small is too small to bet a small account on (KILL_TEST.md, Power).
+- **Consequence (pre-registered).**
+  - The options lead, buying straddles ranked by model 1's volatility
+    forecast against implied volatility, is retired.
+  - No variant is tried on this data: no other thresholds, horizons,
+    strikes, names or cost models.
+  - Step 2, the forward paper test from the 2027-01-15 expiry, does not
+    run.
+  - Reviving the lead would need new data, a new pre-registered test and
+    the owner's request.
