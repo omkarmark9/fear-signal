@@ -175,3 +175,52 @@ is scored. A failed confirmation is reported as failed; no variant is tried on t
 - *Execution only.* The three candidates now run as separate processes (`evalrun select1`), then
   `evalrun selectsum` applies section 6's rule unchanged; seeds and results are identical to one process.
   B1 is reported beside the candidates (not part of the rule).
+
+**A2 (2026-12-11 ~02:35 UTC; after the confirmation read; before any x >= 3 score, section 8 statistic or
+live forecast has been computed).**
+- *Selection and confirmation, as read.* Selection (2024-2025, 99 dates): K1 -0.73939, K2 -0.73882,
+  K3 -0.74033; K2 best but K1 within one SE (K1 - K2 = -0.00057, SE 0.0017), so section 6's rule chose
+  K1. Confirmation (2026, 45 dates, 5,433 forecasts): K1 -0.91182, B1 -0.88651; K1 - B1 = -0.0253,
+  SE 0.0088, t = -2.88. K1 under-forecast both the target (mean 0.241 vs frequency 0.301) and the stop
+  (0.260 vs 0.334) in 2026 (results/confirm_summary_K1.json).
+- *Consequence applied as fixed in section 7.* Production P for the exit event (asks 1 and the SMH call)
+  is **B1**: lognormal daily closes at the trailing 63-session close-to-close volatility (own-earnings
+  days excluded), the CAPM drift of section 3 (beta from the 2022-01-03 .. 2026-11-27 window), intraday
+  high from the Brownian-bridge maximum, no overnight gap. No variant is tried on the 2026 data.
+- *K1 as a challenger (informational only).* K1 fitted on 2022-01-03 .. 2026-11-27 (SMH, SPY and QQQ
+  in the panel as names without earnings) runs beside B1 in every live file (columns k1_*), logged and
+  scored the same way. It cannot replace B1 or size anything without a later amendment written before
+  the data it would be judged on.
+- *Drop event (section 9), rule fixed before any x >= 3 score is computed.* Section 7's consequence was
+  written for the exit event; B1 has Gaussian tails and no overnight gap, so its next-session P(x >= 3)
+  is not assumed adequate. The drop list's P engine is chosen among three candidates by section 6's rule
+  on the 2024-2025 selection rows (the name-origins of select_K1.csv): **F250**, the name's x >= 3
+  frequency over its prior 250 non-earnings sessions, (k + 0.5) / (n + 1); **B1**, the closed-form
+  bridge-minimum probability at B1's daily volatility and drift; **K1**, the selected candidate's
+  simulated next-session low. Score: per-date mean binary log score (probabilities floored at 1e-4),
+  then the mean over dates; moving-block bootstrap SE (13 origins); simplicity order F250 < B1 < K1; the
+  simplest candidate within one SE of the best is chosen. The 2026 rows are then reported for all three
+  and not used to choose. Model 1's F2 per-name probability is shown beside it for context only (its
+  development overlapped 2024-2025).
+- *Market odds engine (section 11) replaced before any live forecast.* Terminal reweighting (weighted
+  Monte Carlo) breaks the martingale property between expiries, which biases every stopped quantity: on
+  the 2026-12-10 test chains, AAPL's stopped E_Q[R] came out +1.84% against the carry-implied +0.88%
+  (+0.98% for the same paths unweighted), weighted intermediate means drifted (+0.23% at 30 sessions),
+  and NVDA's fit did not converge (largest error 50.8 half-spreads, ESS 0.45). Q is now a risk-neutral
+  filtered historical simulation (Barone-Adesi, Engle and Mancini 2008; exponential tilt as in Esscher
+  1932 / Christoffersen, Heston and Jacobs 2013): K1's dynamics and bar pools; the volatility scaled by
+  kappa_k on each pre-event expiry interval, fixed so the simulated ATM straddle matches the market's at
+  each such expiry; each session's bar drawn from the name's bar distribution tilted by
+  exp(theta1 rho + theta2 |rho|) (rho = the bar's standardized close-to-close return), with the log
+  shift reset under the tilted distribution so that E_Q[S_t+1 / S_t] = exp(implied carry per session)
+  exactly. theta is fitted per name to every cleaned OTM quote of the pre-event expiries within 2.5 ATM
+  standard deviations, in implied-vol points weighted by each quote's half spread (Levenberg-Marquardt on
+  common random numbers, kappa re-fixed after each step; |theta1| <= 1, -0.4 <= theta2 <= 0.6). Every
+  simulated price is a martingale after carry at every session, so any stopped position has E_Q[R] =
+  carry x E_Q[days held] up to Monte Carlo error; the run file reports that check and the smile's
+  implied-vol RMSE per name. The kappa-only (untilted) odds are kept as a diagnostic column.
+- *Live data rules.* Expiries are usable from 2 sessions out (was 3), so names reporting within a week
+  get market odds. When no next report date is listed, it is estimated as the same fiscal quarter's
+  report date a year earlier plus 364 days, moved 7 days earlier (the hold ends before the likely date),
+  flagged date_estimated.
+- *Section 8 evidence* is reported for B1 (production) and K1 (selected) against B0_IV.
