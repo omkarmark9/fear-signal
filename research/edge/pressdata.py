@@ -127,22 +127,48 @@ def cboe(name: str, max_age_h: float = 3.0) -> pd.Series:
 
 # ----------------------------------------------------------------- Yahoo
 
+def _complete_through() -> pd.Timestamp:
+    from .live import run_origin            # the 16:30 New York rule (pressres.complete_through)
+    return run_origin("am", pd.Timestamp.now(tz=NY).tz_localize(None))
+
+
 def yahoo(tickers=YAHOO_TICKERS, start: str = "2004-01-01", max_age_h: float = 3.0) -> pd.DataFrame:
     """Long daily history (unadjusted close and adjusted close) for the gauge inputs and ^TYX. One cached file;
-    when stale, the last 15 days are re-downloaded and merged."""
+    when stale, the last 15 days are re-downloaded and merged.
+
+    Amendment A9: the cache is rewritten only when something was downloaded (a failed refresh used to reset the
+    3-hour freshness clock), and a sidecar records the last complete session when it was written. Rows after that
+    session were the session in progress (a pm run's bars so far): once a newer session has closed they are dropped
+    and the last 15 days are re-downloaded whatever the file's age, so a partial bar never stands as a close."""
     import yfinance as yf
     PDIR.mkdir(parents=True, exist_ok=True)
     fn = PDIR / "yahoo_long.parquet"
+    side = PDIR / "yahoo_long.complete.json"
     if fn.exists():
         d = pd.read_parquet(fn)
     else:
         d = pd.DataFrame()
+    ct_now = _complete_through()
+    try:
+        ct_cache = pd.Timestamp(json.load(open(side))["complete_through"])
+    except Exception:
+        ct_cache = None
+    closed_since = ct_cache is None or ct_cache < ct_now
+    if len(d) and ct_cache is not None and closed_since:
+        d = d[pd.to_datetime(d["date"]) <= ct_cache]
+
+    def save(frame):
+        frame.to_parquet(fn, index=False)
+        json.dump({"complete_through": f"{ct_now:%Y-%m-%d}",
+                   "written_ny": f"{pd.Timestamp.now(tz=NY):%Y-%m-%d %H:%M:%S}"}, open(side, "w"))
     need = [t for t in tickers if d.empty or t not in set(d["ticker"])]
     if need:
         got = yf.download(need, start=start, auto_adjust=False, group_by="ticker", progress=False, threads=True)
-        d = pd.concat([d, _flatten(got, need)], ignore_index=True)
-        d.to_parquet(fn, index=False)
-    if _stale(fn, max_age_h):
+        add = _flatten(got, need)
+        if len(add):
+            d = pd.concat([d, add], ignore_index=True)
+            save(d)
+    if _stale(fn, max_age_h) or closed_since:
         s0 = (pd.Timestamp.now(tz=NY).normalize() - pd.Timedelta(days=15)).tz_localize(None)
         got = yf.download(list(tickers), start=s0.strftime("%Y-%m-%d"), auto_adjust=False, group_by="ticker",
                           progress=False, threads=True)
@@ -151,7 +177,7 @@ def yahoo(tickers=YAHOO_TICKERS, start: str = "2004-01-01", max_age_h: float = 3
             k_old = d.set_index(["ticker", "date"]).index
             k_new = new.set_index(["ticker", "date"]).index
             d = pd.concat([d[~k_old.isin(k_new)], new], ignore_index=True)
-        d.to_parquet(fn, index=False)
+            save(d)
     d["date"] = pd.to_datetime(d["date"])
     return d.sort_values(["ticker", "date"]).reset_index(drop=True)
 

@@ -58,7 +58,7 @@ RAW = ROOT / "data" / "raw" / "edge"
 EV_DIR = RAW / "events"
 RESULTS = Path(__file__).resolve().parent / "results"
 NY = livedata.NY
-ENGINE = "edge-events-1.3"
+ENGINE = "edge-events-1.4"
 MODEL_VERSION = ("events-1.3|move=mix(k0=60,z=r/sd252^(1-b)sd63^b)+boot(gjr,comp)|Q=SVI(lee1.9,bfly-pen,in-quotes,live-2sided,close-basis)|"
                  "beat=BB-EB(rh-centred)|mu=t(lnG/C)+gm-reg+2part,realtime-widened|tgtx=2part")
 WINDOW = 45                     # sessions after the origin that define "inside a hold"
@@ -104,6 +104,7 @@ NO_SCORE = "no_score"           # rows carrying this flag are not forecasts to s
 DATE_UNFIXED = ("date_estimated", "date_unconfirmed")   # report-date flags: exit_day is not a fixed resolution date
 MIN_SIDE_QUOTES = 2             # a usable smile has at least this many OTM puts and calls within one ATM sd of F
 MIN_BID_SHARE = 0.5             # share of near-money (|K/S - 1| <= 25%) OTM strikes with a bid; below: quotes blanked
+SPOT_MAX_OFF = 0.03             # parity spot vs base close beyond which the market side is withheld (A9; live.Q_GATE)
 STRADDLE_MAX_GAP = 0.025        # the straddle strike must be within max(2.5%, half the local strike spacing) of S0
 NO_SCORE_WHY = {
     "no_model_value": "no model value (n/a, listing or stale bars)",
@@ -703,7 +704,9 @@ def market_side(e: chains.Expiry, calls_raw: pd.DataFrame, puts_raw: pd.DataFram
         RN_NEG_MAX negative mass (else rn_neg_density).
     A quantile outside the quoted strikes is never published, nor E|R| when K = base lies outside them
     (atm_outside_quotes). The straddle is published only from a live, two-sided chain and when its strike is within
-    max(STRADDLE_MAX_GAP, half the local strike spacing) of S0 (else straddle_strike_far:<gap>)."""
+    max(STRADDLE_MAX_GAP, half the local strike spacing) of S0 (else straddle_strike_far:<gap>). Neither the RN
+    numbers nor the straddle are used when the parity spot S0 is more than SPOT_MAX_OFF from `close`
+    (spot_mismatch: stale quotes; Amendment A9)."""
     q = e.quotes
     s = q["s"].to_numpy()
     vega = chains.b76_vega_total(e.F, q["K"].to_numpy(), e.D, s)
@@ -767,7 +770,13 @@ def market_side(e: chains.Expiry, calls_raw: pd.DataFrame, puts_raw: pd.DataFram
             straddle = np.nan
     if np.isfinite(straddle) and (zeroed or not two_sided):
         straddle = np.nan                          # a quote from a blanked or one-sided chain is not a straddle price
-    valid = ("smile_poor" not in flags and "rn_neg_density" not in flags and two_sided and not zeroed)
+    # a parity spot more than SPOT_MAX_OFF from the base close means stale quotes (or a move the chain has not
+    # seen): neither the RN numbers nor the straddle are published, as the exits withhold Q (Amendment A9)
+    spot_off = close is not None and np.isfinite(close) and close > 0 and abs(S0 / close - 1) > SPOT_MAX_OFF
+    if spot_off:
+        flags.append(f"spot_mismatch:{S0 / close - 1:+.3f}")
+        straddle = np.nan
+    valid = ("smile_poor" not in flags and "rn_neg_density" not in flags and two_sided and not zeroed and not spot_off)
     e_abs = rn["E_absR"] if (valid and rn["atm_in_quotes"]) else None
     return {"q": rn["q"], "E_absR": e_abs, "S0": S0, "base": base, "straddle": straddle, "K_straddle": K_st,
             "svi": info, "iv_rmse": iv_rmse, "flags": flags, "T": e.T, "F": e.F, "D": e.D, "atm_vol": s_atm / math.sqrt(e.T),
@@ -798,10 +807,11 @@ def session_frame(origin: pd.Timestamp, run: str, now: pd.Timestamp | None = Non
             "origin_convention": conv}
 
 
-def load_bars(t_b: pd.Timestamp, run: str) -> tuple[pd.DataFrame, Path, dict]:
-    """Closes (dates x tickers) through the base session from live.py's origin file daily_<t_b>_<run>.parquet,
-    else (am only) the newest daily file; info records which, and each ticker's last valid close."""
-    fn = live.LIVE_YAHOO / f"daily_{t_b:%Y%m%d}_{run}.parquet"
+def load_bars(t_b: pd.Timestamp, run: str, tag: str = "") -> tuple[pd.DataFrame, Path, dict]:
+    """Closes (dates x tickers) through the base session from live.py's origin file daily_<t_b>_<run>.parquet
+    (daily_<t_b>_<run>_<tag>.parquet in a tagged development run: Amendment A9), else (am only) the newest daily
+    file; info records which, and each ticker's last valid close."""
+    fn = live.LIVE_YAHOO / live.bar_file_name("daily", t_b, run, tag)
     origin_file = fn.exists()
     if not origin_file:
         if run == "pm":
@@ -1390,7 +1400,8 @@ def move_rows(ctx, ev: dict, out: list):
     if mk is not None:
         mflags += mk["flags"]
         c0 = ctx["close"].get(nm, np.nan)
-        if np.isfinite(c0) and c0 > 0 and abs(mk["S0"] / c0 - 1) > 0.03:
+        if (np.isfinite(c0) and c0 > 0 and abs(mk["S0"] / c0 - 1) > SPOT_MAX_OFF
+                and not any(f.startswith("spot_mismatch") for f in mflags)):
             mflags.append(f"spot_mismatch:{mk['S0'] / c0 - 1:+.3f}")
     else:
         mflags.append(f"market_unavailable:{ch.get('error') or 'no_chain'}")
@@ -1417,7 +1428,9 @@ def move_rows(ctx, ev: dict, out: list):
             why = [w for w, ok in (("quotes blanked (chain_quotes_zeroed)", mk["zeroed"]),
                                    ("smile not two-sided around the money", not mk["two_sided"]),
                                    ("smile_poor", "smile_poor" in mk["flags"]),
-                                   (f"negative RN mass {sv['neg_in']:.3f} inside the quotes", "rn_neg_density" in mk["flags"]))
+                                   (f"negative RN mass {sv['neg_in']:.3f} inside the quotes", "rn_neg_density" in mk["flags"]),
+                                   ("parity spot more than 3% from the base close (spot_mismatch)",
+                                    any(str(f).startswith("spot_mismatch") for f in mk["flags"])))
                    if ok]
             note += "; market blank: " + ", ".join(why)
         elif not mk["atm_in_quotes"]:
@@ -1853,17 +1866,39 @@ def fit_move(st: dict, ev_names: list) -> dict:
             "n_events": len(zf), "beta": beta, "live_w": live_w}
 
 
+def first_open_day(sf: dict) -> pd.Timestamp:
+    """The first report date that can still be ahead of the run (Amendment A9). An am run is made after the base
+    session t_b has closed, so a report dated t_b is out by then (after the close, or before the open with its
+    reaction on t_b itself): the window starts the session after t_b. A pm run is made during t_b, before an
+    after-close report dated t_b (timing am reacts on t_b and drops out by the reaction rule)."""
+    if sf["origin_convention"] == "pm_origin_is_today":
+        return sf["t_b"]          # (build_events also drops a report dated t_b with timing am)
+    return sf["fut"][0]
+
+
 def build_events(sf: dict, names: list, cal_next: pd.DataFrame) -> list:
-    """Events inside [origin, origin + 45 sessions]: live.py's next report per name (+ TGTX's January prelim)."""
+    """Events inside [first open day, origin + 45 sessions]: live.py's next report per name (+ TGTX's January
+    prelim). A report already out when the run is made is not an open event (first_open_day, Amendment A9); an am
+    run made after t_b's close also leaves out a pre-market report on the first open day (often out before 06:35;
+    the previous pm run logged it), and keeps an estimated date floored onto a day with no session before the
+    first open day."""
     out = []
     fut = sf["fut"]
+    lo = first_open_day(sf)
     for r in cal_next.itertuples():
         if pd.isna(r.report_date) or r.name == "TGTX":
             continue
         rd = pd.Timestamp(r.report_date)
-        if rd < sf["t_b"] or rd > sf["win_end"]:
-            continue
         flags = [f for f in (r.flags or "").split(";") if f]
+        # an estimated date floored onto a day with no session between t_b and the first open day is still ahead
+        floored = "date_estimated" in flags and sf["t_b"] < rd < lo
+        if (rd < lo and not floored) or rd > sf["win_end"]:
+            continue
+        if rd == sf["t_b"] and r.timing == "am":   # pm run: released before today's open, reacted today (A9)
+            continue
+        if sf["origin_convention"] == "origin_is_base_session" and rd == lo and r.timing == "am":
+            continue    # am run: a pre-market release on the first open day is often out before 06:35; the
+            #             previous session's pm run logged it before the release (A9)
         tm = r.timing if r.timing in ("am", "pm") else None
         likely = rd + pd.Timedelta(days=7) if "date_estimated" in flags else rd
         react = live.reaction_session_of({"report_date": likely, "timing": tm or "pm"}, fut)
@@ -1876,8 +1911,8 @@ def build_events(sf: dict, names: list, cal_next: pd.DataFrame) -> list:
         out.append({"name": r.name, "key": f"{r.name}:{rd:%Y-%m-%d}", "report": rd, "timing": tm, "source": r.source,
                     "flags": ";".join(flags), "react": pd.Timestamp(react), "kind": "earnings"})
     pd_ = pd.Timestamp(TGTX["prelim_date"])
-    if sf["origin"] <= pd_ <= sf["win_end"]:
-        react = live.reaction_session_of({"report_date": pd_, "timing": TGTX["prelim_timing"]}, fut)
+    react = live.reaction_session_of({"report_date": pd_, "timing": TGTX["prelim_timing"]}, fut)
+    if max(sf["origin"], lo) <= pd_ <= sf["win_end"] and react is not None:
         out.append({"name": "TGTX", "key": f"TGTX:{pd_:%Y-%m-%d}", "report": pd_, "timing": TGTX["prelim_timing"],
                     "source": "tgtx_jpm_pattern", "react": pd.Timestamp(react), "kind": "prelim",
                     "flags": "date_estimated;jpm_week_pattern"})
@@ -1911,7 +1946,7 @@ def chain_deadline(run_kind: str, t_b: pd.Timestamp, now: pd.Timestamp, budget_s
 
 
 def run(origin: pd.Timestamp, run_kind: str, out_path: Path, chains_run: str | None, refresh: bool,
-        budget_s: float | None = None) -> dict:
+        budget_s: float | None = None, tag: str = "") -> dict:
     t_start = time.time()
     timings = {}
     sf = session_frame(origin, run_kind)
@@ -1936,7 +1971,7 @@ def run(origin: pd.Timestamp, run_kind: str, out_path: Path, chains_run: str | N
     log(f"{len(events)} events in the window ({timings['calendar_s']} s calendar)")
     # bars, reactions, fit
     t0 = time.time()
-    cl, bars_fn, bars_info = load_bars(sf["t_b"], run_kind)
+    cl, bars_fn, bars_info = load_bars(sf["t_b"], run_kind, tag)
     ev_names = sorted({e["name"] for e in events})
     stale = stale_names(bars_info["last_valid"], ev_names, sf["t_b"])
     if ev_names and len(stale) / len(ev_names) > STALE_ABORT_SHARE:
@@ -2039,7 +2074,7 @@ def run(origin: pd.Timestamp, run_kind: str, out_path: Path, chains_run: str | N
                               f"reaction {ev['react']:%Y-%m-%d}")))
     for nm, d, txt, fl in OTHER_EVENTS:
         dd = pd.Timestamp(d)
-        if sf["origin"] <= dd <= sf["win_end"]:
+        if max(sf["origin"], first_open_day(sf)) <= dd <= sf["win_end"]:
             rows.append(row(ctx, "events.list", f"{nm}:{d}", "scheduled", None, None, unit="level", engine="calendar",
                             flags=fl, exit_day=dd, maps_to=nm, note=txt))
     mu_out = tg_out = None
@@ -2418,6 +2453,7 @@ def main(argv=None):
     ap.add_argument("--out")
     ap.add_argument("--chains", default=None, help="archived chain run id under data/raw/edge/chains/")
     ap.add_argument("--refresh", action="store_true", help="ignore this run's fetch cache")
+    ap.add_argument("--tag", default="", help="development: read live.py's tagged bar file daily_<t_b>_<run>_<tag>")
     ap.add_argument("--budget-s", type=float, default=None,
                     help="stop fetching chains from Yahoo this many seconds after the start (default: pm runs stop at 15:08 ET)")
     ap.add_argument("--validate", action="store_true")
@@ -2432,7 +2468,7 @@ def main(argv=None):
         return
     if not (a.origin and a.out):
         ap.error("--origin and --out are required (or --validate)")
-    run(pd.Timestamp(a.origin), a.run, Path(a.out), a.chains, a.refresh, a.budget_s)
+    run(pd.Timestamp(a.origin), a.run, Path(a.out), a.chains, a.refresh, a.budget_s, a.tag)
 
 
 if __name__ == "__main__":

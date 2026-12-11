@@ -388,6 +388,64 @@ def test_build_events():
     return {"keys": keys, "DDD_react": f"{d['react']:%Y-%m-%d}"}
 
 
+def test_released_reports_and_spot_gate():
+    """A9: a report dated an am run's base session is already out (not an open event), a pm run's after-close report
+    on its own day is still ahead; TGTX's prelim follows the same rule; the market side is withheld when the parity
+    spot is more than 3% from the base close."""
+    cal = pd.DataFrame([
+        {"name": "ORCL", "report_date": pd.Timestamp("2026-12-14"), "timing": "pm", "source": "t", "flags": ""},
+        {"name": "UNT", "report_date": pd.Timestamp("2026-12-14"), "timing": None, "source": "t", "flags": ""},
+        {"name": "AMR", "report_date": pd.Timestamp("2026-12-14"), "timing": "am", "source": "t", "flags": ""},
+        {"name": "NXT", "report_date": pd.Timestamp("2026-12-15"), "timing": "am", "source": "t", "flags": ""}])
+    am = events.session_frame(pd.Timestamp("2026-12-14"), "am", now=pd.Timestamp("2026-12-15 06:35"))
+    assert am["origin_convention"] == "origin_is_base_session" and am["t_b"] == pd.Timestamp("2026-12-14")
+    assert events.first_open_day(am) == pd.Timestamp("2026-12-15")
+    k_am = [e["key"] for e in events.build_events(am, list(cal["name"]), cal) if e["name"] != "TGTX"]
+    assert k_am == [], k_am     # NXT: pre-market on the first open day, logged by the 12-14 pm run (A9 round 2)
+    c2 = pd.DataFrame([
+        {"name": "NXP", "report_date": pd.Timestamp("2026-12-15"), "timing": "pm", "source": "t", "flags": ""},
+        {"name": "NXU", "report_date": pd.Timestamp("2026-12-15"), "timing": None, "source": "t", "flags": ""}])
+    assert [e["key"] for e in events.build_events(am, list(c2["name"]), c2) if e["name"] != "TGTX"] == [
+        "NXP:2026-12-15", "NXU:2026-12-15"]
+    # an estimated date floored onto the Saturday after a Friday t_b stays in the Monday am run
+    fri = events.session_frame(pd.Timestamp("2026-12-18"), "am", now=pd.Timestamp("2026-12-21 06:35"))
+    c3 = pd.DataFrame([
+        {"name": "EST", "report_date": pd.Timestamp("2026-12-19"), "timing": None, "source": "t",
+         "flags": "date_estimated"},
+        {"name": "SAT", "report_date": pd.Timestamp("2026-12-19"), "timing": None, "source": "t", "flags": ""}])
+    ev3 = [e for e in events.build_events(fri, list(c3["name"]), c3) if e["name"] != "TGTX"]
+    assert [e["key"] for e in ev3] == ["EST:2026-12-19"] and "w_uses_likely_date+7d" in ev3[0]["flags"], ev3
+    rd = events.session_frame(pd.Timestamp("2026-12-15"), "am", now=pd.Timestamp("2026-12-14 23:00"))
+    assert rd["origin_convention"] == "origin_is_run_day" and rd["t_b"] == pd.Timestamp("2026-12-14")
+    assert [e["key"] for e in events.build_events(rd, list(cal["name"]), cal) if e["name"] != "TGTX"] == ["NXT:2026-12-15"]
+    pm = events.session_frame(pd.Timestamp("2026-12-14"), "pm", now=pd.Timestamp("2026-12-14 14:53"))
+    ev_pm = [e for e in events.build_events(pm, list(cal["name"]), cal) if e["name"] != "TGTX"]
+    k_pm = [e["key"] for e in ev_pm]
+    assert k_pm == ["ORCL:2026-12-14", "UNT:2026-12-14", "NXT:2026-12-15"], k_pm   # AMR reacted on 12-14 itself
+    assert ev_pm[0]["react"] == pd.Timestamp("2026-12-15")
+    # TGTX's prelim (2027-01-12 after the close): in the am run of t_b 2027-01-11, not in the am run of t_b 01-12
+    empty = cal.iloc[:0]
+    a1 = events.session_frame(pd.Timestamp("2027-01-11"), "am", now=pd.Timestamp("2027-01-12 06:35"))
+    a2 = events.session_frame(pd.Timestamp("2027-01-12"), "am", now=pd.Timestamp("2027-01-13 06:35"))
+    p2 = events.session_frame(pd.Timestamp("2027-01-12"), "pm", now=pd.Timestamp("2027-01-12 14:53"))
+    assert [e["key"] for e in events.build_events(a1, [], empty)] == ["TGTX:2027-01-12"]
+    assert [e["key"] for e in events.build_events(a2, [], empty)] == []
+    assert [e["key"] for e in events.build_events(p2, [], empty)] == ["TGTX:2027-01-12"]
+    # the spot gate: a chain whose parity spot is 5% below the base close (stale quotes) publishes nothing
+    asof, expiry, r, F0 = pd.Timestamp("2026-12-10 16:00"), pd.Timestamp("2027-02-19"), 0.04, 100.0
+    T = (expiry + pd.Timedelta(hours=16) - asof).total_seconds() / (365 * 86400)
+    D = math.exp(-r * T)
+    K = np.arange(50, 160.1, 2.5)
+    c, p = _chain(F0, D, T, lambda k: np.full_like(k, 0.5 * math.sqrt(T)), K)
+    e = chains.build_expiry("STAL", expiry, asof, F0 * D, r, c, p)
+    ok = events.market_side(e, c, p, close=F0 * D * 1.02)
+    assert ok["valid"] and np.isfinite(ok["straddle"]), ok["flags"]
+    bad = events.market_side(e, c, p, close=F0 * D * 1.05)
+    assert not bad["valid"] and bad["E_absR"] is None and not np.isfinite(bad["straddle"]), bad["flags"]
+    assert any(f.startswith("spot_mismatch:-0.04") for f in bad["flags"]), bad["flags"]
+    return {"am": k_am, "pm": k_pm, "spot_flags": [f for f in bad["flags"] if f.startswith("spot")]}
+
+
 def _row_ctx():
     sf = _sf()
     rng = np.random.default_rng(1)
@@ -525,8 +583,11 @@ def test_move_rows_gates():
     ctx["stale"] = {}
     events.move_rows(ctx, ev_("AAA", pd.Timestamp("2027-02-25"), pd.Timestamp("2027-05-21"), None), rows)
     events.move_rows(ctx, ev_("TGTX", pd.Timestamp("2027-01-13"), pd.Timestamp("2027-01-15"), None), rows)
+    sm = dict(mk, valid=False, flags=mk["flags"] + ["spot_mismatch:+0.050"])
+    events.move_rows(ctx, ev_("AAA", pd.Timestamp("2026-12-14"), expiry, sm), rows)
     _check_horizons(ctx, rows)
     R = {(x["key"], x["event"]): x for x in rows}
+    assert "market blank: parity spot more than 3% from the base close (spot_mismatch)" in R[("AAA:2026-12-14", "R_q50")]["note"]
     ok = [R[("AAA:2026-12-17", f"R_q{int(q * 100):02d}")] for q in events.QS]
     for q, x in zip(events.QS, ok):
         assert (x["market"] is None) == (mk["q"][q] is None), x
@@ -785,6 +846,7 @@ def test_cache_owner_archive_budget_session():
 if __name__ == "__main__":
     for t in (test_lognormal_smile, test_skewed_svi_smile, test_near_lee_bound, test_shrinkage, test_beta_binomial,
               test_predictives, test_window, test_guide_inflation, test_market_prices_and_cache,
-              test_session_frame_and_stale, test_build_events, test_rows, test_move_rows_gates,
+              test_session_frame_and_stale, test_build_events, test_released_reports_and_spot_gate, test_rows,
+              test_move_rows_gates,
               test_market_gate_gutted, test_row_rules, test_cache_owner_archive_budget_session):
         print(f"{t.__name__}: {t()}")

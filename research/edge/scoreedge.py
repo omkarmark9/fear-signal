@@ -48,11 +48,24 @@ FLOOR = 1e-4
 MIN_EPISODES, T_MIN = 12, 2.0
 
 
-def latest_bars(path: str | None = None) -> pd.DataFrame:
+def latest_bars(path: str | None = None, cutoff: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Official daily bars for scoring (Amendment A9): the record's newest bar file by information time
+    (data.record_bar_files: daily_<D>_am, written the next morning, outranks daily_<D>_pm; tagged development files
+    are never read), a pm file's origin row (the session so far) dropped, and nothing after the last completed
+    session (pressres.complete_through, the 16:30 New York rule). An unresolved forecast waits for official bars."""
     if path:
-        return data.load_daily(Path(path))
-    live = sorted((ROOT / "data" / "raw" / "edge" / "yahoo_live").glob("daily_*.parquet"))
-    return data.load_daily(live[-1] if live else None)
+        d = data.load_daily(Path(path))
+    else:
+        files = data.record_bar_files(ROOT / "data" / "raw" / "edge" / "yahoo_live")
+        if not files:
+            d = data.load_daily(None)
+        else:
+            f, origin, run = files[-1]
+            d = data.complete_sessions(data.load_daily(f), origin, run)
+    if cutoff is None:
+        from . import pressres
+        cutoff = pressres.complete_through()
+    return d[d["date"] <= pd.Timestamp(cutoff).normalize()].reset_index(drop=True)
 
 
 def resolve_exit(bars: pd.DataFrame, origin: pd.Timestamp, exit_day: pd.Timestamp):

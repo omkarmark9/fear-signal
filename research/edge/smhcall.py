@@ -168,7 +168,7 @@ def rows(fit, r_smh: dict, qin: dict, chrec: dict, s2T: float, qT: float, r_f: f
             exps[e_] = (qin["n_of"][e_], built[e_])
     qn = sorted(exps.values(), key=lambda x: x[0])
     nmax = max(n for n, _ in qn)
-    mu_q = math.log(qn[-1][1].F / S_ref) / qn[-1][0]
+    mu_q, _ = live.q_carry(qin["pre"][0], qn[-1])      # the same carry rule as the exits (A9)
     st = {"w": np.array([w]), "s2": np.array([s2T]), "q": np.array([qT]), "ratio": np.array([ratio]),
           "cap": np.array([cap]), "mu_q": np.array([mu_q])}
     seed_day = int(t0.strftime("%Y%m%d"))

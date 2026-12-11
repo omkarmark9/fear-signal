@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import json
 import math
 import tempfile
 from pathlib import Path
@@ -197,7 +198,118 @@ def test_pressval_helpers():
             "prank_last": float(r.iloc[-1])}
 
 
+def test_yahoo_cache_partial_rows():
+    """A9: the gauge cache is rewritten only when something was downloaded, and rows cached while their session was
+    in progress are dropped (and re-downloaded) once that session has closed, so a 2:53pm bar never stands as a
+    close; a failed refresh leaves the session missing rather than partial."""
+    import shutil
+    import sys
+    import tempfile
+    import types
+    from pathlib import Path
+    from . import pressdata as pdx
+    tmp = Path(tempfile.mkdtemp())
+    state = {"ct": pd.Timestamp("2026-12-10"), "rows": None, "calls": 0}
+
+    def download(tickers, start=None, **kw):
+        state["calls"] += 1
+        if state["rows"] is None:
+            return pd.DataFrame()
+        frames = {}
+        for t in (tickers if isinstance(tickers, list) else [tickers]):
+            idx = pd.DatetimeIndex(state["rows"].index, name="Date")
+            frames[t] = pd.DataFrame({"Open": state["rows"].values, "High": state["rows"].values,
+                                      "Low": state["rows"].values, "Close": state["rows"].values,
+                                      "Adj Close": state["rows"].values, "Volume": 1.0}, index=idx)
+        return pd.concat(frames, axis=1)
+    fake = types.SimpleNamespace(download=download)
+    old = sys.modules.get("yfinance"), pdx.PDIR, pdx._complete_through
+    try:
+        sys.modules["yfinance"] = fake
+        pdx.PDIR = tmp
+        pdx._complete_through = lambda: state["ct"]
+        tk = ["SPY"]
+        # pm run of 12-11 at 14:53 (last complete session 12-10): history through 12-11's bar so far (100)
+        state["rows"] = pd.Series([1.0, 2.0, 100.0], index=pd.to_datetime(["2026-12-09", "2026-12-10", "2026-12-11"]))
+        d = pdx.yahoo(tk, start="2026-12-01")
+        assert float(d.loc[d["date"] == pd.Timestamp("2026-12-11"), "close"].iloc[0]) == 100.0
+        side = json.load(open(tmp / "yahoo_long.complete.json"))
+        assert side["complete_through"] == "2026-12-10", side
+        # next morning (12-11 has closed), Yahoo down: the cached 12-11 row was partial, so it is dropped, the cache
+        # file is not rewritten, and the next call retries
+        state["ct"], state["rows"] = pd.Timestamp("2026-12-11"), None
+        m0 = (tmp / "yahoo_long.parquet").stat().st_mtime_ns
+        d = pdx.yahoo(tk, start="2026-12-01")
+        assert d["date"].max() == pd.Timestamp("2026-12-10"), d
+        assert (tmp / "yahoo_long.parquet").stat().st_mtime_ns == m0
+        # Yahoo back: 12-11's official close (101) replaces the partial bar
+        state["rows"] = pd.Series([2.0, 101.0], index=pd.to_datetime(["2026-12-10", "2026-12-11"]))
+        d = pdx.yahoo(tk, start="2026-12-01")
+        assert float(d.loc[d["date"] == pd.Timestamp("2026-12-11"), "close"].iloc[0]) == 101.0
+        assert json.load(open(tmp / "yahoo_long.complete.json"))["complete_through"] == "2026-12-11"
+        n = state["calls"]
+        pdx.yahoo(tk, start="2026-12-01")                    # fresh and nothing closed since: no download
+        assert state["calls"] == n
+    finally:
+        if old[0] is not None:
+            sys.modules["yfinance"] = old[0]
+        else:
+            sys.modules.pop("yfinance", None)
+        pdx.PDIR, pdx._complete_through = old[1], old[2]
+        shutil.rmtree(tmp, ignore_errors=True)
+    return {"ok": True}
+
+
+def test_spy_dividend():
+    """A9 (round 3): SPY's Q paths against dividend-consistent forwards around the ex-date, for every placement of
+    the front and last expiries, and no P or Q drop once the ex-date is on or before t0. E[close_t] must equal
+    (S_cum - amount x 1[ex on or before day t]) x exp(c t) (to the dividend's own carry, a few cents)."""
+    from types import SimpleNamespace as NS
+    from . import live
+    div = {"ex": pd.Timestamp("2026-12-18"), "amount": 1.85}
+    S_cum, c, H = 700.0, 0.036 / 252, 21
+
+    def expiry(day, n, rate=False):
+        D = math.exp(-c * n)
+        day = pd.Timestamp(day)
+        held = (not rate) and div["ex"] <= day
+        F = (S_cum / D) if rate else (S_cum - div["amount"] * held) / D
+        return (n, NS(expiry=pd.Timestamp(day), F=F, D=D, flags=["forward_from_rate"] if rate else []))
+    cases = []
+    for t0, f_day, l_day, f_rate, l_rate in (("2026-12-15", "2026-12-17", "2027-01-15", False, False),   # front < ex <= last
+                                            ("2026-12-15", "2026-12-18", "2027-01-15", False, False),   # ex == front
+                                            ("2026-12-16", "2026-12-21", "2027-01-15", False, False),   # ex < front
+                                            ("2026-12-15", "2026-12-17", "2027-01-15", False, True),    # rate last
+                                            ("2026-12-15", "2026-12-18", "2027-01-15", True, False),    # rate front
+                                            ("2026-12-15", "2026-12-16", "2026-12-17", False, False)):  # ex beyond last
+        t0 = pd.Timestamp(t0)
+        fut = pressure.sessions_after(t0, H + 30)
+        nf, nl = int((fut <= pd.Timestamp(f_day)).sum()), int((fut <= pd.Timestamp(l_day)).sum())
+        pre = [expiry(f_day, nf, f_rate), expiry(l_day, nl, l_rate)]
+        mu_q, src = live.q_carry(pre[0], pre[-1])
+        S_impl = pre[0][1].F * pre[0][1].D
+        dv = pressure.spy_div_plan(t0, fut, H, pre, src, mu_q, S_impl, div)
+        worst = 0.0
+        for t in (1, 2, 3, 5, H):
+            mean = dv["S_q"] * math.exp(dv["g"] * t) * ((1 - dv["d_frac"]) if t - 1 >= dv["k_ex"] else 1.0)
+            fwd = (S_cum - div["amount"] * (fut[t - 1] >= div["ex"])) * math.exp(c * t)
+            worst = max(worst, abs(mean - fwd))
+        assert worst < 0.02, (t0, f_day, l_day, f_rate, l_rate, dv, worst)
+        cases.append(round(worst, 4))
+    # on or after the ex-date S0 is ex-dividend: nothing is dropped, nothing added back
+    for t0 in ("2026-12-18", "2026-12-21"):
+        t0 = pd.Timestamp(t0)
+        fut = pressure.sessions_after(t0, H + 30)
+        assert pressure.div_k_ex(t0, fut, H, div) == H
+        pre = [expiry("2026-12-23", 3), expiry("2027-01-22", 22)]
+        mu_q, src = live.q_carry(pre[0], pre[-1])
+        dv = pressure.spy_div_plan(t0, fut, H, pre, src, mu_q, pre[0][1].F * pre[0][1].D, div)
+        assert dv["k_ex"] == H and dv["d_frac"] == 0.0 and not dv["add_back"] and dv["S_q"] == pre[0][1].F * pre[0][1].D
+    assert pressure.div_k_ex(pd.Timestamp("2026-12-15"), pressure.sessions_after(pd.Timestamp("2026-12-15"), 60), H, div) == 2
+    return {"max_abs_error_per_case": cases}
+
+
 if __name__ == "__main__":
     for t in (test_rw, test_helpers, test_copula, test_vix_paths, test_bridge, test_kernel, test_resolution,
-              test_pressval_helpers):
+              test_pressval_helpers, test_yahoo_cache_partial_rows, test_spy_dividend):
         print(f"{t.__name__}: {t()}")

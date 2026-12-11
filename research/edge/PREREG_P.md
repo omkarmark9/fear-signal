@@ -409,3 +409,135 @@ chains only).**
   cluster. A6's proposed sizing extension is evaluated per kind and labelled informational.
 - Outcomes are recorded by the pre-open routine from the sources the rows name (`python -m research.edge.scorex
   --due` lists the items due); recording an outcome never changes a logged forecast.
+
+**A9 (2026-12-11 ~08:30 UTC; before the first record run and before any outcome). Fixes from an independent
+review of the record path.** Two reviewers (point in time and record integrity; like-for-like model vs market),
+each followed by a refuter, read the code at b1fbb4b and the 2026-12-10 rehearsal files; no outcome was looked at.
+They confirmed eleven defects, all fixed here. A second pair of reviewers, each followed by a refuter, then read
+the fixes and the rehearsal (2026-12-10_am_a9r1) and confirmed eleven more defects in or around them (merged below
+into seven items, marked *round 2*), and a third check of those fixes confirmed three more about SPY's dividend
+and bars (*round 3*); all are fixed here before the first record run. Engines: edge-live-1.3,
+edge-events-1.4, pressure-1.1 (supply unchanged); no fitted parameter changes.
+- *Market (Q) gate, every chosen expiry (high).* A4's gate checked only the front pre-event expiry's parity spot,
+  but Q's carry comes from the last chosen expiry's forward and every chosen expiry's quotes enter the fit. On
+  2026-12-10 ZS's 2027-01-08 quotes were stale (parity spot +13.6%; last trades 12-01 to 12-04), giving a 47%
+  annual carry, a market stop probability of 0.28 against P's 0.50 (the largest gap of 114 names) and the only
+  market half-Kelly at the 0.5 cap. Q (and the owner column from the same chain) is now also withheld when any
+  later chosen pre-event expiry's parity spot F x D is more than 3% from S0 (`q_suppressed:forward`, the same 3% as
+  `spot`), or when the ATM-straddle match error after the kappa fixed point exceeds 10% (`straddle_fit`: a calendar
+  inversion the engine cannot fit). The 10% was set after seeing the rehearsal's distribution of that error
+  (median 1.7%; largest otherwise published 5.3%; ZS 34%). Rehearsal effect: ZS and VRT (01-08 at +5.3%) withheld,
+  12 of 124 names in all.
+- *Q starts at S0 (medium).* Q's paths started at the option-implied spot S_impl (the front expiry's F x D) with
+  the barriers at 1.20 S0 and 0.85 S0, so any parity offset under the 3% gate acted as a jump at t = 0: q_e_ret
+  equalled (S_impl/S0) exp(carry x days) - 1 (correlation with the offset 0.9999), and the one-session drop
+  threshold moved by the offset (AI: 1.81 front sd below S0, 2.19 below S_impl). In the close snapshot the offset
+  is quote noise (the underlying's quote equals S0 at 16:00:0x for 132 of 135 names; median offset +0.18%, positive
+  for 98 of 124). Q now starts at S0 and keeps the calibrated smile in moneyness (sticky moneyness): S_impl only
+  gates and is reported, and E_Q[R] is the carry over the days held, as section 11 and A2 state (rehearsal:
+  |q_e_ret - (exp(carry x E[days]) - 1)| at most 1.2e-4, from up to 2.1e-2). The smile-only front number (`other`
+  on front_close_le_level) is read at the same moneyness (strike = level x S_impl). Unchanged on purpose: the SMH
+  call rows start P and Q at S_impl (the call's entry ask is quoted against it), the SPY/C9 rows price absolute
+  levels in the option market's own frame, and the event market side measures returns from the base close in the
+  absolute frame (EVENTS.md 3.4), now inside a 3% gate. Rehearsal effect on the 112 names published in both runs:
+  market target -0.0075 on average (largest 0.056), mean P - Q target gap +0.050 (was +0.043); the drop list's
+  top 10 by log ratio lost INOD, AI and NVTS and gained GFS, TSLA and AMD.
+- *B0 is the owner's convention (low).* Sections 5 and 11 describe B0 as a driftless lognormal at the ATM implied
+  vol interpolated between pre-earnings expiries. Since A3 the code has replicated the owner's actual convention
+  instead: GBM with r = 4.5% at the mean call/put implied vol at the listed strike nearest spot, on the listed
+  expiry nearest the exit day, which for many names lies after the earnings reaction (45 names in the 12-10
+  rehearsal). This amendment adopts the implemented convention as B0's definition (B0 is a reported benchmark,
+  outside the promotion rule) and adds `b0_post_event` to the run file's flags where that expiry is after the
+  reaction.
+- *Smile number withheld with Q (low).* The drop rows' smile-only `other` number comes from the same chain as Q
+  but was published when Q was withheld (e.g. SITM 0.673 against a model 0.004); it is now withheld with Q.
+- *Released reports (medium).* An am run kept a report dated its base session t_b, which is out before 06:35
+  (after t_b's close, or before its open with the reaction on t_b): such events got horizon 0 and inputs fetched
+  after the release (the 12-15 am run would have logged ORCL's 12-14 report, the 12-18 am run MU's 12-17 owner
+  thresholds). An am run's event window now starts the session after t_b; a pm run keeps an after-close or untimed
+  report dated its own day and drops one released before that day's open. TGTX's prelim and the listed company
+  items follow the same rule, and the snapshot job (same calendar code) no longer archives chains for them.
+- *Official bars for scoring (medium).* The scorer read the name-sorted last bar file, and daily_<D>_pm sorts after
+  daily_<D>_am, so every pass between D's pm run and the next pm run scored session D from the 14:53 bar (false or
+  missed stops, x3 drops after 14:53 missed, time exits at the 14:53 price). Bar files are now ranked by
+  information time (daily_<D>_am, written the next morning with D's official bar, outranks daily_<D>_pm), a pm
+  file's origin row (the session so far) is dropped, and nothing after the last completed session (16:30 rule) is
+  used. A forecast whose outcome needs a newer session waits.
+- *Refresh base (medium).* The am run's bar refresh started from the previous pm file; for a name whose download
+  failed, the 14:53 bar silently stood as its official close (S0). Every run's refresh base (live, and pressure's
+  SPY bars) is now the newest record bar file by information time, cut to complete sessions before the origin, so
+  the origin's bar always comes from the run's own download and a failure shows as a missing origin bar (no
+  forecast for that name; a panel without the origin stops the run). The pressure gauge cache (pressdata.yahoo)
+  was rewritten even when its refresh downloaded nothing, resetting its 3-hour freshness clock, and could keep a pm
+  run's partial bars; it is now rewritten only when something was downloaded, and rows cached while their session
+  was in progress are dropped and re-downloaded once that session has closed.
+- *Tagged runs (low).* Development runs wrote the record's untagged bar names (daily_<t0>_<run>,
+  spy_bars_<t0>_<run>), which record runs read. Tagged runs now write <name>_<tag>.parquet, the events part reads
+  the tagged file in a tagged run (edgerun passes --tag), and record runs and the scorer read untagged files only.
+  The 12-10 rehearsal allparts3 wrote daily_20261210_am.parquet before this fix; the first record run (origin
+  12-10) uses only its rows before 12-10 as the refresh base and then replaces it.
+- *SPY chains in the am run (low).* The am run replayed the evening snapshot for live and events only; pressure
+  fetched SPY's chains live at 06:35, when Yahoo's quotes are blank, so the C9/SPY market column was always blank
+  in am runs while run.json reported a close snapshot. The snapshot now also archives SPY's 21-session plan,
+  edgerun passes the snapshot to pressure, and run.json records each part's chain source. The snapshot assembled
+  for origin 12-10 holds no SPY chain, so the first record run's C9/SPY market values are blank
+  (`q_error:not_in_replay`); the 18:25 snapshot of 12-11 is the first with SPY.
+- *Event market side, spot gate (low).* The event market side flagged a parity spot more than 3% from the base
+  close (`spot_mismatch`) but still published its quantiles, E|R| and straddle (TSEM: its 12-18 parity spot was
+  the 12-09 close; SDGR); they are now withheld, as the exits withhold Q.
+- *Drop rows (low).* Drop rows carried the exit rule's exit day. They now carry the session they resolve on
+  (x3_next_session: the next session; front_close_le_level: the front expiry) and a `detail` with the threshold
+  relative to the origin's official close as the scorer applies it. The live manifest records the wide file's
+  SHA-256, since the scorer reads sig_mad and the front level from it.
+- *Round 2, Q's carry in one frame (medium).* With Q starting at S0, the carry log(F_last / S_impl) / n_last still
+  mixed frames when the last chosen expiry had no parity forward: chains.py then sets F = spot / D (flag
+  `forward_from_rate`), which is in the quote's frame, while S_impl is the front expiry's parity spot, so the
+  parity offset came back as drift of the opposite sign (35 of 112 published names in the rehearsal; AI: offset
+  +2.1%, carry -14%/yr, market stop 0.504 against P's 0.458). The carry is now log(F_last / (F_front D_front)) /
+  n_last only when both the front and the last expiry have parity forwards (a common offset cancels), and the rate
+  carry -log(D_last) / n_last otherwise (`q_carry_src` = parity or rate in the wide file). The SMH call rows and
+  pressure's SPY Q use the same rule (SPY's dividend: round 3 below).
+  Rehearsal 2026-12-10_am_a9r2: 42 of the 124 names with a market column take the rate carry; for them
+  |q_e_ret - (exp(r_f x E[days] / 252) - 1)| averages 0.0002 (was 0.0029; largest 0.0004, was 0.031); parity-carry
+  names and every P number are unchanged; AI's market stop probability is 0.470 (was 0.504; P 0.458).
+- *Round 2, TGTX bars (medium).* live.py downloaded the names, SMH, SPY and QQQ only; TGTX's bars came from the
+  refresh base, so once the base was cut before the origin (above) TGTX never had an origin bar: its event move
+  rows had a blank model value, and no record bar file would ever hold the closes that resolve them. TGTX is now
+  downloaded with the names (it is not in the fit and is never an exit row); in the a9r2 rehearsal its January rows
+  have model values again. The missing-origin-bar list now covers only the tickers a run downloads (it listed 20
+  tickers that no run downloads) and is logged in full.
+- *Round 2, origin bars from 5-minute data (low).* refresh_daily drops a downloaded row with a missing close
+  (Yahoo's evening defect) before fill_origin_close looks for one, so the 5-minute repair never ran; with the base
+  cut before the origin such a name had no origin bar. Every run (and pressure's SPY bars) now fills a downloaded
+  ticker with no origin row from that session's 5-minute bars (`close_from_intraday`); a name the 5-minute data
+  cannot fill stays without an origin bar.
+- *Round 2, a SPY failure drops only SPY and C9 (low).* A SPY panel without the origin raised outside spy_block's
+  error handling and stopped the whole pressure part (every ask-2 row). It is now caught: the SPY and C9 rows are
+  left out, the part's flags say `spy_error:...`, and the other rows are written. A SPY row whose market column
+  failed now names the reason (`q_error:<reason>`, e.g. `q_error:not_in_replay`), and run.json's chain source for
+  pressure says when the SPY market column was not priced from the named chains.
+- *Round 2, atomic bar files (low).* edgerun starts live and pressure together, and pressure's refresh base is the
+  newest record bar file, which in an am run can be the file live is writing. Bar files are now written under a
+  temporary name and renamed, so a reader sees a complete file.
+- *Round 2, event window (low).* The am window start (the first open day) dropped an estimated report date that
+  `estimate_next_report` had floored onto a day with no session (t0 + 1 calendar day after a Friday or before a
+  holiday) although the neighbouring runs kept it; such a date now stays in the window. The am run also leaves out a
+  pre-market report dated the first open day: these are often released before 06:35, and the previous session's pm
+  run logged them before the release (untimed reports stay; the scorer voids a binary row logged after its outcome).
+- *Round 2, labels (low).* Spot-gated event rows now give the reason in their note ("market blank: parity spot more
+  than 3% from the base close (spot_mismatch)"), and the rehearsal count above is 112 names, not 110.
+- *Round 3, SPY's dividend around the ex-date (medium).* SPY_DIV (ex 2026-12-18, $1.85) was applied without asking
+  where the ex-date lies: (i) when the front chosen expiry is on or after the ex-date (origins 12-16 and 12-17), its
+  parity spot F0 x D0 is already ex-dividend and the parity carry holds no dividend, yet the drift added the
+  dividend back and the ex-date drop removed it again (Q closes about 0.25% low at h = 1); (ii) from origin 12-18 on,
+  S0 is ex-dividend, but the dividend was dropped again from every P (B1, K1) and Q close (about -0.26% at every
+  horizon) until the constant changed. Q now starts at the cum-dividend spot (S_impl, or S_impl + amount when the
+  front forward holds the dividend), adds the dividend back to the drift only for a parity carry from a front
+  without it to a last expiry with it, and drops it on the ex-date; nothing is dropped or added once the ex-date is
+  on or before t0 (pressure.spy_div_plan, div_k_ex). A test checks E_Q[close] against dividend-consistent forwards
+  for six front/last placements (parity and rate forwards) and the no-drop rule after the ex-date. On the archived
+  12-10 22:41 SPY chains the Q paths' control variate averages -0.00005 (se 0.0005) with the drop applied once.
+  The row detail now says whether the ex-dividend date was applied, and to which columns.
+- *Round 3, SPY's 5-minute origin bar is flagged (low).* pressure's SPY bars discarded the list of names filled from
+  5-minute bars, so a SPY origin bar taken from them left no trace; the SPY block's flags now hold
+  `close_from_intraday` and the SPY, C9 and touch rows carry `spy_close_from_intraday`.

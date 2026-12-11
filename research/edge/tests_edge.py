@@ -18,7 +18,10 @@
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -307,17 +310,217 @@ def test_cv_and_gate():
            "raw_sd": round(float(raw.std()), 5), "cv_sd": round(float(cv.std()), 5)}
     assert abs(cv.mean() - true) < 4 * cv.std() / math.sqrt(len(cv)), out
     assert cv.std() < 0.8 * raw.std(), out
-    ok = {"z_rms": 1.0, "n_quotes": 40, "iv_rmse": 0.04}
+    ok = {"z_rms": 1.0, "n_quotes": 40, "iv_rmse": 0.04, "kappa_err": 0.02}
     assert q_gate(ok, 100.5, 100.0) == []
     assert q_gate(dict(ok, z_rms=3.5), 100.0, 100.0) == ["smile_fit"]
     assert q_gate(ok, 104.0, 100.0) == ["spot"]
     assert q_gate(dict(ok, n_quotes=5), 100.0, 100.0) == ["few_quotes"]
     assert q_gate(dict(ok, iv_rmse=0.2), 100.0, 100.0) == ["iv_rmse"]
     assert q_gate(dict(ok, z_rms=float("nan")), None, 100.0) == ["smile_fit", "spot"]
+    # A9: a later chosen expiry's parity spot (ZS's 01-08 at +13.6%) and the straddle-match error
+    assert q_gate(ok, 100.0, 100.0, [101.0, 102.9]) == []
+    assert q_gate(ok, 100.0, 100.0, [101.0, 113.6]) == ["forward"]
+    assert q_gate(ok, 100.0, 100.0, [float("nan")]) == ["forward"]
+    assert q_gate(dict(ok, kappa_err=0.34), 100.0, 100.0) == ["straddle_fit"]
+    assert q_gate({k: v for k, v in ok.items() if k != "kappa_err"}, 100.0, 100.0) == ["straddle_fit"]
     return out
+
+
+def _bars(dates, close=1.0):
+    d = pd.to_datetime(dates)
+    return pd.DataFrame({"date": d, "ticker": "AAA", "open": close, "high": close, "low": close, "close": close,
+                         "adj_close": close, "volume": 1.0})
+
+
+def test_bar_files():
+    """A9: record bar files ranked by information time (daily_<D>_am after daily_<D>_pm), tagged files never read;
+    a pm file's origin row dropped; the refresh base cut before the origin; the scorer's bars complete only."""
+    import shutil
+    import tempfile
+    from . import data, live, scoreedge
+    root = Path(tempfile.mkdtemp())
+    yd = root / "data" / "raw" / "edge" / "yahoo_live"
+    yd.mkdir(parents=True)
+    old = live.LIVE_YAHOO, scoreedge.ROOT
+    try:
+        _bars(["2026-12-07", "2026-12-08", "2026-12-09"]).to_parquet(yd / "daily_20261209_am.parquet")
+        _bars(["2026-12-08", "2026-12-09", "2026-12-10"], 2.0).to_parquet(yd / "daily_20261210_pm.parquet")
+        _bars(["2026-12-08", "2026-12-09", "2026-12-10"], 3.0).to_parquet(yd / "daily_20261210_am.parquet")
+        _bars(["2026-12-09", "2026-12-10", "2026-12-11"], 4.0).to_parquet(yd / "daily_20261211_pm.parquet")
+        _bars(["2026-12-10", "2026-12-11", "2026-12-14"], 9.0).to_parquet(yd / "daily_20261214_am_dev.parquet")
+        names = [f.name for f, _, _ in data.record_bar_files(yd)]
+        assert names == ["daily_20261209_am.parquet", "daily_20261210_pm.parquet", "daily_20261210_am.parquet",
+                         "daily_20261211_pm.parquet"], names
+        assert sorted(f.name for f in yd.glob("daily_*.parquet"))[-1] == "daily_20261214_am_dev.parquet"  # the old sort
+        f, o, r = data.record_bar_files(yd)[-1]
+        assert data.complete_sessions(pd.read_parquet(f), o, r)["date"].max() == pd.Timestamp("2026-12-10")
+        live.LIVE_YAHOO = yd
+        # am run of 12-11 (base: the 12-11 pm file): its 12-11 row is never used; the pm run of 12-11 (base: the
+        # 12-10 am file once it exists) keeps 12-10's official bar
+        b, base = live.bar_base(pd.Timestamp("2026-12-11"), Path("/nonexistent"))
+        assert base.name == "daily_20261211_pm.parquet" and b["date"].max() == pd.Timestamp("2026-12-10"), b
+        (yd / "daily_20261211_pm.parquet").unlink()
+        b, base = live.bar_base(pd.Timestamp("2026-12-11"), Path("/nonexistent"))
+        assert base.name == "daily_20261210_am.parquet" and b["date"].max() == pd.Timestamp("2026-12-10")
+        assert float(b.loc[b["date"] == pd.Timestamp("2026-12-10"), "close"].iloc[0]) == 3.0
+        assert live.bar_file_name("daily", pd.Timestamp("2026-12-11"), "am", "x") == "daily_20261211_am_x.parquet"
+        assert live.bar_file_name("spy_bars", pd.Timestamp("2026-12-11"), "pm") == "spy_bars_20261211_pm.parquet"
+        # the scorer: the newest record file wins by information time; a pm origin row and anything after the
+        # last completed session are dropped
+        _bars(["2026-12-10", "2026-12-11"], 5.0).to_parquet(yd / "daily_20261211_pm.parquet")
+        scoreedge.ROOT = root
+        sb = scoreedge.latest_bars(cutoff=pd.Timestamp("2026-12-11"))
+        assert sb["date"].max() == pd.Timestamp("2026-12-10") and float(sb["close"].iloc[-1]) == 5.0, sb
+        _bars(["2026-12-10", "2026-12-11"], 6.0).to_parquet(yd / "daily_20261211_am.parquet")
+        sb = scoreedge.latest_bars(cutoff=pd.Timestamp("2026-12-11"))
+        assert sb["date"].max() == pd.Timestamp("2026-12-11") and float(sb["close"].iloc[-1]) == 6.0, sb
+        sb = scoreedge.latest_bars(cutoff=pd.Timestamp("2026-12-10"))
+        assert sb["date"].max() == pd.Timestamp("2026-12-10")
+    finally:
+        live.LIVE_YAHOO, scoreedge.ROOT = old
+        shutil.rmtree(root, ignore_errors=True)
+    return {"order": names}
+
+
+def test_write_run_drop_rows():
+    """A9: drop rows name the session they resolve on and their threshold; the smile-only 'other' number is withheld
+    with Q; the owner column's post-event expiry is flagged in the tidy file; the wide file's hash is recorded."""
+    import shutil
+    import tempfile
+    from . import live
+    tmp = Path(tempfile.mkdtemp())
+    old = live.RUNS
+    try:
+        live.RUNS = tmp
+        base = {"H": 5, "S0": 100.0, "exit_day": pd.Timestamp("2026-12-18"), "p_target": 0.3, "q_target": 0.25,
+                "b0_target": 0.2, "p_x3": 0.02, "q_x3": 0.015, "m1_f2_x3": 0.01, "sig_mad": 0.02,
+                "p_front_le": 0.05, "q_front_le": 0.04, "q_front_le_smile": 0.045,
+                "front_level": 100.0 * (1 - 3 * 0.02 * math.sqrt(5)), "front_expiry": pd.Timestamp("2026-12-18"),
+                "n_front": 5, "next_session": pd.Timestamp("2026-12-11")}
+        wide = pd.DataFrame([dict(base, name="AAA", flags="date_estimated", b0_post_event=True),
+                             dict(base, name="BBB", flags="q_suppressed:forward", b0_post_event=True,
+                                  q_front_le_smile=0.6)])
+        fn = live.write_run("2026-12-10_am_t", pd.Timestamp("2026-12-10"), pd.Timestamp("2026-12-11 06:40"), None,
+                            wide, [], {"fit": {"fit_end": "2026-11-27", "kind": "gjr"}})
+        t = pd.read_csv(fn)
+        a = t[(t["key"] == "AAA") & (t["section"] == "drop")].set_index("event")
+        assert a.loc["x3_next_session", "exit_day"] == "2026-12-11", a
+        assert a.loc["x3_next_session", "detail"].startswith("resolves: low(2026-12-11) <= close(2026-12-10) x 0.941765"), a
+        assert a.loc["front_close_le_level", "exit_day"] == "2026-12-18"
+        assert "close(2026-12-18) <= close(2026-12-10) x 0.865836" in a.loc["front_close_le_level", "detail"], a
+        assert a.loc["front_close_le_level", "other"] == 0.045
+        b = t[(t["key"] == "BBB") & (t["section"] == "drop")].set_index("event")
+        assert np.isnan(b.loc["front_close_le_level", "other"]) and np.isnan(b.loc["front_close_le_level", "market"])
+        assert b.loc["x3_next_session", "other"] == 0.01           # model 1's number is not from the chain
+        assert t[t["key"] == "AAA"]["flags"].str.contains("b0_post_event").all()
+        assert not t[t["key"] == "BBB"]["flags"].str.contains("b0_post_event").any()
+        man = json.load(open(tmp / "2026-12-10_am_t.manifest.json"))
+        assert man["wide_csv_sha256"] == hashlib.sha256((tmp / "2026-12-10_am_t.wide.csv").read_bytes()).hexdigest()
+    finally:
+        live.RUNS = old
+        shutil.rmtree(tmp, ignore_errors=True)
+    return {"x3_exit_day": "2026-12-11"}
+
+
+def test_q_carry():
+    """A9 (round 2): Q's carry. Parity forwards at both ends: log(F_last / (F_front D_front)) / n_last, so a quote
+    offset common to both cancels; a rate forward at either end: the rate carry -log(D_last) / n_last, so the other
+    expiry's parity offset does not become drift (the pre-fix formula gave -log(D_last) - log(offset))."""
+    from types import SimpleNamespace as NS
+    from . import live
+    S0, r, off = 100.0, 0.04, 1.02
+    D1, D2 = math.exp(-r * 7 / 365), math.exp(-r * 42 / 365)
+    front = (5, NS(F=S0 * off / D1, D=D1, flags=[]))
+    last_par = (30, NS(F=S0 * off / D2 * 0.995, D=D2, flags=[]))          # a 0.5% dividend inside the window
+    last_rate = (30, NS(F=S0 / D2, D=D2, flags=["forward_from_rate"]))
+    m, src = live.q_carry(front, last_par)
+    assert src == "parity" and abs(m * 30 - (-math.log(D2) + math.log(0.995))) < 1e-12, m
+    m, src = live.q_carry(front, last_rate)
+    assert src == "rate" and abs(m * 30 + math.log(D2)) < 1e-12, m
+    old = math.log(last_rate[1].F / (front[1].F * front[1].D))
+    assert abs(old - (-math.log(D2) - math.log(off))) < 1e-12
+    front_rate = (5, NS(F=S0 / D1, D=D1, flags=["forward_from_rate"]))
+    m, src = live.q_carry(front_rate, last_par)
+    assert src == "rate" and abs(m * 30 + math.log(D2)) < 1e-12
+    m, src = live.q_carry(front, front)
+    assert src == "parity" and abs(m * 5 + math.log(D1)) < 1e-12
+    return {"ok": True}
+
+
+def test_fill_origin_close():
+    """A9 (round 2): a downloaded name with no origin row (refresh_daily drops Yahoo's NaN-close rows) is filled from
+    5-minute bars, as is a NaN-close row; a name the 5-minute data lacks, or a failed 5-minute call, leaves no
+    origin bar."""
+    from . import live, livedata
+    t0 = pd.Timestamp("2026-12-10")
+    d = pd.concat([_bars(["2026-12-08", "2026-12-09"]),
+                   _bars(["2026-12-08", "2026-12-09"]).assign(ticker="BBB"),
+                   _bars(["2026-12-09", "2026-12-10"]).assign(ticker="CCC", close=[1.0, np.nan])], ignore_index=True)
+    old = livedata.intraday_bar
+    asked = []
+
+    def fake(tk):
+        asked.append(list(tk))
+        return pd.DataFrame([{"ticker": t, "date": t0, "open": 1.1, "high": 1.3, "low": 1.0, "close": 1.2}
+                             for t in tk if t != "BBB"])
+
+    def boom(tk):
+        raise RuntimeError("network")
+    try:
+        livedata.intraday_bar = fake
+        out, filled = live.fill_origin_close(d.copy(), t0, ["AAA", "BBB", "CCC"])
+        assert sorted(filled) == ["AAA", "CCC"] and sorted(asked[0]) == ["AAA", "BBB", "CCC"], (filled, asked)
+        for t in ("AAA", "CCC"):
+            assert float(out.loc[(out.ticker == t) & (out.date == t0), "close"].iloc[0]) == 1.2
+        assert not ((out.ticker == "BBB") & (out.date == t0)).any()
+        assert out.groupby("ticker")["date"].apply(lambda s: s.is_monotonic_increasing).all()
+        _, filled2 = live.fill_origin_close(d.copy(), t0)        # no tickers given: only the NaN-close row
+        assert filled2 == ["CCC"], filled2
+        livedata.intraday_bar = boom
+        out3, filled3 = live.fill_origin_close(d.copy(), t0, ["AAA"])
+        assert filled3 == [] and not ((out3.ticker == "AAA") & (out3.date == t0)).any()
+    finally:
+        livedata.intraday_bar = old
+    return {"filled": sorted(filled)}
+
+
+def test_refresh_bars_origin():
+    """A9 (round 2): missing_origin_bar lists only names this run downloaded (the base's leftover tickers are not
+    failures); a pm file's origin row never stands as the close; the file is written atomically; TGTX is downloaded
+    with the names."""
+    import shutil
+    import tempfile
+    from . import live, livedata
+    assert "TGTX" in live.EXTRA_BARS
+    root = Path(tempfile.mkdtemp())
+    old = live.LIVE_YAHOO, livedata.refresh_daily, livedata.intraday_bar
+    t0 = pd.Timestamp("2026-12-10")
+    try:
+        live.LIVE_YAHOO = root
+        base = pd.concat([_bars(["2026-12-08", "2026-12-09", "2026-12-10"]).assign(ticker=t, stock_splits=0.0)
+                          for t in ("AAA", "BBB", "HYG")], ignore_index=True)
+        base.to_parquet(root / "daily_20261210_pm.parquet")
+
+        def fake_refresh(tickers, days=12, base_df=None):
+            assert base_df["date"].max() == pd.Timestamp("2026-12-09"), base_df
+            new = _bars(["2026-12-10"], 2.0).assign(stock_splits=0.0)          # AAA only: BBB's download failed
+            return pd.concat([base_df, new], ignore_index=True), {"new_rows": 1}
+        livedata.refresh_daily = fake_refresh
+        livedata.intraday_bar = lambda tk: pd.DataFrame()
+        fn, info = live.refresh_bars(["AAA", "BBB"], "am", t0, "t")
+        assert info["missing_origin_bar"] == ["BBB"], info
+        assert fn.name == "daily_20261210_am_t.parquet" and not list(root.glob("*.tmp"))
+        d = pd.read_parquet(fn)
+        assert float(d.loc[(d.ticker == "AAA") & (d.date == t0), "close"].iloc[0]) == 2.0
+        assert not ((d.ticker == "BBB") & (d.date == t0)).any()
+    finally:
+        live.LIVE_YAHOO, livedata.refresh_daily, livedata.intraday_bar = old
+        shutil.rmtree(root, ignore_errors=True)
+    return {"missing": info["missing_origin_bar"]}
 
 
 if __name__ == "__main__":
     for t in (test_engines_equal, test_horizon, test_chain_roundtrip, test_wmc, test_b0_owner, test_smile_digital,
-              test_b1, test_qfhs, test_estimate_report, test_resolve_exit, test_split, test_cv_and_gate):
+              test_b1, test_qfhs, test_estimate_report, test_resolve_exit, test_split, test_cv_and_gate,
+              test_bar_files, test_write_run_drop_rows, test_q_carry, test_fill_origin_close, test_refresh_bars_origin):
         print(f"{t.__name__}: {t()}")

@@ -1,6 +1,6 @@
 # Events: outcome ranges for scheduled events inside a hold (ask 3)
 
-Module `research/edge/events.py` (engine `edge-events-1.3`), tests `research/edge/tests_events.py`, validation
+Module `research/edge/events.py` (engine `edge-events-1.4`), tests `research/edge/tests_events.py`, validation
 `research/edge/results/events_validation.json`. Inputs were compiled 2026-12-10/11 (`knowledge/facts_events.md`, cited
 below as "facts"); every estimation sample ends on or before 2026-11-27 (`data.FIT_END`). Prices, consensus and
 prediction-market quotes are live conditioning inputs fetched at run time. Section 9 lists what changed in 1.2 after
@@ -86,7 +86,15 @@ the outcome is published.
 Names: `livedata.universe()` (134) plus TGTX. Next report per name from `live.calendar_live` (Robinhood
 point-in-time snapshots, Nasdaq calendar, `estimate_next_report`), i.e. the same dates as the exit rows; its
 `date_estimated` / `date_unconfirmed` flags are carried. An event is in the window when its report date lies in
-[t_b, end of the hold], the hold ending 45 sessions after its first session (am: the session after t_b; pm: t_b).
+[first open day, end of the hold], the hold ending 45 sessions after its first session (am: the session after t_b; pm:
+t_b). The first open day is the first date whose report can still be ahead of the run (Amendment A9): an am run is
+made after t_b has closed, so a report dated t_b is already out and the window starts the session after t_b; a pm run
+keeps an after-close or untimed report dated t_b and drops one released before t_b's open. The am run (made at
+06:35 after t_b's close) also leaves out a pre-market report dated the first open day, which is often out before
+06:35; the previous session's pm run logged it before the release. An estimated date that `estimate_next_report`
+floored onto a day with no session between t_b and the first open day stays in the window. TGTX's prelim and the
+listed company items follow the same rule. TGTX's daily bars are downloaded by live.py with the names (for the move
+model and the scorer); TGTX is not an exit row.
 Reaction session: `live.reaction_session_of` (pm report -> next session, am -> same session). For an estimated date the
 expiry is chosen on/after the reaction to (date + 7 days) (flag `w_uses_likely_date+7d`), so a late report stays
 inside W. TGTX's January preliminary revenue announcement is added from TG's pattern (2024-01-10 am, 2025-01-13 pm,
@@ -158,7 +166,10 @@ inside W. TGTX's January preliminary revenue announcement is added from TG's pat
    would come from the extrapolated wings and is not published (flag `q_outside_quotes:05,95`; methods B6).
    Returns are measured from the base session's close B (the model's and the outcome's basis): R_q = F exp(k_q)/B
    - 1, an exact change of basis of the price quantile (with B = S0 = D F only for a name without a base close);
-   E_Q|R| = (C + P at K = B)/(D B) from the fitted smile. `spot_mismatch` still flags |S0/B - 1| > 3%.
+   E_Q|R| = (C + P at K = B)/(D B) from the fitted smile. When |S0/B - 1| > 3% (`spot_mismatch`: stale quotes, or a
+   move the chain has not seen) neither the RN numbers nor the straddle are published (Amendment A9; before it the
+   flag alone fired, e.g. TSEM and SDGR on 2026-12-10). Within the gate a parity offset still shifts the market
+   quantiles (the absolute frame above; the exits use sticky moneyness instead, A9).
    `rn_tail_mass`, `rn_cdf_rearranged` (on a +-10 ATM-sd grid, i.e. the extrapolated wings) and `svi_butterfly`
    (g < -0.001 somewhere on the quoted range) stay as diagnostics; the gate is the negative mass itself. The manifest
    gives, per event, the wing slope, g_min, the negative mass inside the quotes, Q below the lowest and above the

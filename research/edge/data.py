@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import glob
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +25,30 @@ def latest_daily_file() -> Path:
     if not files:
         raise FileNotFoundError(f"no Yahoo daily file in {YAHOO_DIR}")
     return Path(files[-1])
+
+
+def record_bar_files(directory: Path, prefix: str = "daily") -> list:
+    """The record's bar files <prefix>_<YYYYMMDD>_<am|pm>.parquet (a tagged development file never matches),
+    ordered by when their information was complete: <prefix>_<D>_pm, written at D's 3:15pm run, whose D row is
+    the session so far, sorts before <prefix>_<D>_am, written the next morning with D's official bar (a plain name
+    sort put the pm file last). Returns [(path, origin, run)], oldest first (Amendment A9)."""
+    pat = re.compile(rf"^{re.escape(prefix)}_(\d{{8}})_(am|pm)\.parquet$")
+    found = []
+    for f in Path(directory).glob(f"{prefix}_*.parquet"):
+        m = pat.match(f.name)
+        if m:
+            found.append((pd.Timestamp(m.group(1)), m.group(2) == "am", f))
+    found.sort(key=lambda x: (x[0], x[1]))
+    return [(f, d, "am" if am else "pm") for d, am, f in found]
+
+
+def complete_sessions(d: pd.DataFrame, origin: pd.Timestamp, run: str) -> pd.DataFrame:
+    """Only complete sessions: a pm file's origin row is the session so far (Yahoo's bar at about 2:53pm plus the
+    5-minute fill) and is dropped; an am file's rows are all complete (Amendment A9)."""
+    if run != "pm":
+        return d
+    dt = pd.to_datetime(d["date"]).dt.tz_localize(None).dt.normalize()
+    return d[(dt < pd.Timestamp(origin).normalize()).to_numpy()]
 
 
 def load_daily(path: Path | None = None) -> pd.DataFrame:

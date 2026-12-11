@@ -123,7 +123,9 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
         procs["live"] = _start("live", ["--run", run] + tagargs + (["--names", live_names] if live_names else [])
                                + (["--replay", snap] if snap else []), run_id)
     if "pressure" in parts:
-        procs["pressure"] = _start("pressure", ["--run", run] + tagargs, run_id)
+        # the SPY chains for C9 come from the same snapshot (Amendment A9; a snapshot without SPY leaves the market
+        # column blank with q_error:not_in_replay instead of pricing from blanked overnight quotes)
+        procs["pressure"] = _start("pressure", ["--run", run] + tagargs + (["--replay", snap] if snap else []), run_id)
     if "supply" in parts:
         # supply's --origin is the information date, the New York date the run is made: its inputs are filtered to
         # what was public by then (an am run is made the morning after t0, after Asian releases and with that
@@ -144,7 +146,7 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
                 del procs[k]
         if not events_started and "live" not in procs:
             live_ok = status.get("live", {}).get("rc") == 0
-            args = ["--origin", f"{t0:%Y-%m-%d}", "--run", run, "--out", str(RUNS / f"{run_id}.events.csv")]
+            args = ["--origin", f"{t0:%Y-%m-%d}", "--run", run, "--out", str(RUNS / f"{run_id}.events.csv")] + tagargs
             if snap:
                 args += ["--chains", snap]
             elif live_ok:
@@ -172,10 +174,28 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
         live_fn.replace(exits_fn)
     src = {"live": exits_fn, "pressure": RUNS / f"{run_id}.pressure.csv", "supply": RUNS / f"{run_id}.supply.csv",
            "events": RUNS / f"{run_id}.events.csv"}
+    part_chains = {"live": f"close_snapshot:{snap}" if snap else "yahoo_live",
+                   "pressure": f"close_snapshot:{snap}" if snap else "yahoo_live",
+                   "events": (f"close_snapshot:{snap}" if snap else
+                              (f"archive:{run_id} (the live part's chains), else yahoo_live"
+                               if status.get("live", {}).get("rc") == 0 else "yahoo_live")),
+                   "supply": "none"}
+    # pressure's own manifest says whether its SPY market column was priced from those chains (Amendment A9)
+    pmf = RUNS / f"{run_id}.pressure.manifest.json"
+    if status.get("pressure", {}).get("rc") == 0 and pmf.exists():
+        try:
+            pm_ = json.load(open(pmf))
+            bad = ([f for f in ((pm_.get("spy") or {}).get("flags") or []) if str(f).startswith("spy_q_error")]
+                   + [f for f in (pm_.get("flags") or []) if str(f).startswith("spy_error")])
+            if bad:
+                part_chains["pressure"] += f" (SPY market column not priced: {bad[0]})"
+        except Exception as ex:
+            part_chains["pressure"] += f" (pressure manifest unreadable: {type(ex).__name__})"
     for k, fn in src.items():
         st = status.get(k, {"rc": "not_run"})
         ok = st.get("rc") == 0 and fn.exists()
-        st.update(file=fn.name if fn.exists() else "", sha256=_sha(fn) if ok else "", included=ok)
+        st.update(file=fn.name if fn.exists() else "", sha256=_sha(fn) if ok else "", included=ok,
+                  chains_source=part_chains[k])
         if ok:
             d = pd.read_csv(fn)
             st["rows"] = int(len(d))

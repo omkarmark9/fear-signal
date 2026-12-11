@@ -50,12 +50,17 @@ def universe() -> list:
 
 # ----------------------------------------------------------------- daily bars
 
-def refresh_daily(tickers: list, days: int = 12, base: Path | None = None) -> tuple[pd.DataFrame, dict]:
-    """Base Yahoo file + the last `days` calendar days re-downloaded (one batched call). Rows for the newest
-    date with a missing close are dropped (Yahoo's evening defect) and reported."""
+def refresh_daily(tickers: list, days: int = 12, base: Path | None = None,
+                  base_df: pd.DataFrame | None = None) -> tuple[pd.DataFrame, dict]:
+    """Base Yahoo file (or base_df, a base already cut to complete sessions) + the last `days` calendar days
+    re-downloaded (one batched call). Rows for the newest date with a missing close are dropped (Yahoo's evening
+    defect) and reported."""
     import yfinance as yf
-    base = base or data.latest_daily_file()
-    d = pd.read_parquet(base)
+    if base_df is not None:
+        d = base_df.copy()
+    else:
+        base = base or data.latest_daily_file()
+        d = pd.read_parquet(base)
     d["date"] = pd.to_datetime(d["date"]).dt.tz_localize(None).dt.normalize()
     start = (pd.Timestamp.now(tz=NY).normalize() - pd.Timedelta(days=days)).tz_localize(None)
     got = yf.download(tickers, start=start.strftime("%Y-%m-%d"), auto_adjust=False, actions=True,

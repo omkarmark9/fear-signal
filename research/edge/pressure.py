@@ -49,7 +49,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "outputs" / "edge" / "runs"
 PDIR = pdx.PDIR
 NY = "America/New_York"
-ENGINE = "pressure-1.0"
+ENGINE = "pressure-1.1"
 FIT_END = pd.Timestamp("2026-11-27")
 HS = (1, 5, 21)
 N_PATHS = 200_000
@@ -390,29 +390,61 @@ SPY_DIV = {"ex": pd.Timestamp("2026-12-18"), "amount": 1.85,
                   "the unadjusted close, so the ex-date drop counts"}
 
 
-def spy_bars(t0: pd.Timestamp, run: str) -> Path:
-    """SPY daily bars through the origin (the pm run's origin bar is the session so far)."""
+def div_k_ex(t0: pd.Timestamp, fut: pd.DatetimeIndex, H: int, div: dict = SPY_DIV) -> int:
+    """Index of the first simulated close on or after the ex-date (closes [k_ex:] are ex-dividend); H when the
+    dividend is not ahead: beyond the window, or already in S0 (t0 on or after the ex-date) (Amendment A9)."""
+    if t0 >= div["ex"]:
+        return H
+    return int((fut[:H] < div["ex"]).sum())
+
+
+def spy_div_plan(t0: pd.Timestamp, fut: pd.DatetimeIndex, H: int, pre: list, carry_src: str, mu_q: float,
+                 S_impl: float, div: dict = SPY_DIV) -> dict:
+    """How SPY's Q paths carry the discrete dividend (Amendment A9). An expiry's parity forward holds the dividend
+    when the ex-date is on or before it (a rate forward never does). Q starts at the cum-dividend spot: S_impl, or
+    S_impl + amount when the front forward already holds the dividend (S_impl = F0 D0 is then the ex-dividend
+    level). A parity carry from a front without the dividend to a last expiry with it holds the drop, so the drift
+    adds it back (the ex-date drop supplies it); with the dividend in both forwards or in neither, or a rate carry,
+    the carry holds none. The drop applies to closes [k_ex:] (div_k_ex)."""
+    ahead = t0 < div["ex"]
+    k_ex = div_k_ex(t0, fut, H, div)
+
+    def holds(e) -> bool:
+        return ahead and div["ex"] <= e.expiry and "forward_from_rate" not in e.flags
+    f_div, l_div = holds(pre[0][1]), holds(pre[-1][1])
+    S_q = S_impl + div["amount"] if f_div else S_impl
+    add_back = carry_src == "parity" and l_div and not f_div
+    g = mu_q - (math.log(1 - div["amount"] / S_q) / pre[-1][0] if add_back else 0.0)
+    d_frac = div["amount"] / S_q if k_ex < H else 0.0
+    return {"ahead": ahead, "k_ex": k_ex, "S_q": S_q, "g": g, "d_frac": d_frac, "front_holds": f_div,
+            "last_holds": l_div, "add_back": add_back}
+
+
+def spy_bars(t0: pd.Timestamp, run: str, tag: str = "") -> tuple[Path, list]:
+    """SPY daily bars through the origin (the pm run's origin bar is the session so far). The base is live.py's
+    newest record bar file cut to complete sessions before the origin (live.bar_base), so SPY's origin bar always
+    comes from this download: if it fails the panel ends before the origin and the SPY block says so, instead of
+    a pm file's 2:53pm bar standing as S0 (Amendment A9). Tagged runs write spy_bars_<t0>_<run>_<tag>."""
     from . import data, live, livedata
-    files = sorted(live.LIVE_YAHOO.glob("daily_*.parquet"))
-    base = files[-1] if files else None
-    d, _ = livedata.refresh_daily(["SPY"], days=12, base=base)
+    bdf, _ = live.bar_base(t0, data.latest_daily_file())
+    d, _ = livedata.refresh_daily(["SPY"], days=12, base_df=bdf[bdf["ticker"] == "SPY"])
     d = d[(d["ticker"] == "SPY") & (d["date"] <= t0)].sort_values("date")
-    d, _ = live.fill_origin_close(d, t0)
-    fn = PDIR / f"spy_bars_{t0:%Y%m%d}_{run}.parquet"
-    d.to_parquet(fn, index=False)
-    if run == "pm":
-        live.partial_bar_check(fn, ["SPY"], t0)
-    return fn
+    d, filled = live.fill_origin_close(d, t0, ["SPY"])
+    fn = PDIR / live.bar_file_name("spy_bars", t0, run, tag)
+    live.write_parquet_atomic(d, fn)
+    if run == "pm" and live.partial_bar_check(fn, ["SPY"], t0).get("from_5m"):
+        filled = sorted(set(filled) | {"SPY"})
+    return fn, filled
 
 
 def spy_block(t0: pd.Timestamp, run: str, run_id: str, fut: pd.DatetimeIndex, n_paths: int, H: int = 21,
-              replay: str | None = None) -> dict:
+              replay: str | None = None, tag: str = "") -> dict:
     from . import chains, evalp, live, livedata, pb1, prodfit, qfhs, simlive
     from .simbatch import BatchPools
     fit, meta, fit_sha = prodfit.load(None)
     vp = fit.params
     r_f = livedata.tbill_rate(t0)
-    dfile = spy_bars(t0, run)
+    dfile, filled = spy_bars(t0, run, tag)
     empty = pd.DataFrame(columns=["ticker", "report_date", "timing", "source"])
     p, s2T, qT = live.build_state(fit, dfile, ["SPY"], empty, t0)
     if p.dates[-1] != t0:
@@ -424,7 +456,9 @@ def spy_block(t0: pd.Timestamp, run: str, run_id: str, fut: pd.DatetimeIndex, n_
     mu_p = math.log1p(r_f + beta * evalp.LAMBDA) / 252.0
     seed_day = int(t0.strftime("%Y%m%d"))
     run_code = 1 if run == "am" else 2
-    out = {"S0": S0, "sd_b1": sd, "beta": beta, "mu_p": mu_p, "fit": meta, "fit_sha": fit_sha, "flags": []}
+    out = {"S0": S0, "sd_b1": sd, "beta": beta, "mu_p": mu_p, "fit": meta, "fit_sha": fit_sha,
+           "flags": ["close_from_intraday"] if "SPY" in filled else [],
+           "chains_source": f"archive:{replay}" if replay else "yahoo_live"}
     # B1 (production P)
     sb = pb1.simulate(np.array([sd]), np.array([mu_p]), np.array([H]),
                       np.random.default_rng([SEED, seed_day, run_code, 31]), n_paths, up=1e9, dn=1e-9, keep_path=H)
@@ -464,36 +498,37 @@ def spy_block(t0: pd.Timestamp, run: str, run_id: str, fut: pd.DatetimeIndex, n_
         if not pre:
             raise RuntimeError("no_pre_event_expiry")
         S_impl = pre[0][1].F * pre[0][1].D
-        mu_q = math.log(pre[-1][1].F / S_impl) / pre[-1][0]
+        mu_q, carry_src = live.q_carry(pre[0], pre[-1])     # the exits' carry rule (A9)
         st = {"w": w, "s2": s2, "q": q, "ratio": ratio, "cap": cap, "mu_q": np.array([mu_q])}
         bpq = simlive.add_segment_cgf(BatchPools.build([fit.pools["SPY"]], fit.xs, 0.3))
         kint, lv, qstats, _ = qfhs.calibrate_joint(bpq, vp.kind, vp, st, [pre], np.array([S_impl]), live.N_CAL,
                                                    [live.SEED, seed_day, run_code, 21, live.name_seed("SPY")],
                                                    iters=live.LM_ITERS)
         kap = live.kappa_matrix(kint[0], [n for n, _ in pre], H)[None, :]
-        # discrete dividend: the forward carries it; simulate without it and drop the closes on the ex-date
-        d_frac = SPY_DIV["amount"] / S_impl
-        k_ex = int((fut[:H] < SPY_DIV["ex"]).sum())
-        g = mu_q - (math.log(1 - d_frac) / pre[-1][0] if SPY_DIV["ex"] <= pre[-1][1].expiry else 0.0)
+        # discrete dividend: simulate without it from the cum-dividend spot and drop the closes on the ex-date
+        dv = spy_div_plan(t0, fut, H, pre, carry_src, mu_q, S_impl)
+        g, k_ex, d_frac, S_q = dv["g"], dv["k_ex"], dv["d_frac"], dv["S_q"]
         sq = simlive.simulate(bpq, np.zeros(n_paths, int), vp.kind, vp, st["w"], st["s2"], st["q"], st["ratio"],
                               np.array([g]), np.array([H]), np.random.default_rng([SEED, seed_day, run_code, 33]),
                               up=1e9, dn=1e-9, kappa=kap, keep_path=H, s2_cap=st["cap"], lv=(lv[:, 0], lv[:, 1]),
                               split=True)
-        cq = S_impl * sq["path"]["close"]
+        cq = S_q * sq["path"]["close"]
         div_q = 1.0
         if k_ex < H:
             cq[:, k_ex:] *= (1 - d_frac)
             div_q = 1 - d_frac
         gate = live.q_gate(qstats[0], S_impl, S0)
-        out["Q"] = {"close": cq, "S_impl": S_impl, "mu_q": mu_q, "gate": gate, "stats": {k: v for k, v in qstats[0].items()
+        out["Q"] = {"close": cq, "S_impl": S_impl, "S_q": S_q, "mu_q": mu_q, "carry_src": carry_src,
+                    "div": {k: v for k, v in dv.items() if k != "g"}, "gate": gate, "stats": {k: v for k, v in qstats[0].items()
                     if k != "fit_table"}, "kappa": [float(x) for x in kint[0]], "lv": [float(x) for x in lv[0]],
                     "expiries": [f"{e.expiry:%Y-%m-%d}" for _, e in pre], "quote_time": f"{tq:%Y-%m-%d %H:%M}",
-                    "cv": cq[:, -1] / S_impl * math.exp(-g * H) / div_q - 1.0,
+                    "cv": cq[:, -1] / S_q * math.exp(-g * H) / div_q - 1.0,
                     "lv_at_bound": bool(np.any(np.isclose(lv[0], qfhs.LV_BOUNDS[0])) or np.any(np.isclose(lv[0], qfhs.LV_BOUNDS[1])))}
     except Exception as ex:
         out["flags"].append(f"spy_q_error:{type(ex).__name__}:{str(ex)[:100]}")
-    # SPY's dividend: P paths are total-return; the C9 line is on the unadjusted close
-    k_ex = int((fut[:H] < SPY_DIV["ex"]).sum())
+    # SPY's dividend: P paths are total-return; the C9 line is on the unadjusted close (nothing to drop once the
+    # ex-date is on or before t0: S0 is then ex-dividend)
+    k_ex = div_k_ex(t0, fut, H)
     if k_ex < H:
         f = 1.0 - SPY_DIV["amount"] / S0
         for m in ("B1", "K1"):
@@ -537,7 +572,7 @@ def anchor_window(anchor: pd.Timestamp, t0: pd.Timestamp, H: int) -> tuple[pd.Da
 
 
 def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths: int = N_PATHS,
-            replay: str | None = None, skip_spy: bool = False) -> tuple[pd.DataFrame, dict]:
+            replay: str | None = None, skip_spy: bool = False, tag: str = "") -> tuple[pd.DataFrame, dict]:
     warnings.filterwarnings("ignore")
     rng = np.random.default_rng([SEED, int(t0.strftime("%Y%m%d")), 1 if run == "am" else 2])
     man = {"engine": ENGINE, "fit_end": f"{FIT_END:%Y-%m-%d}", "lines": LINES, "flags": [], "inputs": {}}
@@ -763,9 +798,16 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
                          detail=ORACLE_ONE_JUNK["why"], end=end_mkt))
 
     # ---------------- C9 (SPY) and the SPY touch ladder
+    sp = None
     if not skip_spy:
         fut = sessions_after(t0, Hm + 30)
-        sp = spy_block(t0, run, run_id, fut, min(n_paths, 100_000), Hm, replay)
+        try:
+            sp = spy_block(t0, run, run_id, fut, min(n_paths, 100_000), Hm, replay, tag)
+        except Exception as ex:
+            # a SPY failure (e.g. no origin bar) drops only the SPY and C9 rows (Amendment A9)
+            man["flags"].append(f"spy_error:{type(ex).__name__}:{str(ex)[:100]}")
+            man["spy"] = {"error": f"{type(ex).__name__}: {str(ex)[:200]}"}
+    if sp is not None:
         man["spy"] = {k: v_ for k, v_ in sp.items() if k not in ("B1", "K1", "Q")}
         if "Q" in sp:
             man["spy"]["Q"] = {k: v_ for k, v_ in sp["Q"].items() if k not in ("close", "cv")}
@@ -793,13 +835,19 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
                 pQ_show = np.nan
             else:
                 pQ_show = pQ
-            qfl = "" if qok else ("q_suppressed:" + ",".join(sp["Q"]["gate"]) if "Q" in sp else "q_error")
+            qerr = next((f.split(":", 2)[-1] for f in sp["flags"] if f.startswith("spy_q_error:")), "unknown")
+            qfl = "" if qok else ("q_suppressed:" + ",".join(sp["Q"]["gate"]) if "Q" in sp
+                                  else "q_error:" + qerr.replace(";", ",")[:60])
             if "Q" in sp and sp["Q"].get("lv_at_bound"):
                 qfl = ";".join(x for x in (qfl, "q_lv_at_bound") if x)
+            if "close_from_intraday" in sp["flags"]:
+                qfl = ";".join(x for x in (qfl, "spy_close_from_intraday") if x)
             rows.append(_row(base, "spy", f"close_le_{Lc9:.2f}", h, hitK.mean(), market=pQ_show, other=hitP.mean(),
                              other_name="B1_challenger", engine="K1", method="rnfhs" if np.isfinite(pQ_show) else "none",
                              S0=S0, end=fut[h - 1], flags=qfl,
-                             detail=f"C9 line = 0.90 x {hist252.max():.2f}; distance {dist:+.4f}; SPY ex-dividend {SPY_DIV['ex']:%m-%d} applied to P"))
+                             detail=f"C9 line = 0.90 x {hist252.max():.2f}; distance {dist:+.4f}; " + (
+                                 (f"SPY ex-dividend {SPY_DIV['ex']:%m-%d} applied to P" + (" and Q" if "Q" in sp else " (no Q paths)"))
+                                 if "div_applied" in sp else "no SPY ex-dividend date inside the window")))
             gf = c9_gauge_factor(G["FG"], spy_c, g_now, dist, h) if G is not None and np.isfinite(g_now) else {"factor": np.nan}
             p_c4 = float(c4p[h].mean()) if h in c4p else 0.0
             fac = (gf["factor"] if np.isfinite(gf.get("factor", np.nan)) else 1.0) * (1 - p_c4)
@@ -823,7 +871,9 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
                 pt = bridge_touch_down(o, c, r.K, var)
                 p_touch = float(1 - np.prod(1 - pt, axis=1).mean())
                 rows.append(_row(base, "spy", f"touch_le_{r.K:.0f}_by_{end_mkt:%Y-%m-%d}", nd, p_touch, market=r.p,
-                                 engine="B1_bridge", method="polymarket_1456698", S0=S0, end=end_mkt, flags=r.flag,
+                                 engine="B1_bridge", method="polymarket_1456698", S0=S0, end=end_mkt,
+                                 flags=";".join(x for x in (r.flag, "spy_close_from_intraday" if "close_from_intraday"
+                                                in sp["flags"] else "") if isinstance(x, str) and x),
                                  detail=f"regular-hours low; yes bid/ask {r.bid}/{r.ask}"))
     df = pd.DataFrame(rows)
     for k in ("c4_on_paths",):
@@ -857,7 +907,7 @@ def main(argv=None):
     t0 = run_origin(a.run, now)
     run_id = f"{t0:%Y-%m-%d}_{a.run}" + (f"_{a.tag}" if a.tag else "")
     t = time.time()
-    df, man = compute(t0, a.run, run_id, now, a.paths, a.replay, a.skip_spy)
+    df, man = compute(t0, a.run, run_id, now, a.paths, a.replay, a.skip_spy, a.tag)
     man["seconds"] = round(time.time() - t, 1)
     fn = write(df, man, run_id)
     print(f"wrote {fn} ({len(df)} rows, {man['seconds']}s)")

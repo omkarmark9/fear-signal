@@ -32,6 +32,7 @@ import hashlib
 import json
 import zlib
 import math
+import os
 import subprocess
 import sys
 import time
@@ -50,7 +51,7 @@ RAW = ROOT / "data" / "raw" / "edge"
 LIVE_YAHOO = RAW / "yahoo_live"
 CHAIN_DIR = RAW / "chains"
 NY = "America/New_York"
-ENGINE = "edge-live-1.2"
+ENGINE = "edge-live-1.3"
 UP, DN, HMAX = evalp.UP, evalp.DN, evalp.HMAX
 N_PATHS = 20000
 N_CAL = 6000
@@ -63,8 +64,10 @@ OWNER_R = 0.045
 SEED = 20261211
 X3 = 3.0
 # Amendment A4: the market (Q) column is withheld when its inputs are unusable
-Q_GATE = {"z_rms": 3.0, "spot_mismatch": 0.03, "min_quotes": 6, "iv_rmse": 0.15}
-EXTRA_BARS = ["SMH", "SPY", "QQQ"]
+Q_GATE = {"z_rms": 3.0, "spot_mismatch": 0.03, "min_quotes": 6, "iv_rmse": 0.15, "kappa_err": 0.10}
+# downloaded with the names; TGTX only for the events part and its scoring (it is not in the fit, so it is never
+# forecast as an exit; Amendment A9)
+EXTRA_BARS = ["SMH", "SPY", "QQQ", "TGTX"]
 
 
 def ny_now() -> pd.Timestamp:
@@ -95,15 +98,47 @@ def run_origin(run: str, now: pd.Timestamp) -> pd.Timestamp:
 
 # ------------------------------------------------------------------ bars
 
-def refresh_bars(tickers: list, run: str, t0: pd.Timestamp) -> tuple[Path, dict]:
-    """Yahoo daily bars: the newest live file (else the pre-registration file) plus the last 12 days, split
-    re-downloads, rows after the origin dropped. Saved as yahoo_live/daily_<origin>_<run>.parquet."""
+def bar_base(before: pd.Timestamp, fallback: Path) -> tuple[pd.DataFrame, Path]:
+    """The refresh base: the record's newest bar file by information time (data.record_bar_files), cut to
+    complete sessions before `before`, else `fallback` cut the same way. The origin's own bar therefore always
+    comes from the run's fresh download, and a failed download shows as a missing origin bar instead of letting
+    a pm file's 2:53pm bar stand as the close (Amendment A9)."""
+    files = data.record_bar_files(LIVE_YAHOO)
+    if files:
+        base, b_origin, b_run = files[-1]
+    else:
+        base, b_origin, b_run = fallback, None, "am"
+    d = pd.read_parquet(base)
+    d["date"] = pd.to_datetime(d["date"]).dt.tz_localize(None).dt.normalize()
+    if b_origin is not None:
+        d = data.complete_sessions(d, b_origin, b_run)
+    return d[d["date"] < pd.Timestamp(before).normalize()].reset_index(drop=True), base
+
+
+def write_parquet_atomic(d: pd.DataFrame, fn: Path) -> None:
+    """Write under a temporary name the record pattern does not match, then rename: a reader running beside the
+    writer (pressure reads live's bar file) sees the old file or the new one, never a half-written one (A9)."""
+    tmp = fn.with_name(fn.name + ".tmp")
+    d.to_parquet(tmp, index=False)
+    os.replace(tmp, fn)
+
+
+def bar_file_name(prefix: str, t0: pd.Timestamp, run: str, tag: str = "") -> str:
+    """<prefix>_<origin>_<run>.parquet for the record; tagged development runs add _<tag> so that they never
+    replace, or become, the record's bar files (Amendment A9)."""
+    return f"{prefix}_{t0:%Y%m%d}_{run}" + (f"_{tag}" if tag else "") + ".parquet"
+
+
+def refresh_bars(tickers: list, run: str, t0: pd.Timestamp, tag: str = "") -> tuple[Path, dict]:
+    """Yahoo daily bars: the newest record file (else the pre-registration file), cut to complete sessions before
+    the origin, plus the last 12 days, split re-downloads, rows after the origin dropped. Saved as
+    yahoo_live/daily_<origin>_<run>[_<tag>].parquet."""
     import yfinance as yf
     LIVE_YAHOO.mkdir(parents=True, exist_ok=True)
-    files = sorted(LIVE_YAHOO.glob("daily_*.parquet"))
-    base = files[-1] if files else prodfit.PREREG_FILE
-    d, info = livedata.refresh_daily(tickers, days=12, base=base)
+    bdf, base = bar_base(t0, prodfit.PREREG_FILE)
+    d, info = livedata.refresh_daily(tickers, days=12, base_df=bdf)
     info["base"] = base.name
+    info["base_cut_before"] = f"{t0:%Y-%m-%d}"
     recent = d[d["date"] >= t0 - pd.Timedelta(days=14)]
     split = sorted(recent.loc[pd.to_numeric(recent.get("stock_splits"), errors="coerce").fillna(0) > 0, "ticker"].unique())
     info["split_redownload"] = split
@@ -117,24 +152,37 @@ def refresh_bars(tickers: list, run: str, t0: pd.Timestamp) -> tuple[Path, dict]
         x["ticker"] = t
         d = pd.concat([d[d["ticker"] != t], x[[c for c in d.columns if c in x.columns]]], ignore_index=True)
     d = d[d["date"] <= t0].sort_values(["ticker", "date"]).reset_index(drop=True)
-    d, info["close_from_intraday"] = fill_origin_close(d, t0)
+    d, info["close_from_intraday"] = fill_origin_close(d, t0, tickers)
     d = d[d["close"].notna() | (d["date"] < t0)]
-    fn = LIVE_YAHOO / f"daily_{t0:%Y%m%d}_{run}.parquet"
-    d.to_parquet(fn, index=False)
-    last = d.dropna(subset=["close"]).groupby("ticker")["date"].max()
-    info["missing_origin_bar"] = sorted(last[last < t0].index.tolist())
+    fn = LIVE_YAHOO / bar_file_name("daily", t0, run, tag)
+    write_parquet_atomic(d, fn)
+    # over the names this run downloaded (the base also holds tickers no run downloads any more)
+    last = d[d["ticker"].isin(tickers)].dropna(subset=["close"]).groupby("ticker")["date"].max()
+    last = last.reindex(sorted(set(tickers)))
+    info["missing_origin_bar"] = sorted(last[~(last >= t0)].index.tolist())
     info["file"] = fn.name
     info["sha256"] = hashlib.sha256(fn.read_bytes()).hexdigest()
     return fn, info
 
 
-def fill_origin_close(d: pd.DataFrame, t0: pd.Timestamp) -> tuple[pd.DataFrame, list]:
-    """Yahoo's daily file sometimes has no close for the latest session for hours after the close. Fill it
-    (and any missing open/high/low) from the session's 5-minute bars; the filled names are flagged."""
+def fill_origin_close(d: pd.DataFrame, t0: pd.Timestamp, tickers: list | None = None) -> tuple[pd.DataFrame, list]:
+    """Yahoo's daily file sometimes has no close for the latest session for hours after the close, and
+    refresh_daily drops such rows. Fill the bar from the session's 5-minute bars: a t0 row with a missing close
+    (and any missing open/high/low), and, given `tickers` (the names this run downloaded), a downloaded name with
+    no t0 row at all, since the refresh base is cut before t0 and nothing else supplies one (Amendment A9). The
+    filled names are flagged (close_from_intraday); a name the 5-minute data cannot fill stays without an origin
+    bar."""
     bad = d[(d["date"] == t0) & d["close"].isna()]["ticker"].tolist()
-    if not bad:
+    absent = []
+    if tickers is not None:
+        have = set(d.loc[d["date"] == t0, "ticker"])
+        absent = [t for t in dict.fromkeys(tickers) if t not in have]
+    if not bad and not absent:
         return d, []
-    ib = livedata.intraday_bar(bad)
+    try:
+        ib = livedata.intraday_bar(bad + absent)
+    except Exception:
+        ib = pd.DataFrame()
     ib = ib[ib["date"] == t0].set_index("ticker") if len(ib) else ib
     filled = []
     for t in bad:
@@ -148,6 +196,11 @@ def fill_origin_close(d: pd.DataFrame, t0: pd.Timestamp) -> tuple[pd.DataFrame, 
         d.loc[m, "high"] = np.maximum(d.loc[m, "high"], ib.loc[t, "close"])
         d.loc[m, "low"] = np.minimum(d.loc[m, "low"], ib.loc[t, "close"])
         filled.append(t)
+    add = [{"ticker": t, "date": t0, **{c: float(ib.loc[t, c]) for c in ("open", "high", "low", "close")}}
+           for t in absent if len(ib) and t in ib.index]
+    if add:
+        d = pd.concat([d, pd.DataFrame(add)], ignore_index=True).sort_values(["ticker", "date"]).reset_index(drop=True)
+        filled += [a["ticker"] for a in add]
     return d, filled
 
 
@@ -163,7 +216,7 @@ def partial_bar_check(fn: Path, tickers: list, t0: pd.Timestamp) -> dict:
         if len(ib):
             rows = ib[["ticker", "date", "open", "high", "low", "close"]].copy()
             d = pd.concat([d, rows], ignore_index=True).sort_values(["ticker", "date"])
-            d.to_parquet(fn, index=False)
+            write_parquet_atomic(d, fn)
             info["from_5m"] = int(len(rows))
     return info
 
@@ -622,11 +675,12 @@ def main(argv=None):
 
     # 1. bars
     t = time.time()
-    dfile, binfo = refresh_bars(sorted(set(names) | set(EXTRA_BARS)), a.run, t0)
+    dfile, binfo = refresh_bars(sorted(set(names) | set(EXTRA_BARS)), a.run, t0, a.tag)
     if a.run == "pm":
         binfo["partial"] = partial_bar_check(dfile, names, t0)
     timings["bars"] = round(time.time() - t, 1)
-    log(f"bars: {binfo['file']} (missing origin bar: {binfo['missing_origin_bar'][:8]})")
+    log(f"bars: {binfo['file']} (missing origin bar: {binfo['missing_origin_bar']}; "
+        f"filled from 5-minute bars: {binfo['close_from_intraday']})")
 
     # 2. earnings
     t = time.time()
@@ -712,10 +766,10 @@ def main(argv=None):
         if abs(S_impl / r["S0"] - 1) > 0.0075:
             r["flags"].append(f"spot_mismatch:{S_impl / r['S0'] - 1:+.4f}")
         n_last, e_last = pre[-1]
-        mu_q = math.log(e_last.F / S_impl) / n_last
+        mu_q, carry_src = q_carry(pre[0], pre[-1])
         qin[nm] = {"pre": pre, "S_impl": S_impl, "mu_q": mu_q, "built": built, "extra": rec["plan"]["extra"],
                    "n_of": rec["plan"]["n_of"]}
-        r.update(S_impl=S_impl, n_front=pre[0][0], front_expiry=pre[0][1].expiry, n_last=n_last,
+        r.update(S_impl=S_impl, q_carry_src=carry_src, n_front=pre[0][0], front_expiry=pre[0][1].expiry, n_last=n_last,
                  last_expiry=e_last.expiry, iv_front=math.sqrt(pre[0][1].atm_w / pre[0][1].T),
                  iv_last=math.sqrt(e_last.atm_w / e_last.T),
                  iv_h=math.sqrt(max(qmodel.interp_total_var(pre, r["H"]), 1e-8) * 252 / r["H"]) if r["H"] else np.nan,
@@ -770,6 +824,7 @@ def main(argv=None):
 
     # 9. assemble and write
     wide = assemble(rows, res, names, qin, model1_f2(t0, a.run, fut))
+    wide["next_session"] = fut[0]                   # the drop rows' x3_next_session resolves on it (A9)
     out = write_run(run_id, t0, now, a, wide, call_rows, {
         "engine": ENGINE, "fit": meta, "fit_sha256": fit_sha, "fit_params": vp.to_json() | {"target": None, "rv_ratio": None},
         "r_f": r_f, "bars": binfo, "earnings": einfo, "flags": flags_run, "timings": timings,
@@ -832,7 +887,6 @@ def simulate_batch(fit, batch: list, rows: dict, qin: dict, s2T, qT, r_f: float,
               "mu_q": np.array([qin[n]["mu_q"] for n in qb])}
         bpq = simlive.add_segment_cgf(BatchPools.build([fit.pools[n] for n in qb], fit.xs, 0.3))
         qn = [qin[n]["pre"] for n in qb]
-        S0 = np.array([rows[n]["S0"] for n in qb])
         Si = np.array([qin[n]["S_impl"] for n in qb])
         Jq = len(qb)
         kint, lv, qstats, kint0 = [], np.zeros((Jq, 2)), [], []
@@ -850,22 +904,26 @@ def simulate_batch(fit, batch: list, rows: dict, qin: dict, s2T, qT, r_f: float,
         kap = np.array([kappa_matrix(kint[i], [m for m, _ in qn[i]], Hk) for i in range(Jq)])
         kap0 = np.array([kappa_matrix(kint0[i], [m for m, _ in qn[i]], Hk) for i in range(Jq)])
         jq = np.repeat(np.arange(Jq), n_paths)
+        # Amendment A9: Q's paths start at S0, the price P, B0 and the scorer start from. The calibrated smile is
+        # kept in moneyness (sticky moneyness): the option-implied spot S_impl only gates and is reported, so a
+        # parity offset (quote noise in the close snapshot: spot_quote = S0 at 16:00) is not a jump at t = 0 and
+        # E_Q[R] is the carry over the days held (section 11, A2).
         simq = simlive.simulate(bpq, jq, vp.kind, vp, st["w"], st["s2"], st["q"], st["ratio"], st["mu_q"], H[ii],
-                                np.random.default_rng([SEED, seed_day, run_code, 3]), up=UP * S0 / Si, dn=DN * S0 / Si,
-                                kappa=kap, checkpoints=cps, s2_cap=st["cap"], lv=(lv[:, 0], lv[:, 1]), split=True)
+                                np.random.default_rng([SEED, seed_day, run_code, 3]), up=np.full(Jq, UP),
+                                dn=np.full(Jq, DN), kappa=kap, checkpoints=cps, s2_cap=st["cap"],
+                                lv=(lv[:, 0], lv[:, 1]), split=True)
         jk = np.repeat(np.arange(Jq), N_CAL)
         simk = simlive.simulate(bpq, jk, vp.kind, vp, st["w"], st["s2"], st["q"], st["ratio"], st["mu_q"], H[ii],
-                                np.random.default_rng([SEED, seed_day, run_code, 5]), up=UP * S0 / Si, dn=DN * S0 / Si,
-                                kappa=kap0, s2_cap=st["cap"], split=True)
+                                np.random.default_rng([SEED, seed_day, run_code, 5]), up=np.full(Jq, UP),
+                                dn=np.full(Jq, DN), kappa=kap0, s2_cap=st["cap"], split=True)
         for i, n in enumerate(qb):
             sl = slice(i * n_paths, (i + 1) * n_paths)
             slk = slice(i * N_CAL, (i + 1) * N_CAL)
-            scale = Si[i] / S0[i]
-            ep = 1.0 + simq["ret"][sl]                              # exit price in path units (start = S_impl)
+            ep = 1.0 + simq["ret"][sl]                              # exit price / S0
             mart = ep * np.exp(-st["mu_q"][i] * simq["eday"][sl])
-            out[n]["Q"] = {"etype": simq["etype"][sl], "eday": simq["eday"][sl], "ret": ep * scale - 1.0,
+            out[n]["Q"] = {"etype": simq["etype"][sl], "eday": simq["eday"][sl], "ret": ep - 1.0,
                            "cv": mart - 1.0,
-                           "low1": simq["low1"][sl] * scale, "cpf": simq["cp"][sl, 0] * scale,
+                           "low1": simq["low1"][sl], "cpf": simq["cp"][sl, 0],
                            "mart_err": float(mart.mean() - 1.0), "mart_se": float(mart.std() / math.sqrt(len(mart))),
                            "lv": [float(x) for x in lv[i]], "kappa": [round(float(k), 4) for k in kint[i]],
                            "kappa0": [round(float(k), 4) for k in kint0[i]], "stats": qstats[i],
@@ -877,9 +935,26 @@ def name_seed(name: str) -> int:
     return zlib.crc32(name.encode()) & 0x7FFFFFFF
 
 
-def q_gate(stt: dict, s_impl, s0: float) -> list:
+def q_carry(front: tuple, last: tuple) -> tuple[float, str]:
+    """Q's carry per session from the chosen expiries (n, Expiry) (Amendment A9). With parity forwards at both the
+    front and the last expiry it is log(F_last / (F_front D_front)) / n_last: both forwards are in the option
+    market's own frame, so a quote offset common to them cancels. A rate forward (chains: F = spot / D, flag
+    forward_from_rate) is in the quote's frame instead; mixing it with the other expiry's parity spot would turn
+    that parity offset into drift (AI 2026-12-10: a +2.1% offset gave -14%/yr). Then the carry is the rate's,
+    -log(D_last) / n_last, which needs no spot."""
+    (n0, e0), (n1, e1) = front, last
+    if "forward_from_rate" in e0.flags or "forward_from_rate" in e1.flags:
+        return -math.log(e1.D) / n1, "rate"
+    return math.log(e1.F / (e0.F * e0.D)) / n1, "parity"
+
+
+def q_gate(stt: dict, s_impl, s0: float, fwd_spots=()) -> list:
     """Amendment A4: reasons to withhold the market (Q) column for a name: a poor smile fit, an option-implied
-    spot more than 3% from the quote, fewer than 6 usable quotes, or an implied-vol RMSE above 15 points."""
+    spot more than 3% from the quote, fewer than 6 usable quotes, or an implied-vol RMSE above 15 points.
+    Amendment A9 adds: any later chosen pre-event expiry whose parity spot F x D is more than 3% from S0 (its
+    forward sets Q's carry and its quotes enter the fit; stale quotes, e.g. ZS's Jan-8 expiry 13.6% off on
+    2026-12-10), and an ATM-straddle match error above 10% after the kappa fixed point (a calendar inversion
+    the engine cannot fit)."""
     def bad(x):
         return x is None or not np.isfinite(x)
     why = []
@@ -887,6 +962,10 @@ def q_gate(stt: dict, s_impl, s0: float) -> list:
         why.append("smile_fit")
     if bad(s_impl) or abs(s_impl / s0 - 1) > Q_GATE["spot_mismatch"]:
         why.append("spot")
+    if any(bad(x) or abs(x / s0 - 1) > Q_GATE["spot_mismatch"] for x in fwd_spots):
+        why.append("forward")
+    if bad(stt.get("kappa_err")) or stt["kappa_err"] > Q_GATE["kappa_err"]:
+        why.append("straddle_fit")
     if bad(stt.get("n_quotes")) or stt["n_quotes"] < Q_GATE["min_quotes"]:
         why.append("few_quotes")
     if bad(stt.get("iv_rmse")) or stt["iv_rmse"] > Q_GATE["iv_rmse"]:
@@ -967,7 +1046,7 @@ def assemble(rows: dict, res: dict, names: list, qin: dict, m1: dict | None = No
                 fl.append("q_martingale_check")
             if np.isfinite(stt["z_rms"]) and stt["z_rms"] > 3.0:
                 fl.append("q_smile_fit_poor")
-            why = q_gate(stt, r.get("S_impl"), r["S0"])
+            why = q_gate(stt, r.get("S_impl"), r["S0"], [e.F * e.D for _, e in qin[nm]["pre"][1:]])
             if why:
                 fl.append("q_suppressed:" + "+".join(why))
             if np.isfinite(r["sig_mad"]):
@@ -979,7 +1058,8 @@ def assemble(rows: dict, res: dict, names: list, qin: dict, m1: dict | None = No
                         rec["front_level"] = r["S0"] * lvl
                         rec["p_front_le"] = float((R["K1"]["cpf"] <= lvl).mean())
                         rec["q_front_le"] = float(np.clip(cv_mean(Q["cpf"] <= lvl, Q.get("cv")), 0, 1))
-                        rec["q_front_le_smile"] = smile_cdf(qin[nm]["pre"][0][1], r["S0"] * lvl)
+                        # the smile-only number at the same moneyness (A9: level x the implied spot, not x S0)
+                        rec["q_front_le_smile"] = smile_cdf(qin[nm]["pre"][0][1], qin[nm]["S_impl"] * lvl)
         rec["flags"] = ";".join(x for x in fl if x)
         recs.append(rec)
     df = pd.DataFrame(recs)
@@ -1017,6 +1097,26 @@ def _num(v):
     return v if isinstance(v, (float, int, np.floating, np.integer)) and np.isfinite(v) else np.nan
 
 
+def drop_resolution(evn: str, r: dict, t0: pd.Timestamp) -> tuple[str, str]:
+    """(exit_day, detail) of a drop row: the session it resolves on and its threshold, relative to the origin's
+    official close as the scorer applies it (Amendment A9; the rows used to carry the exit rule's exit day)."""
+    sm = r.get("sig_mad")
+    s0 = r.get("S0")
+    if evn == "x3_next_session":
+        nxt = r.get("next_session")
+        if not isinstance(nxt, pd.Timestamp) or not (isinstance(sm, (float, np.floating)) and np.isfinite(sm)):
+            return "", ""
+        thr = math.exp(-X3 * sm)
+        return (f"{nxt:%Y-%m-%d}", f"resolves: low({nxt:%Y-%m-%d}) <= close({t0:%Y-%m-%d}) x {thr:.6f} "
+                f"(3 sigma_MAD, sigma_MAD {sm:.6f}); at S0 {s0:.4f}: {s0 * thr:.4f}")
+    fe, lvl = r.get("front_expiry"), r.get("front_level")
+    if not isinstance(fe, pd.Timestamp) or not (isinstance(lvl, (float, np.floating)) and np.isfinite(lvl)):
+        return "", ""
+    rel = lvl / s0
+    return (f"{fe:%Y-%m-%d}", f"resolves: close({fe:%Y-%m-%d}) <= close({t0:%Y-%m-%d}) x {rel:.6f} "
+            f"(front expiry, {int(r.get('n_front') or 0)} sessions; 3 sigma_MAD x sqrt(n)); at S0 {s0:.4f}: {lvl:.4f}")
+
+
 def write_run(run_id: str, t0, now, a, wide: pd.DataFrame, call_rows: list, manifest: dict) -> Path:
     RUNS.mkdir(parents=True, exist_ok=True)
     fe = manifest["fit"]["fit_end"]
@@ -1027,7 +1127,10 @@ def write_run(run_id: str, t0, now, a, wide: pd.DataFrame, call_rows: list, mani
     tidy = []
     for r in wide.to_dict("records"):
         qok = "q_suppressed" not in str(r.get("flags", ""))
-        common = dict(base, key=r["name"], horizon_sessions=r.get("H"), S0=r.get("S0"), flags=r.get("flags", ""),
+        fl = str(r.get("flags", "") or "")
+        if r.get("b0_post_event") in (True,) and qok:    # the owner column's expiry is after the reaction (A9)
+            fl = ";".join(x for x in (fl, "b0_post_event") if x)
+        common = dict(base, key=r["name"], horizon_sessions=r.get("H"), S0=r.get("S0"), flags=fl,
                       exit_day=f"{r['exit_day']:%Y-%m-%d}" if isinstance(r.get("exit_day"), pd.Timestamp) else "")
         for evn, pc, qc, bc, kc, unit in EXIT_EVENTS:
             pv, qv = _num(r.get(pc, np.nan)), _num(r.get(qc, np.nan)) if qok else np.nan
@@ -1041,19 +1144,24 @@ def write_run(run_id: str, t0, now, a, wide: pd.DataFrame, call_rows: list, mani
             pv, qv = _num(r.get(pc, np.nan)), _num(r.get(qc, np.nan)) if qok else np.nan
             if not np.isfinite(pv):
                 continue
+            # the smile-only 'other' number comes from the same chain as Q: withheld with it (A9)
+            ov = _num(r.get(oc, np.nan)) if (qok or oc != "q_front_le_smile") else np.nan
+            ex_d, det = drop_resolution(evn, r, t0)
             tidy.append(dict(common, section="drop", event=evn, model=pv, market=qv, gap=pv - qv, owner=np.nan,
-                             other=_num(r.get(oc, np.nan)), other_name=on, unit=unit, model_engine="K1",
-                             market_method="rnfhs" if np.isfinite(qv) else "none",
+                             other=ov, other_name=on, unit=unit, model_engine="K1",
+                             market_method="rnfhs" if np.isfinite(qv) else "none", exit_day=ex_d, detail=det,
                              horizon_sessions=1 if evn == "x3_next_session" else r.get("n_front")))
     for c in call_rows:
         tidy.append(dict(base, **c))
     tdf = pd.DataFrame(tidy)
     fn = RUNS / f"{run_id}.csv"
     tdf.to_csv(fn, index=False, float_format="%.6g")
-    wide.to_csv(RUNS / f"{run_id}.wide.csv", index=False, float_format="%.6g")
+    wfn = RUNS / f"{run_id}.wide.csv"
+    wide.to_csv(wfn, index=False, float_format="%.6g")
     manifest = dict(manifest, run=run_id, origin=f"{t0:%Y-%m-%d}", asof_ny=f"{now:%Y-%m-%d %H:%M:%S}",
                     model_version=model_version, n_rows=int(len(tdf)), n_names=int(wide["name"].nunique()),
-                    code=code_state(), csv_sha256=hashlib.sha256(fn.read_bytes()).hexdigest())
+                    code=code_state(), csv_sha256=hashlib.sha256(fn.read_bytes()).hexdigest(),
+                    wide_csv_sha256=hashlib.sha256(wfn.read_bytes()).hexdigest())
     json.dump(manifest, open(RUNS / f"{run_id}.manifest.json", "w"), indent=1, default=str)
     return fn
 

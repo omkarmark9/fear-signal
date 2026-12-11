@@ -9,9 +9,10 @@ in the evening of each session:
   - every name live.py prices (the universe + SMH): the expiries live.py's plan uses (pre-event expiries for Q, the
     expiry nearest the exit for B0, the SMH call's monthly expiries);
   - every event in events.py's window (TGTX included): the first expiry on or after its reaction session;
+  - SPY, for pressure.py's C9 rows: the expiries its 21-session plan uses (Amendment A9);
 
 into data/raw/edge/chains/<t0>_close/ in live.py's archive format (<name>_<YYYYMMDD>_C.parquet, _P.parquet,
-<name>_meta.json), then writes _complete.json. The next am run (same t0) reads it: edgerun passes live
+<name>_meta.json), then writes _complete.json. The next am run (same t0) reads it: edgerun passes live and pressure
 --replay <t0>_close and events --chains <t0>_close. Nothing is committed (data/raw is git-ignored).
 
   python -m research.edge.snapshot                 the record: after 16:30 ET on a session day (t0 = today)
@@ -69,6 +70,10 @@ def plan_targets(t0: pd.Timestamp, now: pd.Timestamp) -> tuple[dict, dict, dict]
         H, exit_day = live.horizon(t0, rep, fut)
         if H >= 1:
             rows[nm] = {"H": H, "exit_day": exit_day, "react": live.reaction_session_of(rep, fut)}
+    # pressure.py's SPY block (C9 and the touch ladder) plans max(HS) sessions with no event; the am run's pressure
+    # part replays it from this snapshot (Amendment A9)
+    from .pressure import HS
+    rows["SPY"] = {"H": max(HS), "exit_day": fut[max(HS) - 1], "react": None}
     sf = evm.session_frame(t0, "am", now)
     evs = evm.build_events(sf, universe + ["TGTX"], nxt)
     by_name = {}
