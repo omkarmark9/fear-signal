@@ -400,7 +400,7 @@ def fetch_plans(names: list, plans_fn, pacer: chains.Pacer, run_id: str) -> dict
         rec = {"error": None}
         try:
             t = yf.Ticker(nm)
-            exps = [pd.Timestamp(e) for e in pacer.call(lambda: list(t.options))]
+            exps = chains.yahoo_expiries(t, pacer)
             plan = plans_fn(nm, exps)
             need = sorted({e for _, e in plan["pre"]} | ({plan["b0"]} if plan["b0"] is not None else set())
                           | set(plan["extra"].values()))
@@ -425,7 +425,8 @@ def fetch_plans(names: list, plans_fn, pacer: chains.Pacer, run_id: str) -> dict
 
 
 def replay_plans(names: list, plans_fn, run_dir: str, t0: pd.Timestamp, S0: dict) -> dict:
-    """Development only: the same inputs from an archived run's chains (data/raw/edge/chains/<run>/)."""
+    """The same inputs from archived chains (data/raw/edge/chains/<run>/): the am record run's evening close
+    snapshot (snapshot.py, Amendment A7), or an earlier run's chains in development."""
     cdir = CHAIN_DIR / run_dir
     out = {}
     for nm in names:
@@ -600,7 +601,8 @@ def main(argv=None):
     ap.add_argument("--tag", default="", help="suffix for test runs (not the record)")
     ap.add_argument("--spacing", type=float, default=1.0)
     ap.add_argument("--no-call", action="store_true")
-    ap.add_argument("--replay", default=None, help="development: reuse an archived run's chains")
+    ap.add_argument("--replay", default=None, help="reuse archived chains: the am record run reads the evening "
+                    "close snapshot <t0>_close (snapshot.py); otherwise development only")
     a = ap.parse_args(argv)
     T_START = time.time()
     timings = {}
@@ -771,7 +773,8 @@ def main(argv=None):
     out = write_run(run_id, t0, now, a, wide, call_rows, {
         "engine": ENGINE, "fit": meta, "fit_sha256": fit_sha, "fit_params": vp.to_json() | {"target": None, "rv_ratio": None},
         "r_f": r_f, "bars": binfo, "earnings": einfo, "flags": flags_run, "timings": timings,
-        "paths": a.paths, "n_cal": N_CAL, "seconds": round(time.time() - T_START, 1)})
+        "paths": a.paths, "n_cal": N_CAL, "seconds": round(time.time() - T_START, 1),
+        "chains_source": f"archive:{a.replay}" if a.replay else "yahoo_live"})
     log(f"wrote {out}")
     return out
 

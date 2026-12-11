@@ -1,0 +1,1416 @@
+{
+ "n_events": 1576,
+ "names": 135,
+ "period": [
+  "2024-01-01",
+  "2026-11-27"
+ ],
+ "refit": "monthly, events strictly before the month",
+ "untimed_reports_dropped": 0,
+ "selection": {
+  "rule": "highest mean log score on 2024-2025 reactions among m1 (DL weight), m2, m2raw, pool and the mixture with prior strength k0 in K0_GRID (w = n/(n + k0)); 2026 = confirmation",
+  "selected": "k60",
+  "selected_live": "k60",
+  "ls_2024_25": {
+   "m1": 0.623,
+   "m2": 0.2753,
+   "m2raw": 0.2777,
+   "pool": 0.6908,
+   "own": -1.2901,
+   "base": 0.6282,
+   "k5": 0.655,
+   "k20": 0.7026,
+   "k60": 0.7043,
+   "k200": 0.6976,
+   "k1000": 0.6926
+  },
+  "ls_2026": {
+   "m1": 0.6497,
+   "m2": 0.5308,
+   "m2raw": 0.5407,
+   "pool": 0.665,
+   "own": -0.2037,
+   "base": 0.5683,
+   "k5": 0.6476,
+   "k20": 0.6758,
+   "k60": 0.6771,
+   "k200": 0.671,
+   "k1000": 0.6664
+  },
+  "n_2024_25": 1055,
+  "n_2026": 521
+ },
+ "models": {
+  "m1": {
+   "mean_log_score": 0.6318362655851564,
+   "cov90": 0.8508883248730964,
+   "cov50": 0.4486040609137056,
+   "pit_hist_10": [
+    199,
+    184,
+    178,
+    149,
+    144,
+    140,
+    129,
+    127,
+    141,
+    185
+   ],
+   "pit_chi2_p_naive": 1.0644742610624486e-05,
+   "cov90_2026": 0.8944337811900192,
+   "cov50_2026": 0.4894433781190019
+  },
+  "m2": {
+   "mean_log_score": 0.35978766317270916,
+   "cov90": 0.8559644670050761,
+   "cov50": 0.5,
+   "pit_hist_10": [
+    164,
+    151,
+    169,
+    176,
+    161,
+    144,
+    142,
+    120,
+    140,
+    209
+   ],
+   "pit_chi2_p_naive": 8.932222228765762e-05,
+   "cov90_2026": 0.8867562380038387,
+   "cov50_2026": 0.5239923224568138
+  },
+  "m2raw": {
+   "mean_log_score": 0.36462241134956713,
+   "cov90": 0.8578680203045685,
+   "cov50": 0.4796954314720812,
+   "pit_hist_10": [
+    184,
+    160,
+    196,
+    167,
+    155,
+    143,
+    142,
+    109,
+    130,
+    190
+   ],
+   "pit_chi2_p_naive": 1.5383685314829854e-06,
+   "cov90_2026": 0.8848368522072937,
+   "cov50_2026": 0.5143953934740882
+  },
+  "pool": {
+   "mean_log_score": 0.6822586476654448,
+   "cov90": 0.8978426395939086,
+   "cov50": 0.49555837563451777,
+   "pit_hist_10": [
+    175,
+    185,
+    164,
+    182,
+    154,
+    138,
+    152,
+    133,
+    125,
+    168
+   ],
+   "pit_chi2_p_naive": 0.0033084819924911295,
+   "cov90_2026": 0.9155470249520153,
+   "cov50_2026": 0.5374280230326296
+  },
+  "own": {
+   "mean_log_score": -0.9309458836551482,
+   "cov90": 0.8045685279187818,
+   "cov50": 0.42956852791878175,
+   "pit_hist_10": [
+    221,
+    173,
+    176,
+    140,
+    138,
+    147,
+    121,
+    111,
+    140,
+    209
+   ],
+   "pit_chi2_p_naive": 1.3902871646488067e-12,
+   "cov90_2026": 0.8502879078694817,
+   "cov50_2026": 0.47024952015355087
+  },
+  "base": {
+   "mean_log_score": 0.6084295540128832,
+   "cov90": 0.8369289340101523,
+   "cov50": 0.4543147208121827,
+   "pit_hist_10": [
+    187,
+    153,
+    170,
+    168,
+    135,
+    124,
+    125,
+    138,
+    158,
+    218
+   ],
+   "pit_chi2_p_naive": 1.0701589467600062e-07,
+   "cov90_2026": 0.8234165067178503,
+   "cov50_2026": 0.4510556621880998
+  },
+  "k5": {
+   "mean_log_score": 0.6525601064758022,
+   "cov90": 0.8610406091370558,
+   "cov50": 0.45114213197969544,
+   "pit_hist_10": [
+    193,
+    189,
+    178,
+    148,
+    146,
+    142,
+    126,
+    130,
+    140,
+    184
+   ],
+   "pit_chi2_p_naive": 2.2433114327725103e-05,
+   "cov90_2026": 0.8944337811900192,
+   "cov50_2026": 0.4894433781190019
+  },
+  "k20": {
+   "mean_log_score": 0.6937205762486467,
+   "cov90": 0.8902284263959391,
+   "cov50": 0.47906091370558374,
+   "pit_hist_10": [
+    178,
+    188,
+    180,
+    165,
+    140,
+    150,
+    130,
+    140,
+    136,
+    169
+   ],
+   "pit_chi2_p_naive": 0.0030249902914856156,
+   "cov90_2026": 0.9021113243761996,
+   "cov50_2026": 0.5220729366602687
+  },
+  "k60": {
+   "mean_log_score": 0.6953190954023383,
+   "cov90": 0.9060913705583756,
+   "cov50": 0.4873096446700508,
+   "pit_hist_10": [
+    170,
+    187,
+    183,
+    168,
+    147,
+    142,
+    147,
+    132,
+    136,
+    164
+   ],
+   "pit_chi2_p_naive": 0.010277535010946689,
+   "cov90_2026": 0.9155470249520153,
+   "cov50_2026": 0.527831094049904
+  },
+  "k200": {
+   "mean_log_score": 0.6887749288484031,
+   "cov90": 0.9016497461928934,
+   "cov50": 0.49428934010152287,
+   "pit_hist_10": [
+    174,
+    186,
+    170,
+    177,
+    155,
+    136,
+    150,
+    134,
+    129,
+    165
+   ],
+   "pit_chi2_p_naive": 0.007084410496969416,
+   "cov90_2026": 0.9174664107485605,
+   "cov50_2026": 0.5393474088291746
+  },
+  "k1000": {
+   "mean_log_score": 0.6839482706807382,
+   "cov90": 0.8984771573604061,
+   "cov50": 0.4936548223350254,
+   "pit_hist_10": [
+    176,
+    183,
+    167,
+    181,
+    154,
+    135,
+    154,
+    134,
+    124,
+    168
+   ],
+   "pit_chi2_p_naive": 0.0028990437088842625,
+   "cov90_2026": 0.9155470249520153,
+   "cov50_2026": 0.5335892514395394
+  }
+ },
+ "log_score_diff": {
+  "m2_minus_base": {
+   "mean": -0.24864189084017402,
+   "se_clustered_by_date": 0.11209684926504718,
+   "t": -2.2180988356976314
+  },
+  "m2_minus_pool": {
+   "mean": -0.3224709844927356,
+   "se_clustered_by_date": 0.13605034719014894,
+   "t": -2.3702327201123445
+  },
+  "m2_minus_m1": {
+   "mean": -0.27204860241244705,
+   "se_clustered_by_date": 0.1352098088422312,
+   "t": -2.0120478295319937
+  },
+  "m1_minus_base": {
+   "mean": 0.02340671157227303,
+   "se_clustered_by_date": 0.033181903025924823,
+   "t": 0.7054059423290312
+  },
+  "m1_minus_pool": {
+   "mean": -0.050422382080288486,
+   "se_clustered_by_date": 0.013621647222732503,
+   "t": -3.7016361718824307
+  },
+  "m2raw_minus_m2": {
+   "mean": 0.004834748176857962,
+   "se_clustered_by_date": 0.009523234281707996,
+   "t": 0.5076792226086921
+  },
+  "k60_minus_base": {
+   "mean": 0.08688954138945497,
+   "se_clustered_by_date": 0.03345387633901223,
+   "t": 2.5972936741004435
+  }
+ },
+ "log_score_diff_2026": {
+  "k60_minus_base": {
+   "mean": 0.10878028240217691,
+   "se_clustered_by_date": 0.047807262675655215,
+   "t": 2.2753924051286636
+  },
+  "k60_minus_pool": {
+   "mean": 0.012121511776139494,
+   "se_clustered_by_date": 0.0054766947974545215,
+   "t": 2.213289625299802
+  },
+  "k60_minus_m1": {
+   "mean": 0.027419007484229728,
+   "se_clustered_by_date": 0.013345343812136392,
+   "t": 2.0545748292595207
+  }
+ },
+ "by_year": {
+  "2024": {
+   "n": 510,
+   "m1_ls": 0.5179,
+   "m2_ls": 0.2802,
+   "m2raw_ls": 0.3101,
+   "pool_ls": 0.6246,
+   "own_ls": -0.8691,
+   "base_ls": 0.6066,
+   "k5_ls": 0.5757,
+   "k20_ls": 0.638,
+   "k60_ls": 0.6406,
+   "k200_ls": 0.633,
+   "k1000_ls": 0.627,
+   "k60_cov90": 0.8509803921568627,
+   "k60_cov50": 0.3627450980392157
+  },
+  "2025": {
+   "n": 545,
+   "m1_ls": 0.7214,
+   "m2_ls": 0.2707,
+   "m2raw_ls": 0.2473,
+   "pool_ls": 0.7527,
+   "own_ls": -1.6841,
+   "base_ls": 0.6485,
+   "k5_ls": 0.7292,
+   "k20_ls": 0.763,
+   "k60_ls": 0.764,
+   "k200_ls": 0.758,
+   "k1000_ls": 0.754,
+   "k60_cov90": 0.9486238532110092,
+   "k60_cov50": 0.5651376146788991
+  },
+  "2026": {
+   "n": 521,
+   "m1_ls": 0.6497,
+   "m2_ls": 0.5308,
+   "m2raw_ls": 0.5407,
+   "pool_ls": 0.665,
+   "own_ls": -0.2037,
+   "base_ls": 0.5683,
+   "k5_ls": 0.6476,
+   "k20_ls": 0.6758,
+   "k60_ls": 0.6771,
+   "k200_ls": 0.671,
+   "k1000_ls": 0.6664,
+   "k60_cov90": 0.9155470249520153,
+   "k60_cov50": 0.527831094049904
+  }
+ },
+ "tgtx_events": {
+  "n": 15,
+  "cov90": 0.9333333333333333,
+  "ls_minus_base": 0.17782459834148778,
+  "pit": [
+   0.146,
+   0.871,
+   0.774,
+   0.916,
+   0.172,
+   0.646,
+   0.839,
+   0.1,
+   0.043,
+   0.34,
+   0.703,
+   0.64,
+   0.942,
+   0.087,
+   0.7
+  ]
+ },
+ "mu_events": {
+  "n": 11,
+  "pit": [
+   0.957,
+   0.132,
+   0.894,
+   0.038,
+   0.214,
+   0.447,
+   0.381,
+   0.743,
+   0.364,
+   0.79,
+   0.557
+  ],
+  "in90": 9
+ },
+ "mean_shrink_weight_dl_m1": 0.7431470235191473,
+ "mean_shrink_weight_k60": 0.17320605774257078,
+ "beta_by_month": {
+  "2024-01": 0.256,
+  "2024-02": 0.236,
+  "2024-03": 0.189,
+  "2024-04": 0.218,
+  "2024-05": 0.222,
+  "2024-06": 0.303,
+  "2024-07": 0.309,
+  "2024-08": 0.343,
+  "2024-09": 0.402,
+  "2024-10": 0.411,
+  "2024-11": 0.441,
+  "2024-12": 0.445,
+  "2025-01": 0.425,
+  "2025-02": 0.41,
+  "2025-03": 0.411,
+  "2025-04": 0.403,
+  "2025-05": 0.382,
+  "2025-06": 0.28,
+  "2025-07": 0.269,
+  "2025-08": 0.232,
+  "2025-09": 0.233,
+  "2025-10": 0.232,
+  "2025-11": 0.244,
+  "2025-12": 0.26,
+  "2026-01": 0.261,
+  "2026-02": 0.275,
+  "2026-03": 0.235,
+  "2026-04": 0.229,
+  "2026-05": 0.243,
+  "2026-06": 0.281,
+  "2026-07": 0.272,
+  "2026-08": 0.277,
+  "2026-09": 0.273,
+  "2026-10": 0.262,
+  "2026-11": 0.281
+ },
+ "by_vol_regime_sd63_over_sd252": {
+  "calm": {
+   "n": 526,
+   "m1_cov90": 0.8574144486692015,
+   "k60_cov90": 0.903041825095057,
+   "base_cov90": 0.8365019011406845,
+   "k60_minus_base_ls": 0.08010691859158782
+  },
+  "mid": {
+   "n": 525,
+   "m1_cov90": 0.8285714285714286,
+   "k60_cov90": 0.8990476190476191,
+   "base_cov90": 0.8495238095238096,
+   "k60_minus_base_ls": 0.06656466002237364
+  },
+  "stressed": {
+   "n": 525,
+   "m1_cov90": 0.8666666666666667,
+   "k60_cov90": 0.9161904761904762,
+   "base_cov90": 0.8247619047619048,
+   "k60_minus_base_ls": 0.11400996483592321
+  }
+ },
+ "window_check": {
+  "design": "for every test reaction 2024-01..2026-11 and h in WIN_H, origin = h sessions before the reaction, window end = last session on/before the Friday of the reaction week (weekly-expiry proxy); predictive of the window log return from inputs as of the origin (sd63/sd252 at the origin, reaction predictive k60 fitted on reactions before the month, non-event pools ending 100 days before the month, GJR persistence of the production fit); N_VAL draws, KDE log score; baseline normal with variance (nW-1) sd63^2 + (pi/2) mean|r_event|^2",
+  "variants_described": {
+   "norm": "first version: mean of S_T/S_0 forced to exp(drift nW/252)",
+   "comp": "event day empirical, non-event days compensated (E exp = 1) plus drift",
+   "unit": "as comp with the non-event pool rescaled to unit variance"
+  },
+  "selection": {
+   "rule": "highest mean window log score on 2024-2025 windows; 2026 = confirmation",
+   "selected": "comp",
+   "selected_live": "comp",
+   "ls_2024_25": {
+    "norm": 0.2343,
+    "comp": 0.2529,
+    "unit": 0.2515,
+    "base": 0.2476
+   },
+   "ls_2026": {
+    "norm": -0.0156,
+    "comp": -0.013,
+    "unit": -0.0219,
+    "base": -0.0358
+   },
+   "n_2024_25": 3157,
+   "n_2026": 1563
+  },
+  "variants": {
+   "norm": {
+    "n": 4720,
+    "mean_log_score": 0.1515,
+    "cov90": 0.879,
+    "cov50": 0.496,
+    "mean_pit": 0.548,
+    "median_bias_realized_minus_model_median": 0.0256,
+    "pit_hist_10": [
+     338,
+     365,
+     447,
+     448,
+     473,
+     473,
+     491,
+     520,
+     496,
+     669
+    ],
+    "by_h": {
+     "5": {
+      "n": 1576,
+      "mean_log_score": 0.4777,
+      "cov90": 0.887,
+      "cov50": 0.496,
+      "mean_pit": 0.534,
+      "median_bias_realized_minus_model_median": 0.0149
+     },
+     "20": {
+      "n": 1574,
+      "mean_log_score": 0.1141,
+      "cov90": 0.866,
+      "cov50": 0.487,
+      "mean_pit": 0.539,
+      "median_bias_realized_minus_model_median": 0.0208
+     },
+     "45": {
+      "n": 1570,
+      "mean_log_score": -0.1383,
+      "cov90": 0.883,
+      "cov50": 0.504,
+      "mean_pit": 0.57,
+      "median_bias_realized_minus_model_median": 0.053
+     }
+    },
+    "by_year": {
+     "2024": {
+      "n": 1526,
+      "mean_log_score": 0.2143,
+      "cov90": 0.84,
+      "cov50": 0.453,
+      "mean_pit": 0.565,
+      "median_bias_realized_minus_model_median": 0.0312
+     },
+     "2025": {
+      "n": 1631,
+      "mean_log_score": 0.2531,
+      "cov90": 0.927,
+      "cov50": 0.533,
+      "mean_pit": 0.556,
+      "median_bias_realized_minus_model_median": 0.0394
+     },
+     "2026": {
+      "n": 1563,
+      "mean_log_score": -0.0156,
+      "cov90": 0.866,
+      "cov50": 0.498,
+      "mean_pit": 0.523,
+      "median_bias_realized_minus_model_median": 0.0057
+     }
+    },
+    "y2026": {
+     "n": 1563,
+     "mean_log_score": -0.0156,
+     "cov90": 0.866,
+     "cov50": 0.498,
+     "mean_pit": 0.523,
+     "median_bias_realized_minus_model_median": 0.0057
+    }
+   },
+   "comp": {
+    "n": 4720,
+    "mean_log_score": 0.1649,
+    "cov90": 0.882,
+    "cov50": 0.498,
+    "mean_pit": 0.523,
+    "median_bias_realized_minus_model_median": 0.0103,
+    "pit_hist_10": [
+     389,
+     440,
+     449,
+     502,
+     469,
+     477,
+     467,
+     473,
+     455,
+     599
+    ],
+    "by_h": {
+     "5": {
+      "n": 1576,
+      "mean_log_score": 0.4876,
+      "cov90": 0.888,
+      "cov50": 0.493,
+      "mean_pit": 0.5,
+      "median_bias_realized_minus_model_median": -0.0029
+     },
+     "20": {
+      "n": 1574,
+      "mean_log_score": 0.1241,
+      "cov90": 0.868,
+      "cov50": 0.489,
+      "mean_pit": 0.516,
+      "median_bias_realized_minus_model_median": 0.0067
+     },
+     "45": {
+      "n": 1570,
+      "mean_log_score": -0.1183,
+      "cov90": 0.889,
+      "cov50": 0.513,
+      "mean_pit": 0.552,
+      "median_bias_realized_minus_model_median": 0.0403
+     }
+    },
+    "by_year": {
+     "2024": {
+      "n": 1526,
+      "mean_log_score": 0.2403,
+      "cov90": 0.843,
+      "cov50": 0.455,
+      "mean_pit": 0.54,
+      "median_bias_realized_minus_model_median": 0.018
+     },
+     "2025": {
+      "n": 1631,
+      "mean_log_score": 0.2647,
+      "cov90": 0.934,
+      "cov50": 0.545,
+      "mean_pit": 0.528,
+      "median_bias_realized_minus_model_median": 0.0202
+     },
+     "2026": {
+      "n": 1563,
+      "mean_log_score": -0.013,
+      "cov90": 0.866,
+      "cov50": 0.491,
+      "mean_pit": 0.5,
+      "median_bias_realized_minus_model_median": -0.0123
+     }
+    },
+    "y2026": {
+     "n": 1563,
+     "mean_log_score": -0.013,
+     "cov90": 0.866,
+     "cov50": 0.491,
+     "mean_pit": 0.5,
+     "median_bias_realized_minus_model_median": -0.0123
+    }
+   },
+   "unit": {
+    "n": 4720,
+    "mean_log_score": 0.161,
+    "cov90": 0.875,
+    "cov50": 0.486,
+    "mean_pit": 0.521,
+    "median_bias_realized_minus_model_median": 0.0092,
+    "pit_hist_10": [
+     413,
+     452,
+     461,
+     479,
+     455,
+     467,
+     456,
+     461,
+     456,
+     620
+    ],
+    "by_h": {
+     "5": {
+      "n": 1576,
+      "mean_log_score": 0.488,
+      "cov90": 0.885,
+      "cov50": 0.488,
+      "mean_pit": 0.499,
+      "median_bias_realized_minus_model_median": -0.0033
+     },
+     "20": {
+      "n": 1574,
+      "mean_log_score": 0.1168,
+      "cov90": 0.862,
+      "cov50": 0.474,
+      "mean_pit": 0.514,
+      "median_bias_realized_minus_model_median": 0.0054
+     },
+     "45": {
+      "n": 1570,
+      "mean_log_score": -0.1231,
+      "cov90": 0.88,
+      "cov50": 0.497,
+      "mean_pit": 0.55,
+      "median_bias_realized_minus_model_median": 0.0352
+     }
+    },
+    "by_year": {
+     "2024": {
+      "n": 1526,
+      "mean_log_score": 0.2339,
+      "cov90": 0.837,
+      "cov50": 0.448,
+      "mean_pit": 0.54,
+      "median_bias_realized_minus_model_median": 0.0183
+     },
+     "2025": {
+      "n": 1631,
+      "mean_log_score": 0.2679,
+      "cov90": 0.928,
+      "cov50": 0.532,
+      "mean_pit": 0.526,
+      "median_bias_realized_minus_model_median": 0.0167
+     },
+     "2026": {
+      "n": 1563,
+      "mean_log_score": -0.0219,
+      "cov90": 0.857,
+      "cov50": 0.476,
+      "mean_pit": 0.497,
+      "median_bias_realized_minus_model_median": -0.015
+     }
+    },
+    "y2026": {
+     "n": 1563,
+     "mean_log_score": -0.0219,
+     "cov90": 0.857,
+     "cov50": 0.476,
+     "mean_pit": 0.497,
+     "median_bias_realized_minus_model_median": -0.015
+    }
+   },
+   "base": {
+    "n": 4720,
+    "mean_log_score": 0.1538,
+    "cov90": 0.863,
+    "cov50": 0.49,
+    "mean_pit": 0.53,
+    "median_bias_realized_minus_model_median": 0.0156,
+    "pit_hist_10": [
+     433,
+     400,
+     430,
+     475,
+     452,
+     470,
+     474,
+     450,
+     451,
+     685
+    ],
+    "by_h": {
+     "5": {
+      "n": 1576,
+      "mean_log_score": 0.4725,
+      "cov90": 0.855,
+      "cov50": 0.496,
+      "mean_pit": 0.517,
+      "median_bias_realized_minus_model_median": 0.0047
+     },
+     "20": {
+      "n": 1574,
+      "mean_log_score": 0.1013,
+      "cov90": 0.858,
+      "cov50": 0.471,
+      "mean_pit": 0.522,
+      "median_bias_realized_minus_model_median": 0.0117
+     },
+     "45": {
+      "n": 1570,
+      "mean_log_score": -0.1136,
+      "cov90": 0.876,
+      "cov50": 0.503,
+      "mean_pit": 0.552,
+      "median_bias_realized_minus_model_median": 0.0349
+     }
+    },
+    "by_year": {
+     "2024": {
+      "n": 1526,
+      "mean_log_score": 0.2288,
+      "cov90": 0.846,
+      "cov50": 0.478,
+      "mean_pit": 0.555,
+      "median_bias_realized_minus_model_median": 0.0293
+     },
+     "2025": {
+      "n": 1631,
+      "mean_log_score": 0.2653,
+      "cov90": 0.904,
+      "cov50": 0.527,
+      "mean_pit": 0.536,
+      "median_bias_realized_minus_model_median": 0.0217
+     },
+     "2026": {
+      "n": 1563,
+      "mean_log_score": -0.0358,
+      "cov90": 0.836,
+      "cov50": 0.463,
+      "mean_pit": 0.499,
+      "median_bias_realized_minus_model_median": -0.0108
+     }
+    },
+    "y2026": {
+     "n": 1563,
+     "mean_log_score": -0.0358,
+     "cov90": 0.836,
+     "cov50": 0.463,
+     "mean_pit": 0.499,
+     "median_bias_realized_minus_model_median": -0.0108
+    }
+   }
+  },
+  "nW_max": 49,
+  "nW_q50": 21.0,
+  "ls_diff_clustered_by_reaction_date_and_h": {
+   "comp_minus_norm": {
+    "mean": 0.013312839429130368,
+    "se_clustered_by_date": 0.0028204826959414646,
+    "t": 4.720057119402607
+   },
+   "unit_minus_comp": {
+    "mean": -0.0039013155054555574,
+    "se_clustered_by_date": 0.0019252471946862933,
+    "t": -2.026397190045641
+   },
+   "comp_minus_base": {
+    "mean": 0.011095212996931674,
+    "se_clustered_by_date": 0.009106493647844455,
+    "t": 1.2183847511449104
+   }
+  },
+  "mean_sd_e": 1.051,
+  "note": "windows of different h for one event overlap (same reaction day), so the h groups are not independent; the clustered SE groups by (reaction date, h)"
+ },
+ "design_order": "Selection rules use 2024-2025 only, but this function prints 2024-25 and 2026 in one pass, and the variants were added while its output was being read: the window variant 'norm' was the first version, 'comp' and 'unit' were added after it; the reaction-model candidates (m1, m2, m2raw, pool, own, k0 grid) were all scored together. So 2026 is a second look at a period that was visible during design, not a clean holdout; the forward record (live rows scored after the fact) is the clean test.",
+ "calibration_by_year": {
+  "reaction_day": {
+   "2024": {
+    "n": 510,
+    "cov90": 0.851,
+    "cov50": 0.363
+   },
+   "2025": {
+    "n": 545,
+    "cov90": 0.949,
+    "cov50": 0.565
+   },
+   "2026": {
+    "n": 521,
+    "cov90": 0.916,
+    "cov50": 0.528
+   }
+  },
+  "window": {
+   "2024": {
+    "n": 1526,
+    "cov90": 0.843,
+    "cov50": 0.455
+   },
+   "2025": {
+    "n": 1631,
+    "cov90": 0.934,
+    "cov50": 0.545
+   },
+   "2026": {
+    "n": 1563,
+    "cov90": 0.866,
+    "cov50": 0.491
+   }
+  },
+  "note": "the pooled coverage (k60 reaction day, comp window) averages years that differ; a binomial sd for a 50% band on n events is sqrt(0.25/n), before clustering by date"
+ },
+ "mu_guide_realtime": {
+  "design": "predictive for guide i fitted on guides before i only (>= 3 observations; 4 for the regression); the live rows use the smallest scale inflation on GUIDE_INFL_GRID whose real-time 90% coverage reaches 0.85; chosen on the same errors, so the widened coverage is a calibration, not a test",
+  "lr": {
+   "infl": 1.25,
+   "n_realtime": 7,
+   "pits_unwidened": [
+    0.628,
+    0.753,
+    0.616,
+    0.984,
+    0.957,
+    0.617,
+    0.448
+   ],
+   "cov90_unwidened": 0.714,
+   "pits_widened": [
+    0.603,
+    0.711,
+    0.594,
+    0.968,
+    0.924,
+    0.594,
+    0.459
+   ],
+   "grid": {
+    "1.0": {
+     "cov90": 0.714,
+     "cov50": 0.571
+    },
+    "1.25": {
+     "cov90": 0.857,
+     "cov50": 0.714
+    },
+    "1.5": {
+     "cov90": 1.0,
+     "cov50": 0.714
+    },
+    "1.75": {
+     "cov90": 1.0,
+     "cov50": 0.714
+    },
+    "2.0": {
+     "cov90": 1.0,
+     "cov50": 0.714
+    },
+    "2.5": {
+     "cov90": 1.0,
+     "cov50": 0.714
+    },
+    "3.0": {
+     "cov90": 1.0,
+     "cov50": 0.857
+    }
+   },
+   "cov90_widened": 0.857
+  },
+  "rev2p": {
+   "infl": 1.25,
+   "n_realtime": 11,
+   "pits_unwidened": [
+    0.982,
+    0.443,
+    0.343,
+    0.137,
+    0.413,
+    0.78,
+    0.754,
+    0.921,
+    1.0,
+    0.93,
+    0.707
+   ],
+   "cov90_unwidened": 0.818,
+   "pits_widened": [
+    0.939,
+    0.444,
+    0.364,
+    0.14,
+    0.422,
+    0.773,
+    0.73,
+    0.876,
+    1.0,
+    0.923,
+    0.695
+   ],
+   "grid": {
+    "1.0": {
+     "cov90": 0.818,
+     "cov50": 0.364
+    },
+    "1.25": {
+     "cov90": 0.909,
+     "cov50": 0.455
+    },
+    "1.5": {
+     "cov90": 0.909,
+     "cov50": 0.455
+    },
+    "1.75": {
+     "cov90": 0.909,
+     "cov50": 0.455
+    },
+    "2.0": {
+     "cov90": 0.909,
+     "cov50": 0.545
+    },
+    "2.5": {
+     "cov90": 0.909,
+     "cov50": 0.636
+    },
+    "3.0": {
+     "cov90": 0.909,
+     "cov50": 0.727
+    }
+   },
+   "cov90_widened": 0.909
+  },
+  "gm": {
+   "infl": 1.5,
+   "n_realtime": 10,
+   "pits_unwidened": [
+    0.552,
+    0.798,
+    0.397,
+    0.993,
+    0.725,
+    0.112,
+    0.043,
+    0.399,
+    0.722,
+    0.984
+   ],
+   "cov90_unwidened": 0.7,
+   "pits_widened": [
+    0.535,
+    0.718,
+    0.431,
+    0.973,
+    0.656,
+    0.202,
+    0.114,
+    0.432,
+    0.653,
+    0.934
+   ],
+   "grid": {
+    "1.0": {
+     "cov90": 0.7,
+     "cov50": 0.5
+    },
+    "1.25": {
+     "cov90": 0.8,
+     "cov50": 0.5
+    },
+    "1.5": {
+     "cov90": 0.9,
+     "cov50": 0.6
+    },
+    "1.75": {
+     "cov90": 0.9,
+     "cov50": 0.6
+    },
+    "2.0": {
+     "cov90": 1.0,
+     "cov50": 0.7
+    },
+    "2.5": {
+     "cov90": 1.0,
+     "cov50": 0.7
+    },
+    "3.0": {
+     "cov90": 1.0,
+     "cov50": 0.8
+    }
+   },
+   "cov90_widened": 0.9
+  }
+ },
+ "mu": {
+  "loo_note": "leave-one-out is in-sample: each guide is predicted from all others, later ones included; the real-time coverage is in mu_guide_realtime",
+  "guide_vs_consensus_loo": {
+   "n": 10,
+   "cov90": 0.8,
+   "cov50": 0.6,
+   "rows": [
+    {
+     "date": "2024-03-20",
+     "x": 0.0903226382932857,
+     "pit": 0.4916773760374103,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "date": "2024-06-26",
+     "x": 0.0,
+     "pit": 0.24075263451267695,
+     "in90": true,
+     "in50": false
+    },
+    {
+     "date": "2024-12-18",
+     "x": -0.12869376076254646,
+     "pit": 0.03292173231777245,
+     "in90": false,
+     "in50": false
+    },
+    {
+     "date": "2025-03-20",
+     "x": 0.03468555798789011,
+     "pit": 0.33095970933740904,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "date": "2025-06-25",
+     "x": 0.079731229708084,
+     "pit": 0.46031798942832886,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "date": "2025-09-23",
+     "x": 0.04583453634379953,
+     "pit": 0.3620210448381822,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "date": "2025-12-17",
+     "x": 0.2752815592533259,
+     "pit": 0.9265997999533134,
+     "in90": true,
+     "in50": false
+    },
+    {
+     "date": "2026-03-18",
+     "x": 0.32106908848451804,
+     "pit": 0.9715760421124385,
+     "in90": false,
+     "in50": false
+    },
+    {
+     "date": "2026-06-24",
+     "x": 0.13742467591167237,
+     "pit": 0.6294902219101381,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "date": "2026-09-30",
+     "x": 0.07563509132794626,
+     "pit": 0.44823411692735204,
+     "in90": true,
+     "in50": true
+    }
+   ]
+  },
+  "fq_beat_vs_guide_loo": {
+   "n": 14,
+   "cov90": 0.9285714285714286,
+   "cov50": 0.5,
+   "rows": [
+    {
+     "q": "FQ3-23",
+     "b": 0.01405405405405391,
+     "pit": 0.183817176089962,
+     "in90": true,
+     "in50": false
+    },
+    {
+     "q": "FQ4-23",
+     "b": 0.028205128205128105,
+     "pit": 0.30535039633824,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "q": "FQ1-24",
+     "b": 0.07409090909090899,
+     "pit": 0.6462164768770234,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "q": "FQ2-24",
+     "b": 0.09886792452830195,
+     "pit": 0.7850028728762387,
+     "in90": true,
+     "in50": false
+    },
+    {
+     "q": "FQ3-24",
+     "b": 0.03196969696969698,
+     "pit": 0.3376807567221477,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "q": "FQ4-24",
+     "b": 0.019736842105263275,
+     "pit": 0.23452703906438443,
+     "in90": true,
+     "in50": false
+    },
+    {
+     "q": "FQ1-25",
+     "b": 0.001034482758620836,
+     "pit": 0.07499603056482465,
+     "in90": true,
+     "in50": false
+    },
+    {
+     "q": "FQ2-25",
+     "b": 0.01936708860759495,
+     "pit": 0.23119585643071267,
+     "in90": true,
+     "in50": false
+    },
+    {
+     "q": "FQ3-25",
+     "b": 0.05693181818181814,
+     "pit": 0.532382032262976,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "q": "FQ4-25",
+     "b": 0.057476635514018826,
+     "pit": 0.5362336111239616,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "q": "FQ1-26",
+     "b": 0.09143999999999997,
+     "pit": 0.7496299617854862,
+     "in90": true,
+     "in50": true
+    },
+    {
+     "q": "FQ2-26",
+     "b": 0.2759358288770053,
+     "pit": 0.9923145279362635,
+     "in90": false,
+     "in50": false
+    },
+    {
+     "q": "FQ3-26",
+     "b": 0.2374925373134329,
+     "pit": 0.9358905343447881,
+     "in90": true,
+     "in50": false
+    },
+    {
+     "q": "FQ4-26",
+     "b": 0.08457999999999988,
+     "pit": 0.7074949707317445,
+     "in90": true,
+     "in50": true
+    }
+   ]
+  },
+  "gm_regression": {
+   "beta": [
+    0.018347614648469252,
+    -0.8651277471060544
+   ],
+   "s": 0.07202552783153625,
+   "dof": 12,
+   "loo_cov90": 0.9285714285714286,
+   "loo_cov50": 0.5,
+   "loo_sign_hit": 0.9285714285714286,
+   "rows": [
+    {
+     "i": 0,
+     "g": 0.05264373348542173,
+     "d": -0.09077502463893358,
+     "pit": 0.1789,
+     "in90": true,
+     "in50": false,
+     "sign_ok": true
+    },
+    {
+     "i": 1,
+     "g": 0.12062798778861494,
+     "d": -0.06062462181643479,
+     "pit": 0.63805,
+     "in90": true,
+     "in50": true,
+     "sign_ok": true
+    },
+    {
+     "i": 2,
+     "g": 0.1861022796338605,
+     "d": -0.17848278048678898,
+     "pit": 0.31565,
+     "in90": true,
+     "in50": true,
+     "sign_ok": true
+    },
+    {
+     "i": 3,
+     "g": 0.21936282847430366,
+     "d": -0.16862271243579274,
+     "pit": 0.5166,
+     "in90": true,
+     "in50": true,
+     "sign_ok": true
+    },
+    {
+     "i": 4,
+     "g": 0.14107859825990543,
+     "d": -0.11523526357758468,
+     "pit": 0.4348,
+     "in90": true,
+     "in50": true,
+     "sign_ok": true
+    },
+    {
+     "i": 5,
+     "g": 0.13517477836825265,
+     "d": -0.07940677760441056,
+     "pit": 0.60415,
+     "in90": true,
+     "in50": true,
+     "sign_ok": true
+    },
+    {
+     "i": 6,
+     "g": -0.09646026618756176,
+     "d": 0.01639380977567645,
+     "pit": 0.08155,
+     "in90": true,
+     "in50": false,
+     "sign_ok": true
+    },
+    {
+     "i": 7,
+     "g": 0.10788896201118492,
+     "d": 0.0320027310861738,
+     "pit": 0.9386,
+     "in90": true,
+     "in50": false,
+     "sign_ok": false
+    },
+    {
+     "i": 8,
+     "g": 0.19549201998369936,
+     "d": -0.09059689535222654,
+     "pit": 0.79775,
+     "in90": true,
+     "in50": false,
+     "sign_ok": true
+    },
+    {
+     "i": 9,
+     "g": 0.1554849028403953,
+     "d": -0.178879212602982,
+     "pit": 0.1902,
+     "in90": true,
+     "in50": false,
+     "sign_ok": true
+    },
+    {
+     "i": 10,
+     "g": 0.4027948795522853,
+     "d": -0.4158278951437111,
+     "pit": 0.0993,
+     "in90": true,
+     "in50": false,
+     "sign_ok": true
+    },
+    {
+     "i": 11,
+     "g": 0.5830219149704798,
+     "d": -0.5212969236332861,
+     "pit": 0.2572,
+     "in90": true,
+     "in50": true,
+     "sign_ok": true
+    },
+    {
+     "i": 12,
+     "g": 0.4004775665971252,
+     "d": -0.30538164955118163,
+     "pit": 0.63185,
+     "in90": true,
+     "in50": true,
+     "sign_ok": true
+    },
+    {
+     "i": 13,
+     "g": 0.2070141693843266,
+     "d": -0.018018505502678694,
+     "pit": 0.98595,
+     "in90": false,
+     "in50": false,
+     "sign_ok": true
+    }
+   ]
+  }
+ },
+ "tgtx": {
+  "beat_vs_target_loo": {
+   "n": 4,
+   "cov90": 0.75,
+   "rows": [
+    {
+     "period": "Q4-24",
+     "b": 0.0780437044745057,
+     "pit": 0.9999999902102665,
+     "in90": false
+    },
+    {
+     "period": "Q4-25",
+     "b": 0.05241935483870974,
+     "pit": 0.6885562858303124,
+     "in90": true
+    },
+    {
+     "period": "Q1-26",
+     "b": 0.038933333333333486,
+     "pit": 0.40130582074761334,
+     "in90": true
+    },
+    {
+     "period": "Q2-26",
+     "b": 0.03499999999999992,
+     "pit": 0.30575796245376957,
+     "in90": true
+    }
+   ]
+  },
+  "note": "n = 4, leave-one-out (in-sample): coverage is uninformative; the threshold probability rests on the Laplace rule"
+ },
+ "live_comparison": "No historical option chains are stored, so the model-vs-market (P vs Q) comparison of move distributions starts with the first live run (2026-12-11). Base rates (facts_events.md 4.3): implied > realized in ~55-67% of earnings events (IVolatility 59.5% of 9,651 S&P 500 events; FlashAlpha 67% of 70), mean roughly fair (fat tails); Gao, Xing & Zhang (2018) find pre-announcement ATM straddles earn +3.34%.",
+ "runtime_s": 27.8
+}

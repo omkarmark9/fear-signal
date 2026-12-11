@@ -42,9 +42,9 @@ COLS = ["run", "origin", "asof_ny", "section", "key", "event", "horizon_sessions
 # a part still running at the deadline is stopped and left out: forecasts must be logged before the window opens
 # (am: before 09:30, the first session of its window; pm: before the origin's own close, its S0 when scored)
 DEFAULT_DEADLINE = {"am": "09:25", "pm": "15:50"}
-# parts in the record: asks 3 (events) and 4 (supply) join from the first run after their code is committed
-# with its own validation (Amendment A5); the scheduled runs use this default
-DEFAULT_PARTS = ("live", "pressure")
+# parts in the record (the scheduled runs use this default): asks 1+5 (live), 2 (pressure), and asks 4 (supply)
+# and 3 (events), which joined with their validated code (Amendments A5, A6)
+DEFAULT_PARTS = ("live", "pressure", "supply", "events")
 
 
 def ny_now() -> pd.Timestamp:
@@ -53,6 +53,23 @@ def ny_now() -> pd.Timestamp:
 
 def _sha(fn: Path) -> str:
     return hashlib.sha256(fn.read_bytes()).hexdigest() if fn.exists() else ""
+
+
+def market_coverage(df: pd.DataFrame) -> dict:
+    """How many rows carry a market value, per part: a low count means the option or prediction-market data was
+    unavailable (Yahoo rate limits; Yahoo blanks option bids and asks overnight), not that the market agrees."""
+    out = {}
+    sec, ev, mk = df["section"].astype(str), df["event"].astype(str), df["market"].notna()
+    t = (sec == "exit") & (ev == "target")
+    if t.any():
+        out["exits_target"] = f"{int((t & mk).sum())}/{int(t.sum())}"
+    st = (sec == "events.move") & (ev == "straddle_move")
+    if st.any():
+        out["events_straddle"] = f"{int((st & mk).sum())}/{int(st.sum())}"
+    sp = sec.str.startswith("supply")
+    if sp.any():
+        out["supply_rows_with_market"] = f"{int((sp & mk).sum())}/{int(sp.sum())}"
+    return out
 
 
 def _start(part: str, args: list, run_id: str) -> tuple[subprocess.Popen, Path]:
@@ -91,12 +108,29 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
         man["replaces_csv_sha256"] = prev
     procs = {}
     T = {}
+    # am: the option quotes as of t0's close come from the evening snapshot (snapshot.py, Amendment A7), because
+    # Yahoo blanks option bids and asks overnight; without a usable snapshot the parts fetch live and say so
+    snap = None
+    if run == "am":
+        from .snapshot import snapshot_dir, usable
+        ok, why = usable(t0)
+        man["chains_source"] = f"close_snapshot:{snapshot_dir(t0).name}" if ok else f"yahoo_live ({why})"
+        if ok:
+            snap = snapshot_dir(t0).name
+    else:
+        man["chains_source"] = "yahoo_live"
     if "live" in parts:
-        procs["live"] = _start("live", ["--run", run] + tagargs + (["--names", live_names] if live_names else []), run_id)
+        procs["live"] = _start("live", ["--run", run] + tagargs + (["--names", live_names] if live_names else [])
+                               + (["--replay", snap] if snap else []), run_id)
     if "pressure" in parts:
         procs["pressure"] = _start("pressure", ["--run", run] + tagargs, run_id)
     if "supply" in parts:
-        procs["supply"] = _start("supply", ["--origin", f"{t0:%Y-%m-%d}", "--run", run, "--out",
+        # supply's --origin is the information date, the New York date the run is made: its inputs are filtered to
+        # what was public by then (an am run is made the morning after t0, after Asian releases and with that
+        # morning's prediction-market quotes); t0 stays the file's origin
+        info_day = now.normalize()
+        man["supply_origin"] = f"{info_day:%Y-%m-%d}"
+        procs["supply"] = _start("supply", ["--origin", f"{info_day:%Y-%m-%d}", "--run", run, "--out",
                                             str(RUNS / f"{run_id}.supply.csv")], run_id)
     for k in procs:
         T[k] = time.time()
@@ -111,7 +145,9 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
         if not events_started and "live" not in procs:
             live_ok = status.get("live", {}).get("rc") == 0
             args = ["--origin", f"{t0:%Y-%m-%d}", "--run", run, "--out", str(RUNS / f"{run_id}.events.csv")]
-            if live_ok:
+            if snap:
+                args += ["--chains", snap]
+            elif live_ok:
                 args += ["--chains", run_id]
             procs["events"] = _start("events", args, run_id)
             T["events"] = time.time()
@@ -146,6 +182,19 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
             d["part"] = k
             frames.append(d)
         man["parts"][k] = st
+    # supply's own manifest says which sections failed and whether its validation file matches its code
+    smf = RUNS / f"{run_id}.supply.csv.manifest.json"
+    if "supply" in man["parts"] and smf.exists():
+        try:
+            sm = json.load(open(smf))
+            sp = man["parts"]["supply"]
+            if sp.get("included") and sm.get("csv_sha256") == sp.get("sha256"):
+                sp.update(section_errors=sm.get("errors", {}),
+                          validation_code_matches=sm.get("validation_code_matches"))
+            else:
+                sp["manifest_not_for_this_file"] = True
+        except Exception as ex:
+            man["parts"]["supply"]["manifest_unreadable"] = type(ex).__name__
     out = RUNS / f"{run_id}.csv"
     if frames:
         df = pd.concat(frames, ignore_index=True, sort=False)
@@ -162,9 +211,10 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
         man["n_rows"] = int(len(df))
         man["rows_by_section"] = {str(k): int(v) for k, v in df["section"].value_counts().items()}
         man["csv_sha256"] = _sha(out)
+        man["market_coverage"] = market_coverage(df)
     man["finished_ny"] = f"{ny_now():%Y-%m-%d %H:%M:%S}"
     json.dump(man, open(RUNS / f"{run_id}.run.json", "w"), indent=1, default=str)
-    print(json.dumps({k: man[k] for k in ("run", "started_ny", "finished_ny", "n_rows") if k in man}))
+    print(json.dumps({k: man[k] for k in ("run", "started_ny", "finished_ny", "n_rows", "market_coverage") if k in man}))
     for k, st in man["parts"].items():
         print(f"  {k}: rc={st.get('rc')} rows={st.get('rows', 0)} {st.get('seconds', '')}s included={st.get('included')}")
     return out

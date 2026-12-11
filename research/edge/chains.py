@@ -193,13 +193,54 @@ class Pacer:
         raise RuntimeError("unreachable")
 
 
+def install_yahoo_crumb_guard() -> bool:
+    """yfinance 1.8 stores the body of a rate-limited (HTTP 429) crumb response as the crumb before raising, then
+    reuses it for every later request in the process: after one 429 every options request comes back empty
+    (seen 2026-12-11 00:52 ET: all 135 expiry lists empty). Wrap its crumb step so a failed or junk crumb is dropped
+    and fetched again on the next request. Idempotent; a no-op if yfinance's internals differ."""
+    try:
+        from yfinance import data as _yd
+        cls = _yd.YfData
+        if getattr(cls, "_edge_crumb_guard", False):
+            return True
+        orig = cls._get_cookie_and_crumb
+    except Exception:
+        return False
+
+    def guarded(self, *a, **kw):
+        try:
+            crumb, strategy = orig(self, *a, **kw)
+        except Exception:
+            self._crumb = None
+            raise
+        if crumb is not None and ("Too Many" in str(crumb) or "<html" in str(crumb).lower()):
+            self._crumb = None
+            crumb = None
+        return crumb, strategy
+    cls._get_cookie_and_crumb = guarded
+    cls._edge_crumb_guard = True
+    return True
+
+
+def yahoo_expiries(t, pacer: Pacer) -> list:
+    """The Ticker's listed expiries. An empty list is Yahoo's answer without a valid crumb (every name in the
+    universe lists options), so it is retried through the pacer's backoff like a rate-limit error."""
+    install_yahoo_crumb_guard()
+
+    def f():
+        o = list(t.options)
+        if not o:
+            raise RuntimeError("Rate-limited: empty expiry list")
+        return o
+    return [pd.Timestamp(e) for e in pacer.call(f)]
+
+
 def fetch_chain(ticker: str, pick_expiries, pacer: Pacer):
     """Fetch the expiry list, then the chains for the expiries chosen by pick_expiries(list[Timestamp]).
     Returns (spot_info, {expiry: (calls, puts)}, fetched_at_utc)."""
     import yfinance as yf
     t = yf.Ticker(ticker)
-    exps = pacer.call(lambda: list(t.options))
-    exps = [pd.Timestamp(e) for e in exps]
+    exps = yahoo_expiries(t, pacer)
     chosen = pick_expiries(exps)
     out = {}
     for e in chosen:
@@ -213,3 +254,7 @@ def fetch_chain(ticker: str, pick_expiries, pacer: Pacer):
     except Exception:
         pass
     return info, out, pd.Timestamp.now(tz="UTC")
+
+
+# every process that fetches Yahoo chains through this module (live, events) gets the crumb guard
+install_yahoo_crumb_guard()

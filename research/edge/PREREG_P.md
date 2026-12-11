@@ -313,3 +313,81 @@ chains only).**
   so that it lands by about 15:10 ET (the dry run of the exits took 11 minutes). Deadlines: a part still
   running at 09:25 (am) or 15:50 (pm) is stopped and left out, so that every logged forecast precedes its
   window: the am window opens at 09:30, and the pm forecast is scored from the origin's own close.
+
+**A6 (2026-12-11 ~07:30 UTC; before any events or supply forecast is logged).**
+- *Ask 3 (scheduled events)* joins the run file as rows `events.*` (research/edge/EVENTS.md, code events.py,
+  ENGINE edge-events-1.3). For each earnings report or company event inside a hold window: the move's
+  5/25/50/75/95% range (a mixture of the name's own and the universe's standardized reactions with prior
+  strength k = 60, non-event days bootstrapped at the GJR persistence) beside the option-implied range (SVI
+  smile with the wing slope capped at 1.9, below Lee's bound of 2; quantiles only inside the quoted strikes;
+  smiles with negative density, zeroed or one-sided quotes are not used) and the ATM straddle; the chance of
+  beating consensus (beta-binomial base rate on 2,474 reports); and the owner's thresholds (MU's FQ2 revenue
+  guide above $61.5B; TGTX's Q4 U.S. BRIUMVI above $265M), mapped leg by leg (whisper legs print n/a until a
+  whisper exists). Validation (results/events_validation.json; 1,576 reactions 2024-01 to 2026-11; the model
+  was chosen on 2024-2025 by mean log score; fits on data to 2026-11-27): in 2026 the k60 mixture beat the
+  normal baseline by +0.109 nats per reaction (t 2.28, clustered by date), the pooled model by +0.012
+  (t 2.21) and the name-only model by +0.027 (t 2.05); over all years +0.087 (t 2.60). Reaction-day 90%
+  coverage 0.85 / 0.95 / 0.92 and 50% coverage 0.36 / 0.57 / 0.53 in 2024 / 2025 / 2026. 2026 is not a
+  clean holdout (it was seen while building); the forward record is the test. No option history exists, so
+  the model-vs-market comparison of moves starts with the first logged run.
+- *Ask 4 (supply chain)* joins as rows `supply_*` (SUPPLY.md, supply.py, ENGINE edge-supply-1.0, sha256
+  e12a058e...): TrendForce DRAM/NAND contract-price prints (card C2 and the NAND kill), Silicon Data and
+  Ornn GPU rental indices (card C10), Korea chip exports, TSMC and Taiwan server-maker monthly sales, and
+  big-tech capex, each with its rolling-origin interval coverage in results/supply_validation.json, whose
+  recorded code hash must equal supply.py's. Out-of-sample 90% coverage: TrendForce next print 0.75
+  (n 12) and realized 0.56 (n 9); Ornn H100 0.84 (n 132); Korea semis 10-day 0.91 (n 11) and 20-day 0.80;
+  TSMC month 0.80 to 0.92 by error type (n 25); Quanta 0.89 (n 70); capex pooled 0.93, the guide
+  procedure 0.75 (n 8). Procedures below 0.85 are flagged `undercovered_cov90` in their rows.
+- *Information time.* events receives the origin t0 (its base session). supply receives the New York date of
+  the run as its information date, so its point-in-time filters keep what was public by the run (an am run
+  is made the morning after t0, after the Asian releases); a forecast whose release is already out when the
+  run is made is not written.
+- *Markets.* Option-implied quantiles and straddles for moves; Polymarket or Kalshi where a contract
+  matches the event. A prediction-market value is the midpoint only when both sides are quoted, the spread
+  is at most 0.10 and (Polymarket) liquidity is at least $500; otherwise the market column is blank and the
+  book stays in the row. The last trade is never used. A row without a market is scored for calibration
+  only.
+- *Scoring.* Binary rows: log score and Brier, model and market. Quantile rows: pinball loss summed over the
+  five quantiles, and 50% and 90% interval coverage, model and option-implied. Probabilities of undecided
+  events are published within [0.02, 0.98] (the raw value is kept in the row). Rows flagged `no_score`
+  (observed records, provisional prints, fragile or stale-guide numbers, date-unconfirmed reports) are
+  never scored, and the reason is in the row. Every scored row names its resolution date (exit_day), source
+  and tie rule (`resolves:`); a row whose exit date is an estimate (`exit_est`) is scored at the actual
+  publication date, and a row logged after that date is void.
+- *Promotion.* The standing rule sizes trades from the exits' tracker (section 10). Asks 3 and 4 are
+  informational for sizing: their record is scored and reported per independent cluster (events: the
+  reaction week; supply: the release), and they size nothing unless the owner extends the rule to them. The
+  proposed extension, not in force: at least 12 independent clusters with the model's mean score above the
+  market's at t >= 2, also without the most influential cluster.
+- *Known limits at entry* (EVENTS.md section 8, SUPPLY.md section 6): the model's move ranges are wider than
+  the options' in most valid smiles, mostly in the right tail; the market's 5% quantile is often below the
+  lowest quoted strike and then blank; revenue-beat odds rest on a base rate (only ORCL has a name history)
+  and disagree strongly with Kalshi's ORCL ladder, flagged `low_confidence`; MU's guide model rests on 10
+  pairs from one up-cycle; TGTX on 4 target beats; whisper numbers are not available; event-day and window
+  moves are not separated on the market side; TrendForce has 9-12 quarters and Korea 15-16 errors; the
+  Ornn-vs-Polymarket gaps (up to 0.26) may be model error; HBM prices and street consensus for TSMC, Korea
+  and capex are not modelled.
+
+**A7 (2026-12-11 ~07:30 UTC; before any live forecast is logged). Market data plumbing.**
+- *Closing quotes for the am run.* Yahoo blanks option bids and asks overnight (seen between about 23:05 and
+  00:52 ET), so an am run cannot price from live quotes. A snapshot job (research/edge/snapshot.py), run on
+  each session day after 16:30 ET, archives the chains every part will ask for (the exits' planned expiries
+  and the first expiry after each event reaction) to data/raw/edge/chains/<t0>_close/, with a completion
+  record. The am run replays that archive (live --replay, events --chains) when the record says it was
+  taken on t0 after 16:15 with bids for at least 80% of names; otherwise it fetches live and the manifest
+  says so (`chains_source`). Options do not trade between the close and the next open, so a chain fetched
+  in that interval holds t0's closing quotes or blanked ones; blanked chains are gated out
+  (`chain_quotes_zeroed`). For the first am run (origin 2026-12-10) the snapshot was assembled after the
+  fact from chains fetched on the evening of 2026-12-10 (21:48 to 23:11 ET) by development runs; its
+  completion record names the source archives and the assembly time, and the files are copied unchanged.
+- *Rate limits.* yfinance 1.8 stores a rate-limited crumb response ("Too Many Requests") as the crumb and
+  reuses it, after which every options request in the process returns an empty list. chains.py now discards
+  such a crumb and treats an empty expiry list as a rate limit to retry with backoff. Each run manifest
+  records market coverage (exits with a market target, events with a straddle, supply rows with a market)
+  so that a degraded run is visible; a degraded record run may be rerun before its deadline.
+- *User agents.* All Yahoo option and consensus data come through the yfinance library with its default
+  session (which yfinance 1.8 builds with curl_cffi's Chrome impersonation), as in every earlier part of this
+  project; a plain-agent session was refused by Yahoo (HTTP 429) in every probe on 2026-12-11. The Nasdaq
+  earnings calendar (livedata.py, unchanged) is sent "Mozilla/5.0 (research-script)", the only agent it
+  answered. Every other direct request (Kalshi, Polymarket, FRED, SEC, TrendForce, KCS and other public
+  pages) sends "research-script contact@example.org".
