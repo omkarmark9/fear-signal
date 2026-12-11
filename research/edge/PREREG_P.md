@@ -1,0 +1,157 @@
+# Edge system: pre-registration of the real-world (P) model and its tests
+
+Written 2026-12-11 (New York night of 12-10), before any 2024+ forecast of the candidates below was scored.
+Nothing after 2026-11-27 is used to fit or select anything. The code that runs these tests is committed
+with this file; any later change to it is an amendment (section 12).
+
+## 1. What is being forecast
+
+The owner's exit rule for a stock bought at S0 (the official close of the origin session t0; the first
+simulated session is t0+1):
+
+- **Target (A):** a GTC limit sell at 1.20 x S0. Filled on the first session whose high reaches it, at
+  max(open, 1.20 x S0) (a gap-up fills at the open).
+- **Stop (B):** the first close at or below 0.85 x S0; sold at that close (a market order ~3:55pm ET).
+  Gaps through the stop are kept: the loss can exceed 15%.
+- **Time exit (C):** sold at the close of the last session before the name's next earnings reaction
+  (a report before the open on day E: the session before E; after the close on E: E itself; untimed: the
+  session before E). With no report within 63 sessions, at the 63rd session. A target and a stop in the
+  same session count as the target (the high comes before the 3:55pm sale).
+- Outputs per name: P(A), P(B), P(C), E[R] (simple return at exit), E[R | B], P(R <= -25%), E[days held].
+
+Not modelled in these tests: rule 19 (deferring a non-kill sale on a fear close). The live file flags
+it. The secondary event for the drop list (section 9): **x >= 3** in model 1's definition, the next
+session's low at least 3 robust sigmas below the prior close (ln(prev close / low) >= 3 sigma_MAD,
+sigma_MAD = 1.4826 x the median |log return| over the prior 126 sessions, model 1's scale).
+
+## 2. Data
+
+- Daily OHLC, Yahoo, split-adjusted (auto_adjust=False; dividends not added back), 2021-01-04 ..
+  2026-11-27 for this pre-registration. 2021 is only a burn-in for the variance filter; every
+  likelihood, pool, beta and score uses 2022-01-03 onward.
+- De-SPAC names start at their merger dates (OKLO 2024-05-10, SYM 2022-06-08, SMR 2022-05-03,
+  AUR 2021-11-04, BBAI 2021-12-02).
+- Earnings reaction sessions: Robinhood calendar rows (2021-12 .. 2026-11; timing am/pm; untimed rows
+  mark both candidate sessions). Own-earnings reaction days are excluded from every likelihood and bar
+  pool and are variance-neutral in the filter.
+- Risk-free rate: FRED DTB3 (latest value on or before the origin).
+
+## 3. The P model (fixed parts)
+
+- **Bars.** Filtered historical simulation: each simulated session draws a standardized 4-vector
+  (gap, ln(H/O), ln(L/O), ln(C/O)) / sigma_t from the name's own non-earnings pool (70%) or the pooled
+  cross-name pool (30%; fixed a priori for tail robustness, not tuned).
+- **Drift.** mu = r_f + beta_i x lambda with lambda = 5% a year (CAPM prior; no alpha); beta_i is the OLS
+  beta on SPY over the fit window, shrunk to a N(1, 0.5^2) prior. The per-session log shift is set so that
+  E[S_t+1 / S_t] = exp(mu / 252) exactly under the empirical bar distribution at that sigma.
+- **Variance targeting.** Per-name long-run variance from the fit window (non-earnings days), shrunk 60
+  sessions toward the cross-sectional median; dynamics parameters pooled across names (quasi-ML).
+
+## 4. Candidates (exactly three)
+
+| id | variance recursion | parameters |
+|---|---|---|
+| K1 | GJR-GARCH(1,1) on close-to-close returns | a, g, b |
+| K2 | GARCH-X: realized measure rv = gap^2 + Rogers-Satchell, plus a leverage term | a, g, b |
+| K3 | Component GARCH-X (Engle-Lee long-run component driven by rv / its mean ratio) | a, g, b, rho, phi |
+
+Simplicity order K1 < K2 < K3.
+
+## 5. Baselines
+
+- **B1:** lognormal daily closes at the trailing 63-session close-to-close volatility, the same CAPM
+  drift, intraday high from the Brownian-bridge maximum, no overnight gap. Same exit rule.
+- **B2:** climatology: the 2022+ (fit-window) frequency of A/B/C by horizon bucket (1-5, 6-10, 11-20,
+  21-40, 41-63 sessions), pooled across names.
+- **B0 (market convention, used in section 8 and live):** driftless lognormal at an implied volatility.
+
+## 6. Selection (2024-2025)
+
+- Walk-forward annual fits: origins in year Y use a fit on 2022-01-03 .. the last session of Y-1
+  (filter burn-in from 2021-01-04).
+- Origins: every 5th session from 2024-01-02; a forecast is scored only if its exit session is on or
+  before 2025-12-31. Eligible names: >= 250 sessions of history at the origin, >= 100 pool bars,
+  horizon >= 1.
+- 4,000 paths per name-origin; seeds fixed (numpy default_rng([20261211, YYYYMMDD])).
+- Score: categorical log score over {A, B, C} (probabilities floored at 1e-4 and renormalized); Brier
+  reported too. Per origin date the mean over names; then the mean over dates.
+- Uncertainty: moving-block bootstrap over origin dates, block = 13 origins (65 sessions, the longest
+  horizon), 2,000 resamples, of the per-date paired difference.
+- **Rule:** choose the candidate with the highest mean log score, unless a simpler candidate is within
+  one bootstrap SE of it, in which case the simplest such candidate.
+
+## 7. Confirmation (2026, one shot)
+
+- The selected candidate, fitted through 2025-12-31, on origins from 2026-01-02 (every 5th session)
+  with exits on or before 2026-11-27. Compared with B1, B2 and the other candidates (reported, not
+  re-selected).
+- **Consequence (fixed now):** if its mean log score is below B1's with t <= -2 (same bootstrap),
+  production P uses B1's volatility with K-bars switched off; otherwise production uses the selected
+  candidate. Either way the result is published with calibration tables (reliability of P(A) and P(B)
+  in deciles) and calibration-in-the-large (mean forecast vs frequency for A, B, C).
+- Production fit: the selected candidate on 2022-01-03 .. 2026-11-27, 20,000 paths per name per run.
+
+## 8. Historical evidence against implied-vol odds (not a promotion)
+
+The owner's rule says a backtest alone does not promote; this section is evidence only.
+- Underlyings with free implied-vol histories (CBOE index CSVs, model-free 30-day implied vol unless
+  noted): SPY (VIX3M, 3-month; SPX index vol used for SPY), QQQ (VXN), AAPL (VXAPL), AMZN (VXAZN),
+  GOOGL (VXGOG), IBM (VXIBM); SMH (VXSMH) from 2025-09-16 only.
+- Origins: every session from 2023-01-03 with exits on or before 2026-11-27 (walk-forward annual fits of
+  the selected candidate; ETFs enter the panel as names without earnings). Single names: only origins
+  whose next earnings reaction is more than 30 calendar days away, so the 30-day vol excludes the print.
+- Market odds B0_IV: driftless lognormal at sigma = index / 100, same exit rule and bar construction as B1.
+- Statistics: per underlying and pooled, the mean paired log-score difference (P minus B0_IV) with a
+  moving-block bootstrap (block 63 sessions); and the per-episode version of section 10's test over the
+  episodes in 2023-2026. Reported as found, whatever the sign.
+
+## 9. Drop list (ask 5)
+
+- P: the production model's probability of x >= 3 at the next session (same paths).
+- Q: the option-implied probability of the same event from the calibrated Q paths (front expiry; section
+  11); flagged "approximate" because options price the expiry distribution, not one session's low.
+  Exact companion: P vs Q of the close on the front pre-earnings expiry at or below S0 x (1 - 3 sigma_MAD
+  x sqrt(n)), n = sessions to that expiry.
+- Ranking: P - Q and log(P / Q). Gap list: P(exit return <= -20% | stopped) from section 1's paths.
+- 2024-2025 and 2026 calibration of P(x >= 3) is reported with the confirmation (Brier and log score
+  vs a trailing 250-session frequency per name).
+
+## 10. Forward log, scoring and promotion
+
+- Every run writes one file (one row per name or event: model probability, market probability, model
+  version, inputs hash) before the outcome can be known, committed to git the same day.
+- Outcomes are resolved by code from official closes and session highs. Scores: categorical log score
+  and Brier for P, Q and B0 on every resolved forecast.
+- **Selloff episodes (objective proxy, fixed now):** a selloff day is a session whose VIX close is at
+  least 1.25 x its mean close over the prior 50 sessions; episodes are selloff days more than 5 sessions
+  apart (the owner's spacing). On 2022-01-03 .. 2026-12-10 this gives 23 episodes and matches 10 of the
+  owner's 12 listed selloffs within 10 days. The owner's own gauge-based count is reported beside it when
+  his readings are available.
+- **Promotion test (the owner's standing rule):** for each episode, the forecasts of the 3:15pm run on the
+  episode's first day (the 6:12am run of the next session if the 3:15pm run is missing); d_e = mean over
+  names of (log score P - log score Q). P may size trades only when n_e >= 12 resolved episodes, the mean
+  of d_e > 0 with t >= 2, and t >= 2 also without the most influential episode. Until then every Kelly
+  column is informational.
+- Expected pace: ~4-5 proxy episodes a year, so promotion cannot happen before about 2029 unless selloffs
+  are unusually frequent.
+
+## 11. Market (Q) odds, live (not tested historically: no option history is used)
+
+- Yahoo option chains (CBOE quotes are blocked from this container; Robinhood is the fallback);
+  pre-earnings expiries only; OTM quotes with bid > 0, ask > bid; forward from put-call parity near the
+  money; discount from DTB3; Black-76 implied vols recomputed from mids.
+- The P engine's paths with a per-interval volatility scale (kappa) matched to each expiry's ATM
+  straddle, then weighted Monte Carlo (minimum relative entropy; Avellaneda et al. 2001) to reprice every
+  OTM quote within half its spread and each forward within 5 bp. Q odds are the weighted outcome
+  frequencies. ESS and fit errors are reported per name; names whose fit misses by more than 1.5 half
+  spreads on more than 10% of quotes are flagged.
+- B0: the owner's current convention, driftless lognormal at the ATM implied vol interpolated to the
+  horizon (total variance linear in sessions between pre-earnings expiries).
+- Under Q the discounted price is a martingale, so E_Q[R] ~ carry x E[days held] for any stopping rule;
+  for a stock position the expected-return gap P - Q is the assumed risk premium (beta x lambda), not
+  mispricing. A probability gap is an edge for an option position, and risk information for a stock.
+
+## 12. Amendments
+
+Any change after this commit is an amendment: dated, with its reason, before the data it could affect
+is scored. A failed confirmation is reported as failed; no variant is tried on the 2026 confirmation data.

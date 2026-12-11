@@ -17,3 +17,6 @@ data/raw/
 
 # CW: temporaries a kill can leave (cw_paper.write_new, the pin replacement); the next run or read removes them
 outputs/trading/long/CW/**/.tmp-*
+
+# edge build: cached fits
+research/edge/results/*.pkl
