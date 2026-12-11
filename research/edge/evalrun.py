@@ -1,6 +1,8 @@
 """Driver for the pre-registered P-model tests (research/edge/PREREG_P.md sections 6-7, 9).
 
   python -m research.edge.evalrun select   [--paths 4000]   -> results/select_*.csv, select_summary.json
+  python -m research.edge.evalrun select1  --kind K [--paths 4000]   (one candidate; run K1-K3 in parallel)
+  python -m research.edge.evalrun selectsum                 (summary and rule from the three select_K*.csv)
   python -m research.edge.evalrun confirm  --kind K         -> results/confirm_*.csv, confirm_summary.json
   python -m research.edge.evalrun dry      (2023 H1 origins, a code check only)
 
@@ -177,7 +179,7 @@ def calibration(df: pd.DataFrame, pcol: str, ycode: int, bins: int = 10) -> list
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["select", "confirm", "dry"])
+    ap.add_argument("mode", choices=["select", "select1", "selectsum", "confirm", "dry"])
     ap.add_argument("--paths", type=int, default=4000)
     ap.add_argument("--kind", default=None)
     a = ap.parse_args(argv)
@@ -192,14 +194,24 @@ def main(argv=None):
         df = add_b2(df, clim)
         print(json.dumps(summarize({"K2": df, "B1": df, "B2": df}), indent=1))
         return
-    if a.mode == "select":
+    if a.mode in ("select", "select1", "selectsum"):
         frames = {}
         for kid in ("K1", "K2", "K3"):
+            if a.mode == "select1" and kid != a.kind:
+                continue
+            if a.mode == "selectsum":
+                frames[kid] = pd.read_csv(OUT / f"select_{kid}.csv", parse_dates=["date"])
+                continue
             df = run_window(kid, p, spy, opens, highs, closes, cal, [2024, 2025], pd.Timestamp("2025-12-31"), a.paths,
                             pd.Timestamp("2024-01-02"))
             df.to_csv(OUT / f"select_{kid}.csv", index=False)
             frames[kid] = df
+        if a.mode == "select1":
+            return
         summ = summarize(frames)
+        # B1 reported beside the candidates (not part of the rule), on K1's rows
+        summ["reported_B1"] = summarize({"B1": frames["K1"].dropna(subset=["b1_target"]),
+                                         "K1": frames["K1"].dropna(subset=["b1_target"])})
         best = max(frames, key=lambda k: summ["models"][k]["mean_logscore"])
         chosen = best
         for kid in ("K1", "K2", "K3"):

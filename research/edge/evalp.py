@@ -31,6 +31,7 @@ MIN_HIST = 250
 LAMBDA = 0.05          # equity risk premium per year (fixed prior, not fitted)
 BETA_PRIOR_SD = 0.5
 UP, DN = 1.20, 0.85
+S2_CAP = 50.0          # simulated variance cap, x the name's long-run target (Amendment A1; never binds on 2022-24 data)
 
 
 @dataclass
@@ -88,7 +89,10 @@ def horizon_for(t0: pd.Timestamp, name: str, cal: pd.DataFrame, sessions: pd.Dat
     """Sessions from t0+1 through the last session before the next report (BMO: the session before the
     report day; AMC: the report day), capped at HMAX; 0 if that exit session is t0 or earlier."""
     i0 = sessions.get_loc(t0)
-    c = cal[(cal["ticker"] == name) & (cal["report_date"] > t0)]
+    # A report dated on the origin session counts unless it was before the open (its reaction is then
+    # already in the origin close): an after-close or untimed report that day gives H = 0 (Amendment A1).
+    on_t0 = (cal["report_date"] == t0) & (cal["timing"] != "am")
+    c = cal[(cal["ticker"] == name) & ((cal["report_date"] > t0) | on_t0)].sort_values("report_date")
     if c.empty:
         return HMAX
     r = c.iloc[0]
@@ -169,7 +173,8 @@ def run(p: pmodel.Panel, opens, highs, closes, fits: dict, origins: list, cal: p
             bp, jj, yf.kind, yf.params.a, yf.params.g, yf.params.b,
             np.repeat(w, n_paths), np.repeat(s2_0, n_paths), np.repeat(mu, n_paths),
             np.repeat(Hs, n_paths), rng, UP, DN, rho=yf.params.rho, phi=yf.params.phi,
-            q_0=np.repeat(q0, n_paths), ratio=np.repeat(rat, n_paths), return_low1=True)
+            q_0=np.repeat(q0, n_paths), ratio=np.repeat(rat, n_paths), return_low1=True,
+            s2_cap=np.repeat([S2_CAP * yf.params.target[nm] for nm in bp_names], n_paths))
         et = et.reshape(J, n_paths)
         rr = rr.reshape(J, n_paths)
         low1 = low1.reshape(J, n_paths)

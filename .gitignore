@@ -20,3 +20,4 @@ outputs/trading/long/CW/**/.tmp-*
 
 # edge build: cached fits
 research/edge/results/*.pkl
+research/edge/results/discarded_unread/

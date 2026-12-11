@@ -155,3 +155,23 @@ The owner's rule says a backtest alone does not promote; this section is evidenc
 
 Any change after this commit is an amendment: dated, with its reason, before the data it could affect
 is scored. A failed confirmation is reported as failed; no variant is tried on the 2026 confirmation data.
+
+**A1 (2026-12-11 ~02:10 UTC; no selection or confirmation score had been computed or seen).**
+- *Horizon defect.* `evalp.horizon_for` skipped a report dated on the origin session itself, so an
+  origin on the day of an after-close (or untimed) report was given the next quarter's horizon and its
+  realized path ran through that report, against section 1's rule. Fixed: a report on the origin day
+  counts unless it was before the open (its reaction is then already in the origin close); such origins
+  get H = 0 and are not eligible. About 1% of name-origins; the same rows for every candidate and
+  baseline.
+- *Variance guard.* With K2's fit, a few simulated paths overflowed: after repeated extreme pool draws
+  the simulated variance compounded without bound. The simulated variance (and K3's long-run component)
+  is now capped at 50 x the name's long-run target. On the 2022-2024 fit window the filtered variance of
+  real data never exceeds 49x its target (K2; 11x for K1), so the cap does not bind on paths like the
+  observed history; it only stops the numerical explosion. Same cap for every candidate, live and in
+  evaluation.
+- *What was discarded.* The first selection run had finished K1 (written to `select_K1.csv`) and was
+  inside K2 when the defects were found. That file was moved aside unopened
+  (`results/discarded_unread/`, git-ignored) and every candidate is re-run with the fixes.
+- *Execution only.* The three candidates now run as separate processes (`evalrun select1`), then
+  `evalrun selectsum` applies section 6's rule unchanged; seeds and results are identical to one process.
+  B1 is reported beside the candidates (not part of the rule).

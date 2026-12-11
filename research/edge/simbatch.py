@@ -60,12 +60,15 @@ def simulate_batch(bp: BatchPools, j: np.ndarray, kind: str, a: float, g: float,
                    rng: np.random.Generator, up: float = 1.20, dn: float = 0.85,
                    kappa: np.ndarray | None = None, checkpoints: np.ndarray | None = None,
                    rho: float = 0.0, phi: float = 0.0, q_0: np.ndarray | None = None,
-                   ratio: np.ndarray | None = None, return_low1: bool = False):
+                   ratio: np.ndarray | None = None, return_low1: bool = False,
+                   s2_cap: np.ndarray | None = None):
     """One row per path. j: name index into the pools; w, s2_0, mu_d, horizon: per-path arrays.
     kappa: optional [n, Hmax] sigma multipliers (Q runs). checkpoints: optional [n] session index whose
     close is returned (e.g. an option expiry). Returns exit_type (0 target, 1 stop, 2 time), exit_day,
     simple return at exit, and the checkpoint closes (price relative to s0 = 1); with return_low1 also the
-    first session's low (relative to s0), for one-session drawdown events."""
+    first session's low (relative to s0), for one-session drawdown events. s2_cap: optional per-path cap on
+    the simulated variance (and the long-run component), a guard against numerical explosion after
+    repeated extreme pool draws (Amendment A1)."""
     n = len(j)
     H = int(horizon.max())
     s2 = s2_0.astype(float).copy()
@@ -131,6 +134,9 @@ def simulate_batch(bp: BatchPools, j: np.ndarray, kind: str, a: float, g: float,
             qn = np.maximum(w + rho * q + phi * (x - s2), 1e-10)
             s2 = np.maximum(qn + a * (x - q) + g * (neg * r ** 2 - q / 2.0) + b * (s2 - q), 1e-10)
             q = qn
+        if s2_cap is not None:
+            s2 = np.minimum(s2, s2_cap)
+            q = np.minimum(q, s2_cap)
         prev = c
     if return_low1:
         return etype, eday, eprice - 1.0, cp, low1
