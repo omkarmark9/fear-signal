@@ -224,3 +224,26 @@ live forecast has been computed).**
   report date a year earlier plus 364 days, moved 7 days earlier (the hold ends before the likely date),
   flagged date_estimated.
 - *Section 8 evidence* is reported for B1 (production) and K1 (selected) against B0_IV.
+
+**A3 (2026-12-11 ~02:50 UTC; before any live forecast is logged; development runs on archived 2026-12-10
+chains only).**
+- *Drop engine, as read under A2's rule* (results/x3_engine.json): on the 2024-2025 selection rows (event
+  rate 2.7%) mean log scores were K1 -0.1141, F250 -0.1245, B1 -0.1298; K1 - F250 = +0.0104 (SE 0.0042,
+  t 2.48), so **K1** is the drop list's P engine. Reported 2026 (rate 3.5%): K1 -0.1490, F250 -0.1511, B1
+  -0.1593 (K1 - F250 t 0.93; K1 - B1 t 2.44).
+- *Market odds engine as implemented.* A2's exponential tilt of the bar distribution could not produce the
+  market's skew: on AAPL's 2026-12-10 quotes the implied-vol RMSE was 4.4 points with the kappas alone and
+  3.4 with the tilt (the model smile stayed nearly symmetric: 30% vs the market's 36% at 20% below the
+  forward), and its optimizer did not converge reliably. The tilt is replaced, before any live forecast, by
+  a **leverage function** (local-stochastic volatility): each session's volatility is K1's GARCH volatility
+  x kappa_k x L, L = exp(a x + b x^2) clipped to [0.2, 5], x the path's log price relative to its forward;
+  the log shift is computed at the full volatility, so prices remain martingales after carry. Per name,
+  (log kappa_1..m, a, b) are fitted jointly by Levenberg-Marquardt (8 iterations, forward differences on
+  common random numbers) to every OTM quote within 2.5 ATM standard deviations, in implied-vol errors
+  divided by each quote's half spread (floor 0.5 points), starting from the straddle-matched kappas; bounds
+  a in [-8, 3], b in [-5, 40], kappa in [0.2, 5]. On the same chains the RMSE fell to 1.2-1.4 points for
+  AAPL (z_rms 1.5 half spreads), 2.2-2.8 for MU, 2.0 for NVDA, 2.3 for SMH, with the stopped-position
+  martingale check within 2 Monte Carlo SE. The run file reports, per name, the RMSE, the RMS error in half
+  spreads, the share of quotes within their half spread, the martingale check and the kappa-only odds;
+  names with an RMS error above 3 half spreads are flagged q_smile_fit_poor. Per-quote fits are archived
+  (data/raw/edge/qfit/).

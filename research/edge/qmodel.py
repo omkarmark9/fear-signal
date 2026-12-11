@@ -229,3 +229,36 @@ def kelly_fraction(ret: np.ndarray, weights: np.ndarray | None, cash: float, fma
             a = c
         c, d = b - phi * (b - a), a + phi * (b - a)
     return 0.5 * (a + b)
+
+
+def b0_owner(sig_ann: float, H: int, r: float = 0.045, n_paths: int = 40000, seed: int = 11, sub: int = 13,
+             up: float = 1.20, dn: float = 0.85):
+    """The owner's current "market" odds (his bio.py / mc.py, Dec 10, replicated): GBM with log drift
+    (r - sigma^2/2) per year, sigma = ATM implied vol, 13 sub-steps a session (variance time = sessions/252);
+    the target counts on any sub-step at or above +20% and is booked at exactly +20%; the stop is a daily
+    close at or below -15%, booked at that close; a same-day touch and stop counts as the target; otherwise
+    the last close. Returns (p_target, p_stop, p_time, e_ret, e_ret_stop, ret array)."""
+    rng = np.random.default_rng(seed)
+    dt = 1.0 / (252 * sub)
+    drift = (r - 0.5 * sig_ann ** 2) * dt
+    vol = sig_ann * math.sqrt(dt)
+    lu, ld = math.log(up), math.log(dn)
+    lp = np.zeros(n_paths)
+    alive = np.ones(n_paths, bool)
+    et = np.full(n_paths, 2, np.int8)
+    R = np.zeros(n_paths)
+    for k in range(H):
+        steps = lp[:, None] + np.cumsum(drift + vol * rng.standard_normal((n_paths, sub)), axis=1)
+        hit = alive & (steps.max(axis=1) >= lu)
+        et[hit] = 0
+        R[hit] = up - 1.0
+        alive &= ~hit
+        lp = steps[:, -1]
+        st = alive & (lp <= ld)
+        et[st] = 1
+        R[st] = np.exp(lp[st]) - 1.0
+        alive &= ~st
+    R[alive] = np.exp(lp[alive]) - 1.0
+    stop = et == 1
+    return ((et == 0).mean(), stop.mean(), (et == 2).mean(), float(R.mean()),
+            float(R[stop].mean()) if stop.any() else float("nan"), R)
