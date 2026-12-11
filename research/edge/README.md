@@ -68,9 +68,13 @@ the run message says so. Files are committed to git the same day, before any out
 - **Exits, P:** the GARCH model with jumps and fat tails (K1) won the 2024-25 selection. It then lost the one-shot
   2026 confirmation to plain lognormal at trailing 63-session volatility (B1), t -2.88. So production uses B1,
   and K1 is logged as a challenger.
-- **Exits vs implied-vol odds, 2023-2026 (six underlyings with free implied-vol indices):**
+- **Exits vs implied-vol odds, 2023-2026 (seven underlyings with free implied-vol indices: SPY, QQQ, AAPL, AMZN,
+  GOOGL and IBM from 2023, SMH from 2025-09-16; 4,511 forecasts):**
   - Pooled: no edge (B1 minus implied-vol odds -0.049 per forecast, t -0.89).
-  - Implied-vol odds forecast 2.4 times too many stop-outs (0.144 vs 0.061 realized; B1 0.089).
+  - The implied-vol odds here are a one-vol stand-in (driftless lognormal at the 30-day volatility index, no smile),
+    not the owner's convention. They forecast 2.4 times too many stop-outs (0.144 vs 0.061 realized; B1 0.089).
+    No error bar; most of the gap is from 2023-24 (forecast 0.113 and 0.092 vs realized 0.005 and 0.000), and
+    in 2025 they were close (0.158 vs 0.144).
   - In 13 selloff episodes B1 was better in 10, t 1.58 (4.42 without the 2025-03-03 episode). That is
     suggestive, below the bar, and promotes nothing.
 - **Drop engine:** K1 beat the trailing 250-session frequency in 2024-25 (t 2.48), so K1 runs the drop rows
