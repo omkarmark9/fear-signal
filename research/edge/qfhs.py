@@ -103,6 +103,10 @@ def iv_rmse(cp: np.ndarray, qs: list) -> float:
 LV_BOUNDS = (np.array([-8.0, -5.0]), np.array([3.0, 40.0]))     # a (skew), b (convexity)
 LK_BOUNDS = (math.log(0.2), math.log(5.0))
 FD = {"lk": 0.02, "a": 0.25, "b": 1.0}
+# Amendment A4: weak Gaussian priors on the leverage function (in residual units: one half spread per prior sd).
+# They only matter where the quotes leave (a, b) flat (e.g. AAPL's b moved from -5.0 to -0.7 between runs that
+# differed only in Monte Carlo draws); with ~60 quotes the data dominate wherever they are informative.
+LV_PRIOR_SD = {"a": 3.0, "b": 10.0}
 
 
 def _sim_cp_lv(bp, kind, prm, st, kint, lv, qn, n_paths, seed):
@@ -113,9 +117,9 @@ def _sim_cp_lv(bp, kind, prm, st, kint, lv, qn, n_paths, seed):
     kap = np.array([kappa_matrix(kint[i], [n for n, _ in qn[i]], Hk) for i in range(J)])
     cps = np.array([[n for n, _ in x] + [x[-1][0]] * (K - len(x)) for x in qn])
     jj = np.repeat(np.arange(J), n_paths)
-    sim = simlive.simulate(bp, jj, kind, prm, st["w"], st["s2"], st["q"], st["ratio"], st["mu_q"], np.ones(J, int),
-                           np.random.default_rng(seed), kappa=kap, checkpoints=cps, s2_cap=st["cap"],
-                           lv=(lv[:, 0], lv[:, 1]))
+    sim = simlive.simulate(simlive.add_segment_cgf(bp), jj, kind, prm, st["w"], st["s2"], st["q"], st["ratio"],
+                           st["mu_q"], np.ones(J, int), np.random.default_rng(seed), kappa=kap, checkpoints=cps,
+                           s2_cap=st["cap"], lv=(lv[:, 0], lv[:, 1]), split=True)
     return sim["cp"].reshape(J, n_paths, K)
 
 
@@ -141,7 +145,8 @@ def calibrate_joint(bp, kind, prm, st: dict, qn: list, S_ref: np.ndarray, n_path
     def resid(P):
         k_, lv_ = unpack(P)
         cp = _sim_cp_lv(bp, kind, prm, st, k_, lv_, qn, n_paths, sseed)
-        return cp, [residuals(cp[i], qs[i]) for i in range(J)]
+        return cp, [np.r_[residuals(cp[i], qs[i]), P[i, M] / LV_PRIOR_SD["a"], P[i, M + 1] / LV_PRIOR_SD["b"]]
+                    for i in range(J)]
 
     cp, r0 = resid(P)
     rm0 = [iv_rmse(cp[i], qs[i]) for i in range(J)]
@@ -157,7 +162,7 @@ def calibrate_joint(bp, kind, prm, st: dict, qn: list, S_ref: np.ndarray, n_path
             jac.append([(rp[i] - r0[i]) / steps[p] for i in range(J)])
         new = P.copy()
         for i in range(J):
-            if len(r0[i]) < 3:
+            if len(r0[i]) < 3 + 2:
                 continue
             idx = list(range(m[i])) + [M, M + 1]
             Jm = np.stack([jac[p][i] for p in idx], axis=1)
@@ -182,7 +187,7 @@ def calibrate_joint(bp, kind, prm, st: dict, qn: list, S_ref: np.ndarray, n_path
     kint, lv = unpack(P)
     stats = []
     for i in range(J):
-        r = r0[i]
+        r = r0[i][:-2]                      # quote residuals only (the last two are the priors)
         stats.append({"iv_rmse_kappa_only": rm0[i], "iv_rmse": iv_rmse(cp[i], qs[i]),
                       "n_quotes": int(sum(len(g["mid"]) for g in qs[i])),
                       "z_rms": float(np.sqrt(np.mean(r ** 2))) if len(r) else np.nan,

@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import zlib
 import math
 import subprocess
 import sys
@@ -49,7 +50,7 @@ RAW = ROOT / "data" / "raw" / "edge"
 LIVE_YAHOO = RAW / "yahoo_live"
 CHAIN_DIR = RAW / "chains"
 NY = "America/New_York"
-ENGINE = "edge-live-1.1"
+ENGINE = "edge-live-1.2"
 UP, DN, HMAX = evalp.UP, evalp.DN, evalp.HMAX
 N_PATHS = 20000
 N_CAL = 6000
@@ -61,6 +62,8 @@ WORKERS = 4
 OWNER_R = 0.045
 SEED = 20261211
 X3 = 3.0
+# Amendment A4: the market (Q) column is withheld when its inputs are unusable
+Q_GATE = {"z_rms": 3.0, "spot_mismatch": 0.03, "min_quotes": 6, "iv_rmse": 0.15}
 EXTRA_BARS = ["SMH", "SPY", "QQQ"]
 
 
@@ -525,9 +528,9 @@ def calibrate_kappas(bp, kind, prm, st: dict, qn: list, n_paths: int, seed, iter
     Vint, flags = None, [[] for _ in range(J)]
     for it in range(iters + 1):
         kap = np.array([kappa_matrix(kint[i], [n for n, _ in qn[i]], Hk) for i in range(J)])
-        sim = simlive.simulate(bp, jj, kind, prm, st["w"], st["s2"], st["q"], st["ratio"], st["mu_q"],
-                               np.ones(J, int), np.random.default_rng([*np.atleast_1d(seed).tolist(), 7, it]), kappa=kap, checkpoints=cps,
-                               s2_cap=st["cap"])
+        sim = simlive.simulate(simlive.add_segment_cgf(bp), jj, kind, prm, st["w"], st["s2"], st["q"], st["ratio"],
+                               st["mu_q"], np.ones(J, int), np.random.default_rng([*np.atleast_1d(seed).tolist(), 7, it]),
+                               kappa=kap, checkpoints=cps, s2_cap=st["cap"], split=True)
         cp = sim["cp"].reshape(J, n_paths, K)
         if it == 0:
             Vint = []
@@ -824,13 +827,20 @@ def simulate_batch(fit, batch: list, rows: dict, qin: dict, s2T, qT, r_f: float,
         ii = [batch.index(n) for n in qb]
         st = {"w": w[ii], "s2": s2[ii], "q": q[ii], "ratio": ratio[ii], "cap": cap[ii],
               "mu_q": np.array([qin[n]["mu_q"] for n in qb])}
-        bpq = BatchPools.build([fit.pools[n] for n in qb], fit.xs, 0.3)
+        bpq = simlive.add_segment_cgf(BatchPools.build([fit.pools[n] for n in qb], fit.xs, 0.3))
         qn = [qin[n]["pre"] for n in qb]
         S0 = np.array([rows[n]["S0"] for n in qb])
         Si = np.array([qin[n]["S_impl"] for n in qb])
-        kint, lv, qstats, kint0 = qfhs.calibrate_joint(bpq, vp.kind, vp, st, qn, Si, N_CAL, [SEED, seed_day, run_code, 2],
-                                                       iters=LM_ITERS)
         Jq = len(qb)
+        kint, lv, qstats, kint0 = [], np.zeros((Jq, 2)), [], []
+        for i, n in enumerate(qb):                      # A4: each name calibrated with its own random numbers
+            sti = {k: v[i:i + 1] for k, v in st.items()}
+            k_, l_, s_, k0_ = qfhs.calibrate_joint(simlive.pool_subset(bpq, i), vp.kind, vp, sti, [qn[i]], Si[i:i + 1],
+                                                   N_CAL, [SEED, seed_day, run_code, 2, name_seed(n)], iters=LM_ITERS)
+            kint.append(k_[0])
+            lv[i] = l_[0]
+            qstats.append(s_[0])
+            kint0.append(k0_[0])
         Kq = max(len(x) for x in qn)
         Hk = max(max(x[-1][0] for x in qn), int(H[ii].max()))
         cps = np.array([[m for m, _ in x] + [x[-1][0]] * (Kq - len(x)) for x in qn])
@@ -839,11 +849,11 @@ def simulate_batch(fit, batch: list, rows: dict, qin: dict, s2T, qT, r_f: float,
         jq = np.repeat(np.arange(Jq), n_paths)
         simq = simlive.simulate(bpq, jq, vp.kind, vp, st["w"], st["s2"], st["q"], st["ratio"], st["mu_q"], H[ii],
                                 np.random.default_rng([SEED, seed_day, run_code, 3]), up=UP * S0 / Si, dn=DN * S0 / Si,
-                                kappa=kap, checkpoints=cps, s2_cap=st["cap"], lv=(lv[:, 0], lv[:, 1]))
+                                kappa=kap, checkpoints=cps, s2_cap=st["cap"], lv=(lv[:, 0], lv[:, 1]), split=True)
         jk = np.repeat(np.arange(Jq), N_CAL)
         simk = simlive.simulate(bpq, jk, vp.kind, vp, st["w"], st["s2"], st["q"], st["ratio"], st["mu_q"], H[ii],
                                 np.random.default_rng([SEED, seed_day, run_code, 5]), up=UP * S0 / Si, dn=DN * S0 / Si,
-                                kappa=kap0, s2_cap=st["cap"])
+                                kappa=kap0, s2_cap=st["cap"], split=True)
         for i, n in enumerate(qb):
             sl = slice(i * n_paths, (i + 1) * n_paths)
             slk = slice(i * N_CAL, (i + 1) * N_CAL)
@@ -851,6 +861,7 @@ def simulate_batch(fit, batch: list, rows: dict, qin: dict, s2T, qT, r_f: float,
             ep = 1.0 + simq["ret"][sl]                              # exit price in path units (start = S_impl)
             mart = ep * np.exp(-st["mu_q"][i] * simq["eday"][sl])
             out[n]["Q"] = {"etype": simq["etype"][sl], "eday": simq["eday"][sl], "ret": ep * scale - 1.0,
+                           "cv": mart - 1.0,
                            "low1": simq["low1"][sl] * scale, "cpf": simq["cp"][sl, 0] * scale,
                            "mart_err": float(mart.mean() - 1.0), "mart_se": float(mart.std() / math.sqrt(len(mart))),
                            "lv": [float(x) for x in lv[i]], "kappa": [round(float(k), 4) for k in kint[i]],
@@ -859,14 +870,52 @@ def simulate_batch(fit, batch: list, rows: dict, qin: dict, s2T, qT, r_f: float,
     return out
 
 
+def name_seed(name: str) -> int:
+    return zlib.crc32(name.encode()) & 0x7FFFFFFF
+
+
+def q_gate(stt: dict, s_impl, s0: float) -> list:
+    """Amendment A4: reasons to withhold the market (Q) column for a name: a poor smile fit, an option-implied
+    spot more than 3% from the quote, fewer than 6 usable quotes, or an implied-vol RMSE above 15 points."""
+    def bad(x):
+        return x is None or not np.isfinite(x)
+    why = []
+    if bad(stt.get("z_rms")) or stt["z_rms"] > Q_GATE["z_rms"]:
+        why.append("smile_fit")
+    if bad(s_impl) or abs(s_impl / s0 - 1) > Q_GATE["spot_mismatch"]:
+        why.append("spot")
+    if bad(stt.get("n_quotes")) or stt["n_quotes"] < Q_GATE["min_quotes"]:
+        why.append("few_quotes")
+    if bad(stt.get("iv_rmse")) or stt["iv_rmse"] > Q_GATE["iv_rmse"]:
+        why.append("iv_rmse")
+    return why
+
+
+def cv_mean(f: np.ndarray, y: np.ndarray | None) -> float:
+    """Mean of f with the control variate y (known mean 0): mean(f) - beta mean(y), beta = cov(f, y)/var(y).
+    Used on the risk-neutral side with y = discounted stopped value - 1, whose mean is exactly 0 for a
+    martingale (Amendment A4); it removes most of the Monte Carlo error that is correlated with y."""
+    f = np.asarray(f, float)
+    if y is None:
+        return float(f.mean())
+    vy = float(y.var())
+    if not np.isfinite(vy) or vy <= 0:
+        return float(f.mean())
+    beta = float(((f - f.mean()) * (y - y.mean())).mean()) / vy
+    return float(f.mean() - beta * y.mean())
+
+
 def _exit_stats(prefix: str, X: dict, cash) -> dict:
     et, ret, ed = X["etype"], X["ret"], X["eday"]
+    y = X.get("cv")
     st = et == 1
-    d = {f"{prefix}_target": float((et == 0).mean()), f"{prefix}_stop": float(st.mean()),
-         f"{prefix}_time": float((et == 2).mean()), f"{prefix}_e_ret": float(ret.mean()),
+    pr = np.clip([cv_mean(et == 0, y), cv_mean(st, y), cv_mean(et == 2, y)], 0.0, 1.0)
+    pr = pr / pr.sum()
+    d = {f"{prefix}_target": float(pr[0]), f"{prefix}_stop": float(pr[1]),
+         f"{prefix}_time": float(pr[2]), f"{prefix}_e_ret": cv_mean(ret, y),
          f"{prefix}_e_ret_stop": float(ret[st].mean()) if st.any() else np.nan,
          f"{prefix}_le20_given_stop": float((ret[st] <= -0.20).mean()) if st.any() else np.nan,
-         f"{prefix}_le25": float((ret <= -0.25).mean()), f"{prefix}_e_days": float(ed.mean()),
+         f"{prefix}_le25": float(np.clip(cv_mean(ret <= -0.25, y), 0, 1)), f"{prefix}_e_days": cv_mean(ed, y),
          f"{prefix}_ret_q05": float(np.quantile(ret, 0.05)), f"{prefix}_ret_q50": float(np.quantile(ret, 0.5)),
          f"{prefix}_ret_q95": float(np.quantile(ret, 0.95))}
     if cash is not None:
@@ -915,15 +964,18 @@ def assemble(rows: dict, res: dict, names: list, qin: dict, m1: dict | None = No
                 fl.append("q_martingale_check")
             if np.isfinite(stt["z_rms"]) and stt["z_rms"] > 3.0:
                 fl.append("q_smile_fit_poor")
+            why = q_gate(stt, r.get("S_impl"), r["S0"])
+            if why:
+                fl.append("q_suppressed:" + "+".join(why))
             if np.isfinite(r["sig_mad"]):
-                rec["q_x3"] = float((Q["low1"] <= math.exp(-X3 * r["sig_mad"])).mean())
+                rec["q_x3"] = float(np.clip(cv_mean(Q["low1"] <= math.exp(-X3 * r["sig_mad"]), Q.get("cv")), 0, 1))
                 nfr = r.get("n_front")
                 if nfr and "K1" in R:
                     lvl = 1.0 - X3 * r["sig_mad"] * math.sqrt(nfr)
                     if lvl > 0:
                         rec["front_level"] = r["S0"] * lvl
                         rec["p_front_le"] = float((R["K1"]["cpf"] <= lvl).mean())
-                        rec["q_front_le"] = float((Q["cpf"] <= lvl).mean())
+                        rec["q_front_le"] = float(np.clip(cv_mean(Q["cpf"] <= lvl, Q.get("cv")), 0, 1))
                         rec["q_front_le_smile"] = smile_cdf(qin[nm]["pre"][0][1], r["S0"] * lvl)
         rec["flags"] = ";".join(x for x in fl if x)
         recs.append(rec)
@@ -966,23 +1018,24 @@ def write_run(run_id: str, t0, now, a, wide: pd.DataFrame, call_rows: list, mani
     RUNS.mkdir(parents=True, exist_ok=True)
     fe = manifest["fit"]["fit_end"]
     model_version = (f"{ENGINE}|exit:P=B1(trail63,capm)|drop:P=K1({manifest['fit']['kind']},fit{fe})"
-                     f"|Q=rnfhs({manifest['fit']['kind']},kappa+tilt)") + \
+                     f"|Q=rnfhs({manifest['fit']['kind']},kappa+lev,split,cv,gate)") + \
         ("|provisional" if manifest["fit"].get("provisional") else "")
     base = {"run": run_id, "origin": f"{t0:%Y-%m-%d}", "asof_ny": f"{now:%Y-%m-%d %H:%M}", "model_version": model_version}
     tidy = []
     for r in wide.to_dict("records"):
+        qok = "q_suppressed" not in str(r.get("flags", ""))
         common = dict(base, key=r["name"], horizon_sessions=r.get("H"), S0=r.get("S0"), flags=r.get("flags", ""),
                       exit_day=f"{r['exit_day']:%Y-%m-%d}" if isinstance(r.get("exit_day"), pd.Timestamp) else "")
         for evn, pc, qc, bc, kc, unit in EXIT_EVENTS:
-            pv, qv = _num(r.get(pc, np.nan)), _num(r.get(qc, np.nan))
+            pv, qv = _num(r.get(pc, np.nan)), _num(r.get(qc, np.nan)) if qok else np.nan
             if not np.isfinite(pv) and not np.isfinite(qv):
                 continue
             tidy.append(dict(common, section="exit", event=evn, model=pv, market=qv, gap=pv - qv,
-                             owner=_num(r.get(bc, np.nan)) if bc else np.nan,
+                             owner=_num(r.get(bc, np.nan)) if (bc and qok) else np.nan,
                              other=_num(r.get(kc, np.nan)) if kc else np.nan, other_name="K1_challenger" if kc else "",
                              unit=unit, model_engine="B1", market_method="rnfhs" if np.isfinite(qv) else "none"))
         for evn, pc, qc, oc, on, unit in DROP_EVENTS:
-            pv, qv = _num(r.get(pc, np.nan)), _num(r.get(qc, np.nan))
+            pv, qv = _num(r.get(pc, np.nan)), _num(r.get(qc, np.nan)) if qok else np.nan
             if not np.isfinite(pv):
                 continue
             tidy.append(dict(common, section="drop", event=evn, model=pv, market=qv, gap=pv - qv, owner=np.nan,

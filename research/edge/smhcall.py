@@ -173,14 +173,14 @@ def rows(fit, r_smh: dict, qin: dict, chrec: dict, s2T: float, qT: float, r_f: f
           "cap": np.array([cap]), "mu_q": np.array([mu_q])}
     seed_day = int(t0.strftime("%Y%m%d"))
     run_code = 1 if run == "am" else 2
-    bp = BatchPools.build([fit.pools[nm]], fit.xs, 0.3)
+    bp = simlive.add_segment_cgf(BatchPools.build([fit.pools[nm]], fit.xs, 0.3))
     kint, lv, qstats, _ = qfhs.calibrate_joint(bp, vp.kind, vp, st, [qn], np.array([S_ref]), live.N_CAL,
                                                [live.SEED, seed_day, run_code, 9], iters=live.LM_ITERS)
     kap = live.kappa_matrix(kint[0], [n for n, _ in qn], nmax)[None, :]
     jj = np.zeros(n_paths, int)
     simq = simlive.simulate(bp, jj, vp.kind, vp, st["w"], st["s2"], st["q"], st["ratio"], st["mu_q"], np.array([1]),
                             np.random.default_rng([live.SEED, seed_day, run_code, 10]), kappa=kap, keep_path=nmax,
-                            s2_cap=st["cap"], lv=(lv[:, 0], lv[:, 1]))
+                            s2_cap=st["cap"], lv=(lv[:, 0], lv[:, 1]), split=True)
     sd = r_smh.get("sd_b1", np.nan)
     simp = pb1.simulate(np.array([sd]), np.array([mu_p]), np.array([1]),
                         np.random.default_rng([live.SEED, seed_day, run_code, 11]), n_paths, keep_path=nmax)

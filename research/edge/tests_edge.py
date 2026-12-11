@@ -12,6 +12,9 @@
    carry (E[S_t] = exp(mu t)) and a stopped exit has E[R] = carry x E[days] within Monte Carlo error; a < 0
    creates negative skew.
 8. The estimated next report date (A2): last year's same quarter + 364 days - 7 days, after the origin.
+9. Amendment A4: the split drift correction makes the open a martingale given the previous close and the close
+   a martingale given the open, keeps bars consistent, and leaves close-to-close martingales intact; the
+   control-variate mean is unbiased with a smaller error; the Q gate's reasons.
 """
 from __future__ import annotations
 
@@ -223,7 +226,98 @@ def test_estimate_report():
     return {"est": str(e.date()), "est_after_report": str(e2.date())}
 
 
+def test_resolve_exit():
+    """scoreedge.resolve_exit equals evalp.realized's rule on synthetic bars (gap-up fill, intraday target,
+    stop on a close, time exit, unresolved before the exit day)."""
+    from .scoreedge import resolve_exit
+    d = pd.bdate_range("2026-01-05", periods=8)
+    base = pd.DataFrame({"open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0}, index=d)
+    a = base.copy(); a.loc[d[3], ["open", "high", "close"]] = [121.0, 125.0, 122.0]          # gap-up fill at the open
+    b = base.copy(); b.loc[d[2], "high"] = 120.5                                            # intraday target
+    c = base.copy(); c.loc[d[4], ["low", "close"]] = [80.0, 84.0]                           # stop on a close
+    out = {"gap": resolve_exit(a, d[0], d[7]), "intraday": resolve_exit(b, d[0], d[7]), "stop": resolve_exit(c, d[0], d[7]),
+           "time": resolve_exit(base, d[0], d[7]), "pending": resolve_exit(base, d[0], d[7] + pd.Timedelta(days=3))}
+    assert out["gap"][0] == 0 and out["gap"][1] == 3 and abs(out["gap"][2] - 0.21) < 1e-12, out
+    assert out["intraday"][:2] == (0, 2) and abs(out["intraday"][2] - 0.2) < 1e-12, out
+    assert out["stop"][:2] == (1, 4) and abs(out["stop"][2] + 0.16) < 1e-12, out
+    assert out["time"][:2] == (2, 7) and out["pending"] is None, out
+    return {k: (v if v is None else (int(v[0]), int(v[1]), round(float(v[2]), 4))) for k, v in out.items()}
+
+
+def test_split():
+    """Amendment A4 (risk-neutral engine): per-segment drift correction on a pool whose intraday segment has
+    a strong mean (which the combined correction would leave as an intraday drift)."""
+    rng = np.random.default_rng(11)
+    own, xs = _own_xs(rng)
+    own = [o.copy() for o in own]
+    for o in own:                                   # shift the close-from-open up by 0.4 sd, keep bars valid
+        o[:, 3] = o[:, 3] + 0.4
+        o[:, 1] = np.maximum(o[:, 1], o[:, 3])
+    xs = np.concatenate(own)
+    bp = simlive.add_segment_cgf(simbatch.BatchPools.build(own, xs, 0.3))
+    prm = SimpleNamespace(a=0.04, g=0.03, b=0.92, rho=0.0, phi=0.0)
+    J, n = 3, 60000
+    w, s2, q = np.full(J, 1e-5), np.full(J, 9e-4), np.full(J, 9e-4)
+    ratio, mu = np.ones(J), np.array([0.0002, 0.0, 0.0004])
+    jj = np.repeat(np.arange(J), n)
+    out = {}
+    for split in (False, True):
+        sim = simlive.simulate(bp, jj, "gjr", prm, w, s2, q, ratio, mu, np.full(J, 20, int), np.random.default_rng(3),
+                               up=50.0, dn=0.0, checkpoints=np.tile([1, 10, 20], (J, 1)), keep_path=1,
+                               lv=(np.full(J, -2.0), np.full(J, 1.0)), split=split)
+        pth = sim["path"]
+        o, h, c = pth["open"][:, 0], pth["high"][:, 0], pth["close"][:, 0]
+        intr = c / o
+        z_intra = (intr.mean() - 1.0) / (intr.std() / math.sqrt(len(intr)))
+        out[f"intraday_mean_z_split={split}"] = round(float(z_intra), 2)
+        for i in range(J):
+            sl = slice(i * n, (i + 1) * n)
+            for k, t in enumerate((1, 10, 20)):
+                x = sim["cp"][sl, k]
+                z = (x.mean() - math.exp(mu[i] * t)) / (x.std() / math.sqrt(n))
+                assert abs(z) < 4.5, (split, i, t, z)
+        if split:
+            assert abs(z_intra) < 4.5, out
+            gap = o * np.exp(-mu[jj])
+            zg = (gap.mean() - 1.0) / (gap.std() / math.sqrt(len(gap)))
+            out["open_mean_z_split=True"] = round(float(zg), 2)
+            assert abs(zg) < 4.5, out
+            assert np.all(h >= np.maximum(o, c) - 1e-12), "high below open or close"
+            lo1 = sim["low1"]
+            assert np.all(lo1 <= np.minimum(o, c) + 1e-12), "low above open or close"
+        else:
+            assert z_intra > 10, out                # the combined correction leaves the intraday drift
+    return out
+
+
+def test_cv_and_gate():
+    """cv_mean is unbiased for E[f] when E[y] = 0 and cuts its Monte Carlo error; q_gate's reasons."""
+    from .live import cv_mean, q_gate
+    rng = np.random.default_rng(5)
+    s = 0.25
+    true = float(ndtr((-math.log(1.1) - 0.5 * s * s) / s))      # P(X > 1.1), X lognormal with mean 1
+    raw, cv = [], []
+    for _ in range(300):
+        x = np.exp(s * rng.standard_normal(4000) - 0.5 * s * s)
+        f = (x > 1.1).astype(float)
+        raw.append(f.mean())
+        cv.append(cv_mean(f, x - 1.0))
+    raw, cv = np.array(raw), np.array(cv)
+    out = {"true": round(true, 5), "raw_mean": round(float(raw.mean()), 5), "cv_mean": round(float(cv.mean()), 5),
+           "raw_sd": round(float(raw.std()), 5), "cv_sd": round(float(cv.std()), 5)}
+    assert abs(cv.mean() - true) < 4 * cv.std() / math.sqrt(len(cv)), out
+    assert cv.std() < 0.8 * raw.std(), out
+    ok = {"z_rms": 1.0, "n_quotes": 40, "iv_rmse": 0.04}
+    assert q_gate(ok, 100.5, 100.0) == []
+    assert q_gate(dict(ok, z_rms=3.5), 100.0, 100.0) == ["smile_fit"]
+    assert q_gate(ok, 104.0, 100.0) == ["spot"]
+    assert q_gate(dict(ok, n_quotes=5), 100.0, 100.0) == ["few_quotes"]
+    assert q_gate(dict(ok, iv_rmse=0.2), 100.0, 100.0) == ["iv_rmse"]
+    assert q_gate(dict(ok, z_rms=float("nan")), None, 100.0) == ["smile_fit", "spot"]
+    return out
+
+
 if __name__ == "__main__":
     for t in (test_engines_equal, test_horizon, test_chain_roundtrip, test_wmc, test_b0_owner, test_smile_digital,
-              test_b1, test_qfhs, test_estimate_report):
+              test_b1, test_qfhs, test_estimate_report, test_resolve_exit, test_split, test_cv_and_gate):
         print(f"{t.__name__}: {t()}")

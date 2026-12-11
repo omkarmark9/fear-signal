@@ -247,3 +247,43 @@ chains only).**
   spreads, the share of quotes within their half spread, the martingale check and the kappa-only odds;
   names with an RMS error above 3 half spreads are flagged q_smile_fit_poor. Per-quote fits are archived
   (data/raw/edge/qfit/).
+
+**A4 (2026-12-11 ~03:50 UTC; before any live forecast is logged; development runs on archived 2026-12-10
+chains only).**
+- *Section 8 evidence, as read once* (results/evalb_summary.json; 941 dates, 4,511 forecasts; SPY, QQQ,
+  AAPL, AMZN, GOOGL, IBM from 2023, SMH from 2025-09-16; implied-vol odds B0_IV = driftless lognormal at
+  the volatility index's level, one vol and no smile). Pooled mean log-score difference against B0_IV:
+  B1 -0.049 (SE 0.055, t -0.89), K1 -0.046 (SE 0.031, t -1.48): neither beats the implied-vol odds on
+  ordinary days. Calibration in the large (realized target / stop / time 0.111 / 0.061 / 0.828): B1
+  0.102 / 0.089 / 0.809, K1 0.128 / 0.126 / 0.746, B0_IV 0.104 / 0.144 / 0.752 (implied-vol odds forecast
+  2.4 times too many stops). Selloff episodes (section 10's definition; 13 episodes): B1 - B0_IV mean
+  +0.078 per forecast, 10 of 13 positive, t 1.58 (4.42 without the most influential episode, 2025-03-03 at
+  -0.433); K1 - B0_IV +0.004 (t 0.10). This would not meet section 10's bar (t < 2), it is historical
+  and against a one-vol approximation of the market, and it promotes nothing.
+- *Q engine numerics.* (i) Per-segment drift correction: the gap carries the carry minus the gap's own
+  cumulant and the whole intraday bar is shifted by minus the intraday cumulant, so the open is a
+  martingale given the previous close and the close is a martingale given the open (A3 corrected the sum
+  only, leaving an intraday drift that a target filled intraday inherited). On the 12 names with the
+  largest stopped-martingale errors in the 135-name dry run (40,000 paths) the mean absolute error fell
+  from 0.0037 to 0.0027. (ii) The rest (e.g. ARM -0.006, CRNC -0.007 at 40,000 paths) comes from the
+  empirical bars themselves: on days a trending name touches +20% it tends to close above it, which a
+  continuous martingale path would not do. Under P that is the real cost of a limit sale; under Q it is an
+  inconsistency. Q's target, stop and time odds, E[R], P(R <= -25%), E[days] and the two drop-list
+  probabilities are therefore estimated with the control variate y = discounted stopped value - 1 (mean 0
+  under Q): mean(f) - beta mean(y), beta = cov(f, y) / var(y); the three exit odds are clipped to [0, 1]
+  and renormalized. Quantiles, conditional means and the Kelly columns stay raw. The raw martingale error
+  stays in the file as a diagnostic. (iii) Each name's calibration uses its own random numbers (seeded by
+  the name), so its market odds no longer depend on which names share its batch (AAPL's fitted b was
+  -5.0 in one batch and -0.7 in another on the same chains), and weak Gaussian priors a ~ N(0, 3^2),
+  b ~ N(0, 10^2) enter the fit as two extra residuals (one half spread per prior sd); they only matter
+  where the quotes leave (a, b) flat.
+- *Gate.* The market column, and the owner's B0 column computed from the same chain, are withheld (blank;
+  the row is excluded from the P - Q score) when the smile fit's RMS error exceeds 3 half spreads, the
+  option-implied spot differs from the quote by more than 3%, fewer than 6 quotes are usable, or the
+  implied-vol RMSE exceeds 15 points; flag q_suppressed:<reasons>. In the after-hours dry run this
+  withheld 8 of 124 names (BABA, MOD, VECO, SITM, TSEM, SERV, CRNC, KLIC); MOD's chain implied a spot 28%
+  below the quote and gave a 0.1% target probability against B1's 48%, a spurious "edge".
+- *Runs.* Two runs per NYSE session: am (after model 1's 06:12 ET pre-open run; inputs are the prior
+  close and the option quotes as of that close) and pm (started ~14:58 ET on live quotes, which can lag
+  by up to about 15 minutes on Yahoo; it lands by ~15:12 ET, before the 15:25 decision). The pm run is the one
+  section 10 scores for an episode's first day. ENGINE edge-live-1.2.
