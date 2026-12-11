@@ -15,7 +15,10 @@ overdue part (still running at the deadline: 09:25 for am, 15:50 for pm) is left
 manifest; the run still lands. A pm part that lands after 15:10 misses the 15:25 decision but is still logged
 before the close, so it is scored.
 
-  python -m research.edge.edgerun --run am|pm [--tag TAG] [--parts live,pressure,supply,events] [--deadline HH:MM]
+  python -m research.edge.edgerun --run am|pm [--rerun]                  the record (default parts and deadline)
+  python -m research.edge.edgerun --run am|pm --tag TAG [--parts live,pressure,supply,events] [--deadline HH:MM]
+An untagged run refuses to start after its deadline or to replace an existing run file without --rerun (the
+manifest then records the replaced file's sha256; git keeps the earlier version).
 """
 from __future__ import annotations
 
@@ -39,6 +42,9 @@ COLS = ["run", "origin", "asof_ny", "section", "key", "event", "horizon_sessions
 # a part still running at the deadline is stopped and left out: forecasts must be logged before the window opens
 # (am: before 09:30, the first session of its window; pm: before the origin's own close, its S0 when scored)
 DEFAULT_DEADLINE = {"am": "09:25", "pm": "15:50"}
+# parts in the record: asks 3 (events) and 4 (supply) join from the first run after their code is committed
+# with its own validation (Amendment A5); the scheduled runs use this default
+DEFAULT_PARTS = ("live", "pressure")
 
 
 def ny_now() -> pd.Timestamp:
@@ -59,8 +65,8 @@ def _start(part: str, args: list, run_id: str) -> tuple[subprocess.Popen, Path]:
     return p, lf
 
 
-def run(run: str, tag: str = "", parts=("live", "pressure", "supply", "events"), deadline: str | None = None,
-        live_names: str | None = None) -> Path:
+def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = None,
+        live_names: str | None = None, rerun: bool = False) -> Path:
     from .live import run_origin
     now = ny_now()
     t0 = run_origin(run, now)
@@ -69,9 +75,20 @@ def run(run: str, tag: str = "", parts=("live", "pressure", "supply", "events"),
     if deadline:
         hh, mm = (int(x) for x in deadline.split(":"))
         dl = now.normalize() + pd.Timedelta(hours=hh, minutes=mm)
+    prev = ""
+    if not tag:
+        # the record: never start after the deadline, and never replace a logged file without saying so
+        if dl is not None and now >= dl:
+            raise SystemExit(f"{run_id}: it is {now:%H:%M} NY, past the {deadline} deadline; not run")
+        if (RUNS / f"{run_id}.csv").exists():
+            if not rerun:
+                raise SystemExit(f"{run_id}.csv exists; pass --rerun to replace it before the deadline")
+            prev = _sha(RUNS / f"{run_id}.csv")
     tagargs = ["--tag", tag] if tag else []
     man = {"run": run_id, "origin": f"{t0:%Y-%m-%d}", "started_ny": f"{now:%Y-%m-%d %H:%M:%S}", "deadline_ny": deadline,
-           "parts": {}}
+           "parts_requested": list(parts), "parts": {}}
+    if prev:
+        man["replaces_csv_sha256"] = prev
     procs = {}
     T = {}
     if "live" in parts:
@@ -157,14 +174,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", choices=["am", "pm"], required=True)
     ap.add_argument("--tag", default="")
-    ap.add_argument("--parts", default="live,pressure,supply,events")
+    ap.add_argument("--parts", default=",".join(DEFAULT_PARTS))
     ap.add_argument("--deadline", default=None, help="HH:MM New York; default 09:25 for am, 15:50 for pm")
     ap.add_argument("--live-names", default=None, help="development only: a subset of names for the live part")
+    ap.add_argument("--rerun", action="store_true", help="replace an existing run file (before the deadline only)")
     a = ap.parse_args(argv)
     dl = a.deadline if a.deadline is not None else DEFAULT_DEADLINE[a.run]
     if a.live_names and not a.tag:
         raise SystemExit("--live-names is for tagged development runs only")
-    run(a.run, a.tag, tuple(a.parts.split(",")), dl, a.live_names)
+    if not a.tag and (a.deadline is not None or a.parts != ",".join(DEFAULT_PARTS)):
+        raise SystemExit("the record uses the default parts and deadline; use --tag for anything else")
+    run(a.run, a.tag, tuple(a.parts.split(",")), dl, a.live_names, a.rerun)
 
 
 if __name__ == "__main__":
