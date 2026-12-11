@@ -391,3 +391,21 @@ chains only).**
   earnings calendar (livedata.py, unchanged) is sent "Mozilla/5.0 (research-script)", the only agent it
   answered. Every other direct request (Kalshi, Polymarket, FRED, SEC, TrendForce, KCS and other public
   pages) sends "research-script contact@example.org".
+
+**A8 (2026-12-11 ~07:15 UTC; before any events or supply outcome is known). Scoring of asks 3 and 4.**
+- research/edge/scorex.py implements A6's scoring and is called by scoreedge.py. events.move rows resolve from
+  official closes: R = close(exit_day) / close(t_b) - 1, with t_b and exit_day read from the row's `resolves:`
+  clause. Every other scored row resolves from outputs/edge/outcomes.csv, an append-only log of published numbers
+  (quantity lines: key, quantity, value) and settled events (event lines: key, event, y), each with its New York
+  publication time and its source; a correction is a later line for the same item.
+- Quantile rows and simple threshold rows resolve from quantity lines, with each row's stated tie rule (gt, above,
+  lt, below: equality resolves No; ge, le: Yes). Joint, path, beat-vs-consensus, kill-test and contract rows need
+  event lines. A row logged after its outcome's publication time is void; a publication recorded as a date only
+  counts from 00:00 New York time on that date.
+- Scores: binary log score (probabilities floored at 1e-4) and Brier score; pinball loss per quantile; squared error
+  of |R| for E_absR and straddle_move; 50% and 90% interval coverage per forecast; each for model and market.
+  Summary statistics average within independent clusters (events: the report's ISO week; supply: the section and
+  the publication date) and test model minus market across clusters, with t and t without the most influential
+  cluster. A6's proposed sizing extension is evaluated per kind and labelled informational.
+- Outcomes are recorded by the pre-open routine from the sources the rows name (`python -m research.edge.scorex
+  --due` lists the items due); recording an outcome never changes a logged forecast.

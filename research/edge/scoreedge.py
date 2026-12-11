@@ -232,6 +232,11 @@ def main(argv=None):
         summ["promotion_pressure_informational"] = promotion(df, vix, first, "pressure")
     else:
         summ["promotion"] = {"n_resolved": 0, "promoted": False}
+    # asks 3 and 4 (events, supply): scorex.py, outcomes from closes and outputs/edge/outcomes.csv (A6, A8)
+    from . import scorex
+    R2, C2, s2 = scorex.score_all(files, bars)
+    scorex.write(R2, C2, s2, summ["as_of"])
+    summ["events_supply"] = s2
     json.dump(summ, open(SCORES / "summary.json", "w"), indent=1, default=str)
     print(json.dumps({k: v for k, v in summ.items() if k != "promotion"}, indent=1, default=str)[:3000])
     print("promotion:", json.dumps({k: v for k, v in summ["promotion"].items() if k != "episodes"}, default=str))
