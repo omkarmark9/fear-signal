@@ -1,0 +1,84 @@
+{
+ "run": "2026-12-11_pm",
+ "origin": "2026-12-11",
+ "started_ny": "2026-12-11 14:53:47",
+ "deadline_ny": "15:50",
+ "parts_requested": [
+  "live",
+  "pressure",
+  "supply",
+  "events"
+ ],
+ "parts": {
+  "live": {
+   "rc": 0,
+   "seconds": 1720.4,
+   "log": "data/raw/edge/runlogs/2026-12-11_pm_live.log",
+   "file": "2026-12-11_pm.exits.csv",
+   "sha256": "bcca7db9c143381f86cd2611256e6571ac21fef00c0049d9a77695919b9dc5bf",
+   "included": true,
+   "chains_source": "yahoo_live",
+   "rows": 1631
+  },
+  "pressure": {
+   "rc": 0,
+   "seconds": 292.1,
+   "log": "data/raw/edge/runlogs/2026-12-11_pm_pressure.log",
+   "file": "2026-12-11_pm.pressure.csv",
+   "sha256": "4f82d7f7238cc235f6a4b0ae9a2cf6e7dbb35d03b35d46779597563faa35cff1",
+   "included": true,
+   "chains_source": "yahoo_live (SPY market column not priced: spy_q_error:RuntimeError:RuntimeError: Rate-limited: empty expiry list)",
+   "rows": 93
+  },
+  "supply": {
+   "rc": 0,
+   "seconds": 30.0,
+   "log": "data/raw/edge/runlogs/2026-12-11_pm_supply.log",
+   "file": "2026-12-11_pm.supply.csv",
+   "sha256": "681579445f2da774c6e95e7fc3008db5c8444f383ffbaaecf5310d23b3fce644",
+   "included": true,
+   "chains_source": "none",
+   "rows": 441,
+   "section_errors": {},
+   "validation_code_matches": true
+  },
+  "events": {
+   "rc": 0,
+   "seconds": 68.0,
+   "log": "data/raw/edge/runlogs/2026-12-11_pm_events.log",
+   "file": "2026-12-11_pm.events.csv",
+   "sha256": "6552c7266722d0ee4bfdac0521bcbc0af8b97a1b16e09bbb505ba4c5498febc8",
+   "included": true,
+   "chains_source": "archive:2026-12-11_pm (the live part's chains), else yahoo_live",
+   "rows": 1680
+  }
+ },
+ "chains_source": "yahoo_live",
+ "supply_origin": "2026-12-11",
+ "n_rows": 3845,
+ "rows_by_section": {
+  "exit": 1350,
+  "events.move": 1170,
+  "events.beat": 359,
+  "drop": 263,
+  "supply_gpu": 184,
+  "events.list": 118,
+  "pressure": 93,
+  "supply_mem": 81,
+  "supply_odm": 78,
+  "supply_capex": 54,
+  "supply_korea": 28,
+  "events.mu": 23,
+  "call": 18,
+  "supply_tsmc": 16,
+  "events.tgtx": 8,
+  "events.reg": 2
+ },
+ "csv_sha256": "a0af81185b7babe67891a75c61c99070cc3e98c792af7a92de635afbf60e2730",
+ "market_coverage": {
+  "exits_target": "116/135",
+  "events_straddle": "44/117",
+  "supply_rows_with_market": "122/441"
+ },
+ "finished_ny": "2026-12-11 15:23:38"
+}
