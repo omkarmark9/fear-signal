@@ -287,3 +287,29 @@ chains only).**
   close and the option quotes as of that close) and pm (started ~14:58 ET on live quotes, which can lag
   by up to about 15 minutes on Yahoo; it lands by ~15:12 ET, before the 15:25 decision). The pm run is the one
   section 10 scores for an episode's first day. ENGINE edge-live-1.2.
+
+**A5 (2026-12-11 ~04:15 UTC; before any live forecast is logged).**
+- *Ask 2 (pressure points)* joins the run file as section `pressure` (research/edge/PRESSURE.md, code
+  pressure.py, ENGINE pressure-1.0). Its models were chosen by the rolling-origin tests of pressval.py,
+  which use fits, pools and outcomes on or before 2026-11-27 only (results/pressure_validation.json):
+  - yields and HY OAS: a random walk at the trailing-63 RMS change with bootstrapped standardized changes;
+  - VIX/VIX3M: AR(1)-GARCH(1,1) filtered historical simulation, with the kernel analog logged as the
+    challenger;
+  - C9's SPY leg: K1, with B1 as the challenger. B1 stays the exits' P. For SPY closes a fraction of a
+    sigma below the origin close, the GARCH family beat B1 at 1, 5 and 21 sessions (t -2.0 to -4.5,
+    1,246 origins 2012-2026), because B1's lognormal overstates small dips and understates large ones;
+  - credit events 1, 2 and 4: stated hazards, scored from an event log that needs a recorded news check
+    covering the window (outputs/edge/pressure_events.csv, pressure_checks.csv).
+  Pressure rows are scored with the binary log score and Brier score (pressres.py, scoreedge.py). The
+  promotion tracker runs on them too, labelled informational: sizing follows the exits' tracker (section
+  10).
+- *One file per run.* research/edge/edgerun.py runs the parts in parallel. Its parts are the exits and
+  drop list (live.py; its own file is kept as <run>.exits.csv), pressure, supply (ask 4) and events (ask 3,
+  after live, reusing live's chains). It writes their union to outputs/edge/runs/<origin>_<am|pm>.csv,
+  with a run manifest (<run>.run.json) recording each part's status, rows and sha256. The scorer reads
+  only these combined files. Asks 3 and 4 enter the file from the first run after their code is committed
+  with its own validation; until then their parts are not run.
+- *Timing.* The am run starts about 06:35 ET (after model 1's 06:12 run). The pm run starts about 14:53 ET
+  so that it lands by about 15:10 ET (the dry run of the exits took 11 minutes). Deadlines: a part still
+  running at 09:25 (am) or 15:50 (pm) is stopped and left out, so that every logged forecast precedes its
+  window: the am window opens at 09:30, and the pm forecast is scored from the origin's own close.

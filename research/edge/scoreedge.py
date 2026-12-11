@@ -10,6 +10,8 @@ rules, for the model (P), the market (Q), the owner's convention (B0) and the K1
          floored at 1e-4 and renormalised) and the three-outcome Brier score.
   drop   x3_next_session: the next session's low at least 3 sigma_MAD below the origin close (binary);
          front_close_le_level: the close at the front pre-event expiry at or below the recorded level.
+  pressure  the ask-2 rows (research/edge/pressres.py): binary log score and Brier per column against the
+         official series; the judgmental credit rows resolve from the event log once a check covers the window.
 The SMH call rows are not scored here (their outcome needs the option's own quotes along the path).
 
 Outputs: outputs/edge/scores/rows.csv (one row per resolved name-event), outputs/edge/scores/summary.json
@@ -29,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -40,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "outputs" / "edge" / "runs"
 SCORES = ROOT / "outputs" / "edge" / "scores"
 UP, DN = 1.20, 0.85
+RUN_FILE = re.compile(r"^\d{4}-\d{2}-\d{2}_(am|pm)\.csv$")   # the combined run files only (no dev tags)
 FLOOR = 1e-4
 MIN_EPISODES, T_MIN = 12, 2.0
 
@@ -148,7 +152,9 @@ def paired(df: pd.DataFrame, a: str, b: str) -> dict:
             "t": float(per.mean() / se) if se and np.isfinite(se) and se > 0 else np.nan}
 
 
-def promotion(rows: pd.DataFrame, vix: pd.Series, first_origin: pd.Timestamp) -> dict:
+def promotion(rows: pd.DataFrame, vix: pd.Series, first_origin: pd.Timestamp, section: str = "exit") -> dict:
+    """The standing promotion rule on one section's rows (exit: the sizing decision; pressure: the market-
+    comparable ask-2 rows, informational)."""
     v = vix.dropna()
     base = v.rolling(50).mean().shift(1)
     days = list(v.index[(v >= 1.25 * base).to_numpy()])
@@ -159,7 +165,7 @@ def promotion(rows: pd.DataFrame, vix: pd.Series, first_origin: pd.Timestamp) ->
             eps.append(d)
         last = d
     eps = [d for d in eps if d >= first_origin]
-    ex = rows[(rows["section"] == "exit")].dropna(subset=["ls_model", "ls_market"])
+    ex = rows[(rows["section"] == section)].dropna(subset=["ls_model", "ls_market"])
     res = []
     for e in eps:
         pm = ex[ex["run"] == f"{e:%Y-%m-%d}_pm"]
@@ -192,27 +198,38 @@ def main(argv=None):
     a = ap.parse_args(argv)
     bars = latest_bars(a.bars)
     today = bars["date"].max()
-    files = sorted(f for f in RUNS.glob("2*_*.csv") if not f.name.endswith(".wide.csv") and "_test" not in f.name
-                   and f.name.count("_") == 1)
+    files = sorted(f for f in RUNS.glob("2*_*.csv") if RUN_FILE.match(f.name))
     rows = []
+    from . import pressres
+    S = pressres.Series(pressres.complete_through())
     for fn in files:
         rows.extend(score_run(fn, bars, today))
+        t = pd.read_csv(fn)
+        if "section" in t and (t["section"] == "pressure").any():
+            rows.extend(pressres.score_pressure(t, S))
     SCORES.mkdir(parents=True, exist_ok=True)
     df = pd.DataFrame(rows)
     summ = {"as_of": str(today.date()), "n_run_files": len(files), "n_resolved": int(len(df))}
     if len(df):
         df.to_csv(SCORES / "rows.csv", index=False, float_format="%.6g")
-        for (sec, evn), g in df.groupby(["section", "event"]):
+        df["group"] = np.where(df["section"] == "pressure",
+                               df["key"].astype(str) + ":" + df["event"].astype(str).str.replace(r"_by_\d{4}-\d{2}-\d{2}$", "_by_date", regex=True)
+                               + ":h" + df.get("h", pd.Series(index=df.index, dtype=float)).map(
+                                   lambda v: f"{int(v)}" if pd.notna(v) else ""), df["event"])
+        for (sec, evn), g in df.groupby(["section", "group"]):
             k = f"{sec}:{evn}"
-            summ[k] = {"n": int(len(g)), "event_rate" if sec == "drop" else "outcome_freq":
-                       (float(g["y"].mean()) if sec == "drop" else {o: float((g["y"] == i).mean()) for i, o in enumerate(("target", "stop", "time"))}),
+            binary = sec in ("drop", "pressure")
+            summ[k] = {"n": int(len(g)), "event_rate" if binary else "outcome_freq":
+                       (float(g["y"].mean()) if binary else {o: float((g["y"] == i).mean()) for i, o in enumerate(("target", "stop", "time"))}),
                        "logscore": {c: float(g[f"ls_{c}"].mean()) for c in ("model", "market", "owner", "other") if f"ls_{c}" in g and g[f"ls_{c}"].notna().any()},
                        "brier": {c: float(g[f"br_{c}"].mean()) for c in ("model", "market", "owner", "other") if f"br_{c}" in g and g[f"br_{c}"].notna().any()},
                        "model_minus_market_logscore": paired(g, "ls_model", "ls_market"),
                        "model_minus_market_brier_neg": paired(g.assign(nb_model=-g["br_model"], nb_market=-g["br_market"]),
                                                               "nb_model", "nb_market")}
         first = pd.Timestamp(min(f.name[:10] for f in files))
-        summ["promotion"] = promotion(df, data.fred("VIXCLS"), first)
+        vix = data.fred("VIXCLS")
+        summ["promotion"] = promotion(df, vix, first)
+        summ["promotion_pressure_informational"] = promotion(df, vix, first, "pressure")
     else:
         summ["promotion"] = {"n_resolved": 0, "promoted": False}
     json.dump(summ, open(SCORES / "summary.json", "w"), indent=1, default=str)
