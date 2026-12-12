@@ -11,6 +11,9 @@
    on synthetic series; y = 1 resolves early, y = 0 only when the window is complete.
 8. pressval: logistic recalibration of calibrated forecasts has slope ~1 and intercept ~0; the moving-block
    bootstrap error of an iid mean is ~ sd / sqrt(n); the percentile rank is 100 x share of the window <= value.
+9. Amendment A10: a judgmental credit row logged with a blank exit_day resolves on the window that ends on the h-th
+   session after its origin; event-log rows logged from A10 on are void when a qualifying event was public when
+   they were logged (published_ny, else 00:00 New York time on the event date).
 """
 from __future__ import annotations
 
@@ -309,7 +312,137 @@ def test_spy_dividend():
     return {"max_abs_error_per_case": cases}
 
 
+V11 = "pressure-1.1|rates,oas=rw63fhs|credit=judgment+copula"       # the engine of the rows logged before A10
+V12 = "pressure-1.2|rates,oas=rw63fhs|credit=judgment+copula"       # A10's engine
+
+
+def _credit_row(event, h, origin="2026-12-10", exit_day="", asof="2026-12-11 06:36", version=None):
+    r = {"run": f"{origin}_am", "origin": origin, "asof_ny": asof, "section": "pressure", "key": "credit",
+         "event": event, "horizon_sessions": h, "exit_day": exit_day, "model": 0.05, "market": np.nan,
+         "market_method": "none"}
+    if version is not None:
+        r["model_version"] = version
+    return pd.Series(r)
+
+
+def _log_files(td, events, checked_through):
+    ev_f, ck_f = Path(td) / "ev.csv", Path(td) / "ck.csv"
+    pd.DataFrame(events, columns=pressres.EVENT_COLS).to_csv(ev_f, index=False)
+    pd.DataFrame([{"checked_on": "x", "checked_through": checked_through, "by": "t", "note": ""}]).to_csv(ck_f, index=False)
+    return ev_f, ck_f
+
+
+def test_credit_rows_window_end():
+    """A10 (R4, scorer side): a judgmental credit row logged with a blank exit_day (ev1, ev2, ev4, second_break before
+    A10) resolves on the window t0+1 .. the h-th NYSE session after its origin, which is the exit_day the run wrote on
+    its other h-session rows; second_break still waits for the HY OAS series to reach that end."""
+    from . import livedata
+    o = pd.Timestamp("2026-12-10")
+    ends = {h: pressres.window_end(_credit_row("ev1_coreweave_loan", h)) for h in (1, 5, 21)}
+    assert {h: (f"{e:%Y-%m-%d}", d) for h, (e, d) in ends.items()} == {
+        1: ("2026-12-11", True), 5: ("2026-12-17", True), 21: ("2027-01-12", True)}, ends
+    assert all(ends[h][0] == livedata.sessions_after(o, h)[h - 1] for h in (1, 5, 21))
+    assert pressres.window_end(_credit_row("ev1_coreweave_loan", 5, exit_day="2026-12-17")) == (pd.Timestamp("2026-12-17"), False)
+    assert pressres.window_end(pd.Series({"key": "ust2y_par", "origin": "2026-12-10", "horizon_sessions": 5,
+                                          "exit_day": np.nan})) == (None, False)
+    D = pd.bdate_range("2026-09-01", "2027-01-20")
+    S = _FakeS({"BAMLH0A0HYM2": pd.Series(3.6, index=D), "BAMLH0A1HYBB": pd.Series(2.0, index=D),
+                "BAMLC0A4CBBB": pd.Series(1.0, index=D)})
+    evs = ("ev1_coreweave_loan", "ev2_oracle_two_junk", "ev4_new_gate", "second_break")
+    rows = pd.DataFrame([_credit_row(e, h) for e in evs for h in (1, 5, 21)])
+    old = pressres.EVENTS, pressres.CHECKS
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            pressres.EVENTS, pressres.CHECKS = _log_files(td, [], "2026-12-11")
+            got = {(r["event"], r["horizon_sessions"]): pressres.resolve_row(r, S, rows) for _, r in rows.iterrows()}
+            assert all((v is not None and v[0] == 0) if k[1] == 1 else v is None for k, v in got.items()), got
+            assert got[("ev1_coreweave_loan", 1)][2] == "exit_day_derived;event_log"
+            pressres.EVENTS, pressres.CHECKS = _log_files(td, [["2026-12-15", "ev4_new_gate", "s", "", ""]], "2027-01-14")
+            got = {(r["event"], r["horizon_sessions"]): pressres.resolve_row(r, S, rows) for _, r in rows.iterrows()}
+            want = {k: int(k[0] in ("ev4_new_gate", "second_break") and k[1] in (5, 21)) for k in got}
+            assert all(got[k] is not None and got[k][0] == want[k] for k in got), got
+            # with no event, second_break's 0 still waits for the HY OAS series to cover its window (the news check
+            # already does); a logged event resolves it to 1 early, as before
+            pressres.EVENTS, pressres.CHECKS = _log_files(td, [], "2027-01-14")
+            S.d["BAMLH0A0HYM2"] = pd.Series(3.6, index=D[D <= "2026-12-31"])
+            assert pressres.resolve_row(_credit_row("second_break", 21), S, rows) is None
+            assert pressres.resolve_row(_credit_row("second_break", 1), S, rows)[0] == 0
+            S.d["BAMLH0A0HYM2"] = pd.Series(3.6, index=D)
+            assert pressres.resolve_row(_credit_row("second_break", 21), S, rows)[0] == 0
+            # the scored record carries the derived end
+            sc = pressres.score_pressure(rows.assign(market=0.1), S)
+            r1 = [x for x in sc if x["event"] == "ev1_coreweave_loan" and x["h"] == 1][0]
+            assert r1["exit_day"] == "2026-12-11" and "exit_day_derived" in r1["flags_resolution"], r1
+    finally:
+        pressres.EVENTS, pressres.CHECKS = old
+    return {h: f"{e:%Y-%m-%d}" for h, (e, _) in ends.items()}
+
+
+def test_event_log_void_rule():
+    """A10 (M1, prospective): a row logged from A10_FROM_NY on by pressure-1.2 or later is void when a qualifying event
+    was public at or before its asof (published_ny when recorded, else 00:00 New York time on the event date); a 'by
+    <date>' contract row also after an event on or before its origin. Rows logged before A10, or written by an earlier
+    engine (a merge that lands after a run), keep the old rule."""
+    o2 = _credit_row("oracle_one_junk_by_2026-12-31", 14, origin="2026-12-14", exit_day="2026-12-31",
+                     asof="2026-12-15 06:36", version=V12)
+    fri = _credit_row("oracle_one_junk_by_2026-12-31", 9, origin="2026-12-18", exit_day="2026-12-31",
+                      asof="2026-12-21 06:36", version=V12)
+    e2 = _credit_row("ev4_new_gate", 5, origin="2026-12-14", exit_day="2026-12-21", asof="2026-12-15 06:36", version=V12)
+    pre = _credit_row("oracle_one_junk_by_2026-12-31", 15, origin="2026-12-10", exit_day="2026-12-31",
+                      asof="2026-12-11 06:36", version=V11)
+    # A10 fixer (V1's M1 concern): rows the pre-A10 code wrote after A10_FROM_NY (a merge after Monday's 06:35 run),
+    # and rows without an engine, keep the old rule; the engine alone does not apply it before A10_FROM_NY
+    late = o2.copy()
+    late["model_version"] = V11
+    nov = o2.drop("model_version")
+    early12 = o2.copy()
+    early12["asof_ny"] = "2026-12-13 23:59"
+    J = "oracle_one_junk"
+    cases = [("event 12-15, date only: public from 00:00, before the 06:36 run", o2, [["2026-12-15", J, "s", "", ""]], "void"),
+             ("event 12-15 published 10:00, after the run", o2, [["2026-12-15", J, "s", "", "2026-12-15 10:00"]], 1),
+             ("same, published_ny with an offset", o2, [["2026-12-15", J, "s", "", "2026-12-15T10:00:00-05:00"]], 1),
+             ("Monday am row (origin Fri 12-18), event Sat 12-19", fri, [["2026-12-19", J, "s", "", ""]], "void"),
+             ("event on the origin day: the by-12-31 contract had settled", o2, [["2026-12-14", J, "s", "", ""]], "void"),
+             ("event 12-01, before the origin and public", o2, [["2026-12-01", J, "s", "", ""]], "void"),
+             ("ev4 h5 row, event on its origin day (outside the window)", e2, [["2026-12-14", "ev4_x", "s", "", ""]], 0),
+             ("ev4 h5 row, event 12-16 published 09:00 (after the run)", e2, [["2026-12-16", "ev4_x", "s", "", "2026-12-16 09:00"]], 1),
+             ("no event, check through 12-31", o2, [], 0),
+             ("row logged before A10, event 12-11 date only: the rule in force when logged", pre,
+              [["2026-12-11", J, "s", "", ""]], 1),
+             ("row written by pressure-1.1 after A10_FROM_NY (late merge), event 12-15 date only: old rule", late,
+              [["2026-12-15", J, "s", "", ""]], 1),
+             ("row without model_version, event 12-15 date only: old rule", nov, [["2026-12-15", J, "s", "", ""]], 1),
+             ("pressure-1.2 row logged before A10_FROM_NY, event 12-15 date only: old rule", early12,
+              [["2026-12-15", J, "s", "", ""]], 1)]
+    old = pressres.EVENTS, pressres.CHECKS
+    out = {}
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            for name, row, evs, want in cases:
+                pressres.EVENTS, pressres.CHECKS = _log_files(td, evs, "2026-12-31")
+                st, val = pressres.resolve_status(row, None, pd.DataFrame([row]))
+                got = "void" if st == "void" else (val[0] if st == "resolved" else None)
+                assert got == want, (name, st, val)
+                if want == "void":
+                    assert pressres.resolve_row(row, None, pd.DataFrame([row])) is None
+                out[name] = got
+            # score_pressure lists the void row with its cause, and scores nothing for it
+            pressres.EVENTS, pressres.CHECKS = _log_files(td, [["2026-12-15", J, "s", "", ""]], "2026-12-31")
+            void = []
+            sc = pressres.score_pressure(pd.DataFrame([o2.to_dict()]).assign(market=0.2), None, void=void)
+            assert sc == [] and len(void) == 1 and void[0]["cause"] == "event_public_before_logged", void
+            assert void[0]["exit_day"] == pd.Timestamp("2026-12-31") and void[0]["h"] == 14
+            # an event log written before A10 (no published_ny column) reads the same way
+            pd.DataFrame([["2026-12-16", J, "s", ""]], columns=["date", "event", "source", "note"]).to_csv(pressres.EVENTS, index=False)
+            assert pressres.resolve_status(o2, None, pd.DataFrame([o2]))[0] == "resolved"
+    finally:
+        pressres.EVENTS, pressres.CHECKS = old
+    assert list(pd.read_csv(pressres.EVENTS).columns) == pressres.EVENT_COLS      # the committed log's header
+    return out
+
+
 if __name__ == "__main__":
     for t in (test_rw, test_helpers, test_copula, test_vix_paths, test_bridge, test_kernel, test_resolution,
-              test_pressval_helpers, test_yahoo_cache_partial_rows, test_spy_dividend):
+              test_pressval_helpers, test_yahoo_cache_partial_rows, test_spy_dividend, test_credit_rows_window_end,
+              test_event_log_void_rule):
         print(f"{t.__name__}: {t()}")

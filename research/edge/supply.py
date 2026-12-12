@@ -44,6 +44,7 @@ bid/ask/last/liquidity in `detail` and the reason in the flag pm_blank=... A las
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import html as htmlmod
 import json
@@ -65,7 +66,7 @@ RAW = ROOT / "data" / "raw" / "edge" / "supply"
 RESULTS = ROOT / "research" / "edge" / "results"
 VALID = RESULTS / "supply_validation.json"
 NY = "America/New_York"
-ENGINE = "edge-supply-1.0"
+ENGINE = "edge-supply-1.1"   # A10: Ornn drift_end, drift_sens and beyond_validated_horizon flags; interval_sens (no model change)
 FIT_END = pd.Timestamp("2026-11-27")      # estimation samples end here (outcomes released on or before)
 QS = (0.05, 0.25, 0.50, 0.75, 0.95)
 N_SIM = 40000
@@ -382,6 +383,58 @@ def err_draws(errs, n=N_SIM, rng=None) -> np.ndarray:
         return e.mean() + rng.standard_t(2, n) * s * 2.0
     rmse = np.sqrt(np.mean((e - e.mean()) ** 2) * k / (k - 1))
     return e.mean() + rng.standard_t(k - 1, n) * rmse * np.sqrt(1 + 1 / k)
+
+
+# A10 (PS-7), presentation: interval-rule sensitivities for the three procedures whose nested checks released through
+# 2025 qualified a wider rule under R-SUPPLY (review 2026-12-11). The verifier downgraded the change: W0 (err_draws)
+# stays the model; the rows show the alternative's probability in a flag. tsmc_eG (TSMC Dec revenue, rule G) and
+# odm_Wistron: a t3 shape at 1.73x the error sd (scale RMSE x sqrt(1+1/k), no pinball gain); odm_Gigabyte: errors
+# scaled by 1.20 about their mean. Nested cov90 W0 -> rule: TSMC 0.73 -> 1.00 (15 checks), Wistron 0.79 -> 0.92 (52),
+# Gigabyte 0.83 -> 0.88 (52); binomial P(<= covered | 0.9) 0.056 / 0.013 / 0.071.
+INTERVAL_SENS = {"tsmc_eG": ("t3", None), "odm_Wistron": ("t3", None), "odm_Gigabyte": ("scale", 1.20)}
+
+
+def interval_sens_label(proc: str) -> str:
+    """'t3x1.73' (t3 shape: sd sqrt(3) = 1.73 x the scale) or 'scale1.20'; '' for a procedure without one."""
+    rule = INTERVAL_SENS.get(proc)
+    if rule is None:
+        return ""
+    return f"t3x{math.sqrt(3):.2f}" if rule[0] == "t3" else f"scale{rule[1]:.2f}"
+
+
+def interval_sens_draws(proc: str, errs, n=N_SIM, rng_copy=None) -> np.ndarray | None:
+    """Draws of the error under the procedure's A10 sensitivity rule, from generators that leave production's draws
+    unchanged. 't3': mean + t(3) x rmse x sqrt(1 + 1/k) from its own child generator [SEED, 1010, k, proc] (the
+    review's interval_draws). 'scale': err_draws on the errors scaled about their mean, from rng_copy, a copy of the
+    shared generator taken just before production's err_draws (common random numbers: the production draws scaled
+    about the error mean). None when the procedure has no sensitivity rule or fewer than 3 errors."""
+    rule = INTERVAL_SENS.get(proc)
+    e = np.asarray([x for x in errs if np.isfinite(x)], float)
+    if rule is None or len(e) < 3:
+        return None
+    if rule[0] == "scale":
+        m = e.mean()
+        return err_draws((m + rule[1] * (e - m)).tolist(), n, rng_copy)
+    k = len(e)
+    rmse = np.sqrt(np.mean((e - e.mean()) ** 2) * k / (k - 1))
+    child = np.random.default_rng([SEED, 1010, k, sum(map(ord, proc))])
+    return e.mean() + child.standard_t(3, n) * rmse * np.sqrt(1 + 1 / k)
+
+
+def interval_sens_flag(proc: str, draws, fn=None) -> list:
+    """['interval_sens=<rule>:<p>'] for a probability row (fn: the event on the alternative's draws), or
+    ['interval_sens_q90=<rule>:<q05>/<q95>'] for a distribution row (fn None); [] without a sensitivity."""
+    lab = interval_sens_label(proc)
+    if not lab or draws is None:
+        return []
+    if fn is not None:
+        return [f"interval_sens={lab}:{p_of(draws, fn):.3f}"]
+    d = np.asarray(draws, float)
+    d = d[np.isfinite(d)]
+    if not len(d):
+        return []
+    lo, hi = np.quantile(d, [0.05, 0.95])
+    return [f"interval_sens_q90={lab}:{lo:.4g}/{hi:.4g}"]
 
 
 def rolling_coverage(errs, min_hist: int = 8, levels=(0.5, 0.9), window: int | None = None) -> dict:
@@ -2059,7 +2112,35 @@ def ornn_q_floor(params: dict) -> float:
     return float(np.median(qs)) if qs else 0.0
 
 
-def ornn_eval(o: pd.DataFrame, fit_end: pd.Timestamp, horizons=(7, 14, 21, 28), step: int = 4,
+ORNN_EVAL_HORIZONS = (7, 14, 21, 28)   # days after the origin checked by ornn_eval (the validated range)
+
+
+def ornn_beyond_flag(month: pd.Period, last_obs) -> list:
+    """A10 (SB-2): ['beyond_validated_horizon:days=<d>'] when the month's last day is more than max(ORNN_EVAL_HORIZONS)
+    days after the last reading (ornn_eval checked 7-28-day targets only); [] otherwise. Presentation: scorex
+    excludes only no_score rows, so scoring is unchanged."""
+    far = int((month.end_time.normalize() - pd.Timestamp(last_obs).normalize()).days)
+    return [f"beyond_validated_horizon:days={far}"] if far > max(ORNN_EVAL_HORIZONS) else []
+
+
+def ornn_drift_sens_params(o: pd.DataFrame, params: dict, fe: pd.Timestamp, last_day: pd.Timestamp) -> dict:
+    """A10 (PS-6) drift sensitivities for the Ornn rows: the production drift is 0.5 x the trailing 60-day slope
+    ending at FIT_END (fe), frozen, while ornn_eval -- which chose the multiplier and the widening -- re-estimated the
+    slope at every origin. Returns {"zero": (params, q_floor), "last_reading_slope": (params, q_floor)}: no drift
+    (ornn_fit with mult 0: (q, w, phi) re-fitted through fe given mu = 0, with its own cross-GPU q floor), and the
+    production (q, w, phi) with the slope ending at the last reading <= last_day (production q floor)."""
+    params0 = {g: ornn_fit(o[o["gpu"] == g], fe, mult=0.0) for g in params}
+    params_last = {}
+    for g, pr in params.items():
+        dl = o[o["gpu"] == g].copy()
+        dl["date"] = pd.to_datetime(dl["date"])
+        dl = dl[dl["date"] <= last_day].sort_values("date")
+        mu_l, sd_l = drift_rule(dl["date"], np.log(dl["value"]), dl["date"].max())
+        params_last[g] = dict(pr, mu=mu_l, mu_sd=sd_l)
+    return {"zero": (params0, ornn_q_floor(params0)), "last_reading_slope": (params_last, ornn_q_floor(params))}
+
+
+def ornn_eval(o: pd.DataFrame, fit_end: pd.Timestamp, horizons=ORNN_EVAL_HORIZONS, step: int = 4,
               min_fit: int = 30, n: int = 2000, use_floor: bool = True, mult: float | None = None) -> dict:
     """Rolling-origin check of the Ornn level + AR(1) model (parameters and the cross-GPU q floor re-estimated at
     each origin; drift multiplier `mult`, default DRIFT_MULT) for targets <= fit_end, pooled over H100/H200/B200/B300:
@@ -2362,6 +2443,11 @@ def build_gpu(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict, val: dict
              for g, r in ((val.get("gpu", {}).get("ornn_eval", {}) or {}).get("by_gpu", {}) or {}).items()}
     qf = ornn_q_floor(params)
     diag["ornn_q_floor"] = qf
+    # A10 (PS-6) presentation: each Ornn row says where its drift ends (drift_end) and each ladder row gives its
+    # probability with no drift and with the slope ending at the last reading (drift_sens), from two extra
+    # simulations with the same seed; the production paths are unchanged
+    last_day = origin - pd.Timedelta(days=1)
+    sens = ornn_drift_sens_params(o, params, fe, last_day)
     for g in ORNN_NAMES:
         dg = o[o["gpu"] == g]
         if dg.empty:
@@ -2369,16 +2455,25 @@ def build_gpu(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict, val: dict
         dates, paths, info = ornn_sim(dg, fe, origin - pd.Timedelta(days=1), pd.Timestamp("2027-01-31"), N_SIM,
                                       np.random.default_rng(SEED + 10 + len(g)), q_floor=qf, params=params[g])
         paths = _scale_paths(paths, k_ornn)
+        sens_paths = {}
+        for tag_, (pr_, qf_) in sens.items():
+            _, sp_, _ = ornn_sim(dg, fe, last_day, pd.Timestamp("2027-01-31"), N_SIM,
+                                 np.random.default_rng(SEED + 10 + len(g)), q_floor=qf_, params=pr_[g])
+            sens_paths[tag_] = _scale_paths(sp_, k_ornn)
         diag[f"ornn_{g}"] = {k: (float(v) if isinstance(v, (float, np.floating)) else v) for k, v in info.items()}
+        diag[f"ornn_{g}"]["drift_per_30d"] = {"fit_end": 30 * float(params[g]["mu"]),
+                                             "zero": 0.0, "last_reading": 30 * float(sens["last_reading_slope"][0][g]["mu"])}
         for mon, ex in (("2026-12", _exit("ornn_dec")), ("2027-01", _exit("ornn_jan"))):
             per = pd.Period(mon, freq="M")
             if pd.Timestamp(ex) <= origin:
                 continue
             avg = month_average_draws(dg, per, dates, paths)
+            avg_s = {t_: month_average_draws(dg, per, dates, sp_) for t_, sp_ in sens_paths.items()}
             key = f"ornn_avg_{g.lower()}_{mon}"
             fl = [f"q={info['q']:.2e}", f"phi={info['phi']:.2f}", f"oos_scale={k_ornn:.2f}"] + undercov(cov_w.get(g))
             if info["q_mle"] < info["q"]:
                 fl.append("q_floored")
+            fl += [f"drift_end={fe:%Y-%m-%d}"] + ornn_beyond_flag(per, info["last_obs"])
             note = (f"Ornn OCPI-{ORNN_NAMES[g].replace(' ', '-')} arithmetic mean of finalized daily settled values "
                     f"dated in {mon}, rounded to cent (Polymarket rule); last obs {info['last_obs']}")
             R.dist(sec, key, avg, "usd_hr", "edge-supply-ornn-llar1", ex, flags=fl, maps_to=mp, note=note)
@@ -2390,7 +2485,8 @@ def build_gpu(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict, val: dict
                 if r["closed"]:
                     continue
                 mkt, pmf, det = pm_quote(r, fetched, origin, R.asof_utc, R.backdated)
-                mf = list(fl) + pmf
+                mf = list(fl) + pmf + (["drift_sens=" + "/".join(
+                    f"{t_}:{p_of(a_, lambda v: v > r['strike']):.3f}" for t_, a_ in avg_s.items())] if avg_s else [])
                 R.add(sec, key, f"p_above_{r['strike']:.2f}", p_of(avg, lambda v: v > r["strike"]), "prob",
                       "edge-supply-ornn-llar1", ex, market=mkt,
                       market_method=f"polymarket:{evj.get('id')}/Above ${r['strike']:.2f}:Yes", flags=mf, maps_to=mp,
@@ -2518,7 +2614,11 @@ def build_tsmc(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict) -> None:
                                   n=int(len(e)))
     rng = np.random.default_rng(SEED + 6)
     lm3 = f[TSMC_RULE]
+    proc3 = f"tsmc_{col3}"
+    rng_c = copy.deepcopy(rng)          # A10: the sensitivity's own copy; production's draws below are unchanged
     m3 = np.exp(lm3 + err_draws(e[col3].dropna().tolist(), N_SIM, rng))
+    a3 = interval_sens_draws(proc3, e[col3].dropna().tolist(), N_SIM, rng_c)
+    m3s = None if a3 is None else np.exp(lm3 + a3)
     usd_pt = f["usdG"] if TSMC_RULE == "G" else (f["usd"] if TSMC_RULE == "C" else f["usdR"])
     usd = usd_pt * np.exp(err_draws(e[colU].dropna().tolist(), N_SIM, rng))
     lo, hi = f["guide"]
@@ -2531,16 +2631,18 @@ def build_tsmc(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict) -> None:
     note = (f"TSMC Dec-2026 revenue (NT$ bn, MOPS/6-K ~Jan 8-10); Oct {f['M1']:.1f}, Nov {f['M2']:.1f}; "
             f"4Q26 guide US${lo}-{hi}B @31.8")
     R.dist(sec, "tsmc_rev_2026-12", m3, "level", "edge-supply-tsmc", _exit("tsmc_dec"), point=float(np.exp(lm3)),
-           flags=fl, maps_to=mp, note=note)
+           flags=fl + interval_sens_flag(proc3, m3s), maps_to=mp, note=note)
     dec25 = rev.get(ym("2025-12"), np.nan)
     nov_yoy = rev[ym("2026-11")] / rev[ym("2025-11")] - 1
     thr = round(float(nov_yoy) * 100, 1)
-    R.add(sec, "tsmc_rev_2026-12", "p_yoy_gt_nov", p_of(m3, lambda v: np.round((v / dec25 - 1) * 100, 1) > thr), "prob",
-          "edge-supply-tsmc", _exit("tsmc_dec"), flags=fl + [f"thr={thr:.1f}"], maps_to=mp,
+    yoy_gt = lambda v: np.round((v / dec25 - 1) * 100, 1) > thr          # noqa: E731
+    R.add(sec, "tsmc_rev_2026-12", "p_yoy_gt_nov", p_of(m3, yoy_gt), "prob",
+          "edge-supply-tsmc", _exit("tsmc_dec"), flags=fl + [f"thr={thr:.1f}"] + interval_sens_flag(proc3, m3s, yoy_gt),
+          maps_to=mp,
           note=f"event: Dec-2026 revenue YoY (vs {dec25:.1f}) > Nov YoY {thr:.1f}%; YoY from the MOPS t21sc03 / TSMC "
                f"monthly revenue figures (NT$ thousand), rounded to 0.1 pp; equal to the threshold resolves No")
     R.add(sec, "tsmc_rev_2026-12", "p_gt_nov", p_of(m3, lambda v: v > f["M2"]), "prob", "edge-supply-tsmc",
-          _exit("tsmc_dec"), flags=fl, maps_to=mp,
+          _exit("tsmc_dec"), flags=fl + interval_sens_flag(proc3, m3s, lambda v: v > f["M2"]), maps_to=mp,
           note=f"event: Dec-2026 revenue > Nov {f['M2']:.3f} NT$ bn (MOPS t21sc03 / TSMC monthly revenue release, "
                f"NT$ thousand; equal resolves No)")
     noteu = f"TSMC 4Q26 revenue in US$ bn as stated in its 4Q26 earnings release (~2027-01-14); guide {lo}-{hi}"
@@ -2576,21 +2678,27 @@ def build_odm(R: Rows, origin: pd.Timestamp, diag: dict) -> None:
                                  cov=rolling_coverage(e_all["e"].tolist(), 60, window=60),
                                  rmse_S1=float(np.sqrt(np.mean(e["e1"].tail(60) ** 2))),
                                  rmse_S2=float(np.sqrt(np.mean(e["e2"].tail(60) ** 2))))
+        proc = f"odm_{nm}"
+        rng_c = copy.deepcopy(rng) if proc in INTERVAL_SENS else None    # A10: production's shared draws unchanged
         d = np.exp(f["C"] + err_draws(errs, N_SIM, rng))
         yoy = (d / f["base"] - 1) * 100
+        a_s = interval_sens_draws(proc, errs, N_SIM, rng_c)
+        d_s = None if a_s is None else np.exp(f["C"] + a_s)
+        yoy_s = None if d_s is None else (d_s / f["base"] - 1) * 100
         nov_yoy = (x[t - 1] / x[t - 13] - 1) * 100
         key = f"odm_{nm.lower()}_2026-12"
         ex = _exit("honhai_dec") if code == "2317" else _exit("odm_dec")
         fl = [f"n_err={len(errs)}", "empirical"] + undercov(diag[f"odm_{nm}"]["cov"].get("cov90"))
         note = (f"{nm} ({code}) Dec-2026 consolidated sales, NT$ bn (MOPS t21sc03 monthly sales, first publication); "
                 f"Nov {x[t - 1]:.1f}, Dec-25 {f['base']:.1f}")
-        R.dist(sec, key, d, "level", "edge-supply-odm-seas", ex, point=float(np.exp(f["C"])), flags=fl, maps_to=mp,
-               note=note)
+        R.dist(sec, key, d, "level", "edge-supply-odm-seas", ex, point=float(np.exp(f["C"])),
+               flags=fl + interval_sens_flag(proc, d_s), maps_to=mp, note=note)
         R.dist(sec, key.replace("odm_", "odm_yoy_"), yoy, "pct", "edge-supply-odm-seas", ex,
-               point=float((np.exp(f["C"]) / f["base"] - 1) * 100), flags=fl, maps_to=mp, note=note)
+               point=float((np.exp(f["C"]) / f["base"] - 1) * 100), flags=fl + interval_sens_flag(proc, yoy_s),
+               maps_to=mp, note=note)
         thr = round(float(nov_yoy), 1)
         R.add(sec, key, f"p_yoy_gt_{thr:.1f}", p_of(yoy, lambda v: np.round(v, 1) > thr), "prob", "edge-supply-odm-seas",
-              ex, flags=fl, maps_to=mp,
+              ex, flags=fl + interval_sens_flag(proc, yoy_s, lambda v: np.round(v, 1) > thr), maps_to=mp,
               note=f"event: Dec-2026 YoY > Nov YoY {thr:.1f}% (acceleration); YoY from the MOPS t21sc03 monthly sales "
                    f"figures (NT$ thousand), rounded to 0.1 pp; equal to the threshold resolves No")
 

@@ -15,6 +15,10 @@
 9. Amendment A4: the split drift correction makes the open a martingale given the previous close and the close
    a martingale given the open, keeps bars consistent, and leaves close-to-close martingales intact; the
    control-variate mean is unbiased with a smaller error; the Q gate's reasons.
+10. Amendment A10 (scoring and record integrity): section 10's source run ('<e>_pm', else '<e>_am'), pending and
+   void episodes and eligible counts; the void rule and x3 rows resolving on their exit_day; B1S scored beside the
+   model; the VIX closes (Cboe primary, FRED fill, sessions only, cutoff, stale); main() end to end; the SMH call-row
+   hook; the run manifest's regime label and warnings; the OLS beta of an exact fit; the A4 restatement helpers.
 """
 from __future__ import annotations
 
@@ -519,8 +523,596 @@ def test_refresh_bars_origin():
     return {"missing": info["missing_origin_bar"]}
 
 
+# ------------------------------------------------------------------ Amendment A10: scoring and record integrity
+
+def _sessions(first: str, last: str) -> pd.DatetimeIndex:
+    from . import livedata
+    s = pd.DatetimeIndex(livedata.sessions_after(pd.Timestamp(first) - pd.Timedelta(days=1), 400))
+    return s[s <= pd.Timestamp(last)]
+
+
+def _vix(last: str, spikes=(("2026-12-10", 30.0), ("2026-12-11", 27.0)), first: str = "2026-06-01") -> pd.Series:
+    """Session-indexed VIX closes: 20 with small noise, selloff closes on the given days (30 >= 1.25 x ~20)."""
+    idx = _sessions(first, last)
+    v = pd.Series(20 + np.random.default_rng(1).normal(0, 0.3, len(idx)), index=idx)
+    for d, x in spikes:
+        if pd.Timestamp(d) in v.index:
+            v[pd.Timestamp(d)] = x
+    return v
+
+
+def _scored(run: str, names: list, seed: int) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame({"run": run, "origin": pd.Timestamp(run[:10]), "key": names, "section": "exit", "event": "exit3",
+                         "ls_model": rng.normal(-1.0, 0.2, len(names)), "ls_market": rng.normal(-1.1, 0.2, len(names))})
+
+
+def test_promotion_source_run():
+    """A10 (R1/EX3/PS-1): the episode's source is '<e>_pm' when logged, else '<e>_am' (the next session's morning run is
+    named for its origin e; the old code read '<next session>_am', the run two sessions later); no other run is ever
+    substituted; a d_e counts only when every eligible forecast of the source run is resolved or void (R3/EX4)."""
+    from .scoreedge import promotion
+    e0 = pd.Timestamp("2026-12-10")
+    a, b = _scored("2026-12-10_am", ["A", "B", "C"], 1), _scored("2026-12-11_am", ["A", "B", "C"], 2)
+    el = {("2026-12-10_am", "exit"): {"A", "B", "C"}, ("2026-12-11_am", "exit"): {"A", "B", "C"}}
+    want = float((a["ls_model"] - a["ls_market"]).mean())
+    # only the 12-10 am run is logged; then the Monday run 2026-12-11_am is logged too: d_e comes from 2026-12-10_am
+    for rows, runs in ((a, {"2026-12-10_am"}), (pd.concat([a, b], ignore_index=True), {"2026-12-10_am", "2026-12-11_am"})):
+        out = promotion(rows, _vix("2026-12-11"), e0, runs=runs, eligible=el)
+        ep = out["episodes"]
+        assert len(ep) == 1 and ep[0]["run"] == "2026-12-10_am" and ep[0]["source"] == "next_morning_am", out
+        assert ep[0]["n_names"] == 3 and abs(ep[0]["d"] - want) < 1e-12 and out["n_resolved"] == 1, out
+    # the VIX series ends on the episode day (FRED posts a day late; the morning run exists): still found
+    out = promotion(a, _vix("2026-12-10"), e0, runs={"2026-12-10_am"}, eligible=el)
+    assert out["n_resolved"] == 1 and out["episodes"][0]["run"] == "2026-12-10_am", out
+    # the pm run of the episode day was logged: it is the source even though only the am run has resolved rows
+    el_pm = {**el, ("2026-12-10_pm", "exit"): {"A", "B"}}
+    out = promotion(a, _vix("2026-12-11"), e0, runs={"2026-12-10_pm", "2026-12-10_am"}, eligible=el_pm)
+    assert out["n_resolved"] == 0 and not out["episodes"], out
+    assert out["pending"] == [{"episode": "2026-12-10", "source": "pm", "run": "2026-12-10_pm", "n_eligible": 2,
+                               "n_resolved": 0, "n_void": 0}], out
+    # partly resolved (1 of 4 eligible names): pending with counts only, no provisional d, not counted
+    p1 = _scored("2026-12-10_pm", ["A"], 3)
+    out = promotion(p1, _vix("2026-12-11"), e0, runs={"2026-12-10_pm"},
+                    eligible={("2026-12-10_pm", "exit"): {"A", "B", "C", "D"}})
+    assert out["n_resolved"] == 0 and len(out["pending"]) == 1 and "mean" not in out and not out["promoted"], out
+    pe = out["pending"][0]
+    assert (pe["n_resolved"], pe["n_eligible"]) == (1, 4) and "d" not in pe, pe
+    # a resolved row of a name outside the eligible set (no market) never enters d_e
+    extra = pd.concat([a, _scored("2026-12-10_am", ["Z"], 9).assign(ls_model=50.0)], ignore_index=True)
+    out = promotion(extra, _vix("2026-12-11"), e0, runs={"2026-12-10_am"}, eligible=el)
+    assert abs(out["episodes"][0]["d"] - want) < 1e-12 and out["episodes"][0]["n_names"] == 3, out
+    return {"d_e": round(want, 6), "pending": pe}
+
+
+def test_promotion_void_and_no_forecast():
+    """A10: void forecasts complete an episode (d_e over the resolved names; void names listed); an episode whose
+    eligible forecasts are all void, whose run has no eligible forecast, or with no logged run is 'no_forecast'."""
+    from .scoreedge import promotion
+    v = _vix("2026-12-11", spikes=(("2026-11-16", 30.0), ("2026-12-10", 31.0)))
+    a = _scored("2026-12-10_am", ["A", "B"], 1)
+    el = {("2026-12-10_am", "exit"): {"A", "B", "C"}, ("2026-11-16_pm", "exit"): set()}
+    out = promotion(a, v, pd.Timestamp("2026-11-02"), runs={"2026-12-10_am", "2026-11-16_pm"}, eligible=el,
+                    void={("2026-12-10_am", "exit"): {"C"}})
+    ep = out["episodes"]
+    assert len(ep) == 1 and ep[0]["n_names"] == 2 and ep[0]["n_void"] == 1 and ep[0]["void"] == ["C"], out
+    assert abs(ep[0]["d"] - float((a["ls_model"] - a["ls_market"]).mean())) < 1e-12
+    assert out["no_forecast"] == [{"episode": "2026-11-16", "source": "pm", "run": "2026-11-16_pm",
+                                   "reason": "no eligible forecast in the run"}], out
+    out = promotion(a.iloc[:0], v, pd.Timestamp("2026-11-02"), runs={"2026-12-10_am"}, eligible=el,
+                    void={("2026-12-10_am", "exit"): {"A", "B", "C"}})
+    nf = {x["episode"]: x for x in out["no_forecast"]}
+    assert nf["2026-11-16"]["reason"] == "no run logged" and nf["2026-11-16"]["looked_for"] == ["2026-11-16_pm", "2026-11-16_am"]
+    assert nf["2026-12-10"]["reason"] == "every eligible forecast is void" and out["n_resolved"] == 0, out
+    # an empty rows frame (nothing resolved anywhere) lists the episode as pending
+    out = promotion(pd.DataFrame(), v, pd.Timestamp("2026-12-01"), runs={"2026-12-10_am"}, eligible=el)
+    assert out["pending"][0]["n_resolved"] == 0 and out["pending"][0]["n_eligible"] == 3, out
+    return {"no_forecast": sorted(nf)}
+
+
+def _run_csv(path: Path, run: str, rows: list) -> Path:
+    t = pd.DataFrame(rows)
+    t.insert(0, "run", run)
+    t.insert(1, "origin", run[:10])
+    t.to_csv(path, index=False)
+    return path
+
+
+def _exit_rows(name, exit_day, p=(0.3, 0.3, 0.4), q=(0.25, 0.35, 0.40), asof="2026-12-11 06:36"):
+    return [{"asof_ny": asof, "section": "exit", "key": name, "event": ev, "horizon_sessions": 1, "S0": 100.0,
+             "exit_day": exit_day, "model": pp, "market": qq, "owner": np.nan, "other": np.nan,
+             "market_method": "rnfhs" if np.isfinite(qq) else "none"}
+            for ev, pp, qq in zip(("target", "stop", "time"), p, q)]
+
+
+def test_eligible_counts():
+    """A10: eligible forecasts are read from the logged file only: exit names with a numeric model and market for all
+    of target, stop and time; pressure rows with both (the same event on two venues counts twice)."""
+    import tempfile
+    from .scoreedge import eligible_counts, eligible_keys
+    with tempfile.TemporaryDirectory() as td:
+        rows = (_exit_rows("A", "2026-12-11") + _exit_rows("B", "2026-12-11", q=(0.2, np.nan, 0.5))
+                + _exit_rows("C", "2026-12-11")[:2])
+        pr = {"asof_ny": "2026-12-11 06:36", "section": "pressure", "key": "ust2y_par", "event": "touch_ge_4.90",
+              "horizon_sessions": 14, "exit_day": "2026-12-31", "model": 0.1, "market": 0.2}
+        rows += [dict(pr, market_method="polymarket_1"), dict(pr, market_method="kalshi_X"),
+                 dict(pr, event="touch_ge_5.00", market=np.nan, market_method="none")]
+        fn = _run_csv(Path(td) / "2026-12-10_am.csv", "2026-12-10_am", rows)
+        c, k = eligible_counts([fn]), eligible_keys([fn])
+    assert c == {("2026-12-10_am", "exit"): 1, ("2026-12-10_am", "pressure"): 2}, c
+    assert k[("2026-12-10_am", "exit")] == {"A"}
+    assert k[("2026-12-10_am", "pressure")] == {"ust2y_par|touch_ge_4.90|h14|polymarket_1",
+                                                 "ust2y_par|touch_ge_4.90|h14|kalshi_X"}
+    return c
+
+
+def _bar_frame(rows):
+    b = pd.DataFrame(rows, columns=["date", "ticker", "open", "high", "low", "close"])
+    b["date"] = pd.to_datetime(b["date"])
+    b["adj_close"], b["volume"] = b["close"], 1e6
+    return b
+
+
+def test_void_rule_and_x3_exit_day():
+    """A10: the void rule (an unresolved bar-resolved row with no official bar on its resolving day, or on its origin,
+    or none at all, once 5 completed sessions follow that day; read from which bars exist only), and x3 rows resolving
+    from the bar dated their exit_day (M2), never from a later bar; a row resolved early stays resolved."""
+    import tempfile
+    from .scoreedge import score_run
+    days = ["2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
+    flat = lambda t, skip=(): [(d, t, 100, 101, 99, 100) for d in days if d not in skip]
+    bars = _bar_frame(flat("A") + flat("B", skip=("2026-12-11",)) + flat("D", skip=("2026-12-10",))
+                      + flat("E", skip=("2026-12-17",))
+                      + [(d, "F", 100, 125 if d == "2026-12-11" else 101, 99, 100) for d in days if d != "2026-12-14"])
+    with tempfile.TemporaryDirectory() as td:
+        rows = (_exit_rows("A", "2026-12-11") + _exit_rows("B", "2026-12-11") + _exit_rows("C", "2026-12-11")
+                + _exit_rows("D", "2026-12-11") + _exit_rows("E", "2026-12-17") + _exit_rows("F", "2026-12-14"))
+        for nm in ("A", "B"):
+            rows += [{"asof_ny": "2026-12-11 06:36", "section": "drop", "key": nm, "event": "x3_next_session",
+                      "horizon_sessions": 1, "exit_day": "2026-12-11", "model": 0.02, "market": 0.01, "other": np.nan},
+                     {"asof_ny": "2026-12-11 06:36", "section": "drop", "key": nm, "event": "front_close_le_level",
+                      "horizon_sessions": 6, "exit_day": "2026-12-18" if nm == "A" else "2026-12-11", "model": 0.05,
+                      "market": 0.04, "other": np.nan}]
+        fn = _run_csv(Path(td) / "2026-12-10_am.csv", "2026-12-10_am", rows)
+        pd.DataFrame([{"name": "A", "sig_mad": 0.02, "S0": 100.0, "front_expiry": "2026-12-18", "front_level": 90.0},
+                      {"name": "B", "sig_mad": 0.02, "S0": 100.0, "front_expiry": "2026-12-11", "front_level": 90.0}]
+                     ).to_csv(Path(td) / "2026-12-10_am.wide.csv", index=False)
+        void = []
+        out = score_run(fn, bars, bars["date"].max(), void=void)
+        got = {(r["key"], r["event"]): r["y"] for r in out}
+        vd = {(v["key"], v["event"]): v["cause"] for v in void}
+        assert got == {("A", "exit3"): 2, ("F", "exit3"): 0, ("A", "x3_next_session"): 0,
+                       ("A", "front_close_le_level"): 0}, got
+        assert vd == {("B", "exit3"): "no_bar_on_exit_day", ("C", "exit3"): "no_bars", ("D", "exit3"): "no_origin_bar",
+                      ("B", "x3_next_session"): "no_bar_on_exit_day",
+                      ("B", "front_close_le_level"): "no_bar_on_exit_day"}, vd
+        # fewer than 5 completed sessions after the resolving day: not void yet (it can still resolve); a name with no
+        # origin bar (or no bars) can never resolve and is void 5 completed sessions after the origin (A10 fixer)
+        void2 = []
+        short = bars[bars["date"] <= "2026-12-17"]
+        score_run(fn, short, short["date"].max(), void=void2)
+        assert {(v["key"], v["cause"]) for v in void2} == {("C", "no_bars"), ("D", "no_origin_bar")}, void2
+        void3 = []
+        shorter = bars[bars["date"] <= "2026-12-16"]
+        score_run(fn, shorter, shorter["date"].max(), void=void3)
+        assert void3 == [], void3
+        # without a void list the scorer behaves as before for the resolved rows
+        assert {(r["key"], r["event"]) for r in score_run(fn, bars, bars["date"].max())} == set(got)
+        # M2: the x3 row names 12-11; with 12-11's bar missing the 12-14 bar (a 3-sigma drop) must not resolve it
+        x3 = [{"asof_ny": "2026-12-11 06:36", "section": "drop", "key": "ZZ", "event": "x3_next_session",
+               "horizon_sessions": 1, "exit_day": "2026-12-11", "model": 0.05, "market": 0.02, "other": np.nan}]
+        f2 = _run_csv(Path(td) / "2026-12-10_pm.csv", "2026-12-10_pm", x3)
+        pd.DataFrame([{"name": "ZZ", "sig_mad": 0.03, "S0": 100.0, "front_expiry": np.nan, "front_level": np.nan}]
+                     ).to_csv(Path(td) / "2026-12-10_pm.wide.csv", index=False)
+        miss = _bar_frame([("2026-12-10", "ZZ", 100, 101, 99, 100), ("2026-12-14", "ZZ", 95, 96, 80, 90)])
+        have = _bar_frame([("2026-12-10", "ZZ", 100, 101, 99, 100), ("2026-12-11", "ZZ", 100, 101, 99.5, 100),
+                           ("2026-12-14", "ZZ", 95, 96, 80, 90)])
+        assert [r["y"] for r in score_run(f2, miss, None)] == []
+        assert [r["y"] for r in score_run(f2, have, None)] == [0]
+        # a row logged before A9 (no exit_day) still resolves on the first bar after its origin
+        _run_csv(f2, "2026-12-10_pm", [dict(x3[0], exit_day=np.nan)])
+        assert [r["y"] for r in score_run(f2, miss, None)] == [1]
+    return {"resolved": len(got), "void": sorted(f"{k[0]}:{k[1]}:{c}" for k, c in vd.items())}
+
+
+def test_void_without_origin_bar_counts_from_origin():
+    """A10 fixer (V1's R3 concern): a row whose name has no official bar on its origin, or no bars at all, can never
+    resolve; it is void once 5 completed sessions follow the origin, not 5 after an exit day months away (its episode
+    would stay pending until then). A row with an origin bar still waits for 5 sessions after its exit day."""
+    import tempfile
+    from .scoreedge import score_run
+    days = ["2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
+    flat = lambda t, skip=(): [(d, t, 100, 101, 99, 100) for d in days if d not in skip]
+    bars = _bar_frame(flat("A") + flat("D", skip=("2026-12-10",)))
+    with tempfile.TemporaryDirectory() as td:
+        rows = _exit_rows("A", "2027-03-05") + _exit_rows("C", "2027-03-05") + _exit_rows("D", "2027-03-05")
+        fn = _run_csv(Path(td) / "2026-12-10_am.csv", "2026-12-10_am", rows)
+        void = []
+        assert score_run(fn, bars, bars["date"].max(), void=void) == []
+        vd = {v["key"]: v["cause"] for v in void}
+        assert vd == {"C": "no_bars", "D": "no_origin_bar"}, vd           # A (origin bar present) still pending
+        # 4 completed sessions after the origin: not yet
+        void2 = []
+        score_run(fn, bars[bars["date"] <= "2026-12-16"], None, void=void2)
+        assert void2 == [], void2
+    return vd
+
+
+def test_promotion_duplicate_rows_with_marks():
+    """A10 fixer (V1's R3 nit): a forecast scored twice in one run counts once, and the react-inside marks stay
+    aligned with the de-duplicated rows (before, the mark mask kept the duplicate and no longer matched the rows)."""
+    from .scoreedge import promotion
+    e0 = pd.Timestamp("2026-12-01")
+    a = _scored("2026-12-10_am", ["A", "B", "C"], 1)
+    dup = pd.concat([a, a.iloc[[0]].assign(ls_model=99.0)], ignore_index=True)
+    el = {("2026-12-10_am", "exit"): {"A", "B", "C"}}
+    out = promotion(dup, _vix("2026-12-11"), e0, runs={"2026-12-10_am"}, eligible=el,
+                    marks={("2026-12-10_am", "exit"): {"B"}})
+    ep = out["episodes"][0]
+    d = (a["ls_model"] - a["ls_market"]).to_numpy()
+    assert ep["n_names"] == 3 and abs(ep["d"] - d.mean()) < 1e-12, ep
+    assert ep["n_react_inside"] == 1 and abs(ep["d_without_react_inside"] - d[[0, 2]].mean()) < 1e-12, ep
+    return {"d": round(ep["d"], 6), "d_without": round(ep["d_without_react_inside"], 6)}
+
+
+def test_b1s_scored_beside_model():
+    """A10 (B1S, reported only): the wide file's b1s_target/b1s_stop/b1s_time are scored like the model ('b1s'); a
+    run without them scores exactly as before (no b1s fields)."""
+    import tempfile
+    from .scoreedge import cat_scores, score_run
+    bars = _bar_frame([("2026-12-10", "A", 100, 101, 99, 100), ("2026-12-11", "A", 101, 121, 100, 118)])
+    with tempfile.TemporaryDirectory() as td:
+        fn = _run_csv(Path(td) / "2026-12-10_am.csv", "2026-12-10_am", _exit_rows("A", "2026-12-11"))
+        base = score_run(fn, bars, None)
+        pd.DataFrame([{"name": "A", "sig_mad": 0.02, "S0": 100.0, "b1s_target": 0.2, "b1s_stop": 0.1,
+                       "b1s_time": 0.7}]).to_csv(Path(td) / "2026-12-10_am.wide.csv", index=False)
+        with_b1s = score_run(fn, bars, None)
+    assert "ls_b1s" not in base[0] and with_b1s[0]["y"] == 0
+    ls, br = cat_scores(np.array([0.2, 0.1, 0.7]), 0)
+    assert with_b1s[0]["ls_b1s"] == ls and with_b1s[0]["br_b1s"] == br
+    assert str(sorted((k, v) for k, v in with_b1s[0].items() if not k.endswith("_b1s"))) == str(sorted(base[0].items()))
+    return {"ls_b1s": round(ls, 6)}
+
+
+def _stub_vix_sources(cboe=None, fred=None, calls=None):
+    """Replace pressdata.cboe and pressdata.fred (no network); a value that is an exception is raised."""
+    from . import pressdata as pdx
+    old = pdx.cboe, pdx.fred
+
+    def make(x, nm):
+        def f(name, max_age_h=None, **kw):
+            if calls is not None:
+                calls.append((nm, name, max_age_h))
+            if isinstance(x, Exception):
+                raise x
+            return x.copy()
+        return f
+    pdx.cboe, pdx.fred = make(cboe, "cboe"), make(fred, "fred")
+    return old
+
+
+def test_vix_closes():
+    """A10 (R2/MISSED-1): Cboe's closes are primary, FRED VIXCLS fills only dates Cboe lacks (Cboe wins on shared
+    dates), NYSE sessions only, cut at the last completed session; either source may fail; stale when the closes end
+    before the cutoff; refresh=False reads the caches as they are."""
+    from . import pressdata as pdx
+    from .scoreedge import vix_closes
+    sess = _sessions("2026-09-01", "2026-12-11")
+    hole, thanks, cut = pd.Timestamp("2026-11-18"), pd.Timestamp("2026-11-26"), pd.Timestamp("2026-12-10")
+    cb = pd.Series(20.0, index=sess).drop(hole)
+    cb[thanks] = 99.0                                        # a non-session date in the file (Thanksgiving)
+    cb = cb.sort_index()
+    fr = pd.Series(21.0, index=sess[sess <= "2026-12-09"])
+    calls = []
+    old = _stub_vix_sources(cb, fr, calls)
+    try:
+        v, info = vix_closes(cutoff=cut)
+        assert thanks not in v.index and v.index.max() == cut and float(v[hole]) == 21.0
+        assert float(v.drop(hole).max()) == 20.0 and float(v.drop(hole).min()) == 20.0        # Cboe wins where both
+        assert info["cboe_VIX"] == {"last": "2026-12-11"} and info["fred_VIXCLS"] == {"last": "2026-12-09"}
+        assert info["fred_filled"] == {"n": 1, "last": ["2026-11-18"]} and info["non_session_dates_dropped"] == 1
+        assert info["used_through"] == "2026-12-10" and info["cutoff"] == "2026-12-10" and info["stale"] is False
+        assert [c[2] for c in calls] == [None, None]
+        # Cboe down: FRED alone (through 12-09) leaves the tracker a session short, which the record says
+        _stub_vix_sources(RuntimeError("cboe down"), fr)
+        v2, i2 = vix_closes(cutoff=cut)
+        assert i2["cboe_VIX"]["error"].startswith("RuntimeError") and v2.index.max() == pd.Timestamp("2026-12-09")
+        assert i2["stale"] is True and i2["used_through"] == "2026-12-09"
+        # FRED down: Cboe alone serves
+        _stub_vix_sources(cb, ValueError("fred down"))
+        v3, i3 = vix_closes(cutoff=cut)
+        assert i3["fred_VIXCLS"]["error"].startswith("ValueError") and i3["stale"] is False and hole not in v3.index
+        # both down: an empty series, stale, and no exception
+        _stub_vix_sources(RuntimeError("x"), RuntimeError("y"))
+        v4, i4 = vix_closes(cutoff=cut)
+        assert v4.empty and i4["used_through"] is None and i4["stale"] is True
+        # refresh=False: the cached files are read whatever their age
+        calls.clear()
+        _stub_vix_sources(cb, fr, calls)
+        vix_closes(cutoff=cut, refresh=False)
+        assert [c[2] for c in calls] == [math.inf, math.inf] and calls[0][:2] == ("cboe", "VIX")
+    finally:
+        pdx.cboe, pdx.fred = old
+    return {"used_through": info["used_through"], "fred_filled": info["fred_filled"]}
+
+
+def test_scoreedge_main_end_to_end():
+    """A10: main() on a synthetic 2026-12-10_am run (A target, B stop, C time on 12-11) with the VIX sources stubbed:
+    the 12-10 episode is scored from 2026-12-10_am; before the outcome it is pending with its counts; the summary
+    carries vix_source, eligible counts, void, warnings and b1s beside the model (never in the tracker)."""
+    import shutil
+    import tempfile
+    from . import pressdata as pdx, pressres, scoreedge, scorex
+    tmp = Path(tempfile.mkdtemp())
+    runs, scores = tmp / "runs", tmp / "scores"
+    runs.mkdir()
+    rows = []
+    for nm in ("A", "B", "C"):
+        rows += _exit_rows(nm, "2026-12-11")
+    _run_csv(runs / "2026-12-10_am.csv", "2026-12-10_am", rows)
+    pd.DataFrame([{"name": nm, "sig_mad": 0.02, "S0": 100.0, "b1s_target": 0.2, "b1s_stop": 0.2, "b1s_time": 0.6}
+                  for nm in ("A", "B", "C")]).to_csv(runs / "2026-12-10_am.wide.csv", index=False)
+    bars = _bar_frame([("2026-12-10", "A", 100, 101, 99, 100), ("2026-12-11", "A", 101, 121, 100, 118),
+                       ("2026-12-10", "B", 100, 101, 99, 100), ("2026-12-11", "B", 99, 99, 83, 84),
+                       ("2026-12-10", "C", 100, 101, 99, 100), ("2026-12-11", "C", 100, 102, 99, 101)])
+    b_all, b_pre = tmp / "bars.parquet", tmp / "bars_pre.parquet"
+    bars.to_parquet(b_all, index=False)
+    bars[bars["date"] <= "2026-12-10"].to_parquet(b_pre, index=False)
+    cboe_v = _vix("2026-12-11")
+    cboe_v[pd.Timestamp("2026-11-26")] = 40.0                     # a stray non-session close: never counted
+    fred_v = _vix("2026-12-09")
+    old = (pdx.cboe, pdx.fred, pressres.complete_through, scorex.SCORES, scoreedge.RUNS, scoreedge.SCORES)
+    try:
+        _stub_vix_sources(cboe_v.sort_index(), fred_v)
+        pressres.complete_through = lambda now=None: pd.Timestamp("2026-12-11")
+        scorex.SCORES, scoreedge.RUNS, scoreedge.SCORES = scores, runs, scores
+        scoreedge.main(["--bars", str(b_all)])
+        s = json.load(open(scores / "summary.json"))
+        p = s["promotion"]
+        assert s["n_resolved"] == 3 and p["n_resolved"] == 1 and not p["pending"], p
+        ep = p["episodes"][0]
+        assert (ep["episode"], ep["source"], ep["run"], ep["n_eligible"], ep["n_resolved"], ep["n_names"]) == \
+            ("2026-12-10", "next_morning_am", "2026-12-10_am", 3, 3, 3), ep
+        want = np.mean([scoreedge.cat_scores(np.array([0.3, 0.3, 0.4]), y)[0]
+                        - scoreedge.cat_scores(np.array([0.25, 0.35, 0.40]), y)[0] for y in (0, 1, 2)])
+        assert abs(ep["d"] - want) < 1e-12, (ep, want)
+        vs = s["vix_source"]
+        assert vs["cboe_VIX"]["last"] == "2026-12-11" and vs["fred_VIXCLS"]["last"] == "2026-12-09"
+        assert vs["used_through"] == "2026-12-11" and vs["stale"] is False and s["warnings"] == []
+        assert s["eligible_forecasts"] == {"2026-12-10_am:exit": 3, "2026-12-10_am:pressure": 0}
+        assert "b1s" in s["exit:exit3"]["logscore"] and s["exit:exit3"]["b1s_minus_model_logscore"]["n"] == 3
+        assert s["void"]["n"] == 0
+        # before the outcome: nothing resolved, the episode listed as pending with its counts and no d
+        scoreedge.main(["--bars", str(b_pre)])
+        s = json.load(open(scores / "summary.json"))
+        assert s["n_resolved"] == 0 and s["promotion"]["episodes"] == []
+        assert s["promotion"]["pending"] == [{"episode": "2026-12-10", "source": "next_morning_am", "run": "2026-12-10_am",
+                                              "n_eligible": 3, "n_resolved": 0, "n_void": 0}], s["promotion"]
+        # Cboe down and FRED a day late: the tracker cannot see 12-10 and says so
+        _stub_vix_sources(RuntimeError("cboe down"), fred_v)
+        scoreedge.main(["--bars", str(b_all)])
+        s = json.load(open(scores / "summary.json"))
+        assert s["vix_source"]["stale"] is True and s["warnings"] == ["vix_source_stale"]
+        assert s["promotion"]["episodes"] == [] and s["promotion"]["pending"] == []
+    finally:
+        pdx.cboe, pdx.fred, pressres.complete_through, scorex.SCORES, scoreedge.RUNS, scoreedge.SCORES = old
+        shutil.rmtree(tmp, ignore_errors=True)
+    return {"episode": ep["episode"], "run": ep["run"], "d": round(ep["d"], 6)}
+
+
+def test_callres_hook():
+    """A10: research/edge/callres.py's resolve_call_rows(rows, archive_dir), when the module exists, gets the logged
+    call rows and its result is reported apart (never scored for promotion); without the module nothing changes; a
+    failure inside it is reported, not raised."""
+    import sys
+    import tempfile
+    import types
+    from . import scoreedge
+    name = "research.edge.callres"
+    saved = sys.modules.get(name, "absent")
+    old_scores = scoreedge.SCORES
+    seen = {}
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            fn = _run_csv(Path(td) / "2026-12-10_am.csv", "2026-12-10_am",
+                          _exit_rows("A", "2026-12-11") + [{"section": "call", "key": "SMH", "event": "call_x",
+                                                            "model": 0.1, "market": 0.2}])
+            sys.modules[name] = None                      # behaves as an absent module
+            assert scoreedge.call_rows_informational([fn]) is None
+            m = types.ModuleType(name)
+
+            def resolve_call_rows(rows, archive_dir):
+                seen.update(n=len(rows), archive=Path(archive_dir).name)
+                return pd.DataFrame([{"key": "SMH", "event": "call_x", "y": 1}])
+            m.resolve_call_rows = resolve_call_rows
+            sys.modules[name] = m
+            scoreedge.SCORES = Path(td)
+            out = scoreedge.call_rows_informational([fn])
+            assert out["scored_for_promotion"] is False and out["n_call_rows"] == 1 and out["n_resolved_rows"] == 1
+            assert seen == {"n": 1, "archive": "chains"} and (Path(td) / "rows_call_informational.csv").exists()
+
+            def broken(rows, archive_dir):
+                raise KeyError("no quotes")
+            m.resolve_call_rows = broken
+            assert scoreedge.call_rows_informational([fn])["error"].startswith("KeyError")
+    finally:
+        scoreedge.SCORES = old_scores
+        if saved == "absent":
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = saved
+    return {"call_rows_seen": seen["n"]}
+
+
+def test_regime_label():
+    """A10: edgerun.regime_label is section 10's proxy on the scorer's series: ratio to the prior-50 mean, selloff at
+    >= 1.25, first day when the previous selloff day is > 5 sessions earlier; a pm origin (close not known yet) gets
+    the close that would make it a selloff day; never raises."""
+    from . import edgerun, scoreedge
+    v = _vix("2026-12-10", spikes=(("2026-11-16", 30.0), ("2026-11-17", 27.0), ("2026-12-10", 31.0)))
+    info = {"stale": False, "used_through": "2026-12-10"}
+    days, firsts = scoreedge.selloff_days(v)
+    out = {}
+    for d in ("2026-11-16", "2026-11-17", "2026-12-09", "2026-12-10"):
+        t0 = pd.Timestamp(d)
+        r = edgerun.regime_label(t0, v, info)
+        base = float(v[v.index < t0].iloc[-50:].mean())
+        assert r["status"] == "ok" and abs(r["ratio"] - float(v[t0]) / base) < 1e-12, r
+        assert (r["label"] == "selloff") == (t0 in days) and r["episode_first_day"] == (t0 in firsts), r
+        out[d] = (r["label"], r["episode_first_day"])
+    assert out == {"2026-11-16": ("selloff", True), "2026-11-17": ("selloff", False), "2026-12-09": ("ordinary", False),
+                   "2026-12-10": ("selloff", True)}, out
+    r = edgerun.regime_label(pd.Timestamp("2026-12-10"), v, info)
+    assert r["previous_selloff_day"] == "2026-11-17" and r["sessions_since_previous_selloff"] == 16 and r["vix_source"] == info
+    pm = edgerun.regime_label(pd.Timestamp("2026-12-11"), v, info)
+    assert pm["status"] == "origin_vix_missing" and pm["last_vix_date"] == "2026-12-10"
+    assert abs(pm["selloff_if_close_at_or_above"] - 1.25 * float(v.iloc[-50:].mean())) < 1e-12
+    assert pm["episode_first_day_if_selloff"] is False and pm["sessions_since_previous_selloff"] == 1
+    stale = edgerun.regime_label(pd.Timestamp("2026-12-11"), v[v.index <= "2026-12-08"], info)
+    assert stale["status"] == "origin_vix_missing" and "selloff_if_close_at_or_above" not in stale
+    old = scoreedge.vix_closes
+    try:
+        def boom(*a, **k):
+            raise RuntimeError("no series")
+        scoreedge.vix_closes = boom
+        assert edgerun.regime_label(pd.Timestamp("2026-12-10"))["status"] == "error:RuntimeError"
+    finally:
+        scoreedge.vix_closes = old
+    return {"2026-12-10_ratio": round(r["ratio"], 4), "pm_threshold": round(pm["selloff_if_close_at_or_above"], 3)}
+
+
+def test_run_warnings():
+    """A10: run.json warnings: spy_q_error when the pressure part's SPY market branch did not price (its manifest, else
+    its rows), vix_source_stale from the regime label's series record, part_not_included:<part>."""
+    from . import edgerun
+    m_q = {"spy": {"flags": ["close_from_intraday", "spy_q_error:RuntimeError:not_in_replay"]}, "flags": []}
+    m_s = {"flags": ["gauge_error:x", "spy_error:KeyError:no origin bar"]}
+    rows = pd.DataFrame({"key": ["spy", "c9", "credit"], "flags": ["q_error:empty expiry list", np.nan, np.nan]})
+    clean = pd.DataFrame({"key": ["spy"], "flags": ["wide_book:0.70/0.94"]})
+    assert edgerun.spy_q_failure(m_q, None) == "spy_q_error:RuntimeError:not_in_replay"
+    assert edgerun.spy_q_failure(m_s, None) == "spy_error:KeyError:no origin bar"
+    assert edgerun.spy_q_failure(None, rows) == "rows:q_error:empty expiry list"
+    assert edgerun.spy_q_failure({"spy": {"flags": []}, "flags": []}, clean) == ""
+    man = {"parts": {"live": {"included": True, "rc": 0}, "pressure": {"included": True, "rc": 0},
+                     "supply": {"included": False, "rc": 1}},
+           "regime": {"vix_source": {"stale": True, "used_through": "2026-12-09", "cutoff": "2026-12-10"}}}
+    codes, detail = edgerun.run_warnings(man, ("live", "pressure", "supply"), m_q, None)
+    assert codes == ["part_not_included:supply", "spy_q_error", "vix_source_stale"], codes
+    assert detail["vix_source_stale"] == "VIX closes used through 2026-12-09, last completed session 2026-12-10"
+    man["regime"]["vix_source"]["stale"] = False
+    man["parts"]["pressure"] = {"included": False, "rc": "terminated_at_deadline"}
+    codes, _ = edgerun.run_warnings(man, ("live", "pressure", "supply"), m_q, rows)
+    assert codes == ["part_not_included:pressure", "part_not_included:supply"], codes
+    return {"codes": codes}
+
+
+def test_run_manifest_regime_and_warnings():
+    """A10: edgerun.run() writes regime and warnings into <run>.run.json (parts stubbed, no subprocess, no network) and
+    leaves the run file as the parts wrote it."""
+    import shutil
+    import tempfile
+    from . import edgerun, live, scoreedge, snapshot
+    tmp = Path(tempfile.mkdtemp())
+    old = (edgerun.ROOT, edgerun.RUNS, edgerun.LOGS, edgerun._start, live.run_origin, snapshot.usable, scoreedge.vix_closes)
+    t0 = pd.Timestamp("2026-12-10")
+
+    class Done:
+        def poll(self):
+            return 0
+    try:
+        edgerun.ROOT, edgerun.RUNS, edgerun.LOGS = tmp, tmp / "runs", tmp / "logs"
+        edgerun.RUNS.mkdir()
+        edgerun.LOGS.mkdir()
+
+        def fake_start(part, args, run_id):
+            assert part == "pressure"
+            pd.DataFrame([{"section": "pressure", "key": "spy", "event": "close_le_701.18", "horizon_sessions": 1,
+                           "model": 0.1, "market": np.nan, "flags": "q_error:not_in_replay"}]
+                         ).to_csv(edgerun.RUNS / f"{run_id}.pressure.csv", index=False)
+            json.dump({"spy": {"flags": ["spy_q_error:RuntimeError:not_in_replay"]}, "flags": []},
+                      open(edgerun.RUNS / f"{run_id}.pressure.manifest.json", "w"))
+            lf = edgerun.LOGS / f"{run_id}_{part}.log"
+            lf.write_text("")
+            return Done(), lf
+        edgerun._start = fake_start
+        live.run_origin = lambda run, now: t0
+        snapshot.usable = lambda d: (False, "test")
+        scoreedge.vix_closes = lambda cutoff=None, refresh=True: (_vix("2026-12-10"),
+                                                                 {"stale": True, "used_through": "2026-12-09",
+                                                                  "cutoff": "2026-12-10"})
+        out = edgerun.run("am", tag="t", parts=("pressure",))
+        man = json.load(open(edgerun.RUNS / "2026-12-10_am_t.run.json"))
+        assert man["regime"]["status"] == "ok" and man["regime"]["label"] == "selloff" and man["regime"]["episode_first_day"]
+        assert man["warnings"] == ["spy_q_error", "vix_source_stale"], man["warnings"]
+        assert man["warnings_detail"]["spy_q_error"] == "spy_q_error:RuntimeError:not_in_replay"
+        t = pd.read_csv(out)
+        assert list(t.columns[:len(edgerun.COLS)]) == edgerun.COLS and len(t) == 1
+    finally:
+        (edgerun.ROOT, edgerun.RUNS, edgerun.LOGS, edgerun._start, live.run_origin, snapshot.usable,
+         scoreedge.vix_closes) = old
+        shutil.rmtree(tmp, ignore_errors=True)
+    return {"warnings": man["warnings"], "regime": man["regime"]["label"]}
+
+
+def test_betas_exact_fit():
+    """A10 (EX5): an exact fit (SPY on itself, zero residual) gets the OLS beta instead of inf/inf = NaN; any beta with a
+    positive, finite sampling variance is the same number as before (the shrinkage formula, bit for bit)."""
+    from . import evalp
+    T = 64
+    dates = pd.bdate_range("2023-01-02", periods=T)
+    k = np.random.default_rng(3).integers(-40, 41, T)
+    spy = k / 1024.0                                           # dyadic returns: the regression of SPY on itself is exact
+    aaa = 1.3 * spy + np.random.default_rng(4).normal(0, 0.01, T)
+    p = SimpleNamespace(dates=dates, names=["SPY", "AAA"], r=np.column_stack([spy, aaa]), earn=np.zeros((T, 2), bool))
+    b = evalp.betas(p, pd.Series(spy, index=dates), dates[0], dates[-1])
+
+    def old_formula(y):
+        x = spy
+        vx = np.var(x)
+        bh = np.cov(x, y, bias=True)[0, 1] / vx
+        se2 = np.var(y - y.mean() - bh * (x - x.mean())) / (vx * T)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return float((bh / se2 + 1.0 / evalp.BETA_PRIOR_SD ** 2) / (1 / se2 + 1 / evalp.BETA_PRIOR_SD ** 2)), se2
+    old_spy, se2_spy = old_formula(spy)
+    old_aaa, se2_aaa = old_formula(aaa)
+    assert se2_spy == 0.0 and math.isnan(old_spy)              # the defect, as A4 ran it
+    assert b["SPY"] == 1.0 and b["AAA"] == old_aaa and se2_aaa > 0, b
+    return {"SPY": b["SPY"], "AAA": round(b["AAA"], 6)}
+
+
+def test_a4_restatement_helpers():
+    """A10: the restatement's episode statistic (n, mean, t, the same without the most influential episode) and
+    MISSED-2's split (SPY on VIX3M vs the 30-day-index rows; episode days vs the other dates)."""
+    from . import evalp
+    eps = [{"date": f"2024-0{i + 1}-01", "d": x} for i, x in enumerate((0.1, 0.2, 0.15, -0.9))]
+    s = evalp._ep_stats(eps)
+    x = np.array([0.1, 0.2, 0.15, -0.9])
+    assert s["n"] == 4 and abs(s["mean"] - x.mean()) < 1e-12 and s["most_influential"] == "2024-04-01"
+    assert abs(s["t"] - x.mean() / (x.std(ddof=1) / 2)) < 1e-12 and abs(s["mean_without_most_influential"] - 0.15) < 1e-12
+    xr = x[:3]
+    assert abs(s["t_without_most_influential"] - xr.mean() / (xr.std(ddof=1) / math.sqrt(3))) < 1e-12
+    d = pd.DataFrame({"date": pd.to_datetime(["2024-01-02"] * 2 + ["2024-01-03"] * 2), "name": ["SPY", "AAPL"] * 2,
+                      "outcome": [2, 2, 0, 2]})
+    for m, pr in (("b1", (0.1, 0.1, 0.8)), ("iv", (0.2, 0.2, 0.6))):
+        for c, x in zip(("target", "stop", "time"), pr):
+            d[f"{m}_{c}"] = x
+    sp = evalp._a4_split(d, [pd.Timestamp("2024-01-02")], "b1")
+    e = sp["episode_first_days"]
+    assert e["n_days"] == 1 and e["n_rows"] == 2 and e["outcomes"] == {"target": 0, "stop": 0, "time": 2}
+    assert abs(e["by_index"]["SPY (B0_IV on VIX3M)"]["mean"] - (math.log(0.8) - math.log(0.6))) < 1e-12
+    assert abs(sp["other_dates"]["by_index"]["SPY (B0_IV on VIX3M)"]["mean"] - math.log(0.5)) < 1e-12
+    assert abs(sp["other_dates"]["by_index"]["30-day index rows"]["mean"] - (math.log(0.8) - math.log(0.6))) < 1e-12
+    return {"t": round(s["t"], 4)}
+
+
 if __name__ == "__main__":
     for t in (test_engines_equal, test_horizon, test_chain_roundtrip, test_wmc, test_b0_owner, test_smile_digital,
               test_b1, test_qfhs, test_estimate_report, test_resolve_exit, test_split, test_cv_and_gate,
-              test_bar_files, test_write_run_drop_rows, test_q_carry, test_fill_origin_close, test_refresh_bars_origin):
+              test_bar_files, test_write_run_drop_rows, test_q_carry, test_fill_origin_close, test_refresh_bars_origin,
+              test_promotion_source_run, test_promotion_void_and_no_forecast, test_eligible_counts,
+              test_void_rule_and_x3_exit_day, test_void_without_origin_bar_counts_from_origin,
+              test_promotion_duplicate_rows_with_marks, test_b1s_scored_beside_model, test_vix_closes,
+              test_scoreedge_main_end_to_end,
+              test_callres_hook, test_regime_label, test_run_warnings, test_run_manifest_regime_and_warnings,
+              test_betas_exact_fit, test_a4_restatement_helpers):
         print(f"{t.__name__}: {t()}")

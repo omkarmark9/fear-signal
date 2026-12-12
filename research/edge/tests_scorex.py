@@ -1,4 +1,4 @@
-"""Tests of the events/supply scorer (scorex.py) on synthetic run files, bars and outcomes.
+"""Tests of the events/supply scorer (scorex.py) on synthetic run files, bars and outcomes (A10: the `other` column).
   python -m pytest -q research/edge/tests_scorex.py"""
 import math
 import tempfile
@@ -59,6 +59,62 @@ def test_move_rows_pinball_mean_and_coverage():
     assert c["in90_model"] == 1.0 and c["in90_market"] == 0.0 and c["in50_model"] == 1.0 and c["in50_market"] == 0.0
     assert s["events:quantile"]["n_rows"] == 5 and s["events:mean"]["n_rows"] == 2
     assert R["cluster"].iloc[0] == "2026-W51"
+
+
+
+def test_move_rows_other_column_scored():
+    """A10: the challenger in `other` is scored beside the model (pinball, squared error, coverage, binary log score
+    and Brier; model minus other over clusters, positive = model better)."""
+    rows = [dict(_row("events.move", "MU:2026-12-17", f"R_q{l:02d}", m, mk, unit="return", note=NOTE_R), other=o)
+            for l, m, mk, o in ((5, -0.3, -0.25, -0.35), (25, -0.1, -0.1, -0.12), (50, 0.0, 0.0, 0.0),
+                                (75, 0.15, 0.05, 0.2), (95, 0.4, 0.08, 0.5))]
+    rows += [dict(_row("events.move", "MU:2026-12-17", "E_absR", 0.2, 0.13, unit="return", note=NOTE_R), other=0.25)]
+    rows += [dict(_row("events.beat", "ORCL:2026-12-15", "eps_beat_consensus", 0.8, 0.7), other=0.6),
+             _row("events.beat", "AVGO:2026-12-11", "eps_beat_consensus", 0.9)]
+    oc = [{"part": "events", "key": "ORCL:2026-12-15", "event": "eps_beat_consensus", "y": "1",
+           "published_ny": "2026-12-15 16:10"},
+          {"part": "events", "key": "AVGO:2026-12-11", "event": "eps_beat_consensus", "y": "0",
+           "published_ny": "2026-12-11 16:10"}]
+    with tempfile.TemporaryDirectory() as tmp:
+        run, ocf = _write(tmp, rows, oc)
+        R, C, s = scorex.score_all([run], _bars(), ocf)
+    q = R[R["kind"] == "quantile"].set_index("level")
+    # y = 0.10 below the challenger's q75 0.20: (0.10 - 0.20) * (0.75 - 1) = 0.025
+    assert abs(q.loc[0.75, "pl_other"] - 0.025) < 1e-12 and abs(q.loc[0.75, "pl_model"] - 0.0125) < 1e-12
+    m = R[R["kind"] == "mean"].set_index("event")
+    assert abs(m.loc["E_absR", "se_other"] - (0.25 - 0.1) ** 2) < 1e-12
+    b = R[R["kind"] == "binary"].set_index("key")
+    assert abs(b.loc["ORCL:2026-12-15", "ls_other"] - math.log(0.6)) < 1e-12
+    assert abs(b.loc["ORCL:2026-12-15", "br_other"] - 0.16) < 1e-12
+    assert np.isnan(b.loc["AVGO:2026-12-11", "ls_other"])                     # no challenger number: not scored
+    assert C.iloc[0]["in90_other"] == 1.0 and C.iloc[0]["in50_other"] == 1.0
+    assert s["events:quantile"]["with_other"] == 5 and "model_minus_other_pinball" in s["events:quantile"]
+    assert s["events:mean"]["with_other"] == 1 and "model_minus_other_sqerr" in s["events:mean"]
+    mo = s["events:binary"]["model_minus_other_logscore"]
+    assert s["events:binary"]["with_other"] == 1 and mo["n_rows"] == 1
+    assert abs(mo["mean"] - (math.log(0.8) - math.log(0.6))) < 1e-12
+    assert s["events:coverage"]["in90_other"] == 1.0 and s["events:coverage"]["n_with_other"] == 1
+
+
+def test_files_without_other_score_as_before():
+    """A10: a file without the `other` column, or with no number in it, scores exactly as before: the same records,
+    coverage and summary, and no `other` field anywhere."""
+    rows = [_row("events.move", "MU:2026-12-17", f"R_q{l:02d}", m, mk, unit="return", note=NOTE_R)
+            for l, m, mk in ((5, -0.3, -0.25), (25, -0.1, -0.1), (50, 0.0, 0.0), (75, 0.15, 0.05), (95, 0.4, 0.08))]
+    rows += [_row("events.move", "MU:2026-12-17", "E_absR", 0.2, 0.13, unit="return", note=NOTE_R),
+             _row("events.beat", "ORCL:2026-12-15", "eps_beat_consensus", 0.8, 0.7)]
+    oc = [{"part": "events", "key": "ORCL:2026-12-15", "event": "eps_beat_consensus", "y": "1",
+           "published_ny": "2026-12-15 16:10"}]
+    out = []
+    for other in (None, np.nan):
+        rr = [r if other is None else dict(r, other=other) for r in rows]
+        with tempfile.TemporaryDirectory() as tmp:
+            run, ocf = _write(tmp, rr, oc)
+            out.append(scorex.score_all([run], _bars(), ocf))
+    (R0, C0, s0), (R1, C1, s1) = out
+    assert not any("other" in c for c in list(R0.columns) + list(C0.columns))
+    assert R0.equals(R1) and C0.equals(C1) and s0 == s1
+    assert not any("other" in k for v in s0.values() if isinstance(v, dict) for k in v)
 
 
 def test_binary_rules_ties_void_and_event_lines():

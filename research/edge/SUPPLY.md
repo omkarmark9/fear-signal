@@ -71,7 +71,10 @@ browser-impersonating library; USD/TWD comes from FRED only). Nothing here trade
 | `exit_day_reached`, `exit_est` | See Exit dates above. |
 | `observed_provisional` | A published value written for the record (not a forecast), which a later print can replace. |
 | `undercovered_cov90=x` | The procedure's out-of-sample 90% coverage is below 0.85; its intervals are too narrow and its tail probabilities too extreme. |
-| `drift_sensitive`, `drift_sens=`, `rho_sens=`, `scale_sens=`, `p0_sens=` | The probability depends on a modelling choice; the flag carries the value under the alternatives. |
+| `drift_sensitive`, `drift_sens=`, `rho_sens=`, `scale_sens=`, `p0_sens=` | The probability depends on a modelling choice; the flag carries the value under the alternatives. On Ornn ladder rows (A10): `drift_sens=zero:<p>/last_reading_slope:<p>`, the probability with no drift and with the slope ending at the last reading (same seed). |
+| `drift_end=<date>` | Ornn rows (A10): the drift slope is the trailing slope ending at that date (FIT_END), not at the last reading. |
+| `beyond_validated_horizon:days=<n>` | Ornn rows (A10): the month ends n days after the last reading, beyond the longest horizon the procedure was validated at (28 days). Scored. |
+| `interval_sens=<rule>:<p>`, `interval_sens_q90=<rule>:<q05>/<q95>` | TSMC December revenue, Wistron and Gigabyte (A10): the probability, or the 90% interval, under the wider interval rule that qualified on checks released through 2025; the production rule W0 stays the model. |
 | `reference_class_mismatch` | The event has no historical analog in the error history used (TrendForce section). |
 | `card_reading`, `alt_reading` | Which reading of a card's wording grades it (C10). |
 | `benchmark_only` | Comparison row (guide-implied value, run-rate point); not a forecast to score (`no_score`). |
@@ -238,6 +241,22 @@ regular table) = 0.76.
   * 117 ladder rows on 2026-12-11, all with spreads of at most 0.10 and liquidity of at least $2.6k (midpoint rule). The model sits above the market
     for H100, H200 and B200 (mean gap +0.05 to +0.11 by ladder) and below it for B300 (-0.02 to -0.05). Largest gap 0.26
     (H100 January average > 3.00). Example: P(H100 December average > 3.00) 0.51 vs 0.285.
+  * **Drift (A10 review).** The level's drift is 0.5 x the trailing 60-day slope, frozen at FIT_END (2026-11-27), while
+    `ornn_eval` re-estimated the slope at every validation origin, at 7-28-day horizons: the frozen slope itself was never
+    validated. Carried at 0.5x, H100's slope is +3.3% per 30 days at FIT_END against -1.0% at the last reading (12-10). On
+    the 117 rows of 2026-12-10_am the mean model-minus-Polymarket gap is +0.051 as logged, +0.016 with zero drift, +0.001
+    with the slope at the last reading, and +0.047 without the 1.20 widening (gaps of probabilities clipped to [0.02,
+    0.98], as the model column is published; the `drift_sens` flags hold the unclipped values, so means taken from the
+    flags differ slightly). So the "model above the market" gaps for
+    H100, H200 and B200 come mostly from the frozen drift slope, not from the widening, and are not an edge (B300 differs:
+    -0.031 as logged, +0.034 with zero drift). Example: P(H100 December average > 3.00) 0.500 as logged, 0.375 with zero
+    drift or the last-reading slope, against Polymarket's 0.23. Whether the slope is a fitted parameter, frozen under
+    section 1, or a conditioning input is the owner's decision; until then it stays frozen, and every Ornn row carries
+    `drift_end=2026-11-27` and, on the ladders, `drift_sens=zero:<p>/last_reading_slope:<p>`.
+  * **Horizon (A10 review).** The January-average ladders (62 of the 117 rows) average days 22-52 after the last reading,
+    beyond `ornn_eval`'s 7-28-day checks, and hold the largest gaps (mean +0.063 in January against +0.037 in December;
+    +0.019 and +0.013 with zero drift). Every January-average row (ladder, quantile and point) carries
+    `beyond_validated_horizon:days=<n>`; the 0.26 above is one of them.
 
 ### 2.3 Korea chip exports -- section `supply_korea`, maps to MU, SK hynix, Samsung, SNDK
 
@@ -303,6 +322,8 @@ regular table) = 0.76.
   Rule G was chosen. Under G the US$ total equals guide mid x exp(mean beat), so October and November only split the quarter.
   * Coverage of G (25 checks): December cov50 0.44, cov90 0.80 (rows flagged `undercovered_cov90=0.80`); US$ cov50 0.44,
     cov90 0.92.
+  * Interval sensitivity (A10; presentation only, section 3): the December rows carry `interval_sens` from a t3 shape at
+    1.73x the error sd, e.g. P(Dec > Nov) t3x1.73: 0.943, P(Dec YoY > Nov's) 0.960, 90% interval 557-738.5.
   * History: above the top of the guide 19/37 quarters (51%), below the bottom 1/37.
 * **Current nowcast.**
   * December NT$635.3B (90% 576-715; 634.9 with the earlier Yahoo FX extension). P(Dec > Nov 561.9) 0.98; P(Dec YoY > Nov's +63.5%) 0.98 (raw 0.996). The December
@@ -327,7 +348,8 @@ regular table) = 0.76.
   | cov50 | 0.57 | 0.53 | 0.51 | 0.64 | 0.41 | 0.47 |
   | cov90 | 0.87 | 0.89 | 0.80 | 0.91 | 0.91 | 0.86 |
 
-  Wistron's rows carry `undercovered_cov90=0.80`.
+  Wistron's rows carry `undercovered_cov90=0.80`. Wistron (t3 at 1.73x the error sd) and Gigabyte (scale 1.20) also carry
+  `interval_sens` (A10, section 3): Wistron P(YoY > 99.9%) t3x1.73: 0.722; Gigabyte P(YoY > 104.9%) scale1.20: 0.440.
 * **Current nowcast** (December, NT$bn; YoY point; P(YoY above November's YoY)):
 
   | company | Dec point | 90% interval | YoY | P(YoY > Nov) |
@@ -416,6 +438,16 @@ shown. Under-coverage at 90% means the intervals are too narrow; the rows built 
 `undercovered_cov90` (TrendForce realized, TSMC December, Wistron, capex G, Ornn B200 after widening). Korea semis 1-20 day (0.80) is not flagged because
 the production rows condition on the 1-10 day print; the flag will apply once the 1-20 day print is cached.
 
+Interval widening (A10 review; rule R-SUPPLY, written first; checks released through 2025, nested). Two alternatives to the
+production rule W0 were tried: W1, a scale calibrated to coverage, and W2, a Student-t with 3 df at the RMSE scale (1.73x the
+error sd; a 90% width 1.43x a normal's with the same sd). They qualify for TSMC December (W2: cov90 0.733 to 1.000 on 15
+checks), Wistron (W2: 0.788 to 0.923 on 52) and Gigabyte (W1, scale 1.20: 0.827 to 0.885 on 52), and for no other series. None
+improves the pinball loss by more than one SE (TSMC W1 is worse), and a variance-matched t3 does not raise coverage (0.733 /
+0.750 / 0.769), so W0 stays the model; the qualifying rule's numbers are logged as `interval_sens` flags, drawn from a copy of
+the generator so that every production draw is unchanged, and `undercovered_cov90` stays. Binomial tails under 0.9 coverage:
+TSMC 11 of 15 (P 0.056), Wistron 41 of 52 (P 0.013), Gigabyte 43 of 52 (P 0.071). TrendForce, Korea, the capex guide and Ornn
+B200 cannot be re-chosen this way: too few checks were released through 2025.
+
 ## 4. What each series has historically predicted (mapping evidence; facts_supply.md section 6)
 
 | series | moves | evidence (numbers, n) |
@@ -473,7 +505,9 @@ outcome they forecast was known; the evidence for each is computed in `validate_
   over-cover before FIT_END (z-RMS 0.39-0.48) and are not narrowed; with k = z-RMS the C10 card reading would be 0.44 instead of
   0.62. C10 also moves with the drift choice (0.62 / 0.76 / 0.81 for multipliers 0 / 0.5 / 1).
 * **Ornn vs Polymarket gaps are large** (up to 0.26, model above the market for H100/H200/B200) and may reflect model error:
-  drift carry-forward, short history (78 days). None of these is a trading signal until scored.
+  drift carry-forward, short history (78 days). The A10 review traced them mostly to the drift slope frozen at FIT_END
+  (2.2); every January-average row also lies beyond the validated horizon. None of these is a trading signal until
+  scored.
 * **Capex.**
   * The AMZN guide anomaly (2.6); all AMZN rows are `no_score`.
   * MSFT's cash-vs-company capex basis is not reconciled (FQ1: 39.37 + 7.4 finance leases = 46.8 vs 45.2 reported).

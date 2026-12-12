@@ -1,11 +1,11 @@
 {
- "engine": "edge-supply-1.0",
+ "engine": "edge-supply-1.1",
  "fit_end": "2026-11-27",
  "origin": "2026-12-11",
- "built_utc": "2026-12-11T06:38:11Z",
+ "built_utc": "2026-12-11T22:53:23Z",
  "code": {
-  "supply_py_sha256": "e12a058eec42d777a78e410f1fcbcb3865c6fd7e8a7dec97e76a076f3a327f41",
-  "git_head": "c8beeb5a7ba57f6a1bad868aa1104bb47ef7d05e"
+  "supply_py_sha256": "4d807c8f8d345e8eddc2532d21f29a0bc58533a6bca4a4ea8283ec8d8c3b6f2b",
+  "git_head": "109e2d9776d31c514dd16361ebc12c5583d38c7e"
  },
  "mem": {
   "tf_next": {
@@ -2553,5 +2553,5 @@
    }
   }
  },
- "runtime_s": 43.2
+ "runtime_s": 41.2
 }

@@ -604,8 +604,39 @@ def test_move_rows_gates():
     assert "beyond_validated_horizon:nW=" in lw["flags"] and lw["horizon_sessions"] > events.VALIDATED_NW_MAX, lw
     tg = R[("TGTX:2027-01-13", "R_q50")]
     assert "readout_not_modelled" in tg["flags"] and "topline NOT in the model" in tg["note"], tg
+    # A10 (EV-1): four never-scored decomposition rows per move event (none when the model is blank on stale bars)
+    ns = lambda x: dict(f.split("=", 1) for f in x["flags"].split(";") if f.startswith("no_score_reason=")).get(  # noqa: E731
+        "no_score_reason", "")
+    dec = ("E_absR_nonevent_part", "event_share_of_logvar", "nonevent_vol_ann", "event_sd_log")
+    for evn in dec:
+        x = R[("AAA:2026-12-17", evn)]
+        assert ns(x) == "decomposition" and x["model"] is not None and x["market"] is None, x
+        assert ("AAA:2026-12-15", evn) not in R
+    # ... and their market cells: the wide file's pre-event IV, skipped for a name whose exits market is withheld
+    # under the pre-registered gate (q_suppressed), so its cells are blank with method 'none'
+    wide = pd.DataFrame([{"name": "AAA", "flags": "date_estimated;q_suppressed:iv_rmse", "iv_h": 0.55, "iv_last": 0.5,
+                          "iv_front": 0.6, "b0_sigma": 0.5, "b0_post_event": False},
+                         {"name": "BBB", "flags": "date_estimated", "iv_h": np.nan, "iv_last": 0.5, "iv_front": 0.6,
+                          "b0_sigma": 0.4, "b0_post_event": False},
+                         {"name": "CCC", "flags": np.nan, "iv_h": np.nan, "iv_last": np.nan, "iv_front": np.nan,
+                          "b0_sigma": 0.4, "b0_post_event": True}])
+    iv = events.pre_event_iv(wide)
+    assert iv == {"BBB": (0.5, "iv_last")}, iv
+    iv_ok = events.pre_event_iv(wide.assign(flags="date_estimated"))
+    assert iv_ok == {"AAA": (0.55, "iv_h"), "BBB": (0.5, "iv_last")}, iv_ok
+    dec_mk = {}
+    for lab, ivp in (("suppressed", iv), ("not_suppressed", iv_ok)):
+        rows_d = []
+        events.move_rows(dict(ctx, iv_pre=ivp), ev_("AAA", pd.Timestamp("2026-12-17"), expiry, mk), rows_d)
+        D_ = {x["event"]: x for x in rows_d}
+        dec_mk[lab] = {e_: (D_[e_]["market"], D_[e_]["market_method"]) for e_ in ("nonevent_vol_ann", "event_sd_log")}
+    assert dec_mk["suppressed"] == {"nonevent_vol_ann": (None, "none"), "event_sd_log": (None, "none")}, dec_mk
+    assert dec_mk["not_suppressed"]["nonevent_vol_ann"] == (0.55, "exits_wide:iv_h"), dec_mk
+    st_ = R[("AAA:2026-12-17", "straddle_move")]["market"]
+    v_ = (st_ * math.sqrt(math.pi / 2)) ** 2 - 0.55 ** 2 * (R[("AAA:2026-12-17", "R_q50")]["horizon_sessions"] - 1) / 252
+    assert (dec_mk["not_suppressed"]["event_sd_log"][0] is None) == (v_ <= 0), (dec_mk, v_)
     return {"n_rows": len(rows), "long_window_nW": lw["horizon_sessions"], "valid_published": [
-        q for q in events.QS if mk["q"][q] is not None]}
+        q for q in events.QS if mk["q"][q] is not None], "decomposition_market": dec_mk}
 
 
 def _gutted_chain(F, D, T, sig, strikes, keep):
@@ -731,6 +762,18 @@ def test_row_rules():
     assert k0["model"] == 0.98 and any(f.startswith("p_clipped_raw=0.99") for f in k0["flags"].split(";")), k0
     ns = lambda x: dict(f.split("=", 1) for f in x["flags"].split(";") if f.startswith("no_score_reason=")).get(  # noqa: E731
         "no_score_reason", "")
+    # A10 (EV-6): the Kalshi revenue ladder keeps A6's treatment (scored, low_confidence) and says that the normal is
+    # not conditioned on the guide range, where consensus sits in that range and the model's median
+    p_rev = (3 + 7.7) / (5 + 7.7 + 2.3)                       # REV_HIST ORCL 3/5 under this context's Beta(7.7, 2.3)
+    med = 21.33e9 * (1 + 0.015 * float(events.ndtri(p_rev)))
+    for ev_ in ("rev_gt_20.26B", "rev_gt_21.34B", "rev_gt_22.00B"):
+        k_ = R[("ORCL:2026-12-14", ev_)]
+        fk = k_["flags"].split(";")
+        assert ns(k_) == "" and "low_confidence" in fk and "not_guide_conditioned" in fk, k_
+        assert "consensus_unverified" not in fk, k_          # this context's consensus is not a fallback
+        assert "sits at 0.71 of the company's guide range $20.875-21.518B" in k_["note"], k_["note"]
+        assert f"model median ${med / 1e9:.3f}B" in k_["note"], (med, k_["note"])
+        assert "not conditioned on the guide range" in k_["note"], k_["note"]
     assert ns(R[("ORCL:2026-12-14", "eps_beat_consensus")]) == "" and "equal = No" in R[("ORCL:2026-12-14", "eps_beat_consensus")]["note"]
     assert ns(R[("ORCL:2026-12-14", "rev_beat_consensus")]) == "", R[("ORCL:2026-12-14", "rev_beat_consensus")]
     assert "$21.330B" in R[("ORCL:2026-12-14", "rev_beat_consensus")]["note"]
@@ -748,8 +791,8 @@ def test_row_rules():
     rb = {x["event"]: x for x in rows2}["rev_beat_consensus"]
     assert ns(rb) == "threshold_not_fixed", rb
     n_ns = sum(events.NO_SCORE in x["flags"].split(";") for x in rows)
-    return {"clipped": k0["flags"].split(";")[-1] if False else [f for f in k0["flags"].split(";") if f.startswith("p_clipped")],
-            "rows": len(rows), "no_score_rows": n_ns}
+    return {"clipped": [f for f in k0["flags"].split(";") if f.startswith("p_clipped")], "rows": len(rows),
+            "no_score_rows": n_ns}
 
 
 def test_cache_owner_archive_budget_session():

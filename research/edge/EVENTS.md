@@ -1,10 +1,11 @@
 # Events: outcome ranges for scheduled events inside a hold (ask 3)
 
-Module `research/edge/events.py` (engine `edge-events-1.4`), tests `research/edge/tests_events.py`, validation
+Module `research/edge/events.py` (engine `edge-events-1.5`), tests `research/edge/tests_events.py`, validation
 `research/edge/results/events_validation.json`. Inputs were compiled 2026-12-10/11 (`knowledge/facts_events.md`, cited
 below as "facts"); every estimation sample ends on or before 2026-11-27 (`data.FIT_END`). Prices, consensus and
 prediction-market quotes are live conditioning inputs fetched at run time. Section 9 lists what changed in 1.2 after
-the review of 2026-12-11, section 10 what changed in 1.3 at the last gate before the record runs.
+the review of 2026-12-11, section 10 what changed in 1.3 at the last gate before the record runs, section 11 what
+changed in 1.5 under Amendment A10 (the reaction-day scale C1).
 
 ```
 python -m research.edge.events --origin YYYY-MM-DD --run am|pm --out PATH [--chains RUN_ID] [--refresh] [--budget-s N]
@@ -108,9 +109,16 @@ inside W. TGTX's January preliminary revenue announcement is added from TG's pat
 1. Reactions. Every past report 2021-12..2026-11-27 (Robinhood calendar + snapshots, TGTX's own press-release list)
    gives the reaction-session log return r. Untimed reports are dropped.
 2. Scale. sd63 and sd252 are trailing ex-event daily sds (63 sessions, >= 40 obs; 252 sessions, >= 150 obs) ending
-   the session before the reaction. Reaction sizes scale with short-run vol only partly: the within-name OLS of
-   log|r| - log sd252 on log(sd63/sd252) gives the elasticity beta = 0.284 (fit sample; 0.19-0.44 across the monthly
-   walk-forward folds). Scale s = sd252^(1-beta) sd63^beta, z = r/s.
+   the session before the reaction. From 1.5 (A10) the scale is C1: s = sd252^g1 (sd63/sd252)^g2, z = r/s, with
+   (g1, g2) from the pooled OLS of log(|r| + 1e-4) on (1, log sd252, log(sd63/sd252)) over the universe's reactions
+   through FIT_END, each clipped to [0, 1]: g1 = 0.597, g2 = 0.296 (the constant is absorbed by the KDEs).
+   Reaction sizes grow with a name's long-run vol less than one for one: on 2022-2025 reactions the pooled
+   coefficient on log sd252 is 0.615 (n 2,013, name-clustered bootstrap SE 0.078; simple slope 0.599; by year
+   0.647 / 0.779 / 0.693 / 0.596; between names 0.640, within names 0.080), so an elasticity of 1 is rejected in
+   every year. The 1.4 scale (P0) fixed that elasticity at 1: s = sd252^(1-beta) sd63^beta, with beta = 0.284 from
+   the within-name OLS of log|r| - log sd252 on log(sd63/sd252) (fit sample; 0.19-0.44 across the monthly folds).
+   P0 is still computed with the same draws and logged in `other` (`other_name` P0_scale_1.4) on R_q05..R_q95,
+   E_absR and straddle_move; section 6 has the rule and the evidence.
 3. Shrinkage. Predictive of z for a name with n past reactions:
    `f(z) = w f_own(z) + (1 - w) f_pool(z)`, `w = n/(n + k0)`, k0 = 60, both variance-preserving Gaussian KDEs (Jones
    smoothed bootstrap, Silverman bandwidth; the pool is the universe's 2,548 reactions). Effective sample size
@@ -122,7 +130,7 @@ inside W. TGTX's January preliminary revenue announcement is added from TG's pat
    (kappa - 1)/n understates Var(log mean z^2) at small n (unit test `test_shrinkage`).
 4. Window. log(S_T/S_0) = s_now z + sum_j (sig_j e_j) - C + (r_f + 5%) (nW - 1)/252, nW = sessions after t_b through
    the expiry, where
-   - s_now = sd252^(1-beta) sd63^beta at the base session;
+   - s_now = the reaction scale of item 2 (C1) at the base session;
    - e_j are i.i.d. bootstrap draws of demeaned standardized non-event returns e = r_t/sd63_{t-1} (the name's own
      2022+ days when it has >= 250, else the universe+TGTX pool; ETFs and ^VIX excluded);
    - sig_j^2 = sd252^2 + phi^j (sd63^2 - sd252^2), phi = a + g/2 + b = 0.985 from the production GJR fit
@@ -296,6 +304,40 @@ The k0 grid (5, 20, 60, 200, 1000) peaked at 60 on 2024-25 (0.7043; 20: 0.7026) 
 (deciles) of k60: 170 187 183 168 147 142 147 132 136 164: slightly too many low PITs, i.e. reactions were somewhat
 more negative than predicted; coverage holds in calm, mid and stressed sd63/sd252 terciles (0.90, 0.90, 0.92).
 The scale-only model (M2: pooled shape times an EB scale) lost to the baseline (-0.25, t = -2.2) and was dropped.
+(The table above is the 1.4 scale, P0; `--validate` has not been rerun under C1.)
+
+Reaction-day scale C1 (A10; `results/events_scale_c1.txt`, `research/edge/evalscale_c1.py`, closes through
+2025-12-31, monthly refits on reactions before each test month). The rule, `results/rule_c1_written_first.md`, was
+written before C1 was scored: C1 replaces P0 only if its reaction-day log score beats P0's by more than 2 SE
+clustered by date on 2024-25, with the same sign in each year, and its window log score is not worse by more than
+1 SE. On 1,055 reactions (280 dates) P0 scores 0.7043 (the k0 = 60 value on 2024-25 above) and C1 0.7261: +0.0218
+nats, t 2.81 by date (the rule's unit), 2.60 by ISO week (A8's cluster), 1.81 by month; 2024 +0.0151 (t 1.11),
+2025 +0.0280 (t 3.60). The window check (3,157 windows) swings between -0.0013 and +0.0037 with the Monte Carlo
+seeds and the pool's row order, and passes under all three replications (floored at -10 nats: +0.0078 and
++0.0080 under evalscale_c1's seeds A and B; +0.0080 and +0.0073 in EV-M2's replication). Both parts pass, so C1 is
+production from 1.5. The rule fits C1 on reactions "(2022+)"; the evaluation and production (`events.fit_move`)
+use every reaction in the history, which starts 2021-12-02 (19 universe reactions before 2022), as the review's
+descriptive sample did. With the literal 2022+ sample the verdict is the same (part 1 +0.0218, t 3.03 by date,
+2.82 by week, 1.99 by month; 2024 +0.0163, 2025 +0.0269; part 2 +0.0014 and -0.0017 under seeds A and B), and
+production would have g1 0.605, g2 0.305 instead of 0.597, 0.296 (A10 fixer; `events_scale_c1.txt` prints both).
+Caveats:
+- The candidate was motivated by the 2024-25 calibration it was scored on (P0's E|r| was 1.36x realized in the
+  high-scale tercile), so t 2.81 overstates the out-of-sample evidence.
+- The gain sits mostly in names with 7 or fewer own reactions (n 84: +0.1153, t 3.80; E|r| 1.85x realized under
+  P0, 1.27x under C1). With 8 or more it is +0.0137 (t 1.74 by date, 1.70 by week, 1.19 by month). In the
+  2026-12-10_am run 2 of the 95 events with a straddle had 7 or fewer, so the near-dated changes C1 makes there
+  (MU E|R| 19.70% to 16.79%, straddle 13.49%; ORCL 16.44% to 14.48%, straddle 15.84%) rest mainly on the
+  elasticity evidence above, not on a significant score gain for long-history names.
+- C1 does not settle how reactions scale with a name's vol relative to its own history: it implies a slope of 0.640
+  (P0 0.913), against 0.185 realized on 1,241 reactions in 2023-25 (SE 0.119 clustered by name, 0.151 by month:
+  t 1.2, about 3 SE below C1), 0.679 in 2023-24 and 0.165 in 2025. With SPY's sd63/sd252 above 1.2 the within-name
+  slope was -0.294 (n 151), against +0.323 (n 1,090) otherwise, so the 2023-24 versus 2025 split is partly a
+  market-regime split.
+- In 2024-25, with SPY's sd63/sd252 above 1.2 (it is 1.35 now), the reaction-day E|r| was 1.47x realized under P0
+  and 1.30x under C1, over 7 months, mostly 2025 and about two episodes. A market-wide vol term (C3) would be a
+  further challenger with its own rule, written first.
+- The window log score is noisy across Monte Carlo seeds (by about 0.013 in the mean; nine windows differ by more
+  than 2 nats), the same order as comp minus baseline below (+0.011).
 
 Full window (event day + non-event days, the live machinery with inputs as of the origin; origins 5, 20 and 45
 sessions before each reaction, window end = Friday of the reaction week as a weekly-expiry proxy, so nW <= 49 with
@@ -436,13 +478,24 @@ How the rows map to the owner's questions (inputs, not advice):
    in the right tail; realized 63-session vol is above at-the-money implied vol for about half the names after the
    November 2026 sell-off (sd63/ATM IV median 1.06), and the non-event bootstrap carries vol-of-vol (sd of e = 1.05).
    History (section 6) does not show the model's tails to be too wide on average, but calibration moved by year, and
-   the live comparison is the real test.
+   the live comparison is the real test. From 1.5 each event logs unscored decomposition rows
+   (`E_absR_nonevent_part`, `event_share_of_logvar`, `nonevent_vol_ann`, `event_sd_log`, `no_score_reason=
+   decomposition`), with the market side from the pre-event implied vol (blank for `q_suppressed` names);
+   `event_sd_log`'s market side, sqrt((straddle sqrt(pi/2))^2 - iv^2 (nW - 1)/252), is a normal approximation that
+   ignores the term structure between the IV's expiry and the event's. On 2026-12-10_am the model's non-event vol
+   was a median 1.114 times the market's (89 events): on long windows the gap is mostly non-event vol, on near-dated
+   MU, ORCL and JBL the reaction day.
 2. Market lower tails. After the 1.2 gates the market q05 is published for only 52 of 105 valid smiles (the 5%
    quantile of the others lies below the lowest quoted strike), so the range ratio rests on 47 events.
 3. Revenue beats rest on a base rate; only ORCL has a name history (3/5, two quarters' consensus unverified). The ORCL
    Kalshi ladder still disagrees strongly with the model (e.g. revenue > $21.34B), largely because the model does not
    condition on where consensus sits inside the company's guide range; no sourced history of that position was
-   available. The rows are flagged `low_confidence`.
+   available. The rows are flagged `low_confidence` and, from 1.5, `not_guide_conditioned` (plus
+   `consensus_unverified` when the consensus came from an unverified fallback); the note gives the consensus's
+   position in the guide range (2026-12-10_am: 0.71 of $20.875-21.518B; model median $21.52B). These rows are not to
+   be read as edge: a guide-conditioned challenger, from at least 8 quarters of guide low/high, consensus and actual
+   through 2025 with its rule written first, must come before any model value on these ladders is treated as a
+   signal.
 4. MU: 10 guide/consensus pairs (one approximated) from one up-cycle; a cycle turn is outside the sample. The widening
    factors come from 7-11 real-time errors and are themselves uncertain. The GM regression has 14 points. The FQ2
    consensus is Yahoo's +1q average at run time.
@@ -502,4 +555,19 @@ spot: AAOI, CEVA, GFS, ICHR, INOD, MBLY, NVTS, PLAB, SMR) and SOUN is one-sided 
 published (116 before), 7 dropped as far from spot (GFS +10%, MOD -5%, NVMI +2.6%, PDFS +21%, SITM +158%, SOUN -24%,
 TSEM +3.5%). The model side and the validation are unchanged (`results/events_validation.json` identical apart from
 its runtime).
+
+## 11. Changes in 1.5 (Amendment A10, review of the first record run, 2026-12-11)
+
+| finding | change |
+|---|---|
+| EV-2 reaction scale | C1 replaces P0 as the reaction-day scale (section 3 item 2; rule and caveats in section 6); P0 is logged in `other` (`P0_scale_1.4`, same seed) and scored beside the model by scorex; the manifest records `reaction_scale_c1`; the `shrink_w` note names C1's (g1, g2) and P0's beta separately |
+| EV-1 why the model is above the straddle | decomposition rows (section 8 item 1), never scored; the market side skips `q_suppressed` names |
+| EV-6 ORCL revenue ladder | kept as scored, `low_confidence`, plus `not_guide_conditioned` and `consensus_unverified` (section 8 item 3) |
+| EV-M1 market-wide vol | caveat (section 6); no change |
+| EV-M2 window log score noise | noted (section 6); `evalscale_c1` reports two seeds and the score floored at -10 nats |
+
+Runs logged before the merge stay on P0 (`edge-events-1.4`) and are scored under A6 and A8. Offline on 2026-12-10_am
+(same bars, chains and seeds): every market column is unchanged; `other` equals the logged model; median changes
+E_absR -0.0077, R_q95 -0.028, R_q05 +0.006; model above the straddle on 80 of 95 events (81 before), median ratio
+1.169 (1.196 before); JBL 11.95% to 11.28% (straddle 10.67%).
 

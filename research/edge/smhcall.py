@@ -6,15 +6,38 @@ Marks along each path: Black-76 with the entry-day smile of that expiry in log-m
 moneyness), forward F_t from the expiry's parity carry, discount from the T-bill rate. Under Q the smile is
 also scaled by the engine's expected volatility over the option's remaining life relative to entry (implied
 vol rises after selloffs, as the variance state does); under P (B1, constant volatility) it is not scaled,
-as in the owner's checker. The GTC sell fills when the bid (mark - half spread) reaches the limit: at the
-open's bid if the open is already above it, else at the limit when the session high's mark reaches it.
-Otherwise the bid at the sell-by close (floored at zero). Entry at the ask.
+as in the owner's checker. Entry at the ask.
+
+The resolved event (Amendment A10, from engine edge-live-1.4; research/edge/callres.py):
+  target  the contract trades at or above the limit on some session t0 < s <= sell-by, i.e. its daily session
+          high >= limit; the GTC sell then fills at that session's open if the contract opened at or above the
+          limit, else at the limit;
+  time    otherwise, sold at the bid at the sell-by close (floored at zero).
+callres decides a row only from a complete record (snapshot.py's per-contract daily OHLC for every session, an
+explicit no-trade row counting, and the sell-by closing quote) and voids it otherwise; a closing quote never decides
+a session.
+What the columns price is a stricter proxy of that event: the contract's MARK reaching the limit at a few points of
+each session (P and Q here: at the underlying's open, filled at the open's mark, or at its session high, filled at
+the limit; B0: the BS mark on 13 sub-steps, filled at the limit); the time leg is the mark less the half spread at the
+sell-by close, floored at zero. A trade at the limit can print at the ask while the mark is about half a spread lower
+(entry half spread about 1.03 on the 3m row's 54.30 limit and 1.13 on the 2m row's 78.30, 2026-12-10_am), and the
+mark can peak between the monitored points; only a session high that passes without a trade at it works the other
+way. So the resolved target is expected at least as often as P, Q and B0 price it, which favours the highest target
+probability (P) in the informational scores; PREREG_P.md A10 (f) gives the size (pricing the ask instead would add
+about +0.008 to +0.016 to the target probabilities of 2026-12-10_am's rows). The engines are unchanged by this note.
+Before A10 (rows logged through 2026-12-11, engine edge-live-1.3) the event was: the GTC sell fills when the BID
+(mark - half spread) reaches the limit, at the open's bid if the open's bid is already above it, else at the limit
+when the bid at the underlying's session high reaches it. That bid event is not observable after the fact, so those
+rows are not resolved (callres returns them as void_pre_A10).
 
 P: production B1 for SMH (trailing 63-session volatility, CAPM drift; opens at the prior close, bridge highs).
 Q: the risk-neutral FHS (research/edge/qfhs.py) calibrated to every SMH expiry used (the pre-event set plus the
 call expiries), so the calls' own smiles are fitted. B0: the owner's checker (smh_check.py, 2026-12-10): GBM at
 r = 4.5%, q = 0.4%, constant IV, Black-Scholes marks, 13 sub-steps per session with calendar-day variance
-(his variant "A2_cal_bygap"); target when the BS mark minus the half spread reaches the limit.
+(his variant "A2_cal_bygap"); target when the BS mark reaches the limit (A10; before: the BS mark minus the half
+spread), filled at the limit; otherwise the BS mark minus the half spread at the sell-by close.
+Other (A10): the B1S challenger (live.b1s_sd, 'shrinkage toward the 252-day vol') on P's own draws at the B1S vol
+for the row's hold; informational: it never replaces P and sizes nothing (its Kelly rows are blank).
 
 Under Q, E[R] is about minus the spread cost (the option is a martingale at the mark); a P - Q gap in E[R] here
 is a model view (drift and the variance premium), unlike for a stock (research/edge/PREREG_P.md s. 11).
@@ -35,6 +58,8 @@ from .simbatch import BatchPools
 TICK = 0.05
 OWNER_Q = 0.004
 SELL_BY = 5
+# Amendment A10: the call rows' fill event (written into each row's detail; callres resolves only rows that carry it)
+EVENT_A10 = "event A10: traded high >= limit (fill at open if open >= limit, else limit); else bid at sell-by close"
 
 
 def lim(m: float, cost: float) -> float:
@@ -55,18 +80,32 @@ def avg_var(kind: str, prm, tgt: float, ratio: float, s2n: np.ndarray, qn: np.nd
     return tgt + (s2n - tgt) * (1 - phi ** n) / (n * (1 - phi))
 
 
+def occ_symbol(root: str, expiry: pd.Timestamp, right: str, K: float) -> str:
+    """The OCC option symbol Yahoo uses, e.g. SMH270319C00415000 (strike x 1000, eight digits)."""
+    return f"{root}{pd.Timestamp(expiry):%y%m%d}{right}{int(round(K * 1000)):08d}"
+
+
 def pick_call(e: chains.Expiry, calls: pd.DataFrame, spot: float):
     c = chains.clean_side(calls, True)
     if c.empty:
         return None
     K = float(c.iloc[(c["K"] - spot).abs().argsort()[:1]]["K"].iloc[0])
     r = c[c["K"] == K].iloc[0]
-    return {"K": K, "bid": float(r["bid"]), "ask": float(r["ask"]), "mid": float(r["mid"]), "half": float(r["half"])}
+    sym = occ_symbol("SMH", e.expiry, "C", K)
+    if "contractSymbol" in calls:          # A10: the contract's own symbol (callres and the snapshot archive key on it)
+        m = calls.loc[pd.to_numeric(calls["strike"], errors="coerce") == K, "contractSymbol"].dropna()
+        if len(m):
+            sym = str(m.iloc[0])
+    return {"K": K, "bid": float(r["bid"]), "ask": float(r["ask"]), "mid": float(r["mid"]), "half": float(r["half"]),
+            "contract": sym}
 
 
 def b0_call(S0, K, sig, r, q, T0, cost, half, limit, days, buy_day, expiry, n_paths=200000, seed=20261210, sub=13):
     """The owner's A2_cal_bygap checker: per session, its calendar gap carries the variance; option tau by
-    calendar; barrier from inverting the BS price; hold to the last day (sell-by) at BS - half."""
+    calendar; barrier from inverting the BS price; hold to the last day (sell-by) at BS - half.
+    Amendment A10: the target is the BS mark reaching the limit (the event P and Q use); before A10 it was the BS
+    mark minus the half spread (the bid) reaching it. Filled at the limit (sub-steps spread each gap's variance, so
+    there is no separate open)."""
     def bs(S, tau):
         S = np.asarray(S, float)
         if tau <= 1e-12:
@@ -83,7 +122,7 @@ def b0_call(S0, K, sig, r, q, T0, cost, half, limit, days, buy_day, expiry, n_pa
             tau.append(t_prev - j * g / 365 / sub)
         prev = day
     dt, tau = np.array(dt), np.array(tau)
-    tgt = limit + half
+    tgt = limit                   # A10: the mark reaches the limit (pre-A10: limit + half, the bid reaching it)
     bar = np.array([math.log(brentq(lambda s: float(bs(s, t)) - tgt, 1e-6 * S0, 50.0 * S0, xtol=1e-10)) for t in tau])
     rng = np.random.default_rng(seed)
     hits, procs = [], []
@@ -114,7 +153,11 @@ def mark(S, tau, F_carry, K, r, smile_k, smile_s, T0, scale):
 def outcomes(path: dict, S_ref: float, n_sb: int, dates: pd.DatetimeIndex, expiry: pd.Timestamp, K: float,
              r: float, carry: float, e: chains.Expiry, kind: str, prm, tgt: float, ratio: float, s2_1: float,
              q_1: float, n_exp: int, entry: float, half: float, limit: float, scaled: bool = True):
-    """Exit return of the call on each path: GTC limit vs the bid at open/high, else the bid at sell-by.
+    """Exit return of the call on each path: the GTC limit vs the contract's mark at the open and at the
+    underlying's session high (Amendment A10: the contract trades at or above the limit; fill at the open's mark
+    if it opens at or above the limit, else at the limit), else the bid at the sell-by close (floored at 0).
+    Pre-A10 event (rows through 2026-12-11): the BID (mark - half) at the open / at the high against the limit, a
+    fill at the open's bid or at the limit; the time exit is unchanged.
     scaled: scale the smile by the path's expected remaining volatility (Q); False keeps it fixed (P = B1)."""
     sk = e.quotes.sort_values("k")
     smile_k, smile_s = sk["k"].to_numpy(), sk["s"].to_numpy()
@@ -131,11 +174,13 @@ def outcomes(path: dict, S_ref: float, n_sb: int, dates: pd.DatetimeIndex, expir
         tau = ((expiry - dates[t - 1]).days) / 365.0
         sc_start = (np.sqrt(avg_var(kind, prm, tgt, ratio, s2_start, q_start, np.full(n, n_exp - t + 1)) / v0)
                     if scaled else np.ones(n))
-        Co = mark(S_ref * path["open"][:, t - 1], tau, carry, K, r, smile_k, smile_s, e.T, sc_start) - half
-        Ch = mark(S_ref * path["high"][:, t - 1], tau, carry, K, r, smile_k, smile_s, e.T, sc_start) - half
-        go = alive & (Co >= limit)
-        gh = alive & ~go & (Ch >= limit)
-        proceeds[go] = Co[go]
+        # A10: the contract's open and session high are its marks at the underlying's open and high (a call's mark
+        # rises with the underlying); pre-A10 these were the bids, mark - half
+        Mo = mark(S_ref * path["open"][:, t - 1], tau, carry, K, r, smile_k, smile_s, e.T, sc_start)
+        Mh = mark(S_ref * path["high"][:, t - 1], tau, carry, K, r, smile_k, smile_s, e.T, sc_start)
+        go = alive & (Mo >= limit)
+        gh = alive & ~go & (Mh >= limit)
+        proceeds[go] = Mo[go]
         proceeds[gh] = limit
         hit = go | gh
         etype[hit] = 0
@@ -184,6 +229,7 @@ def rows(fit, r_smh: dict, qin: dict, chrec: dict, s2T: float, qT: float, r_f: f
     sd = r_smh.get("sd_b1", np.nan)
     simp = pb1.simulate(np.array([sd]), np.array([mu_p]), np.array([1]),
                         np.random.default_rng([live.SEED, seed_day, run_code, 11]), n_paths, keep_path=nmax)
+    t252 = r_smh.get("sigma_T252_ann", np.nan) / math.sqrt(252)       # A10: for the B1S challenger
     out = []
     for label, months_n, mult in (("3m_t20", 63, 1.20), ("2m_t2x", 42, 2.00)):
         e_ = qin["extra"].get(months_n)
@@ -205,18 +251,28 @@ def rows(fit, r_smh: dict, qin: dict, chrec: dict, s2T: float, qT: float, r_f: f
         args = (n_sb, dates, e.expiry, pc["K"], r_f, carry, e, vp.kind, vp, tgt, ratio, s2T, qT, n_exp, entry, half, limit)
         etq, edq, Rq = outcomes(simq["path"], S_ref, *args, scaled=True)
         etp, edp, Rp = outcomes(simp["path"], S_ref, *args, scaled=False)
+        # A10: the B1S challenger (the 'other' column) on P's draws (P's generator seed and layout), at the B1S vol
+        # for this row's hold of n_sb sessions
+        sds = live.b1s_sd(sd, t252, n_sb)
+        ets = Rs = None
+        if np.isfinite(sds):
+            sims = pb1.simulate(np.array([sds]), np.array([mu_p]), np.array([1]),
+                                np.random.default_rng([live.SEED, seed_day, run_code, 11]), n_paths, keep_path=nmax)
+            ets, _, Rs = outcomes(sims["path"], S_ref, *args, scaled=False)
         iv_k = float(np.interp(math.log(pc["K"] / e.F), e.quotes.sort_values("k")["k"], e.quotes.sort_values("k")["s"]) / math.sqrt(e.T))
         hb, Rb = b0_call(spot, pc["K"], iv_k, live.OWNER_R, OWNER_Q, (e.expiry - t0).days / 365.0, entry, half, limit,
                          list(pd.DatetimeIndex(dates)), t0, e.expiry, n_paths=100000)
         key = f"SMH_C_{e.expiry:%Y%m%d}_{pc['K']:g}_{label}"
+        b1s_txt = f"{sds * math.sqrt(252):.4f}" if np.isfinite(sds) else "n/a"
         detail = (f"expiry {e.expiry:%Y-%m-%d}; strike {pc['K']:g}; entry(ask) {entry:.2f}; bid {pc['bid']:.2f}; "
                   f"limit {limit:.2f} ({mult:g}x); sell-by {dates[-1]:%Y-%m-%d} ({n_sb} sessions); IV(K) {iv_k:.4f}; "
                   f"B1 vol {sd * math.sqrt(252):.4f}; Q lev a,b {lv[0][0]:+.3f},{lv[0][1]:+.3f}; "
                   f"Q smile RMSE {qstats[0]['iv_rmse']:.4f}; kappa {';'.join(f'{x:.3f}' for x in kint[0])}")
         base = {"section": "call", "key": key, "horizon_sessions": n_sb, "exit_day": f"{dates[-1]:%Y-%m-%d}",
                 "S0": spot, "flags": ";".join(qstats[0]["flags"] + (["q_smile_fit_poor"] if qstats[0]["z_rms"] > 3 else [])),
-                "detail": detail + f"; Q z_rms {qstats[0]['z_rms']:.2f}", "market_method": "rnfhs",
-                "model_engine": "B1", "other_name": ""}
+                "detail": detail + f"; Q z_rms {qstats[0]['z_rms']:.2f}" +
+                f"; B1S vol {b1s_txt}; contract {pc['contract']}; {EVENT_A10}",
+                "market_method": "rnfhs", "model_engine": "B1", "other_name": "B1S_challenger" if Rs is not None else ""}
 
         def qt(x, p=0.5):
             return float(np.quantile(x, p))
@@ -231,6 +287,11 @@ def rows(fit, r_smh: dict, qin: dict, chrec: dict, s2T: float, qT: float, r_f: f
                 ("p_loss_gt50", float((Rp <= -0.5).mean()), float((Rq <= -0.5).mean()), float((Rb <= -0.5).mean()), "prob"),
                 ("kelly_half", live.kelly_half(Rp), live.kelly_half(Rq), live.kelly_half(Rb), "fraction"),
                 ("kelly_half_excess", live.kelly_half(Rp, None, cash_p), live.kelly_half(Rq, None, cash_q), np.nan, "fraction")]
-        for ev, pv, qv, bv, unit in vals:
-            out.append(dict(base, event=ev, model=pv, market=qv, owner=bv, gap=pv - qv, unit=unit, other=np.nan))
+        if Rs is not None:          # the same statistics for B1S, in the order of vals; no Kelly (it sizes nothing)
+            ovals = [float((ets == 0).mean()), float((ets == 2).mean()), float(Rs.mean()), qt(Rs, 0.05), qt(Rs),
+                     qt(Rs, 0.95), float((Rs <= -0.5).mean()), np.nan, np.nan]
+        else:
+            ovals = [np.nan] * len(vals)
+        for (ev, pv, qv, bv, unit), ov in zip(vals, ovals):
+            out.append(dict(base, event=ev, model=pv, market=qv, owner=bv, gap=pv - qv, unit=unit, other=ov))
     return out

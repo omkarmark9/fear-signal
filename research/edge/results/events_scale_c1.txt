@@ -1,0 +1,77 @@
+A10 (EV-2): reaction-scale challenger C1 vs production P0 (edge-events-1.4), the rule's evaluation
+rule: research/edge/results/rule_c1_written_first.md (written before C1 was scored)
+data: daily closes through 2025-12-31 only; test reactions 2024-01..2025-12, monthly refits on reactions strictly before the month; windows end on or before 2025-12-31
+
+RULE PART 1, reaction day: n 1055 reactions on 280 dates
+  mean log score P0 0.7043  C1 0.7261  C1 - P0 +0.0218
+  t by date clusters (280): 2.81 (se 0.0078)   <- the rule's unit
+  t by ISO week clusters (90): 2.60 (se 0.0084)   (A8's events cluster)
+  t by month clusters (24): 1.81 (se 0.0120)
+  2024: n 510 C1 - P0 +0.0151 t(date) 1.11 t(ISO week) 1.04; E|r| ratio P0 0.842 C1 0.798; lo05/hi95 P0 0.061/0.088 C1 0.059/0.078
+  2025: n 545 C1 - P0 +0.0280 t(date) 3.60 t(ISO week) 3.48; E|r| ratio P0 1.308 C1 1.139; lo05/hi95 P0 0.028/0.024 C1 0.039/0.039
+  part 1 PASSES: C1 - P0 > 2 date-clustered SE, and the same sign in 2024 and 2025
+
+RULE PART 2, window check (h = 5, 20, 45): n 3157 windows
+  seeds A: mean log score P0 0.2503 C1 0.2519  C1 - P0 +0.0017 se 0.0072 (date x h clusters, 840) t 0.23; E|R| ratio P0 1.001 C1 0.962
+      log score floored at -10: C1 - P0 +0.0078
+      log score floored at -5: C1 - P0 +0.0094
+  seeds B: mean log score P0 0.2421 C1 0.2408  C1 - P0 -0.0013 se 0.0077 (date x h clusters, 840) t -0.17; E|R| ratio P0 1.000 C1 0.961
+      log score floored at -10: C1 - P0 +0.0080
+      log score floored at -5: C1 - P0 +0.0069
+  review's s07, seeds A (quoted; same windows and seeds, pool centres in another order): mean log score P0 0.2554 C1 0.2592  C1 - P0 +0.0037 se 0.0047 (n 3157)
+  rule part 2 swings between -0.0013 and +0.0037 with the seeds (B -0.0013, A +0.0017, review A +0.0037; Monte Carlo noise of the window log score, dominated by a few extreme windows); it passes under all three replications (C1 not below P0 by more than 1 clustered SE)
+  2024: n 1526 seeds A: C1 - P0 -0.0047; seeds B: C1 - P0 -0.0092; E|R| ratio P0 0.822 C1 0.805
+  2025: n 1631 seeds A: C1 - P0 +0.0076; seeds B: C1 - P0 +0.0060; E|R| ratio P0 1.185 C1 1.123
+
+WHERE THE REACTION-DAY GAIN SITS (own reactions in the fit before the test month)
+  7 or fewer: n 84 (19 names) C1 - P0 +0.1153; t(date) 3.80, t(ISO week) 4.18, t(month) 3.55; E|r| ratio P0 1.850 C1 1.266
+  8 or more: n 971 (123 names) C1 - P0 +0.0137; t(date) 1.74, t(ISO week) 1.70, t(month) 1.19; E|r| ratio P0 0.986 C1 0.930
+    own history 0-1: n 26 C1 - P0 +0.0987 t(ISO week) 1.43; E|r| ratio P0 2.103 C1 1.269; hi95 P0 0.077 C1 0.077
+    own history 2-7: n 58 C1 - P0 +0.1228 t(ISO week) 5.53; E|r| ratio P0 1.712 C1 1.264; hi95 P0 0.017 C1 0.017
+    own history 8-11: n 467 C1 - P0 +0.0187 t(ISO week) 1.23; E|r| ratio P0 0.833 C1 0.818; hi95 P0 0.081 C1 0.071
+    own history 12+: n 504 C1 - P0 +0.0090 t(ISO week) 1.35; E|r| ratio P0 1.141 C1 1.043; hi95 P0 0.034 C1 0.050
+    P0 scale tercile low: E|r| ratio P0 0.849 C1 0.965; C1 - P0 +0.0380; hi95 P0 0.071 C1 0.043
+    P0 scale tercile mid: E|r| ratio P0 0.851 C1 0.847; C1 - P0 -0.0126; hi95 P0 0.068 C1 0.085
+    P0 scale tercile high: E|r| ratio P0 1.356 C1 1.051; C1 - P0 +0.0398; hi95 P0 0.026 C1 0.045
+  pooled: E|r| ratio P0 1.064 C1 0.960; lo05/hi95 P0 0.044/0.055 C1 0.048/0.058; cov90 P0 0.901 C1 0.894
+  SPY sd63/sd252 <= 1.2 on the session before (EV-M1, informational): n 891; E|r| ratio P0 1.001 C1 0.909; months 21
+  SPY sd63/sd252 > 1.2 on the session before (EV-M1, informational): n 164; E|r| ratio P0 1.474 C1 1.296; months 7
+
+ELASTICITY (descriptive; universe reactions 2022-01-01..2025-12-31)
+  pooled OLS of log|r| on (1, log sd252, log(sd63/sd252)): coefficient on log sd252 0.615 (name-clustered bootstrap se 0.078), on the ratio 0.269; n 2,013
+  simple slope of log|r| on log sd252: 0.599; within names 0.080; between names (132 names with 4+ reactions) 0.640
+  by year: 2022 n 480 0.647; 2023 n 488 0.779; 2024 n 505 0.693; 2025 n 540 0.596
+  CORRECTION: the review's '0.605 on 2022-2025' used every reaction from 2021-12-02 (n 2,032: 0.605, ratio 0.259); on 2022-2025 it is 0.615 pooled, n 2,013 (simple slope 0.599).
+  P0 fixes the elasticity on long-run vol at 1; the pooled estimate is 5.0 bootstrap se below 1, and
+  every year's estimate is below 1 (0.596-0.779): the structural case for C1. The elasticity is mostly
+  between names: within names it is 0.080, so C1 (g1 near 0.6) reduces but does not remove the
+  over-scaling of a name whose own long-run vol moves.
+
+THE RULE'S '(2022+)' (robustness check, added by the A10 fixer)
+  The rule fits C1's (g1, g2) on universe reactions 'strictly before the test month (2022+)'. This evaluation,
+  like production (events.fit_move) and the review's descriptive sample, uses every reaction in the history,
+  which starts 2021-12-02: 19 universe reactions before 2022-01-01 enter every monthly fit. With the
+  literal 2022+ sample (C1's OLS only; P0, the pools and the own histories as above):
+  part 1: C1 - P0 +0.0218, t by date 3.03, by ISO week 2.82, by month 1.99; 2024 +0.0163 (t(date) 1.32); 2025 +0.0269 (t(date) 3.56): PASSES
+  part 2: seeds A C1 - P0 +0.0014 se 0.0069; seeds B C1 - P0 -0.0017 se 0.0077: passes (C1 not below P0 by more than 1 clustered SE)
+  the rule's verdict on the literal sample: the same, C1 passes; coefficients by test month (beta, g1, g2): first ('2024-01', (0.256, 0.71, 0.37)), last ('2025-12', (0.26, 0.612, 0.272))
+
+DISCLOSURES
+  - The candidate was motivated by the 2024-25 calibration it was scored on: the rule file says that the E|r|
+    calibration by scale tercile on this walk-forward had been seen when C1 was proposed. The rule was written
+    before C1 was scored, so the letter of the pre-registration is met, but t(date) overstates out-of-sample
+    evidence; by ISO week and by month the t-statistics are lower (above).
+  - Most of the gain sits in names with 7 or fewer own reactions; for names with 8 or more it is small and not
+    significant. In the 2026-12-10_am run, 2 of the 95 events with a straddle had 7 or fewer own reactions
+    (count from the A10 review, not computed here), so the near-dated changes C1 makes there rest mainly on
+    the elasticity evidence, not on a significant score gain for long-history names.
+  - Rule part 2 moves with the Monte Carlo seeds and with the pool's row order (three replications above,
+    -0.0013 to +0.0037); it passes under all three. Part 1 uses no simulation and does not move.
+  - In 2024-25, with SPY's sd63/sd252 above 1.2, the reaction day was over-forecast under P0 and less so under
+    C1 (above); C1 only partly corrects that regime (EV-M1, a registered challenger, not part of this rule).
+  - 2026 data are not loaded by this script; no 2026 number enters the rule.
+  - The rule's '(2022+)' is implemented, here and in production, as every reaction in the history (from 2021-12-02;
+    19 universe reactions before 2022); the literal 2022+ sample gives the same verdict (section above).
+
+coefficients by test month (beta, g1, g2): {'2024-01': (0.256, 0.686, 0.35), '2024-02': (0.236, 0.673, 0.328), '2024-03': (0.189, 0.682, 0.31), '2024-04': (0.218, 0.666, 0.328), '2024-05': (0.222, 0.659, 0.329), '2024-06': (0.303, 0.622, 0.364), '2024-07': (0.309, 0.611, 0.368), '2024-08': (0.343, 0.622, 0.395), '2024-09': (0.402, 0.613, 0.406), '2024-10': (0.411, 0.608, 0.409), '2024-11': (0.441, 0.612, 0.418), '2024-12': (0.445, 0.648, 0.42), '2025-01': (0.425, 0.637, 0.407), '2025-02': (0.41, 0.636, 0.394), '2025-03': (0.411, 0.638, 0.403), '2025-04': (0.403, 0.634, 0.416), '2025-05': (0.382, 0.638, 0.372), '2025-06': (0.28, 0.613, 0.268), '2025-07': (0.269, 0.612, 0.264), '2025-08': (0.232, 0.607, 0.247), '2025-09': (0.233, 0.609, 0.246), '2025-10': (0.232, 0.611, 0.238), '2025-11': (0.244, 0.615, 0.257), '2025-12': (0.26, 0.603, 0.263)}
+runtime 38s

@@ -19,6 +19,12 @@ before the close, so it is scored.
   python -m research.edge.edgerun --run am|pm --tag TAG [--parts live,pressure,supply,events] [--deadline HH:MM]
 An untagged run refuses to start after its deadline or to replace an existing run file without --rerun (the
 manifest then records the replaced file's sha256; git keeps the earlier version).
+
+Amendment A10: <run>.run.json also carries 'regime' (section 10's selloff proxy for the origin, a label for the
+reader that changes no forecast; regime_label) and 'warnings' (codes, with 'warnings_detail'): spy_q_error when the
+pressure part's SPY market (Q) branch did not price (its manifest or rows say why; C9's market column is then blank),
+vix_source_stale when the VIX closes the label and the scorer read end before the last completed session, and
+part_not_included:<part> for a requested part that is not in the run file.
 """
 from __future__ import annotations
 
@@ -31,6 +37,7 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,6 +77,140 @@ def market_coverage(df: pd.DataFrame) -> dict:
     if sp.any():
         out["supply_rows_with_market"] = f"{int((sp & mk).sum())}/{int(sp.sum())}"
     return out
+
+
+def market_coverage_detail(df: pd.DataFrame) -> dict:
+    """Amendment A10 (R8): coverage against the rows that could have a market. Most supply rows name no contract (122/441
+    on 2026-12-10_am read as a gap, but 122 of the 125 rows that name a contract had a value); pressure's SPY/C9 rows
+    (option-implied) are counted apart from its prediction-market rows; exit names without a market are split by their
+    first cause flag (q_suppressed:<gate>, no_pre_event_expiry, pre_event_quotes_unusable, chain_error, no_origin_bar;
+    else other). market_coverage is unchanged."""
+    out = {}
+    sec, ev, mk = df["section"].astype(str), df["event"].astype(str), df["market"].notna()
+    mm = (df["market_method"] if "market_method" in df else pd.Series("", index=df.index)).astype(str).str.strip().str.lower()
+    named = ~mm.isin(["", "none", "nan", "<na>"])
+    sp = sec.str.startswith("supply")
+    if sp.any():
+        out["supply_contract_rows_with_market"] = f"{int((sp & named & mk).sum())}/{int((sp & named).sum())}"
+    ps = sec == "pressure"
+    if ps.any():
+        spy = ps & df["key"].astype(str).isin(["spy", "c9"]) & (ev.str.startswith("close_le_") | (ev == "fires"))
+        out["pressure_contract_rows_with_market"] = f"{int((ps & named & mk).sum())}/{int((ps & named).sum())}"
+        out["pressure_spy_c9_with_market"] = f"{int((spy & mk).sum())}/{int(spy.sum())}"
+    t = (sec == "exit") & (ev == "target") & ~mk
+    if t.any() and "flags" in df:
+        why = {}
+        for f in df.loc[t, "flags"].fillna("").astype(str):
+            parts = [x for x in f.split(";") if x.startswith(("q_suppressed", "no_pre_event", "pre_event_quotes",
+                                                              "chain_error", "no_origin_bar"))]
+            k = parts[0] if parts else "other"
+            why[k] = why.get(k, 0) + 1
+        out["exits_without_market_by_cause"] = dict(sorted(why.items()))
+    return out
+
+
+def spy_snapshot_record(t0: pd.Timestamp, tag: str = "") -> dict:
+    """Amendment A10 (R9): did the evening snapshot the am run reads archive SPY's chains (C9's market column)? From
+    snapshot.spy_status: {'ok', 'reason', 'recorded'}; recorded is False when the snapshot predates A10 (no spy_ok in
+    its _complete.json) or is missing or unreadable (the run's chains_source says so). Never raises."""
+    try:
+        from .snapshot import spy_status
+        ok, why = spy_status(t0, tag)
+    except Exception as ex:
+        return {"ok": False, "reason": f"error:{type(ex).__name__}: {str(ex)[:120]}", "recorded": False}
+    unrecorded = why.startswith(("snapshot has no spy_ok", "no ", "unreadable"))
+    return {"ok": bool(ok), "reason": why, "recorded": not unrecorded}
+
+
+def regime_label(t0: pd.Timestamp, vix: pd.Series | None = None, info: dict | None = None) -> dict:
+    """Amendment A10 (a label for the reader; it changes no forecast): section 10's selloff proxy for the run's origin,
+    on the series the scorer reads (scoreedge.vix_closes: Cboe's official closes, FRED VIXCLS for dates Cboe lacks,
+    NYSE sessions only, nothing after the last completed session): ratio = the origin's close / the mean of the 50
+    prior session closes; a selloff day when the ratio is >= 1.25; the first day of an episode when the previous
+    selloff day is more than 5 sessions earlier. Section 10 decides episodes at scoring time, from the same series.
+    A pm run is made before its origin's close: status origin_vix_missing, with the close at which the origin would be
+    a selloff day when the closes run through the session before it. Never raises."""
+    try:
+        from . import livedata, scoreedge as se
+        t0 = pd.Timestamp(t0).normalize()
+        if vix is None:
+            vix, info = se.vix_closes()
+        v = pd.Series(vix, dtype=float).dropna().sort_index()
+        out = {"origin": f"{t0:%Y-%m-%d}",
+               "rule": (f"VIX close >= {se.SELLOFF_RATIO} x the mean of the prior {se.BASE_SESSIONS} session closes; "
+                        f"first day of an episode when the previous selloff day is more than {se.EPISODE_GAP} sessions "
+                        "earlier (PREREG_P.md section 10)"),
+               "vix_source": info or {}}
+        days, _ = se.selloff_days(v)
+        pos = {d: i for i, d in enumerate(v.index)}
+        prior = v[v.index < t0]
+        base = float(prior.iloc[-se.BASE_SESSIONS:].mean()) if len(prior) >= se.BASE_SESSIONS else float("nan")
+        prev = [d for d in days if d < t0]
+        out["previous_selloff_day"] = f"{prev[-1]:%Y-%m-%d}" if prev else ""
+        if t0 in pos:
+            gap = pos[t0] - pos[prev[-1]] if prev else None
+            c = float(v.loc[t0])
+            sel = bool(np.isfinite(base) and c >= se.SELLOFF_RATIO * base)
+            out.update(status="ok", vix_close=c, vix_prior50_mean=base,
+                       ratio=c / base if np.isfinite(base) else float("nan"), label="selloff" if sel else "ordinary",
+                       episode_first_day=bool(sel and (gap is None or gap > se.EPISODE_GAP)),
+                       sessions_since_previous_selloff=gap)
+            return out
+        out.update(status="origin_vix_missing", last_vix_date=f"{v.index[-1]:%Y-%m-%d}" if len(v) else "")
+        lc = livedata._livecal()
+        before = lc.sessions_between(t0 - pd.Timedelta(days=12), t0 - pd.Timedelta(days=1))
+        if len(prior) and len(before) and prior.index[-1] == before[-1] and np.isfinite(base):
+            gap = len(prior) - pos[prev[-1]] if prev else None
+            out.update(vix_prior50_mean=base, selloff_if_close_at_or_above=se.SELLOFF_RATIO * base,
+                       episode_first_day_if_selloff=bool(gap is None or gap > se.EPISODE_GAP),
+                       sessions_since_previous_selloff=gap)
+        return out
+    except Exception as ex:
+        return {"status": f"error:{type(ex).__name__}", "detail": str(ex)[:200]}
+
+
+def spy_q_failure(manifest: dict | None, rows: pd.DataFrame | None) -> str:
+    """Why the pressure part's SPY market (Q) branch gave no price (Amendment A10), '' when nothing says it failed: its
+    manifest (spy.flags 'spy_q_error:...'; flags 'spy_error:...' when the whole SPY block failed), else its rows (a
+    spy or c9 row flagged 'q_error:...')."""
+    if manifest:
+        for f in (manifest.get("spy") or {}).get("flags") or []:
+            if str(f).startswith("spy_q_error"):
+                return str(f)
+        for f in manifest.get("flags") or []:
+            if str(f).startswith("spy_error"):
+                return str(f)
+    if rows is not None and len(rows) and {"key", "flags"} <= set(rows.columns):
+        m = rows["key"].astype(str).isin(["spy", "c9"]) & rows["flags"].astype(str).str.contains("q_error:", regex=False)
+        if m.any():
+            return "rows:" + str(rows.loc[m, "flags"].iloc[0])
+    return ""
+
+
+def run_warnings(man: dict, parts, pressure_manifest: dict | None, pressure_rows: pd.DataFrame | None) -> tuple[list, dict]:
+    """(codes, detail) for <run>.run.json (Amendment A10): part_not_included:<part>, spy_q_error, spy_snapshot_not_ok
+    (an am run whose evening snapshot recorded that SPY's chains were not archived), vix_source_stale."""
+    codes, detail = [], {}
+    for k in parts:
+        st = man["parts"].get(k, {})
+        if not st.get("included"):
+            codes.append(f"part_not_included:{k}")
+            detail[f"part_not_included:{k}"] = f"rc={st.get('rc')}"
+    if "pressure" in parts and man["parts"].get("pressure", {}).get("included"):
+        why = spy_q_failure(pressure_manifest, pressure_rows)
+        if why:
+            codes.append("spy_q_error")
+            detail["spy_q_error"] = why
+    ss = man.get("spy_snapshot") or {}
+    if "pressure" in parts and ss.get("recorded") and not ss.get("ok"):
+        codes.append("spy_snapshot_not_ok")
+        detail["spy_snapshot_not_ok"] = str(ss.get("reason", ""))
+    vs = (man.get("regime") or {}).get("vix_source") or {}
+    if vs.get("stale"):
+        codes.append("vix_source_stale")
+        detail["vix_source_stale"] = (f"VIX closes used through {vs.get('used_through')}, last completed session "
+                                      f"{vs.get('cutoff')}")
+    return codes, detail
 
 
 def _start(part: str, args: list, run_id: str) -> tuple[subprocess.Popen, Path]:
@@ -117,6 +258,7 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
         man["chains_source"] = f"close_snapshot:{snapshot_dir(t0).name}" if ok else f"yahoo_live ({why})"
         if ok:
             snap = snapshot_dir(t0).name
+        man["spy_snapshot"] = spy_snapshot_record(t0)            # A10 (R9)
     else:
         man["chains_source"] = "yahoo_live"
     if "live" in parts:
@@ -182,15 +324,18 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
                    "supply": "none"}
     # pressure's own manifest says whether its SPY market column was priced from those chains (Amendment A9)
     pmf = RUNS / f"{run_id}.pressure.manifest.json"
+    pman = None
     if status.get("pressure", {}).get("rc") == 0 and pmf.exists():
         try:
             pm_ = json.load(open(pmf))
+            pman = pm_
             bad = ([f for f in ((pm_.get("spy") or {}).get("flags") or []) if str(f).startswith("spy_q_error")]
                    + [f for f in (pm_.get("flags") or []) if str(f).startswith("spy_error")])
             if bad:
                 part_chains["pressure"] += f" (SPY market column not priced: {bad[0]})"
         except Exception as ex:
             part_chains["pressure"] += f" (pressure manifest unreadable: {type(ex).__name__})"
+    prows = None
     for k, fn in src.items():
         st = status.get(k, {"rc": "not_run"})
         ok = st.get("rc") == 0 and fn.exists()
@@ -201,6 +346,8 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
             st["rows"] = int(len(d))
             d["part"] = k
             frames.append(d)
+            if k == "pressure":
+                prows = d
         man["parts"][k] = st
     # supply's own manifest says which sections failed and whether its validation file matches its code
     smf = RUNS / f"{run_id}.supply.csv.manifest.json"
@@ -232,9 +379,18 @@ def run(run: str, tag: str = "", parts=DEFAULT_PARTS, deadline: str | None = Non
         man["rows_by_section"] = {str(k): int(v) for k, v in df["section"].value_counts().items()}
         man["csv_sha256"] = _sha(out)
         man["market_coverage"] = market_coverage(df)
+        man["market_coverage_detail"] = market_coverage_detail(df)          # A10 (R8)
+        # A10: each part's model_version as logged on its rows (the engine strings; e.g. edge-live-1.4, events-1.5)
+        man["model_versions"] = {str(k): sorted({str(v) for v in g.dropna()})
+                                 for k, g in df.groupby("part", sort=True)["model_version"]}
+    # Amendment A10: section 10's selloff label for the origin (after the parts, so the VIX cache is the one the
+    # pressure part refreshed) and the run's warnings; the run file itself is already written and does not change
+    man["regime"] = regime_label(t0)
+    man["warnings"], man["warnings_detail"] = run_warnings(man, parts, pman, prows)
     man["finished_ny"] = f"{ny_now():%Y-%m-%d %H:%M:%S}"
     json.dump(man, open(RUNS / f"{run_id}.run.json", "w"), indent=1, default=str)
-    print(json.dumps({k: man[k] for k in ("run", "started_ny", "finished_ny", "n_rows", "market_coverage") if k in man}))
+    print(json.dumps({k: man[k] for k in ("run", "started_ny", "finished_ny", "n_rows", "market_coverage", "warnings")
+                      if k in man}))
     for k, st in man["parts"].items():
         print(f"  {k}: rc={st.get('rc')} rows={st.get('rows', 0)} {st.get('seconds', '')}s included={st.get('included')}")
     return out

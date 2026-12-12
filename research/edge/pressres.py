@@ -15,10 +15,20 @@ already happened (y = 1 is final as soon as it is observed). Data for the sessio
   hy_oas     gt_X                    FRED BAMLH0A0HYM2 > X on a window date
   credit     ev5_hy_oas_with_bb_bbb  that, with BAMLH0A1HYBB and BAMLC0A4CBBB both above their values
                                      21 observations earlier
-  credit     ev1_*, ev2_*, ev4_*,    the event log outputs/edge/pressure_events.csv (date, event, source, note)
-             oracle_one_junk_by_D    once outputs/edge/pressure_checks.csv records a check through the window's
-                                     end (y = 0 needs that check; a logged event inside the window is y = 1)
+  credit     ev1_*, ev2_*, ev4_*,    the event log outputs/edge/pressure_events.csv (date, event, source, note,
+             oracle_one_junk_by_D    published_ny) once outputs/edge/pressure_checks.csv records a check through the
+                                     window's end (y = 0 needs that check; a logged event inside the window is y = 1)
   credit     second_break            any of ev1, ev2, ev4 logged in the window, or ev5's rule
+Amendment A10:
+  - (scorer fix, every logged run) the judgmental credit rows (ev1, ev2, ev4, second_break) were logged with a blank
+    exit_day; their window is the h sessions after the origin (PRESSURE.md section 1), so the end is the h-th NYSE
+    session after t0 (flag exit_day_derived). second_break still waits until the HY OAS series reaches that end.
+  - (prospective: rows written by pressure-1.2 or later and logged from A10_FROM_NY on) an event-log row is void
+    (never scored) when a qualifying event was published at or before the row's asof_ny: an event dated in (origin,
+    end], or, for a row priced on a "by <date>" contract (oracle_one_junk_by_D), any event dated on or before end.
+    Publication time: published_ny when the log has it, else 00:00 New York time on the event date (A6's
+    convention). Rows logged earlier, or written by an earlier engine (a merge after a run cannot reach back), keep
+    the rule they were logged under.
   spy        close_le_L              SPY close <= L
   spy        touch_le_K_by_D         SPY session low <= K (Polymarket settles on 1-minute regular-hours lows:
                                      the daily low can include no extended hours on Yahoo, so it is the same
@@ -41,6 +51,28 @@ ROOT = Path(__file__).resolve().parents[2]
 EVENTS = ROOT / "outputs" / "edge" / "pressure_events.csv"
 CHECKS = ROOT / "outputs" / "edge" / "pressure_checks.csv"
 NY = "America/New_York"
+EVENT_COLS = ["date", "event", "source", "note", "published_ny"]
+# Amendment A10's prospective rules apply to rows logged from this New York time on: the first run after A10's merge is
+# Monday 2026-12-14's 06:35 run, and no run is logged between the last run under the earlier rules (2026-12-11_pm,
+# written 14:53-15:23) and that run. Rows logged earlier keep the rules they were logged under.
+A10_FROM_NY = pd.Timestamp("2026-12-14 00:00")
+# ... and to rows written by this engine or a later one (the row's model_version 'pressure-<major>.<minor>|...'), so a
+# merge that lands after a run cannot apply them to the rows the earlier code wrote (A10 fixer, V1's M1 concern)
+A10_ENGINE = (1, 2)
+
+
+def pressure_engine(model_version) -> tuple | None:
+    """(major, minor) of a pressure row's engine from its model_version ('pressure-1.2|...'), else None."""
+    m = re.match(r"pressure-(\d+)\.(\d+)", str(model_version or ""))
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def a10_rules_apply(r) -> bool:
+    """Amendment A10's prospective event-log rule applies to the row: logged at or after A10_FROM_NY (New York) by
+    engine pressure-1.2 or later. Rows logged earlier, or by an earlier engine, keep the rule they were logged under."""
+    asof = ny_time(r.get("asof_ny"))
+    v = pressure_engine(r.get("model_version"))
+    return bool(pd.notna(asof) and asof >= A10_FROM_NY and v is not None and v >= A10_ENGINE)
 
 
 def complete_through(now: pd.Timestamp | None = None) -> pd.Timestamp:
@@ -118,10 +150,31 @@ def c4_series(y2: pd.Series) -> pd.Series:
 
 def log_events() -> pd.DataFrame:
     if not EVENTS.exists():
-        return pd.DataFrame(columns=["date", "event", "source", "note"])
-    e = pd.read_csv(EVENTS)
+        return pd.DataFrame({c: pd.Series(dtype="datetime64[ns]" if c == "date" else object) for c in EVENT_COLS})
+    e = pd.read_csv(EVENTS, dtype={"published_ny": str})
     e["date"] = pd.to_datetime(e["date"])
+    if "published_ny" not in e:
+        e["published_ny"] = None
     return e
+
+
+def ny_time(x) -> pd.Timestamp:
+    """A logged New York time (naive, or with an offset, converted to New York), else NaT."""
+    if x is None or (isinstance(x, float) and not np.isfinite(x)) or str(x).strip() in ("", "nan", "NaT", "<NA>", "None"):
+        return pd.NaT
+    try:
+        t = pd.Timestamp(str(x).strip())
+    except (ValueError, TypeError):
+        return pd.NaT
+    return t.tz_convert(NY).tz_localize(None) if t.tzinfo is not None else t
+
+
+def published_at(e: pd.DataFrame) -> pd.Series:
+    """When each logged event became public (naive New York time): published_ny when recorded, else 00:00 New York
+    time on the event date (A6's convention; an unparseable published_ny falls back the same way)."""
+    pub = pd.Series([ny_time(x) for x in e.get("published_ny", pd.Series(index=e.index, dtype=object))],
+                    index=e.index, dtype="datetime64[ns]")
+    return pub.fillna(e["date"].dt.normalize())
 
 
 def checked_through() -> pd.Timestamp | None:
@@ -131,14 +184,38 @@ def checked_through() -> pd.Timestamp | None:
     return pd.to_datetime(c["checked_through"]).max() if len(c) else None
 
 
+def window_end(r: pd.Series) -> tuple[pd.Timestamp | None, bool]:
+    """(the row's window end, whether it was derived). The logged exit_day; for a judgmental credit row logged with a
+    blank exit_day (ev1, ev2, ev4, second_break before A10), the h-th NYSE session after the origin (A10)."""
+    x = r.get("exit_day")
+    if isinstance(x, str) and x:
+        return pd.Timestamp(x), False
+    if isinstance(x, pd.Timestamp) and pd.notna(x):
+        return x, False
+    h = pd.to_numeric(pd.Series([r.get("horizon_sessions")]), errors="coerce").iloc[0]
+    if r.get("key") != "credit" or not np.isfinite(h) or h < 1:
+        return None, False
+    from . import livedata
+    return pd.Timestamp(livedata.sessions_after(pd.Timestamp(r["origin"]), int(h))[int(h) - 1]), True
+
+
 def resolve_row(r: pd.Series, S: Series, run_rows: pd.DataFrame):
-    """(y, first_hit_date, flags) or None while unresolved."""
+    """(y, first_hit_date, flags) or None while unresolved (or void: see resolve_status)."""
+    st, val = resolve_status(r, S, run_rows)
+    return val if st == "resolved" else None
+
+
+def resolve_status(r: pd.Series, S: Series, run_rows: pd.DataFrame) -> tuple[str, object]:
+    """("resolved", (y, first_hit_date, flags)), ("void", cause) or ("pending", None)."""
     origin = pd.Timestamp(r["origin"])
-    end = pd.Timestamp(r["exit_day"]) if isinstance(r["exit_day"], str) and r["exit_day"] else None
+    end, derived = window_end(r)
     if end is None:
-        return None
+        return "pending", None
     key, ev = r["key"], r["event"]
-    fl = []
+    fl = ["exit_day_derived"] if derived else []
+    # Amendment A10 (prospective): when the row was logged, for the void rule of the event-log rows (_judgmental);
+    # None for a row the rule does not reach (logged before A10_FROM_NY, or by an engine before pressure-1.2)
+    asof = ny_time(r.get("asof_ny")) if a10_rules_apply(r) else None
     if key in ("ust2y_par", "ust30y_par"):
         s = S.par("2 Yr" if key == "ust2y_par" else "30 Yr")
         w, ok = _window(s, origin, end)
@@ -177,7 +254,9 @@ def resolve_row(r: pd.Series, S: Series, run_rows: pd.DataFrame):
             if ev == "ev5_hy_oas_with_bb_bbb":
                 y, d = y5, d5
             else:
-                yj, dj = _judgmental(("ev1_", "ev2_", "ev4_"), origin, end)
+                yj, dj = _judgmental(("ev1_", "ev2_", "ev4_"), origin, end, asof)
+                if yj == "void":
+                    return "void", "event_public_before_logged"
                 if y5 == 1 or yj == 1:
                     y, d = 1, min(x for x in (d5, dj) if x)
                 elif y5 == 0 and yj == 0:
@@ -187,7 +266,9 @@ def resolve_row(r: pd.Series, S: Series, run_rows: pd.DataFrame):
                 fl.append("event_log")
     elif key == "credit":
         pre = "oracle_one_junk" if ev.startswith("oracle_one_junk") else ev.split("_")[0] + "_"
-        y, d = _judgmental((pre,), origin, end)
+        y, d = _judgmental((pre,), origin, end, asof, since_contract=ev.startswith("oracle_one_junk"))
+        if y == "void":
+            return "void", "event_public_before_logged"
         fl.append("event_log")
     elif key == "spy" and ev.startswith("close_le_"):
         s = S.yahoo("close", "SPY")
@@ -202,7 +283,7 @@ def resolve_row(r: pd.Series, S: Series, run_rows: pd.DataFrame):
         sp = run_rows[(run_rows["key"] == "spy") & run_rows["event"].str.startswith("close_le_")
                       & (run_rows["horizon_sessions"] == r["horizon_sessions"])]
         if sp.empty:
-            return None
+            return "pending", None
         L = _num(sp["event"].iloc[0], "close_le_")
         s = S.yahoo("close", "SPY")
         w, ok = _window(s, origin, end)
@@ -214,15 +295,27 @@ def resolve_row(r: pd.Series, S: Series, run_rows: pd.DataFrame):
         y, d = _decide((w <= L + 1e-9) & (g < 20.0) & (~c4w), ok)
         fl.append("resolved_by_replica")
     else:
-        return None
+        return "pending", None
     if y is None:
-        return None
-    return int(y), d, ";".join(fl)
+        return "pending", None
+    return "resolved", (int(y), d, ";".join(fl))
 
 
-def _judgmental(prefixes: tuple, origin: pd.Timestamp, end: pd.Timestamp):
+def _judgmental(prefixes: tuple, origin: pd.Timestamp, end: pd.Timestamp, asof: pd.Timestamp | None = None,
+                since_contract: bool = False):
+    """(y, first event date), (None, "") while unresolved, or ("void", "") (Amendment A10, rows logged from
+    A10_FROM_NY on by pressure-1.2 or later; resolve_status passes asof only for those): a qualifying event was public
+    when the row was logged. An am run is logged the morning after
+    its origin, so an event of that evening, night or weekend lies inside the row's window but was known when the
+    row was written. A row priced on a "by <date>" contract (since_contract) is also void after a qualifying event
+    dated on or before its origin: the contract had settled although the row's window (t0+1 ..) excludes it."""
     e = log_events()
-    m = e[e["event"].astype(str).str.startswith(prefixes) & (e["date"] > origin) & (e["date"] <= end)]
+    fam = e["event"].astype(str).str.startswith(prefixes)
+    if asof is not None and pd.notna(asof) and asof >= A10_FROM_NY:
+        q = fam & (e["date"] <= end) & ((e["date"] > origin) | bool(since_contract))
+        if bool((published_at(e[q]) <= asof).any()):
+            return "void", ""
+    m = e[fam & (e["date"] > origin) & (e["date"] <= end)]
     if len(m):
         return 1, f"{m['date'].min():%Y-%m-%d}"
     ct = checked_through()
@@ -231,18 +324,28 @@ def _judgmental(prefixes: tuple, origin: pd.Timestamp, end: pd.Timestamp):
     return None, ""
 
 
-def score_pressure(t: pd.DataFrame, S: Series) -> list:
-    """Scored rows for the pressure section of one run file (binary log score and Brier per column)."""
+def score_pressure(t: pd.DataFrame, S: Series, void: list | None = None) -> list:
+    """Scored rows for the pressure section of one run file (binary log score and Brier per column). `void` (a list),
+    when given, collects the rows A10's event-log rule voids."""
     from .scoreedge import bin_scores
     p = t[t["section"] == "pressure"]
     out = []
     for _, r in p.iterrows():
-        res = resolve_row(r, S, p)
-        if res is None:
+        st, res = resolve_status(r, S, p)
+        if st == "void":
+            if void is not None:
+                end, _ = window_end(r)
+                void.append({"run": r["run"], "origin": pd.Timestamp(r["origin"]), "key": r["key"], "section": "pressure",
+                             "event": r["event"], "h": r["horizon_sessions"], "market_method": r.get("market_method", ""),
+                             "exit_day": end, "cause": res})
+            continue
+        if st != "resolved":
             continue
         y, d, fl = res
+        end, derived = window_end(r)
         rec = {"run": r["run"], "origin": pd.Timestamp(r["origin"]), "key": r["key"], "section": "pressure",
-               "event": r["event"], "h": r["horizon_sessions"], "y": y, "first_hit": d, "exit_day": r["exit_day"],
+               "event": r["event"], "h": r["horizon_sessions"], "y": y, "first_hit": d,
+               "exit_day": f"{end:%Y-%m-%d}" if derived else r["exit_day"],
                "flags_resolution": fl, "market_method": r.get("market_method", "")}
         for col in ("model", "market", "other"):
             v = float(r[col]) if col in r and pd.notna(r[col]) else math.nan

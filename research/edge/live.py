@@ -17,6 +17,24 @@ Plus the drop list (K1 vs Q of model 1's x >= 3 event at the next session, and t
 companion), the gap list (P(exit return <= -20% | stopped)) and Kelly columns (informational until the
 promotion test passes, section 10). The SMH call rows come from research/edge/smhcall.py.
 
+Amendment A10 (prospective, from engine edge-live-1.4; nothing here changes P, Q, B0, K1 or a Kelly column):
+  - gap attribution (presentation): B1's engine re-run on P's own random numbers at the horizon-matched implied
+    vol iv_h with P's drift (pivh_*) and with the risk-free drift (pivhrf_*); gap_x = gapvol_x + gapdrift_x +
+    gaprest_x for x in target, stop, e_ret. gaprest is the engine difference between B1 and Q's filtered
+    historical simulation at equal ATM vol (bar shape and GARCH dynamics, the smile tilt, Q's carry), not a P error;
+  - vol state: sigma_T252_ann, vol_state = trailing-63 / trailing-252 vol, vol_ratio_b1_iv = sigma_B1 / iv_h;
+  - the B1S challenger ('shrinkage toward the 252-day vol', b1s_*): B1's engine on P's draws at the daily variance
+    (1 - k_H) t63^2 + k_H t252^2 (B1S_K). Logged only: it never replaces P, sizes nothing and is not in section
+    10's test;
+  - flags: 'approximate' on every x3_next_session row (section 9); 'pre_event_quotes_unusable' when pre-event
+    expiries Q may use are listed but none could be built ('no_pre_event_expiry' only when the listing has none:
+    pre_event_flag); and 'report_date_estimated' on exit rows whose hold ends at a report date that is not
+    confirmed (report_date_estimated). The wide file also carries hold_to_report (the hold ends at the next
+    report, not at the 63-session cap) and n_pre_planned (the pre-event expiries the listing allowed);
+  - the SMH call rows are resolved on an observable event (smhcall.EVENT_A10: the contract's traded high reaching the
+    limit; callres.py), of which P, Q and B0 price a stricter proxy, the contract's mark reaching it (smhcall.py).
+The A10 columns are written after the pre-A10 ones, whose order and values are unchanged.
+
   python -m research.edge.live --run am|pm [--names NVDA,MU] [--paths 20000] [--tag test] [--replay RUN_ID]
 
 Outputs (one forecast file per run; the CSV is the record):
@@ -51,7 +69,7 @@ RAW = ROOT / "data" / "raw" / "edge"
 LIVE_YAHOO = RAW / "yahoo_live"
 CHAIN_DIR = RAW / "chains"
 NY = "America/New_York"
-ENGINE = "edge-live-1.3"
+ENGINE = "edge-live-1.4"            # Amendment A10: gap attribution, vol state, B1S challenger, flags
 UP, DN, HMAX = evalp.UP, evalp.DN, evalp.HMAX
 N_PATHS = 20000
 N_CAL = 6000
@@ -68,6 +86,63 @@ Q_GATE = {"z_rms": 3.0, "spot_mismatch": 0.03, "min_quotes": 6, "iv_rmse": 0.15,
 # downloaded with the names; TGTX only for the events part and its scoring (it is not in the fit, so it is never
 # forecast as an exit; Amendment A9)
 EXTRA_BARS = ["SMH", "SPY", "QQQ", "TGTX"]
+# Amendment A10: the B1S challenger, 'shrinkage toward the 252-day vol' (not a post-spike correction: on section 6's
+# 2024-25 selection rows it gained about as much when t63/t252 < 1.25). Its weight k_H on the trailing-252 variance
+# by hold length H: QLIKE fits of the next-H-session realized variance on the 134 names + SMH, forward windows ending
+# by 2025-12-31, frozen (the walk-forward rule's fit through 2025; at H = 63 k rose from 0.31 to 0.49 when 2025 was
+# added; this k itself has never been scored). Linear in H between the anchors, flat outside; since the variance is
+# affine in k, this equals interpolating the anchors' variances linearly in H. B1's post-spike over-forecast of
+# variance is itself not stable across years (per-date mean RV/t63^2 after spikes at h = 63: 0.674 in 2023, 1.051 in
+# 2024, 0.560 in 2025; PREREG_P.md A10 (d)).
+B1S_K = ((5, 0.34), (21, 0.40), (63, 0.49))
+T252_MIN_OBS = 100           # returns needed for the trailing-252 vol (the fits' convention)
+# report dates the calendar has confirmed: listed by Robinhood (its own date, possibly with Nasdaq's timing). Nasdaq-only
+# dates (date_unconfirmed) and A2's estimates (date_estimated) are not confirmed (Amendment A10)
+CONFIRMED_REPORT_SOURCES = ("robinhood", "robinhood+nasdaq_timing")
+# columns Amendment A10 adds to the wide file; written after the pre-A10 columns, whose order is unchanged
+A10_WIDE = (["sigma_T252_ann", "vol_state", "sd_b1s", "sigma_B1S_ann", "vol_ratio_b1_iv", "hold_to_report",
+             "n_pre_planned"]
+            + [f"{p}_{c}" for p in ("pivh", "pivhrf", "b1s") for c in ("target", "stop", "time", "e_ret")]
+            + [f"{g}_{c}" for c in ("target", "stop", "e_ret") for g in ("gapvol", "gapdrift", "gaprest")])
+
+
+def trailing_vol_n(p, i0: int, j: int, n: int, min_obs: int) -> float:
+    """evalp.trailing_vol with a minimum count: std (ddof 1) of the prior n close-to-close log returns through the
+    origin, own-earnings days excluded; NaN with fewer than min_obs returns."""
+    r = p.r[max(0, i0 - n + 1): i0 + 1, j]
+    e = p.earn[max(0, i0 - n + 1): i0 + 1, j]
+    r = r[np.isfinite(r) & ~e]
+    return float(np.std(r, ddof=1)) if len(r) >= min_obs else np.nan
+
+
+def b1s_k(H: float) -> float:
+    """B1S's weight on the trailing-252 variance for a hold of H sessions (B1S_K, linear in H, flat outside)."""
+    return float(np.interp(H, [h for h, _ in B1S_K], [k for _, k in B1S_K]))
+
+
+def b1s_sd(t63: float, t252: float, H: int) -> float:
+    """Amendment A10 challenger B1S's daily vol: sqrt((1 - k_H) t63^2 + k_H t252^2); NaN without both inputs."""
+    if not (np.isfinite(t63) and np.isfinite(t252)) or t63 <= 0 or t252 <= 0 or not H or H < 1:
+        return np.nan
+    k = b1s_k(H)
+    return math.sqrt((1.0 - k) * t63 ** 2 + k * t252 ** 2)
+
+
+def a10_vol_fields(p, i0: int, j: int, sd: float, H: int) -> dict:
+    """Amendment A10 per-name vol fields: the trailing-252 vol, the vol state t63/t252 (>= 1.25 after a vol spike)
+    and the B1S challenger's daily and annual vol for this name's hold of H sessions. sd is B1's trailing-63 vol."""
+    t252 = trailing_vol_n(p, i0, j, 252, T252_MIN_OBS)
+    sds = b1s_sd(sd, t252, H)
+    ok = np.isfinite(sd) and np.isfinite(t252) and t252 > 0
+    return {"sigma_T252_ann": float(t252 * math.sqrt(252)) if np.isfinite(t252) else np.nan,
+            "vol_state": float(sd / t252) if ok else np.nan,
+            "sd_b1s": sds, "sigma_B1S_ann": float(sds * math.sqrt(252)) if np.isfinite(sds) else np.nan}
+
+
+def a10_last(df: pd.DataFrame) -> pd.DataFrame:
+    """The wide file with Amendment A10's columns after the pre-A10 ones (whose order is unchanged)."""
+    new = [c for c in A10_WIDE if c in df.columns]
+    return df[[c for c in df.columns if c not in new] + new]
 
 
 def ny_now() -> pd.Timestamp:
@@ -498,6 +573,7 @@ def replay_plans(names: list, plans_fn, run_dir: str, t0: pd.Timestamp, S0: dict
             c, p_ = cdir / f"{nm}_{e:%Y%m%d}_C.parquet", cdir / f"{nm}_{e:%Y%m%d}_P.parquet"
             if c.exists() and p_.exists():
                 raw[e] = (pd.read_parquet(c), pd.read_parquet(p_))
+        plan["pre_planned"] = list(plan["pre"])      # A10: what the listing allowed, before the archive filter
         plan["pre"] = [(n, e) for n, e in plan["pre"] if e in raw]
         und = meta.get("underlying") or {"regularMarketPrice": S0[nm]}
         out[nm] = {"error": None, "plan": plan, "raw": raw, "underlying": und,
@@ -718,6 +794,10 @@ def main(argv=None):
         sd = evalp.trailing_vol(p, i0, j)
         rows[nm]["sd_b1"] = sd
         rows[nm]["sigma_B1_ann"] = float(sd * math.sqrt(252)) if np.isfinite(sd) else np.nan
+        rows[nm].update(a10_vol_fields(p, i0, j, sd, H))
+        # A10: the hold ends at the session before the next report's reaction (H set by the report, not the cap)
+        react = rows[nm]["react"]
+        rows[nm]["hold_to_report"] = bool(H >= 1 and react is not None and H < len(fut) and fut[H] == react)
         if H < 1:
             rows[nm]["flags"].append("report_before_next_close: no trade window")
     live_names = [n for n in names if rows[n]["H"] >= 1 and "no_origin_bar" not in rows[n]["flags"]]
@@ -759,8 +839,9 @@ def main(argv=None):
             sig, Kb = b0_sigma(built[b0e], *rec["raw"][b0e], spot)
             r.update(b0_sigma=sig, b0_strike=Kb, b0_expiry=b0e,
                      b0_post_event=bool(r["react"] is not None and b0e >= r["react"]))
+        r["n_pre_planned"] = len(rec["plan"].get("pre_planned", rec["plan"]["pre"]))
         if not pre:
-            r["flags"].append("no_pre_event_expiry")
+            r["flags"].append(pre_event_flag(rec["plan"]))
             continue
         S_impl = pre[0][1].F * pre[0][1].D
         if abs(S_impl / r["S0"] - 1) > 0.0075:
@@ -825,6 +906,7 @@ def main(argv=None):
     # 9. assemble and write
     wide = assemble(rows, res, names, qin, model1_f2(t0, a.run, fut))
     wide["next_session"] = fut[0]                   # the drop rows' x3_next_session resolves on it (A9)
+    wide = a10_last(wide)
     out = write_run(run_id, t0, now, a, wide, call_rows, {
         "engine": ENGINE, "fit": meta, "fit_sha256": fit_sha, "fit_params": vp.to_json() | {"target": None, "rv_ratio": None},
         "r_f": r_f, "bars": binfo, "earnings": einfo, "flags": flags_run, "timings": timings,
@@ -840,6 +922,38 @@ _WORK = {}
 def _batch_worker(batch: list) -> dict:
     w = _WORK
     return simulate_batch(w["fit"], batch, w["rows"], w["qin"], w["s2T"], w["qT"], w["r_f"], w["paths"], w["t0"], w["run"])
+
+
+B1_VARIANTS = ("P_ivh", "P_ivh_rf", "B1S")
+
+
+def b1_variants(batch: list, rows: dict, sd: np.ndarray, ib: np.ndarray, mu_p: np.ndarray, H: np.ndarray,
+                nf: np.ndarray, r_f: float, seed: list, n_paths: int) -> dict:
+    """Amendment A10. B1's engine (pb1.simulate) re-run on P's own random numbers: a fresh generator from P's seed
+    over the same names ib, horizons H and checkpoints nf, so every name sees exactly P's draws (the draws do not
+    depend on sigma or mu) and P's own generator is never touched. Variants:
+      P_ivh     at the horizon-matched implied vol iv_h, with P's drift mu_p  } presentation only: the gap
+      P_ivh_rf  at iv_h, with the risk-free drift log(1 + r_f) / 252        } attribution columns
+      B1S       at the B1S challenger's vol (sd_b1s), with P's drift          a logged challenger: never P,
+                                                                             never sized, not in section 10
+    At iv_h = B1's vol, P_ivh equals P path by path. A name without the variant's input runs at B1's vol (only to
+    keep the batch's draws aligned) and its result is dropped. Returns {name: {variant: {etype, eday, ret}}}."""
+    out = {batch[i]: {} for i in ib}
+    sdb = np.asarray(sd, float)[ib]
+    ivd = np.array([rows[batch[i]].get("iv_h", np.nan) for i in ib], float) / math.sqrt(252)
+    sds = np.array([rows[batch[i]].get("sd_b1s", np.nan) for i in ib], float)
+    mu_rf = np.full(len(ib), math.log1p(r_f) / 252.0)
+    for tag, v, mu in (("P_ivh", ivd, mu_p[ib]), ("P_ivh_rf", ivd, mu_rf), ("B1S", sds, mu_p[ib])):
+        ok = np.isfinite(v) & (v > 0)
+        if not ok.any():
+            continue
+        sim = pb1.simulate(np.where(ok, v, sdb), mu, H[ib], np.random.default_rng(seed), n_paths,
+                           checkpoints=nf[ib][:, None])
+        for k, i in enumerate(ib):
+            if ok[k]:
+                sl = slice(k * n_paths, (k + 1) * n_paths)
+                out[batch[i]][tag] = {"etype": sim["etype"][sl], "eday": sim["eday"][sl], "ret": sim["ret"][sl]}
+    return out
 
 
 def simulate_batch(fit, batch: list, rows: dict, qin: dict, s2T, qT, r_f: float, n_paths: int, t0, run: str) -> dict:
@@ -870,6 +984,10 @@ def simulate_batch(fit, batch: list, rows: dict, qin: dict, s2T, qT, r_f: float,
             sl = slice(k * n_paths, (k + 1) * n_paths)
             out[batch[i]]["P"] = {"etype": simb["etype"][sl], "eday": simb["eday"][sl], "ret": simb["ret"][sl],
                                   "cpf": simb["cp"][sl, 0]}
+        # A10: B1 at iv_h (P's drift, risk-free drift) and the B1S challenger, each on P's draws (P's own seed in a
+        # fresh generator; P's numbers above are already final)
+        for n, d in b1_variants(batch, rows, sd, ib, mu_p, H, nf, r_f, [SEED, seed_day, run_code, 4], n_paths).items():
+            out[n].update(d)
     # K1: challenger for the exit, engine of the drop list
     bp = BatchPools.build([fit.pools[n] for n in batch], fit.xs, 0.3)
     jj = np.repeat(np.arange(J), n_paths)
@@ -1019,6 +1137,10 @@ def assemble(rows: dict, res: dict, names: list, qin: dict, m1: dict | None = No
             rec.update(_exit_stats("p", R["P"], cash))
         elif nm in res:
             fl.append("no_b1_vol")
+        for tag, pre in (("P_ivh", "pivh"), ("P_ivh_rf", "pivhrf"), ("B1S", "b1s")):      # Amendment A10
+            if tag in R:
+                st_ = _exit_stats(pre, R[tag], None)
+                rec.update({f"{pre}_{c}": st_[f"{pre}_{c}"] for c in ("target", "stop", "time", "e_ret")})
         if "K1" in R:
             K1 = R["K1"]
             rec.update(_exit_stats("k1", K1, None))
@@ -1066,10 +1188,29 @@ def assemble(rows: dict, res: dict, names: list, qin: dict, m1: dict | None = No
     for c in ("target", "stop", "e_ret"):
         if f"p_{c}" in df and f"q_{c}" in df:
             df[f"gap_{c}"] = df[f"p_{c}"] - df[f"q_{c}"]
+    a10_gap_attribution(df)
     if "p_x3" in df and "q_x3" in df:
         df["drop_gap"] = df["p_x3"] - df["q_x3"]
         df["drop_logratio"] = np.log(np.clip(df["p_x3"], 1e-5, 1) / np.clip(df["q_x3"], 1e-5, 1))
     return df
+
+
+def a10_gap_attribution(df: pd.DataFrame) -> None:
+    """Amendment A10, presentation only (in place): gap_x = P - Q split on P's draws into
+      gapvol_x   = P - B1(iv_h)                         B1's trailing-63 vol vs the implied vol to the horizon
+      gapdrift_x = B1(iv_h) - B1(iv_h, risk-free drift)  P's CAPM drift (a prior, not an estimate)
+      gaprest_x  = B1(iv_h, risk-free drift) - Q         the engine difference between B1 (lognormal closes,
+                   Brownian-bridge highs, no gaps) and Q's filtered historical simulation at equal ATM vol: bar
+                   shape and GARCH dynamics, the smile tilt, Q's carry vs the T-bill rate. Which engine is right is
+                   untested; a P-above-Q gap here is not evidence of an error in P
+    for x in target, stop, e_ret; the three add up to gap_x (to rounding). Also vol_ratio_b1_iv = sigma_B1 / iv_h."""
+    for c in ("target", "stop", "e_ret"):
+        if all(f"{x}_{c}" in df for x in ("p", "pivh", "pivhrf", "q")):
+            df[f"gapvol_{c}"] = df[f"p_{c}"] - df[f"pivh_{c}"]
+            df[f"gapdrift_{c}"] = df[f"pivh_{c}"] - df[f"pivhrf_{c}"]
+            df[f"gaprest_{c}"] = df[f"pivhrf_{c}"] - df[f"q_{c}"]
+    if "sigma_B1_ann" in df and "iv_h" in df:
+        df["vol_ratio_b1_iv"] = pd.to_numeric(df["sigma_B1_ann"], errors="coerce") / pd.to_numeric(df["iv_h"], errors="coerce")
 
 
 def r_cash(r: dict, days: np.ndarray) -> np.ndarray:
@@ -1117,6 +1258,25 @@ def drop_resolution(evn: str, r: dict, t0: pd.Timestamp) -> tuple[str, str]:
             f"(front expiry, {int(r.get('n_front') or 0)} sessions; 3 sigma_MAD x sqrt(n)); at S0 {s0:.4f}: {lvl:.4f}")
 
 
+def pre_event_flag(plan: dict) -> str:
+    """Amendment A10: the flag of a name left without a pre-event expiry for Q. 'no_pre_event_expiry' only when the
+    listing has none that Q may use (plan_expiries: at least MIN_FRONT sessions out, before the reaction and the
+    exit); when some were planned but none could be built (fewer than 4 usable OTM quotes, or, in a replay, not in
+    the archive) it is 'pre_event_quotes_unusable'. plan['pre_planned'] is the plan before replay_plans' archive
+    filter."""
+    return "pre_event_quotes_unusable" if plan.get("pre_planned", plan["pre"]) else "no_pre_event_expiry"
+
+
+def report_date_estimated(r: dict) -> bool:
+    """Amendment A10: the name's hold ends at the session before a next report whose date is not confirmed (A2's
+    estimate or a Nasdaq-only date): the actual report can fall inside the window (an estimate landed before its
+    hold end in about 4% of 2023-25 cases), so the exit rows say so. A hold capped at 63 sessions is not flagged."""
+    src, h = r.get("report_source"), r.get("hold_to_report")
+    has_date = isinstance(r.get("report_date"), pd.Timestamp) and not pd.isna(r.get("report_date"))
+    return bool(isinstance(h, (bool, np.bool_)) and bool(h) and has_date and isinstance(src, str) and src
+                and src not in CONFIRMED_REPORT_SOURCES and src != "none")
+
+
 def write_run(run_id: str, t0, now, a, wide: pd.DataFrame, call_rows: list, manifest: dict) -> Path:
     RUNS.mkdir(parents=True, exist_ok=True)
     fe = manifest["fit"]["fit_end"]
@@ -1132,11 +1292,12 @@ def write_run(run_id: str, t0, now, a, wide: pd.DataFrame, call_rows: list, mani
             fl = ";".join(x for x in (fl, "b0_post_event") if x)
         common = dict(base, key=r["name"], horizon_sessions=r.get("H"), S0=r.get("S0"), flags=fl,
                       exit_day=f"{r['exit_day']:%Y-%m-%d}" if isinstance(r.get("exit_day"), pd.Timestamp) else "")
+        fl_exit = ";".join(x for x in (fl, "report_date_estimated" if report_date_estimated(r) else "") if x)
         for evn, pc, qc, bc, kc, unit in EXIT_EVENTS:
             pv, qv = _num(r.get(pc, np.nan)), _num(r.get(qc, np.nan)) if qok else np.nan
             if not np.isfinite(pv) and not np.isfinite(qv):
                 continue
-            tidy.append(dict(common, section="exit", event=evn, model=pv, market=qv, gap=pv - qv,
+            tidy.append(dict(common, flags=fl_exit, section="exit", event=evn, model=pv, market=qv, gap=pv - qv,
                              owner=_num(r.get(bc, np.nan)) if (bc and qok) else np.nan,
                              other=_num(r.get(kc, np.nan)) if kc else np.nan, other_name="K1_challenger" if kc else "",
                              unit=unit, model_engine="B1", market_method="rnfhs" if np.isfinite(qv) else "none"))
@@ -1147,7 +1308,10 @@ def write_run(run_id: str, t0, now, a, wide: pd.DataFrame, call_rows: list, mani
             # the smile-only 'other' number comes from the same chain as Q: withheld with it (A9)
             ov = _num(r.get(oc, np.nan)) if (qok or oc != "q_front_le_smile") else np.nan
             ex_d, det = drop_resolution(evn, r, t0)
-            tidy.append(dict(common, section="drop", event=evn, model=pv, market=qv, gap=pv - qv, owner=np.nan,
+            # A10, PREREG section 9: the market side of x3_next_session is approximate by construction (options price
+            # the expiry distribution, not one session's low); the flag marks the event, on every x3 row
+            fl_d = ";".join(x for x in (fl, "approximate") if x) if evn == "x3_next_session" else fl
+            tidy.append(dict(common, flags=fl_d, section="drop", event=evn, model=pv, market=qv, gap=pv - qv, owner=np.nan,
                              other=ov, other_name=on, unit=unit, model_engine="K1",
                              market_method="rnfhs" if np.isfinite(qv) else "none", exit_day=ex_d, detail=det,
                              horizon_sessions=1 if evn == "x3_next_session" else r.get("n_front")))

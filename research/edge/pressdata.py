@@ -208,7 +208,8 @@ POLY = "https://gamma-api.polymarket.com"
 
 
 def kalshi_event(event_ticker: str) -> list:
-    """[{ticker, title, subtitle, floor_strike, yes_bid, yes_ask, last, oi, close_time}] for an event's markets."""
+    """[{ticker, title, subtitle, floor_strike, yes_bid, yes_ask, last, oi, liquidity, close_time}] for an event's
+    markets (liquidity in US$: the API's liquidity_dollars, else its liquidity in cents / 100; A10)."""
     r = _get(f"{KALSHI}/events/{event_ticker}?with_nested_markets=true")
     ev = r.json().get("event") or {}
     mk = ev.get("markets") or r.json().get("markets") or []
@@ -223,13 +224,22 @@ def kalshi_event(event_ticker: str) -> list:
         out.append({"ticker": m.get("ticker"), "title": m.get("title"), "subtitle": m.get("yes_sub_title") or m.get("subtitle"),
                     "floor_strike": f("floor_strike"), "cap_strike": f("cap_strike"), "strike_type": m.get("strike_type"),
                     "yes_bid": f("yes_bid_dollars"), "yes_ask": f("yes_ask_dollars"), "last": f("last_price_dollars"),
-                    "oi": f("open_interest_fp"), "status": m.get("status"), "close_time": m.get("close_time"),
-                    "result": m.get("result")})
+                    "oi": f("open_interest_fp"), "liquidity": _liq(f("liquidity_dollars"), f("liquidity") / 100.0),
+                    "status": m.get("status"), "close_time": m.get("close_time"), "result": m.get("result")})
     return out
 
 
+def _liq(*vals) -> float:
+    """The first finite, non-negative liquidity value (US$), else NaN."""
+    for v in vals:
+        if v is not None and np.isfinite(v) and v >= 0:
+            return float(v)
+    return np.nan
+
+
 def poly_event(event_id: int) -> list:
-    """[{question, group, bid, ask, last, mid, end, closed, volume}] for a Polymarket event's markets."""
+    """[{question, group, bid, ask, last, yes, end, closed, volume, liquidity}] for a Polymarket event's markets
+    (liquidity: the API's book liquidity in US$, liquidityNum else liquidity, as supply.py's pm_liq; A10)."""
     j = _get(f"{POLY}/events/{event_id}").json()
     out = []
     for m in j.get("markets") or []:
@@ -245,18 +255,55 @@ def poly_event(event_id: int) -> list:
             yes = np.nan
         out.append({"question": m.get("question"), "group": m.get("groupItemTitle"), "bid": f("bestBid"), "ask": f("bestAsk"),
                     "last": f("lastTradePrice"), "yes": yes, "end": m.get("endDate"), "closed": bool(m.get("closed")),
-                    "active": bool(m.get("active")), "volume": f("volumeNum"), "updated": m.get("updatedAt")})
+                    "active": bool(m.get("active")), "volume": f("volumeNum"),
+                    "liquidity": _liq(f("liquidityNum"), f("liquidity")), "updated": m.get("updatedAt")})
     return out
 
 
-def market_mid(bid: float, ask: float, last: float = np.nan, max_spread: float = 0.15) -> tuple[float, str]:
-    """Mid of a yes book; flags a wide or one-sided book. Returns (prob, flag)."""
-    if np.isfinite(bid) and np.isfinite(ask) and ask > 0 and ask >= bid:
-        m = 0.5 * (bid + ask)
-        return m, ("" if ask - bid <= max_spread else f"wide_book:{bid:.2f}/{ask:.2f}")
-    if np.isfinite(last):
-        return last, "last_trade_only"
-    return np.nan, "no_quote"
+PM_MAX_SPREAD = 0.10    # A6's quote rule (asks 3 and 4), extended to the pressure market column by A10
+PM_MIN_LIQ = 500.0      # Polymarket book liquidity (US$) below which there is no market value (A6)
+
+
+def _f(x) -> float:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return np.nan
+    return v if np.isfinite(v) else np.nan
+
+
+def market_mid(bid: float, ask: float, last: float = np.nan, max_spread: float = PM_MAX_SPREAD,
+               liquidity: float | None = None, min_liq: float | None = None) -> tuple[float, str]:
+    """Market value of a yes book under A6's quote rule, which A10 extends to the pressure rows: the midpoint only
+    when both sides are quoted (0 < bid <= ask < 1) and the spread is at most max_spread (0.10), and, when min_liq
+    is given (Polymarket), the book's liquidity is known and at least min_liq US$. Otherwise the value is blank
+    (NaN) and the flag says why -- pm_blank:<reasons> (no_quote, one_sided, crossed, wide_book, low_liquidity,
+    liquidity_unknown, joined by '+') with the quote kept as pm_quote=<bid>/<ask> (and pm_last=<x> for the record).
+    The last trade is never the market value. Returns (prob, flags) with flags ';'-separated ('' when valid)."""
+    b, a, la = _f(bid), _f(ask), _f(last)
+    why = []
+    if not (np.isfinite(b) and b > 0) and not (np.isfinite(a) and a < 1):
+        why.append("no_quote")
+    elif not (np.isfinite(b) and b > 0) or not (np.isfinite(a) and a < 1):
+        why.append("one_sided")
+    elif a < b:
+        why.append("crossed")
+    elif round(a - b, 9) > max_spread:
+        why.append("wide_book")
+    if min_liq is not None:
+        lq = _f(liquidity)
+        if not np.isfinite(lq):
+            why.append("liquidity_unknown")
+        elif lq < min_liq:
+            why.append("low_liquidity")
+    if not why:
+        return 0.5 * (b + a), ""
+    fl = ["pm_blank:" + "+".join(why)]
+    if np.isfinite(b) or np.isfinite(a):
+        fl.append(f"pm_quote={b:g}/{a:g}")
+    if np.isfinite(la):
+        fl.append(f"pm_last={la:g}")
+    return np.nan, ";".join(fl)
 
 
 def snapshot_markets(spec: dict, run_id: str) -> dict:

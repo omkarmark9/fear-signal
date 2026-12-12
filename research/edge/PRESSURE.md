@@ -10,10 +10,11 @@ run that uses it.
 
 There are two runs per session: am (after 06:12 ET, from the prior close) and pm (started about 14:58 ET from
 live prices, landing by about 15:12 ET). A row's window is the h sessions after its origin (t0+1 .. t0+h);
-`exit_day` is the window's last session. The pm run's origin is the session in progress, so its window
-starts tomorrow. When the latest official value predates the origin (for example the Treasury curve before
-its evening release, or FRED's HY OAS a day late), the unpublished sessions are simulated too. They count
-toward rules that look back, but not toward the window (flag `anchor_lag:k`).
+`exit_day` is the window's last session (the judgmental credit rows logged before A10 left it blank; the
+scorer derives it from this definition, flag `exit_day_derived`). The pm run's origin is the session in
+progress, so its window starts tomorrow. When the latest official value predates the origin (for example the
+Treasury curve before its evening release, or FRED's HY OAS a day late), the unpublished sessions are
+simulated too. They count toward rules that look back, but not toward the window (flag `anchor_lag:k`).
 
 | key / event | official series | rule |
 |---|---|---|
@@ -40,6 +41,18 @@ Rows with a market (`market` column):
 No market exists for the VIX ratio, HY OAS, private-credit gates or the CoreWeave loan. Those rows carry the
 model's odds only.
 
+The quote rule (A10, extending A6's rule to ask 2; rows logged before keep their values). A prediction-market cell
+is the mid only when 0 < bid <= ask < 1, the spread is at most 0.10 and, for Polymarket, the book's liquidity is at
+least $500. It is never the last trade. Otherwise the cell is blank, with `pm_blank:<reasons>` (`no_quote`,
+`one_sided`, `crossed`, `wide_book`, `low_liquidity`, and `liquidity_unknown` for a Polymarket book whose
+liquidity was not reported; joined by `+`) and the book in the flags: `pm_quote=<bid>/<ask>`, `pm_last=<x>` (the
+last trade, kept for the record and never used). Each row also records its book's liquidity in US$, `pm_liq=<x>`
+or `kalshi_liq=<x>`, when the venue reports it. The 2-year ladder's logit interpolation uses only rungs with a
+value, and its result is never a market (`pm_interp=<v>` in the flags). Each (key, event, h) has one venue: a qualifying book first, then the tighter
+spread, then higher liquidity, then Kalshi. The other venue's mid and book go in the flags (`other_venue=...`).
+On 2026-12-10_am this rule would have kept 33 of the 54 rows with a market (the scorer reports the comparisons on
+those rows beside the logged ones, `pressure_market_clean`).
+
 ## 2. Models
 
 | point | production (P) | challenger (`other`) | market (Q) |
@@ -51,6 +64,7 @@ model's odds only.
 | second break | one-factor Gaussian copula (rho 0.3) over events 1, 2, 4, 5 | the independence union (an upper bound under positive dependence) | none |
 | SPY leg of C9 | K1: GJR-GARCH FHS of daily bars, fitted through 2026-11-27; the 12-18 dividend (about $1.85, unconfirmed) is a discrete drop | B1 (the exits' lognormal) | rnfhs on SPY's options, with the same discrete dividend |
 | C9 | K1's P(SPY close <= line) x gauge factor x (1 - P(C4 on within h)) | the same with B1 | the same with Q |
+| SPY December-low ladder (touch by 12-31) | B1 with a Brownian-bridge low | K1's own session lows (`K1_lows_challenger`, A10) | Polymarket; SPY's options in the flag `q_options_touch` (A10) |
 
 The C9 gauge factor is the share of past fear states for which SPY then reached the line with the gauge
 below 20 at that close. Past fear states are dates with the replica gauge within 5 points of today's
@@ -93,7 +107,9 @@ sessions apart.
 - It is over-confident: slope 0.54 at h = 21, 0.73 at h = 5 and 0.71 at h = 1. Recalibrated, today's
   0.027 / 0.110 / 0.203 would be about 0.020 / 0.074 / 0.120. The kernel analog says 0.027 / 0.081 / 0.141.
 - With 13 episodes the recalibration is too noisy to adopt. It is reported here, and the kernel is logged
-  as the challenger.
+  as the challenger. A10 tested it under a rule written first (yearly refits on earlier data, tested
+  2014-2025): free and shrunk recalibrations were both worse out of sample (h = 21: +0.021 and +0.019 log
+  loss, t 2.2), because the early fits had slopes above 1. Production stays.
 - A 50/50 mix of GARCH and kernel did not improve the score (t -0.4 to 2.1, mostly worse).
 
 **Credit spreads.**
@@ -134,10 +150,27 @@ most of their closes with the gauge recovered above 20. The C9 factor conditions
   would close this gap: 2022+ calibration at h = 14 is 0.173 forecast against 0.171 frequency. These
   markets are thin, and the gap is information about rates risk. It is not a trade available to an
   AI-equity book.
+- **Rates windows (A10).** Under a rule written first (R-RATES) no window beats the 63-session RMS through
+  2025; longer windows lose for the 2-year (252 sessions: worse by 0.049, t 2.26 at h = 14). Through 2025 the
+  2-year model over-forecast moves near 1 sigma sqrt(h) by about 0.04 (up moves, k = 1, h = 14: 0.271 against
+  0.234) and under-forecast moves beyond about 2 (k = 2: 0.039 against 0.049; k = 2.5: 0.011 against 0.022). At
+  origins where the 63-session RMS was at least 1.2 times the 252-session RMS, as now (1.25 on 12-10, the 86th
+  percentile of 2000-2025; 30-year 1.24), the k = 1 forecast was calibrated (0.278 against 0.281), so the 0.04
+  does not carry over to today. A 2-year recalibration would need its own pre-declared test. Each rates row's
+  detail ends with `rms63/rms252`.
 - **SPY.**
-  - Polymarket's December low ladder prices fatter left tails than B1 (650: 0.19 against 0.11). B1 is
-    known to understate large moves (section 3), so part of the gap is B1's. A K1 ladder needs K1 lows,
-    which the bar engine does not keep, so the ladder stays on B1 with a Brownian-bridge low.
+  - December low ladder (A10). SPY's options, through production's Q engine with intraday lows, imply 0.19 /
+    0.26 / 0.36 / 0.49 / 0.67 / 0.875 for 650 / 660 / 670 / 680 / 690 / 700 (12-10 chains; flag
+    `q_options_touch`). B1 is below the options at 650-670 (0.105 / 0.192 / 0.318), and its left tail is known
+    to be thin after selloff days: through 2025, after selloff days, closes at least k = 1 trailing sigma
+    sqrt(h) down happened 2.25 / 1.93 / 1.42 times as often as B1 forecast at h = 1 / 5 / 21. Polymarket matches the
+    options at 650-660 and sits 0.05-0.07 above them at 670-680, in thin books. So part of the gap is B1's.
+  - The ladder stays on B1 with a Brownian-bridge low (R-SPY: through 2025 the GJR engine's log loss at h = 21
+    was lower by 0.027, t 1.25, short of the rule's 2). K1's own session lows are now kept, and the ladder's
+    `other` is K1's touch probability
+    (`K1_lows_challenger`: 0.143 / 0.224 / 0.342 / 0.496 / 0.684 / 0.887 on 12-10). A model that switches
+    engine after selloff days would need its own rule, written first; it would not qualify now (after selloff
+    days the GJR engine's log loss at h = 21 is lower by only 0.031, t 0.47).
   - For C9's SPY leg, K1, B1 and the option-implied Q agree within 0.04 at every horizon.
   - The Q fit for SPY sits at its leverage bound (flag `q_lv_at_bound`), with a good fit (IV RMSE 0.011,
     308 quotes).
@@ -161,9 +194,17 @@ Sources: the knowledge notes of 2026-12-11 (facts_macro section 6), with primary
     Most of those funds have capped before, and repeat caps do not count.
 - **ev5** comes from the HY model above.
 
-These rows resolve from `outputs/edge/pressure_events.csv` (date, event, source, note). A row scores 0
-only after `outputs/edge/pressure_checks.csv` records a news check covering its whole window. The am run
-appends that check.
+These rows resolve from `outputs/edge/pressure_events.csv` (date, event, source, note, published_ny). A row
+scores 0 only after `outputs/edge/pressure_checks.csv` records a news check covering its whole window. The am
+run appends that check. From A10 (rows logged from 2026-12-14 00:00 New York on by engine pressure-1.2 or
+later; rows of an earlier engine keep the old rule, so a merge after a run cannot reach back), a row is void when a
+qualifying event was published at or before the row was logged: an am row is written the morning after its
+origin, so an event of that evening, night or weekend lies in its window but was already known. Qualifying
+means dated in the window, or, for a row priced on a "by <date>" contract (`oracle_one_junk_by_*`), dated on or
+before its end. The publication time is `published_ny`; an event without it counts from 00:00 New York on its
+date, so a date-only event dated on an am run's own day voids that run's rows even when it was published after
+the run. The pre-open news check is therefore to record the publication time of every event it logs (a change to
+the scheduled task, outside the repository).
 
 ## 6. Scoring and trust
 
@@ -172,7 +213,12 @@ appends that check.
   model-minus-market differences with a block bootstrap over origins.
 - The standing promotion rule applies to the sizing decision (the exits). The pressure section gets the
   same tracker, labelled informational: per selloff episode, the mean log-score difference on the
-  market-comparable pressure rows of the episode's 3:15pm run.
+  market-comparable pressure rows of the episode's 3:15pm run (else the next morning's am run, named for the
+  episode day). An episode counts once every such row is resolved or void (A10).
+- Rows logged before A10 are scored as logged. Beside them the scorer repeats the comparison, and the tracker,
+  on the rows whose logged book passes the quote rule of section 1 (`pressure_market_clean`; liquidity is
+  unknown for those rows). On 2026-12-10_am the mean model-minus-market gap is +0.066 on all 54 rows and
+  +0.037 on the 33 clean rows; 47 of the 54 belong to the two rate ladders.
 - Overlapping windows (h = 21 against episodes more than 5 sessions apart) make episodes dependent. A t of
   2 on overlapping windows overstates the evidence, and the report says so.
 

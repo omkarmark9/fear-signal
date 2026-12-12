@@ -541,3 +541,323 @@ edge-events-1.4, pressure-1.1 (supply unchanged); no fitted parameter changes.
 - *Round 3, SPY's 5-minute origin bar is flagged (low).* pressure's SPY bars discarded the list of names filled from
   5-minute bars, so a SPY origin bar taken from them left no trace; the SPY block's flags now hold
   `close_from_intraday` and the SPY, C9 and touch rows carry `spy_close_from_intraday`.
+
+**A10 (2026-12-11; its content fixed by the review of the first record run, finished before the 2026-12-11 close, and implemented on a pre-outcome copy of the data; on outcomes, see below).**
+Four reviewers (record integrity; exits and the drop list; scheduled events; pressure points and supply), each
+followed by a verifier, read the first record run (2026-12-10_am) and the code at 70f4dbe; where a verifier changed
+a reviewer's correction, the verifier's version is the one adopted, and the implementation was checked on both
+logged runs (2026-12-10_am, 2026-12-11_pm). Every number below that bears on a choice uses data through 2025-12-31
+(fits through FIT_END where production already fits so); 2026 numbers are marked seen data; not used for any choice.
+Outcomes: the reviews and their verifications were finished at 14:18 ET on 2026-12-11, before the first logged
+forecasts resolved at that day's close. The implementation (committed after the close), its two verifications and
+the fixes they required worked on a copy of data/raw made at 11:50 ET that day (bars through 2026-12-10), on which
+the scorer's dry run on both logged runs resolves 0 rows, and every change traces to an item of the review or of
+those verifications. The session that coordinated the work read the first one-session rows of 2026-12-10_am
+provisionally after the close; whether that read came before the integration is not recorded, and nothing in A10
+refers to it. Effective time:
+the scorer-defect fixes in (a) and the restatement in (b) apply to every logged run file, because they implement the
+written rules' own words; everything else applies from the first run after the merge commit (planned: Monday
+2026-12-14 06:35 ET), and runs logged before it keep their values and are scored under the rules that applied to
+them. Engines: edge-live-1.4, edge-events-1.5, pressure-1.2, edge-supply-1.1 (flags only); run.json lists each
+part's model_version. The only fitted parameters that change are the events reaction scale's ((c)). Every
+behavioural change has a synthetic test that fails on 6acbd09; every column not meant to change was checked
+identical (given the seeds) to 6acbd09's, on archived pre-outcome inputs where the data rule allows a replay (exits
+and events of 2026-12-10_am, supply of 2026-12-11_pm) and on synthetic inputs otherwise.
+
+*(a) Scorer-defect fixes (retroactive; section 10's rule and every threshold unchanged).*
+- *Source run of an episode (R1, EX3, PS-1; high).* Section 10 scores "the 3:15pm run on the episode's first day
+  (the 6:12am run of the next session if the 3:15pm run is missing)". Am files are named for their origin (the run
+  made at 06:35 on the session after D is `<D>_am`), but the scorer read `<first VIX date after D>_am`, the run two
+  sessions later (for the 12-10 episode Monday's 2026-12-11_am), and listed no episode when the VIX series ended on
+  D. It now takes `<D>_pm` when that run file is logged, else `<D>_am`, from the logged run names only, never from
+  which rows have resolved; no other run is substituted. "Missing" means no run file: a logged pm run with no
+  eligible forecast is listed under no_forecast and does not fall back to the am run. Sources are labelled pm /
+  next_morning_am. Episode 2026-12-10 is scored on 2026-12-10_am (112 eligible names).
+- *VIX closes (R2, MISSED-1; high).* The tracker read data/raw/edge/fred/VIXCLS.csv, which no job refreshes (it
+  ended 2026-12-09), so 2026-12-10 (VIX 26.23) was invisible: 22 episodes on 2022-01-03..2026-12-10 instead of the
+  23 section 10 states. The closes are now Cboe's official VIX history (pressdata.cboe, refreshed after 3 hours),
+  with FRED VIXCLS (pressdata.fred, refreshed after 12 hours) only for dates Cboe lacks (the two agree on all 1,273
+  shared dates since 2022), NYSE sessions only (29 non-session dates such as 2026-11-26 dropped), and nothing after
+  the last completed session (pressres.complete_through). On sessions 2026-12-10 has ratio 1.308 (1.294 on raw
+  dates) and is the 23rd episode's first day, 10 sessions after the selloff day 2026-11-25. summary.json gives
+  vix_source (each source's last date or error, the last date used, the cutoff) and the warning vix_source_stale
+  when the series ends before the cutoff; the scheduled messages are to quote it (a change to the scheduled tasks,
+  outside the repository, due with the merge).
+- *Resolved episode (R3, EX4; medium).* An episode counted as soon as one forecast resolved, with d_e over the names
+  resolved so far: the early resolvers are barrier hits, a subset selected by outcome. An episode now enters the
+  mean and t only when every eligible forecast of its source run is resolved or void. Eligible, counted from the
+  logged file: exit names with a numeric model and market probability for each of target, stop and time (A4: a name
+  whose market is withheld is outside P - Q); for the informational pressure tracker, rows with both. Until then the
+  episode is listed under pending with counts only (n_eligible, n_resolved, n_void): no provisional d is shown.
+  Episodes whose source run has no eligible forecast, or whose eligible forecasts are all void, are listed under
+  no_forecast. d_e is the mean over the resolved names.
+- *Void rule (R3, verifier; needed by the item above).* A bar-resolved row (exit, x3_next_session,
+  front_close_le_level) that has not resolved is void once 5 completed sessions follow its resolving day and the
+  name has no official bar on that day. A row whose name has no official bar on its origin (or none at all) can
+  never resolve: it is void once 5 completed sessions follow the origin, so its episode does not wait for the exit
+  day (A10 fixer). Completed sessions are NYSE sessions with an official bar in the record bar files; the decision
+  reads which bars exist, never prices. A row that resolved earlier (a barrier hit) stays resolved, so a missing
+  exit-day bar can void only a row without a hit: the rule is not blind to the outcome, but it reaches only names
+  missing an official bar on one day. A bar missing inside the hold is not checked (as before A10). Void rows are
+  never scored and are listed in summary.json (run, key, event, exit_day, cause).
+- *Credit rows' window (R4; medium).* The 12 judgmental credit rows of each run (ev1_coreweave_loan,
+  ev2_oracle_two_junk, ev4_new_gate and second_break at h 1, 5, 21) were logged with a blank exit_day and could
+  never resolve. The scorer now uses PRESSURE.md's window: exit_day = the h-th NYSE session after the origin, flag
+  exit_day_derived (2026-12-10_am: 12-11, 12-17, 2027-01-12; 2026-12-11_pm: 12-14, 12-18, 2027-01-13); pressure-1.2
+  logs it. second_break still waits until BAMLH0A0HYM2 reaches the window end.
+- *x3 session (M2; low).* x3_next_session rows resolved from the first bar after the origin; they now resolve from
+  the bar dated their exit_day (rows without one, logged before A9, keep the first bar after the origin), and a
+  missing exit-day bar falls under the void rule.
+- *Labels beside the scores, none changing them (R7, M3, R5/PS-2).* The x3 block of summary.json is labelled "Q
+  approximate (section 9)" for every run. An exit forecast whose window (origin, exit_day] holds the reaction
+  session of a report confirmed in a later earnings snapshot (Robinhood, verified or with reported EPS; never
+  inferred from prices) is marked react_inside_window: it is scored as logged, and the tracker shows each d_e with
+  and without the marked names (A2's estimated dates fell before the hold end in about 4% of 2023-25 cases; about 3
+  of the first episode's 78 estimated eligible names). The pressure comparisons are also shown on the rows whose
+  logged book passes the quote rule in (e) (pressure_market_clean; one venue per event, no interpolated value;
+  liquidity unknown before A10): 2026-12-10_am 54 rows with a market, 33 clean (mean model - market +0.066 all,
+  +0.037 clean); 2026-12-11_pm 54 and 34 (+0.081, +0.060).
+- *Other columns scored beside the model.* scorex scores an events or supply row's `other` (pinball, squared error,
+  log score and Brier, coverage; model minus other over clusters) where it is a number; files without it score as
+  before. scoreedge scores B1S ((d)) from the wide file as 'b1s', paired against the model, and passes the call rows
+  to callres ((f)); neither enters section 10.
+
+*(b) A4 restated (results/a4_restated.md and .json; evalp.restate_a4).*
+- *Evaluation defect (EX5; low).* evalp.betas gave SPY a NaN beta in the 2024 walk-forward fit (SPY on itself: zero
+  residual, inf/inf), so B1 and K1 forecast SPY's 252 origins of 2024 at (0, 0, 1), all of which were time exits: a
+  free advantage over B0_IV. betas now returns the OLS beta when its sampling variance is zero or not finite (SPY
+  1.0); every other beta is unchanged bit for bit, including the production fit's 137, so no live forecast changes.
+  B1's SPY 2024 rows are redrawn with evalb's seeds (the same redraw reproduces the other 665 SPY rows exactly);
+  K1's are dropped (its 2024 fit is not kept).
+- *Pooled over all dates (mean of per-date means, block-bootstrap SE).* B1 - IV: published -0.0485 (t -0.89),
+  restated -0.0497 (t -0.91), common sample -0.0524 (t -0.97). K1 - IV: -0.0459 (t -1.48), restated -0.0556
+  (t -1.81). By year, B1 / K1: 2023 +0.0518 (t 2.70) / -0.1634 (t -2.67); 2024 +0.0598 (t 5.78) / -0.0335 (t -1.69);
+  2025 -0.2319 (t -1.73) / -0.0360 (t -0.71); 2026 -0.0892 / +0.0314, seen data; not used for any choice. Through
+  2025 only: B1 -0.0625 (t -0.93), K1 -0.0973 (t -3.18).
+- *Episodes.* On section 10's session dates (A4 read FRED's non-session dates: 2024-07-18 becomes 07-19 and
+  2025-03-03 becomes 02-27), 13 episodes: B1 - IV +0.0349 (t 0.39; +0.1198, t 4.39 without 2025-02-27), K1 - IV
+  -0.0340 (t -0.70); on A4's dates B1 +0.0763 (t 1.55), K1 -0.0159 (t -0.45) (A4 published +0.078, t 1.58 and
+  +0.004, t 0.10).
+- *Where the 2023-25 episode advantage came from (MISSED-2).* On A4's dates (SPY's 2024 rows dropped) B1 - IV is
+  +0.276 over SPY's 5 rows (B0_IV from VIX3M) and -0.006 over the other 29 rows (QQQ and single names, priced from
+  30-day indices); on session dates SPY's rows give -0.383 (5 rows; -0.091 over 10 with 2024 redrawn). A4 is
+  therefore not evidence that the model beats the options on single names or sector ETFs on selloff days, and
+  today's selloff-day reading should not lean on it. Nothing is chosen from this restatement.
+
+*(c) Production change: the events reaction-day scale C1 (EV-2, with EV-1; prospective).*
+- *Model.* P0 (edge-events-1.4) scaled the reaction day by s = sd252^(1-beta) sd63^beta, an elasticity of 1 on
+  long-run vol. C1 (edge-events-1.5): s = sd252^g1 (sd63/sd252)^g2, (g1, g2) by pooled OLS of log(|r| + 1e-4) on (1,
+  log sd252, log(sd63/sd252)) over universe reactions through FIT_END, each clipped to [0, 1] (today 0.597, 0.296;
+  P0's beta 0.284); everything else as before.
+- *Rule.* Adopted under results/rule_c1_written_first.md, written before C1 was scored (copied verbatim): C1
+  replaces P0 only if its reaction-day log score beats P0's by more than 2 date-clustered SE on 2024-25 with the
+  same sign in each year, and its window log score is not worse by more than 1 SE. results/events_scale_c1.txt
+  (research/edge/evalscale_c1.py; closes through 2025-12-31, monthly refits on earlier reactions): part 1, n 1,055
+  reactions on 280 dates, P0 0.7043, C1 0.7261, +0.0218 nats, t 2.81 by date (the rule's unit), 2.60 by ISO week
+  (A8's cluster), 1.81 by month; 2024 +0.0151 (t 1.11), 2025 +0.0280 (t 3.60); passes. Part 2, 3,157 windows: C1 -
+  P0 swings between -0.0013 and +0.0037 with the Monte Carlo seeds and the pool's row order; passes under all three
+  replications. The rule fits C1 on reactions "(2022+)"; the evaluation and production use every reaction in the
+  history, which starts 2021-12-02 (19 universe reactions before 2022), as the review's descriptive sample did.
+  With the literal 2022+ sample the verdict is the same (part 1 +0.0218, t 3.03 by date, 2.82 by week, 1.99 by
+  month, 2024 +0.0163, 2025 +0.0269; part 2 +0.0014 and -0.0017 under the two seed sets), and production would have
+  g1 0.605, g2 0.305 instead of 0.597, 0.296 (A10 fixer; events_scale_c1.txt prints both).
+- *Caveats (verifier).* (i) The candidate was motivated by the 2024-25 calibration it was scored on (the rule file
+  says the tercile calibration had been seen), so t 2.81 overstates the out-of-sample evidence; the letter of
+  section 12 is met and overriding the rule now would itself be a post-hoc choice. (ii) The gain sits mostly in
+  names with 7 or fewer own reactions (n 84: +0.1153, t 3.80; E|r| ratio 1.85 to 1.27); with 8 or more it is +0.0137
+  (t 1.74 by date, 1.70 by week, 1.19 by month). In 2026-12-10_am, 2 of the 95 events with a straddle had 7 or
+  fewer, so today's near-dated changes rest mainly on the elasticity evidence: 0.615 pooled on 2022-25 reactions (n
+  2,013; name-clustered bootstrap SE 0.078; simple slope 0.599; by year 0.647 / 0.779 / 0.693 / 0.596; between names
+  0.640, within names 0.080), so an elasticity of 1 is rejected in every year. Correction: the review's "0.605 on
+  2022-2025" used reactions from 2021-12-02 (n 2,032). (iii) C1 does not settle how reactions scale with a name's
+  vol relative to its own history: it implies a slope of 0.640 (P0 0.913), against 0.185 realized on 1,241 reactions
+  in 2023-25 (SE 0.119 clustered by name, 0.151 by month: t 1.2, about 3 SE below C1), 0.679 in 2023-24 and 0.165 in
+  2025; with SPY's sd63/sd252 above 1.2 the within-name slope was -0.294 (n 151), against +0.323 (n 1,090) otherwise
+  (EV-3). (iv) In 2024-25, with SPY's sd63/sd252 above 1.2 (it is 1.35 now), the reaction-day E|r| was 1.47x
+  realized under P0 and 1.30x under C1, over 7 months, mostly 2025 and about two episodes (EV-M1).
+- *Effect on 2026-12-10_am (offline, same bars, chains and seeds; market columns unchanged).* Median change: E_absR
+  -0.0077, R_q95 -0.028, R_q05 +0.006. MU E|R| 19.70% to 16.79% (straddle 13.49%), ORCL 16.44% to 14.48% (15.84%),
+  JBL 11.95% to 11.28% (10.67%); model above the straddle on 80 of 95 events (was 81), median ratio 1.169 (was
+  1.196).
+- *Record.* Runs before the merge stay P0 and are scored under A6 and A8. From the merge, P0 is logged in `other`
+  (other_name P0_scale_1.4, same seed) on R_q05..R_q95, E_absR and straddle_move and scored beside the model, never
+  as the model; the manifest records reaction_scale_c1.
+- *Decomposition rows (EV-1).* Each event also logs E_absR_nonevent_part, event_share_of_logvar, nonevent_vol_ann
+  and event_sd_log (never scored: no_score_reason decomposition), the market side from the pre-event implied vol and
+  blank for a name whose Q is withheld (q_suppressed); event_sd_log's market side, sqrt((straddle sqrt(pi/2))^2 -
+  iv^2 (nW - 1)/252), is a normal approximation that ignores the term structure between the IV's expiry and the
+  event's. On 2026-12-10_am the model's non-event vol was a median 1.114 times the market's (89 events), and
+  event_sd_log had a market value for 69 of the 95 straddle events.
+
+*(d) Challengers (prospective; logged and scored beside the model; they size nothing and never enter section 10).*
+- *B1S (EX7, EX2): shrinkage toward the 252-day vol.* Daily variance (1 - k_H) t63^2 + k_H t252^2 (t252: the
+  trailing 252 returns without earnings days, at least 100), k_H = 0.34 / 0.40 / 0.49 at H = 5 / 21 / 63, linear in
+  H and flat outside. These are the walk-forward rule's frozen fits through 2025, never scored themselves; at H =
+  63, k went from 0.31 to 0.49 when 2025 was added. B1S is not a production change: its rule was written after the
+  form had been fitted on 2023-25 windows and applied to the day's rows, and the test samples cover the same years.
+  On section 6's 2024-25 selection rows (11,488) B1S - B1 is +0.0176 (t 3.82; 2024 +0.0139, 2025 +0.0215), but the
+  second sample failed (+0.002, t 0.18; 2023 -0.016, t -2.02). The gain is not a post-spike correction: +0.0117
+  (t 4.32) when t63/t252 < 1.25, +0.0254 (t 1.92) above, +0.0017 (t 0.26) on selloff days; B1's post-spike
+  over-forecast of variance is itself not stable across years and rests mostly on 2025 (per-date mean RV/t63^2
+  after spikes at h = 63: 0.674 in 2023, 1.051 in 2024, 0.560 in 2025, the year of 5,734 of the 10,999 post-spike
+  rows at h = 63); T252 alone scores +0.0263
+  (t 1.59) on the same rows but -0.0418 (t -1.58) on selloff days, so the particular k is not uniquely supported. It
+  runs on P's draws (fresh generators from P's seed, so P is unchanged), is written to the wide file (sd_b1s,
+  sigma_B1S_ann, b1s_target, b1s_stop, b1s_time, b1s_e_ret), scored as 'b1s', and logged in the SMH call rows'
+  `other` (other_name B1S_challenger; blank on the two Kelly rows).
+- *K1_lows_challenger (PS-4).* On the SPY December-low ladder B1's bridge stays the model (R-SPY: gjr - B1 log loss
+  at h21 -0.027, t -1.25); `other` becomes the touch probability from K1's own session lows (ex-dividend drop
+  applied). simlive keeps lows beyond the first session only when keep_path is set: no new draws, and every existing
+  output is identical in an identity test with real exit barriers. 12-10 values at 650 / 660 / 670 / 680 / 690 /
+  700: K1 0.143 / 0.224 / 0.342 / 0.496 / 0.684 / 0.887; B1 0.105 / 0.192 / 0.318 / 0.485 / 0.688 / 0.916.
+
+*(e) Presentation and flags (prospective; no forecast value changes).*
+- *Gap attribution (EX1).* The wide file adds pivh_* (B1's engine on P's draws at the horizon ATM implied vol iv_h,
+  P's CAPM drift) and pivhrf_* (iv_h, risk-free drift) for target, stop, time and e_ret, and gapvol = p - pivh,
+  gapdrift = pivh - pivhrf, gaprest = pivhrf - q for target, stop and e_ret (they sum to gap_*; to the file's 6
+  significant figures), vol_ratio_b1_iv = sigma_B1 / iv_h, sigma_T252_ann, vol_state = t63/t252, hold_to_report and
+  n_pre_planned, after the pre-A10 columns. gaprest is the engine difference between B1 and Q's filtered historical
+  simulation at equal ATM vol (bar shape, GARCH, smile tilt, carry), not a P error. On 2026-12-10_am, over the 112
+  names with a published Q, the mean target gap +0.0484 is vol +0.0087, drift +0.0135, rest +0.0262; stop +0.0147
+  = +0.0090 - 0.0138 + 0.0195 (the gap columns are also written on the 12 q_suppressed rows, as gap_* was; over all
+  124 rows the mean target gap is +0.0459). Reading: the
+  gap is mostly engine shape and CAPM drift; which engine is right is untested (on section 6's 2024-25 rows B1's
+  target odds were too low on average, 0.217 against 0.253 realized). Today B1's vol is above iv_h for 86 of 112
+  names; A4's episodes had B1 below the 30-day indices, which are not like-for-like with iv_h (EX6).
+- *Regime label and warnings (EX1, R2, R8, R9).* run.json gives `regime`: section 10's proxy for the origin on the
+  scorer's series (VIX close, prior-50 mean, ratio, selloff or ordinary, episode first day, sessions since the
+  previous selloff day; for a pm run, origin_vix_missing with the close that would make it a selloff); 2026-12-10:
+  ratio 1.308, selloff, an episode's first day. `warnings`: part_not_included:<part>, spy_q_error,
+  spy_snapshot_not_ok (the evening snapshot recorded spy_ok false; snapshots now record spy_ok and spy_reason in
+  _complete.json) and vix_source_stale, with details. snapshot.py prints a warning when spy_ok is false; the
+  evening snapshot task is to retry before 22:45 and say so, and the scheduled messages are to quote these warnings
+  (changes to the scheduled tasks, outside the repository, due with the merge). market_coverage_detail counts
+  against the rows that could have a market (2026-12-10_am supply 122 of 125 rows that name a contract; SPY/C9
+  apart; exits without a market by cause).
+- *Exit and drop flags (R7, R8, M3).* Every x3_next_session row is flagged approximate (section 9).
+  no_pre_event_expiry now means that no usable pre-event expiry is listed (at least 2 sessions out, before the
+  reaction, on or before the exit); when one was planned but none could be built (fewer than 4 usable OTM quotes, or
+  not archived in a replay) the flag is pre_event_quotes_unusable, with the count in n_pre_planned (2026-12-10_am: 9
+  of the 11 names; JBL and ORCL keep no_pre_event_expiry). Exit rows of a name whose hold ends at a report dated by
+  A2's estimate or by Nasdaq alone carry report_date_estimated (130 names); holds capped at 63 sessions are not
+  flagged.
+- *Ask 2 quote rule (R5, PS-2).* A6's rule is extended to pressure: the market is the mid only when 0 < bid <= ask <
+  1, the spread is at most 0.10 and a Polymarket book has liquidity of at least $500; never the last trade;
+  otherwise blank, with pm_blank:<reasons> and the book in flags. The 2y logit interpolation uses only rungs with a
+  value and is never a market (pm_interp=<v> in flags). One venue per (key, event, h): a qualifying book first, then
+  the tighter spread, then higher liquidity, then Kalshi; the other venue's mid and book go in flags
+  (other_venue=...).
+- *Pressure detail (SB-1, PS-3).* SPY ladder rows carry q_options_touch=<p>, the options' own touch probability from
+  Q's session lows, when the Q gate is clean (12-10 chains: 0.191 / 0.260 / 0.357 / 0.490 / 0.666 / 0.875 at
+  650-700); B1 is below the options at 650-670 and under-forecast down moves after selloff days through 2025
+  (realized / forecast 2.25 / 1.93 / 1.42 at h1 / h5 / h21). Rates rows' detail ends with rms63/rms252 (2y 1.25 on
+  12-10, 86th percentile of 2000-25).
+- *Supply flags (PS-6, SB-2, PS-7).* Every Ornn row carries drift_end=2026-11-27; ladder rows carry
+  drift_sens=zero:<p>/last_reading_slope:<p> from two extra simulations with the same seed; rows whose month ends
+  more than 28 days (the longest validated horizon) after the last reading carry beyond_validated_horizon:days=<n>
+  (every January-average row: ladder, quantile and point). The 12-10 mean model - Polymarket gap of +0.051 falls to
+  +0.016 with zero drift and +0.001 with the slope at the last reading (gaps of probabilities clipped to [0.02,
+  0.98], as the model column is published; the drift_sens flags hold unclipped values): the Ornn "model above
+  market" gaps are drift-driven, not an edge. The slope
+  stays frozen at FIT_END (SUPPLY.md section 1) until the owner decides whether it is a fitted parameter or a
+  conditioning input. TSMC December revenue, Wistron and Gigabyte rows carry interval_sens=<rule>:<p> or
+  interval_sens_q90=<rule>:<q05>/<q95> from rule R-SUPPLY's candidates (t3 at 1.73x the error sd; scale 1.20), drawn
+  from a copy of the generator; W0 stays the model and undercovered_cov90 stays.
+- *Events flags (EV-6).* The ORCL Kalshi revenue ladder keeps A6's treatment (scored, low_confidence), adds
+  not_guide_conditioned and, when the consensus came from an unverified fallback, consensus_unverified; its note
+  gives the consensus's position in the company's guide range and the model median (2026-12-10_am: 0.71 of
+  $20.875-21.518B; $21.52B). These rows are not to be read as edge: a guide-conditioned challenger, from at least 8
+  quarters of guide low/high, consensus and actual through 2025 with its rule written first, must come before any
+  model value on these ladders is treated as a signal.
+- *Kalshi supply series (R7).* They stay no_score. A series may be scored only after its contract terms (settlement
+  source and figure, unit, rounding, revisions, tie rule) are written to a versioned file in research/edge before
+  the row is logged; earlier rows stay no_score.
+
+*(f) SMH call rows (R6, EX2; prospective).*
+- *Event.* The rows forecast a fill when the bid reached the limit (at the open, or at the underlying's session
+  high), and no rule or archive resolved them. From edge-live-1.4 the resolved event (smhcall.EVENT_A10) is
+  observable: the contract trades at or above the limit on some session in (t0, sell-by], filled at the open if it
+  opened at or above the limit, else at the limit; otherwise it is sold at the bid at the sell-by close, floored at
+  0. The columns price a stricter proxy of it, the contract's mark reaching the limit at a few points of each
+  session (P and Q: at the underlying's open, filled at the open's mark, and at its session high, filled at the
+  limit; the owner column: the Black-Scholes mark on 13 sub-steps, filled at the limit). A trade at the limit can
+  print at the ask while the mark is about half a spread lower (entry half spread 1.03 on the 3m row's 54.30 limit
+  and 1.13 on the 2m row's 78.30, 2026-12-10_am), and the mark can peak between the monitored points; only a
+  session high that passes without a trade at it works the other way. The resolved target is therefore expected at
+  least as often as every column prices it, which in the informational scores favours the highest target
+  probability (P on 2026-12-10_am's rows). Size, from an offline replay of 2026-12-10_am's call rows (archived
+  chains, same seeds; not logged values): pricing the ask (the mark plus the entry half spread) reaching the limit
+  would raise the target probabilities by +0.0120 / +0.0152 / +0.0164 (P / Q / owner, 3m) and +0.0075 / +0.0084 /
+  +0.0085 (2m), about the size of A10's own step from the bid to the mark. The engines are not changed (A10 fixer,
+  V2's MF-2): an ask-based target would be a new engine version, for P, Q and the owner column alike. The detail
+  names the contract.
+- *Archive.* The evening snapshot plans the listed expiry of every logged call contract whose sell-by is on or after
+  t0 and stores each contract's closing quote and daily OHLC (_call_quotes.json, _call_ohlc.parquet).
+- *Resolution (research/edge/callres.py).* A row is decided only from a complete record, whatever its outcome:
+  every session in (t0, sell-by] needs the contract's daily OHLC record (a bar dated on its archive's own session
+  counts only if fetched after 16:15; a zero-volume row is an explicit no-trade record, which a traded bar
+  outranks; a row with neither a high nor a volume is no record), and the sell-by session needs its closing quote
+  (from a record snapshot started after 16:15 that day). A traded high at or above the limit is a target, filled at
+  the open if the open is at or above the limit, else at the limit; otherwise the row is a time exit at the sell-by
+  closing bid, floored at 0. A closing quote never decides a session: a bid below the limit cannot rule out a trade
+  at or above it, and a bid at or above it is not a trade. The whole record is required of every row because a
+  target needs records only up to its hit while a time exit needs all of them, so deciding rows as early as
+  possible would over-represent targets, the outcome selection that (a) removes from section 10 (A10 fixer, V1's
+  R6 concern and V2's MF-1). Until the record is complete the row is pending (hit_seen shows a hit already in the
+  record, unscored); once the scorer's date passes the sell-by an incomplete row is void, with the sessions that
+  lack a record. Scores: categorical log score over {target, time} (floor 1e-4) and
+  squared error of e_ret; Brier and quantile pinball informational; Kelly rows unscored. Rows from engines before
+  1.4, or without EVENT_A10 in the detail, are void_pre_A10 (all 4 call forecasts logged so far, 36 rows). Results
+  are reported apart (call_rows_informational), never in section 10.
+- *Reading (EX2).* Whether the call rows' model E[R] is positive depends on a vol forecast that 2023-25 cannot pin
+  down: for the logged pre-A10 rows of 2026-12-10_am (the bid event), with SMH's vol calibrated per year (0.524 /
+  0.654 / 0.477 for 2023 / 2024 / 2025) the CAPM-drift E[R] is -0.36% / +3.45% / -2.21% for the 3m row and +2.92% /
+  +15.55% / -2.46% for the 2m row (logged market -3.59%), spanning both breakevens; only a 2025-type vol brings
+  either row within about 1 point of the market. Replayed under the A10 event (same inputs and seeds), the rows
+  read P / Q / owner E[R] +4.40% / -0.80% / -4.48% (3m) and +15.47% / -2.51% / -4.64% (2m). SMH's own evidence for
+  B1S is thin (101 post-spike origins over about two spikes; 12 overlapping exit rows through 2025), so B1S's
+  support is cross-sectional; it is logged in `other` for that reason.
+
+*(g) Event-log void rule (M1; prospective).*
+- Pressure rows resolved from the event log counted every event dated in the window whenever it became public, but
+  an am row is logged the morning after its origin, so an event of that evening, night or weekend was known when the
+  row was written. Rows logged at or after 2026-12-14 00:00 New York (pressres.A10_FROM_NY) by engine pressure-1.2
+  or later (the row's model_version, pressres.A10_ENGINE; so a merge that lands after a run cannot apply the rule
+  to rows the earlier code wrote; A10 fixer, V1's M1 concern) are void when a qualifying event was published at or
+  before the row's asof_ny: dated in (origin, end], or, for rows priced on a "by <date>" contract
+  (oracle_one_junk_by_*), dated on or before end. outputs/edge/pressure_events.csv gains published_ny; an event
+  without it counts from 00:00 New York on its date (A6's convention), so a date-only event dated on an am run's own
+  day voids that run's rows even if it was published after the run. The pre-open news check is therefore to record
+  the publication time of every event it logs (a change to the scheduled task, outside the repository, due with the
+  merge). Void rows are listed (cause event_public_before_logged) and never scored; rows logged earlier, or by an
+  earlier engine, keep the old rule.
+
+*(h) Examined and not changed.*
+- *VIX/VIX3M recalibration (PS-5).* Under R-VIX, written first, free or shrunk logistic recalibration is worse out
+  of sample through 2025 (h21 +0.021 and +0.019 log loss, t 2.2); the AR(1)-GARCH FHS model stays, with the kernel
+  challenger.
+- *Rates windows (PS-3).* Under R-RATES no window beats rw63 through 2025 (2y h14: rw252 worse by 0.049, t 2.26);
+  rw63 stays. Through 2025 the 2y model over-forecast moves near 1 sigma sqrt(h) by about 0.04 (k = 1 up, h14: 0.271
+  against 0.234) and under-forecast moves beyond about 2 (k = 2: 0.039 against 0.049; k = 2.5: 0.011 against 0.022);
+  at origins with rms63/rms252 >= 1.2, as now, its k = 1 forecast was calibrated (0.278 against 0.281). A 2y
+  recalibration would need its own pre-declared test.
+- *Supply widening (PS-7).* Presentation only ((e)): the candidates that qualified had no pinball gain beyond one
+  SE, and a variance-matched t3 does not raise coverage.
+- *SPY state-dependent model (SB-1).* It would need its own rule, written first and tested on data through 2025; it
+  would not qualify now (gjr - B1 log loss after selloff days, h21: -0.031, t -0.47).
+- *C3, a market-vol regressor in the reaction scale (EV-M1); C2, a scale anchored to the name's own past reactions
+  (EV-3).* Future challengers, each with its rule written first (listing the market-wide dimension) and evaluated on
+  the 2024-25 walk-forward; a design motivated by 2023-25 observations is not an independent test, the forward
+  record is.
+- *Monte Carlo noise in the window log score (EV-M2).* validate()'s and C1's window log score moves by about 0.013
+  with the seeds alone (nine windows differ by more than 2 nats); floored at -10 nats the C1 - P0 difference is
+  stable (+0.0080, +0.0073 in EV-M2's replication; +0.0078, +0.0080 under evalscale_c1's seed sets). Noted:
+  evalscale_c1 reports two seeds and the floored companion; A6's comp-versus-baseline +0.011 (t 1.2) is of the same
+  order as this noise.
+- *Also confirmed without a change:* no implied-vol variant or blend beats B1 under a walk-forward rule through 2025
+  (EX6); K1's drop odds do not share B1's post-spike over-forecast: on section 6's 2024-25 rows with t63/t252 at
+  least 1.25 (1,899 rows, 96 dates, event rate 0.0442) the mean odds are K1 0.0507, B1 0.0635, F250 0.0407, and K1's
+  log score beats F250's by +0.0356 (t 2.58) and B1's by +0.0346 (t 2.34), so A3's choice of K1 stands (EX8); window
+  E|R| is calibrated on average, with swings of about 18% by year (EV-4); the EPS beat base rate is calibrated
+  (EV-5); undercovered supply procedures cannot be re-chosen under the data rule (PS-8); M3's optional void of
+  marked rows is not adopted (marks only).

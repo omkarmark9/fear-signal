@@ -26,9 +26,13 @@ Scores (one record per scored row)
 * quantile rows: pinball loss at the row's level, model and market;
 * mean rows (events.move E_absR and straddle_move, forecasts of |R| over the same window): squared error;
 * coverage per (run, key) of the central 50% and 90% intervals, model and market (market only where both bounds exist).
+* the `other` column (a challenger logged beside the model, e.g. the events reaction-scale challenger; Amendment A10):
+  scored like the model wherever it holds a number, informational only; a file without the column, or with no number
+  in it, scores exactly as before (no `other` fields appear).
 
 Summary (outputs/edge/scores/summary_events_supply.json): per part and score kind, rows, outcomes and clusters, mean
-scores, and model minus market (positive = model better) with a t statistic over independent clusters: events
+scores, and model minus market (positive = model better) with a t statistic over independent clusters (model minus
+other the same way where `other` was scored): events
 cluster by the report's ISO week (the reaction week), supply by (section, publication date) (the release). A6's
 proposed sizing rule (not in force) is evaluated per kind and labelled informational: at least 12 clusters, mean
 cluster difference > 0 with t >= 2, also without the most influential cluster.
@@ -206,6 +210,9 @@ def score_file(fn: Path, by: dict, qty: dict, evt: dict) -> tuple[list, list]:
     recs, cov = [], []
     t["model"] = pd.to_numeric(t["model"], errors="coerce")
     t["market"] = pd.to_numeric(t["market"], errors="coerce")
+    # A10: the challenger in `other` is scored beside the model where it holds a number (informational); rows without
+    # one get no `other` fields, so a file without the column scores exactly as before
+    t["other"] = pd.to_numeric(t["other"], errors="coerce") if "other" in t else np.nan
     for _, r in t.iterrows():
         section, key, event = str(r["section"]), str(r["key"]), str(r["event"])
         part = "supply" if section.startswith("supply_") else "events"
@@ -216,6 +223,9 @@ def score_file(fn: Path, by: dict, qty: dict, evt: dict) -> tuple[list, list]:
                 "exit_day": r.get("exit_day"), "model": float(r["model"]),
                 "market": float(r["market"]) if np.isfinite(r["market"]) else np.nan,
                 "market_method": r.get("market_method")}
+        oth = float(r["other"]) if np.isfinite(r["other"]) else None
+        if oth is not None:
+            base["other"] = oth
         if section == "events.move":
             m = RESOLVES_R.search(str(r.get("note")))
             if not m:
@@ -235,10 +245,14 @@ def score_file(fn: Path, by: dict, qty: dict, evt: dict) -> tuple[list, list]:
                 tau = int(mq["lvl"]) / 100
                 base.update(kind="quantile", level=tau, pl_model=pinball(base["model"], R, tau),
                             pl_market=pinball(base["market"], R, tau))
+                if oth is not None:
+                    base["pl_other"] = pinball(oth, R, tau)
                 recs.append(base)
             elif event in ("E_absR", "straddle_move"):
                 base.update(kind="mean", y=abs(R), se_model=(base["model"] - abs(R)) ** 2,
                             se_market=(base["market"] - abs(R)) ** 2 if np.isfinite(base["market"]) else np.nan)
+                if oth is not None:
+                    base["se_other"] = (oth - abs(R)) ** 2
                 recs.append(base)
             continue
         unit = str(r.get("unit"))
@@ -253,6 +267,8 @@ def score_file(fn: Path, by: dict, qty: dict, evt: dict) -> tuple[list, list]:
             lk, bk = bin_scores(base["market"], y)
             base.update(kind="binary", y=y, published_ny=pub, how=how, ls_model=lm, br_model=bm, ls_market=lk,
                         br_market=bk)
+            if oth is not None:
+                base["ls_other"], base["br_other"] = bin_scores(oth, y)
         else:
             res = resolve_quantity_row(part, key, event, qty)
             if res is None:
@@ -262,6 +278,8 @@ def score_file(fn: Path, by: dict, qty: dict, evt: dict) -> tuple[list, list]:
                 continue
             base.update(kind="quantile", level=tau, y=v, published_ny=pub, how="quantity",
                         pl_model=pinball(base["model"], v, tau), pl_market=pinball(base["market"], v, tau))
+            if oth is not None:
+                base["pl_other"] = pinball(oth, v, tau)
         base["cluster"] = (report_week(key, r.get("exit_day")) if part == "events"
                            else f"{section}:{pd.Timestamp(pub).date() if pd.notna(pub) else r.get('exit_day')}")
         recs.append(base)
@@ -275,7 +293,8 @@ def score_file(fn: Path, by: dict, qty: dict, evt: dict) -> tuple[list, list]:
             y = float(lv["y"].iloc[0])
             rec = {"run": run, "part": g["part"].iloc[0], "section": g["section"].iloc[0], "key": k, "family": prefix,
                    "y": y, "cluster": g["cluster"].iloc[0]}
-            for col in ("model", "market"):
+            cols = ("model", "market") + (("other",) if "other" in lv and lv["other"].notna().any() else ())
+            for col in cols:
                 lo5, hi95, lo25, hi75 = (lv.loc[x, col] for x in (0.05, 0.95, 0.25, 0.75))
                 rec[f"in90_{col}"] = float(lo5 <= y <= hi95) if np.isfinite(lo5) and np.isfinite(hi95) else np.nan
                 rec[f"in50_{col}"] = float(lo25 <= y <= hi75) if np.isfinite(lo25) and np.isfinite(hi75) else np.nan
@@ -322,21 +341,35 @@ def summarize(recs: pd.DataFrame, cov: pd.DataFrame) -> dict:
                     "with_market": int(g["ls_market"].notna().sum()),
                     "model_minus_market_logscore": cluster_t(g["ls_model"] - g["ls_market"], g["cluster"]),
                     "model_minus_market_brier": cluster_t(g["br_market"] - g["br_model"], g["cluster"])}
+            if "ls_other" in g and g["ls_other"].notna().any():          # A10 challenger, informational
+                s[k].update(with_other=int(g["ls_other"].notna().sum()),
+                            model_minus_other_logscore=cluster_t(g["ls_model"] - g["ls_other"], g["cluster"]),
+                            model_minus_other_brier=cluster_t(g["br_other"] - g["br_model"], g["cluster"]))
         elif kind == "quantile":
             s[k] = {"n_rows": int(len(g)), "n_outcomes": int(g["key"].nunique()),
                     "pinball_model": float(g["pl_model"].mean()),
                     "with_market": int(g["pl_market"].notna().sum()),
                     "model_minus_market_pinball": cluster_t(g["pl_market"] - g["pl_model"], g["cluster"])}
+            if "pl_other" in g and g["pl_other"].notna().any():          # A10 challenger, informational
+                s[k].update(with_other=int(g["pl_other"].notna().sum()),
+                            model_minus_other_pinball=cluster_t(g["pl_other"] - g["pl_model"], g["cluster"]))
         else:
             s[k] = {"n_rows": int(len(g)), "n_outcomes": int(g["key"].nunique()),
                     "sqerr_model": float(g["se_model"].mean()),
                     "with_market": int(g["se_market"].notna().sum()),
                     "model_minus_market_sqerr": cluster_t(g["se_market"] - g["se_model"], g["cluster"])}
+            if "se_other" in g and g["se_other"].notna().any():          # A10 challenger, informational
+                s[k].update(with_other=int(g["se_other"].notna().sum()),
+                            model_minus_other_sqerr=cluster_t(g["se_other"] - g["se_model"], g["cluster"]))
     if len(cov):
         for part, g in cov.groupby("part"):
             s[f"{part}:coverage"] = {c: (float(g[c].mean()) if g[c].notna().any() else None)
                                      for c in ("in90_model", "in50_model", "in90_market", "in50_market")} | {
                                      "n_forecasts": int(len(g)), "n_with_market": int(g["in90_market"].notna().sum())}
+            if "in90_other" in g and g["in90_other"].notna().any():      # A10 challenger, informational
+                s[f"{part}:coverage"].update({c: (float(g[c].mean()) if g[c].notna().any() else None)
+                                              for c in ("in90_other", "in50_other")},
+                                             n_with_other=int(g["in90_other"].notna().sum()))
     return s
 
 

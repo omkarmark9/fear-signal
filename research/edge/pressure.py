@@ -27,6 +27,16 @@ Models (each chosen by a rolling-origin log-score test on data through 2026-11-2
   * VIX/VIX3M challenger ("other"): kernel-conditional frequency of past origins with a similar ratio;
   * the gauge factor of C9: share of historical fear states (replica gauge within 5 points of today's) in
     which, after SPY fell to the same relative distance, the gauge read below 20 at such a close.
+  * SPY December-low ladder (Polymarket): B1 with Brownian-bridge lows is the model; K1 with its own simulated
+    session lows is the challenger in `other` (A10); SPY's options (the Q engine's session lows) are in the flag
+    q_options_touch when the Q gate is clean.
+
+Market column (Amendment A10, from the first run after it): a prediction-market value is the midpoint only when
+both sides are quoted, the spread is at most 0.10 and (Polymarket) liquidity is at least $500 -- A6's rule for
+asks 3 and 4 -- otherwise blank with pm_blank:<reasons> and the quote in the flags; never a last trade or an
+interpolated value; an event quoted on both venues keeps one row (the qualifying book with the tighter spread, then
+the higher liquidity, then Kalshi) with the other venue's mid in its flags. pressure_market_clean() re-applies the
+rule to rows logged before A10 as a labelled sensitivity; those rows are scored under the rule they were logged with.
 """
 from __future__ import annotations
 
@@ -49,7 +59,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "outputs" / "edge" / "runs"
 PDIR = pdx.PDIR
 NY = "America/New_York"
-ENGINE = "pressure-1.1"
+ENGINE = "pressure-1.2"      # A10: market quote rule, one venue per event, K1-lows challenger, credit exit_day
 FIT_END = pd.Timestamp("2026-11-27")
 HS = (1, 5, 21)
 N_PATHS = 200_000
@@ -69,6 +79,18 @@ def rms_trailing(d: np.ndarray, n: int = 63) -> np.ndarray:
     """RMS of the n changes ending at each index (NaN before n)."""
     s = pd.Series(d * d).rolling(n).mean().to_numpy()
     return np.sqrt(s)
+
+
+def rms_ratio_text(d) -> str:
+    """'rms63/rms252 <ratio> (<rms63>/<rms252>)' from the last 63 and 252 daily changes, in the series' units
+    (A10, PS-3: the model's sigma is the 63-session RMS; the ratio shows how far it sits from the longer window,
+    which lost to it through 2025)."""
+    x = np.asarray(d, float)
+    x = x[np.isfinite(x)]
+    if len(x) < 252:
+        return "rms63/rms252 n/a"
+    r63, r252 = float(np.sqrt(np.mean(x[-63:] ** 2))), float(np.sqrt(np.mean(x[-252:] ** 2)))
+    return f"rms63/rms252 {r63 / r252:.3f} ({r63:.2f}/{r252:.2f})"
 
 
 def rw_pool(d: pd.Series, start, end, n: int = 63) -> np.ndarray:
@@ -354,8 +376,19 @@ def _num_in(s: str) -> float:
     return float(m[0].replace(",", "")) if m else np.nan
 
 
+LADDER_COLS = ["K", "p", "bid", "ask", "liq", "flag", "label"]
+
+
+def liq_flag(venue: str, liq) -> str:
+    """The book's liquidity (US$, rounded) for the record: pm_liq=<x> (Polymarket) or kalshi_liq=<x>; '' if unknown."""
+    v = pdx._f(liq)
+    return f"{'kalshi' if venue == 'kalshi' else 'pm'}_liq={v:.0f}" if np.isfinite(v) else ""
+
+
 def poly_ladder(mk: list, kind: str) -> pd.DataFrame:
-    """Active strikes of a Polymarket ladder: kind 'up' (hit >= K) or 'down' (dip to <= K)."""
+    """Active strikes of a Polymarket ladder: kind 'up' (hit >= K) or 'down' (dip to <= K). p is the market value
+    under A6's quote rule as A10 extends it to the pressure rows (pdx.market_mid with the $500 liquidity gate):
+    blank, with the reason and the quote in 'flag', unless the book is two-sided, at most 0.10 wide and liquid."""
     rows = []
     for m in mk if isinstance(mk, list) else []:
         g = str(m.get("group") or "")
@@ -364,23 +397,162 @@ def poly_ladder(mk: list, kind: str) -> pd.DataFrame:
         down = ("↓" in g) or g.lower().startswith("below")
         if (kind == "down") != down:
             continue
-        p, fl = pdx.market_mid(m.get("bid", np.nan), m.get("ask", np.nan), m.get("last", np.nan))
-        rows.append({"K": _num_in(g), "p": p, "bid": m.get("bid"), "ask": m.get("ask"), "flag": fl, "label": g})
-    return pd.DataFrame(rows).sort_values("K") if rows else pd.DataFrame(columns=["K", "p", "bid", "ask", "flag", "label"])
+        liq = pdx._f(m.get("liquidity"))
+        p, fl = pdx.market_mid(m.get("bid", np.nan), m.get("ask", np.nan), m.get("last", np.nan),
+                               liquidity=liq, min_liq=pdx.PM_MIN_LIQ)
+        rows.append({"K": _num_in(g), "p": p, "bid": m.get("bid"), "ask": m.get("ask"), "liq": liq,
+                     "flag": ";".join(x for x in (fl, liq_flag("polymarket", liq)) if x), "label": g})
+    return pd.DataFrame(rows).sort_values("K") if rows else pd.DataFrame(columns=LADDER_COLS)
 
 
 def kalshi_ladder(mk: list) -> pd.DataFrame:
-    """Active 'X% or above' strikes: YES if the settlement value > floor_strike (two-decimal yields)."""
+    """Active 'X% or above' strikes: YES if the settlement value > floor_strike (two-decimal yields). p follows the
+    same quote rule without the liquidity gate (A6 gates Polymarket books only); the liquidity, when the API gives
+    it, is kept as kalshi_liq= for the one-venue-per-event rule."""
     rows = []
     for m in mk if isinstance(mk, list) else []:
         if m.get("status") not in ("active", "open"):
             continue
         if m.get("strike_type") != "greater" or not np.isfinite(m.get("floor_strike", np.nan)):
             continue
+        liq = pdx._f(m.get("liquidity"))
         p, fl = pdx.market_mid(m.get("yes_bid", np.nan), m.get("yes_ask", np.nan), m.get("last", np.nan))
         rows.append({"K": round(m["floor_strike"] + 0.01, 2), "p": p, "bid": m.get("yes_bid"), "ask": m.get("yes_ask"),
-                     "flag": fl, "label": m.get("subtitle") or m.get("title")})
-    return pd.DataFrame(rows).sort_values("K") if rows else pd.DataFrame(columns=["K", "p", "bid", "ask", "flag", "label"])
+                     "liq": liq, "flag": ";".join(x for x in (fl, liq_flag("kalshi", liq)) if x),
+                     "label": m.get("subtitle") or m.get("title")})
+    return pd.DataFrame(rows).sort_values("K") if rows else pd.DataFrame(columns=LADDER_COLS)
+
+
+# ------------------------------------------------- A10: one market per event, and the rule re-applied to logged rows
+
+_BOOK_RE = re.compile(r"yes bid/ask ([^/;\s]+)/([^;\s]+)")
+
+
+def _txt(x) -> str:
+    return "" if x is None or (isinstance(x, float) and not np.isfinite(x)) else str(x)
+
+
+def market_venue(method) -> str:
+    """'kalshi' or 'polymarket' for a prediction-market row's market_method; '' for any other method (options)."""
+    m = _txt(method)
+    return "kalshi" if m.startswith("kalshi") else ("polymarket" if m.startswith("polymarket") else "")
+
+
+def row_book(row) -> tuple[float, float, float]:
+    """(bid, ask, liquidity) of a prediction-market row, read from its detail ('yes bid/ask <bid>/<ask>') and flags
+    (pm_liq= or kalshi_liq=); NaN where the row does not hold them."""
+    m = _BOOK_RE.search(_txt(row.get("detail")))
+    b, a = (pdx._f(m.group(1)), pdx._f(m.group(2))) if m else (np.nan, np.nan)
+    lq = np.nan
+    for f in _txt(row.get("flags")).split(";"):
+        if f.startswith(("pm_liq=", "kalshi_liq=")):
+            lq = pdx._f(f.split("=", 1)[1])
+    return b, a, lq
+
+
+def _two_sided(b: float, a: float) -> bool:
+    return np.isfinite(b) and np.isfinite(a) and 0 < b <= a < 1
+
+
+def venue_rank(row, market_col: str = "market") -> tuple:
+    """Sort key of the one-venue-per-event rule: a book that qualifies (its market value is not blank) first, then the
+    tighter spread, then the higher liquidity (unknown counts as lowest), then Kalshi."""
+    b, a, lq = row_book(row)
+    v = pdx._f(row.get(market_col))
+    spread = round(a - b, 9) if _two_sided(b, a) else np.inf
+    return (0 if np.isfinite(v) else 1, spread, -lq if np.isfinite(lq) else np.inf,
+            0 if market_venue(row.get("market_method")) == "kalshi" else 1)
+
+
+def other_venue_flag(row, market_col: str = "market") -> str:
+    """other_venue=<method>:mid=<x>:book=<bid>/<ask>[:blank] for a venue whose row gives way to the kept one."""
+    b, a, _ = row_book(row)
+    mid = f"{0.5 * (b + a):.4g}" if _two_sided(b, a) else "none"
+    blank = "" if np.isfinite(pdx._f(row.get(market_col))) else ":blank"
+    return f"other_venue={_txt(row.get('market_method'))}:mid={mid}:book={b:g}/{a:g}{blank}"
+
+
+def venue_groups(rows: list, keys=("key", "event", "horizon_sessions")) -> list:
+    """Index lists of prediction-market rows that state the same event (same keys) on more than one venue."""
+    g = {}
+    for i, r in enumerate(rows):
+        if market_venue(r.get("market_method")):
+            g.setdefault(tuple(r.get(k) for k in keys), []).append(i)
+    return [ix for ix in g.values() if len({market_venue(rows[i].get("market_method")) for i in ix}) > 1]
+
+
+def dedup_venues(rows: list) -> list:
+    """A10, one market per event: of the rows that state the same (key, event, horizon) on Polymarket and Kalshi, keep
+    the one ranked first by venue_rank and drop the others (the model value is the same number from the same paths);
+    the kept row records each dropped venue's mid and book in its flags (other_venue=...)."""
+    rows = list(rows)
+    drop = set()
+    for ix in venue_groups(rows):
+        order = sorted(ix, key=lambda i: venue_rank(rows[i]))
+        keep, gone = order[0], order[1:]
+        notes = [other_venue_flag(rows[i]) for i in gone]
+        rows[keep] = dict(rows[keep], flags=_join(_txt(rows[keep].get("flags")), *notes))
+        drop.update(gone)
+    return [r for i, r in enumerate(rows) if i not in drop]
+
+
+def _join(*parts) -> str:
+    return ";".join(x for x in parts if x)
+
+
+def pressure_market_clean(rows) -> pd.DataFrame:
+    """A10 sensitivity for logged pressure rows (informational: no logged file is rewritten, and rows keep being scored
+    under the rule they were logged with). Re-applies the A10 market rule to each row that has a market value:
+      * prediction-market rows (market_method polymarket_* / kalshi_*): the book in the row's detail must be two-sided
+        (bid > 0, ask < 1) and at most 0.10 wide (pdx.market_mid); Polymarket rows below $500 of liquidity are blank;
+        a row logged without its liquidity (every row before A10) keeps its value with the note liquidity_unknown;
+        a row whose detail holds no book (the Oracle row before A10) cannot be checked: clean_unchecked:book_not_in_row;
+      * an interpolated value (polymarket_logit_interp) is blank: interpolated;
+      * option-implied values (rnfhs and the C9 product) are not prediction-market quotes and are kept;
+      * then one venue per event (dedup_venues' order, per run): the other venues' rows leave the clean set.
+    Returns a copy with market_clean, gap_clean, clean_keep (row in the clean comparison) and clean_flags."""
+    df = (rows if isinstance(rows, pd.DataFrame) else pd.DataFrame(list(rows))).copy().reset_index(drop=True)
+    mc, cf = [], []
+    for r in df.to_dict("records"):
+        v = pdx._f(r.get("market"))
+        meth = _txt(r.get("market_method"))
+        ven = market_venue(meth)
+        if not np.isfinite(v):
+            mc.append(np.nan)
+            cf.append("")
+        elif "interp" in meth:
+            mc.append(np.nan)
+            cf.append(f"pm_blank:interpolated;pm_interp={v:.4g}")
+        elif ven:
+            b, a, lq = row_book(r)
+            if not _BOOK_RE.search(_txt(r.get("detail"))):
+                mc.append(np.nan)
+                cf.append("clean_unchecked:book_not_in_row")
+                continue
+            gate = ven == "polymarket" and np.isfinite(lq)
+            p, fl = pdx.market_mid(b, a, liquidity=lq if gate else None, min_liq=pdx.PM_MIN_LIQ if gate else None)
+            note = "liquidity_unknown" if ven == "polymarket" and not np.isfinite(lq) else ""
+            mc.append(p)
+            cf.append(";".join(x for x in (fl, note) if x))
+        else:
+            mc.append(v)
+            cf.append("")
+    df["market_clean"] = mc
+    df["clean_flags"] = cf
+    df["clean_keep"] = np.isfinite(df["market_clean"].astype(float))
+    recs = df.to_dict("records")
+    keys = ("run", "key", "event", "horizon_sessions") if "run" in df else ("key", "event", "horizon_sessions")
+    for ix in venue_groups(recs, keys):
+        order = sorted(ix, key=lambda i: venue_rank(recs[i], "market_clean"))
+        keep, gone = order[0], order[1:]
+        kept_as = f"duplicate_venue:kept={_txt(recs[keep].get('market_method'))}"
+        for i in gone:
+            df.loc[i, "clean_keep"] = False
+            df.loc[i, "clean_flags"] = _join(df.loc[i, "clean_flags"], kept_as)
+        notes = [other_venue_flag(recs[i], "market_clean") for i in gone]
+        df.loc[keep, "clean_flags"] = _join(df.loc[keep, "clean_flags"], *notes)
+    df["gap_clean"] = df["model"].astype(float) - df["market_clean"].astype(float)
+    return df
 
 
 # =================================================================== SPY (C9): P from B1/K1, Q from SPY options
@@ -473,7 +645,8 @@ def spy_block(t0: pd.Timestamp, run: str, run_id: str, fut: pd.DatetimeIndex, n_
     sk = simlive.simulate(bp, np.zeros(n_paths, int), vp.kind, vp, w, s2, q, ratio, np.array([mu_p]), np.array([H]),
                           np.random.default_rng([SEED, seed_day, run_code, 32]), up=1e9, dn=1e-9, keep_path=H,
                           s2_cap=cap)
-    out["K1"] = {"close": S0 * sk["path"]["close"]}
+    # A10 (PS-4): K1's own simulated session lows (no new draws) for the December-low ladder's challenger column
+    out["K1"] = {"close": S0 * sk["path"]["close"], "low": S0 * sk["path"]["low"]}
     # Q from SPY's options
     try:
         pacer = chains.Pacer(spacing=1.0)
@@ -513,12 +686,14 @@ def spy_block(t0: pd.Timestamp, run: str, run_id: str, fut: pd.DatetimeIndex, n_
                               up=1e9, dn=1e-9, kappa=kap, keep_path=H, s2_cap=st["cap"], lv=(lv[:, 0], lv[:, 1]),
                               split=True)
         cq = S_q * sq["path"]["close"]
+        lq = S_q * sq["path"]["low"]          # A10 (SB-1): the same Q paths' session lows (no new draws, no new fit)
         div_q = 1.0
         if k_ex < H:
             cq[:, k_ex:] *= (1 - d_frac)
+            lq[:, k_ex:] *= (1 - d_frac)
             div_q = 1 - d_frac
         gate = live.q_gate(qstats[0], S_impl, S0)
-        out["Q"] = {"close": cq, "S_impl": S_impl, "S_q": S_q, "mu_q": mu_q, "carry_src": carry_src,
+        out["Q"] = {"close": cq, "low": lq, "S_impl": S_impl, "S_q": S_q, "mu_q": mu_q, "carry_src": carry_src,
                     "div": {k: v for k, v in dv.items() if k != "g"}, "gate": gate, "stats": {k: v for k, v in qstats[0].items()
                     if k != "fit_table"}, "kappa": [float(x) for x in kint[0]], "lv": [float(x) for x in lv[0]],
                     "expiries": [f"{e.expiry:%Y-%m-%d}" for _, e in pre], "quote_time": f"{tq:%Y-%m-%d %H:%M}",
@@ -526,16 +701,52 @@ def spy_block(t0: pd.Timestamp, run: str, run_id: str, fut: pd.DatetimeIndex, n_
                     "lv_at_bound": bool(np.any(np.isclose(lv[0], qfhs.LV_BOUNDS[0])) or np.any(np.isclose(lv[0], qfhs.LV_BOUNDS[1])))}
     except Exception as ex:
         out["flags"].append(f"spy_q_error:{type(ex).__name__}:{str(ex)[:100]}")
-    # SPY's dividend: P paths are total-return; the C9 line is on the unadjusted close (nothing to drop once the
-    # ex-date is on or before t0: S0 is then ex-dividend)
+    p_dividend(out, t0, fut, H, S0)
+    return out
+
+
+def p_dividend(out: dict, t0: pd.Timestamp, fut: pd.DatetimeIndex, H: int, S0: float) -> dict:
+    """SPY's dividend on the P paths (in place): they are total-return and the C9 line is on the unadjusted close, so
+    the closes from the ex-date on drop by the amount (B1's opens too, and from A10 K1's session lows: the ex-date
+    session opens ex-dividend); nothing drops once the ex-date is on or before t0 (S0 is then ex-dividend)."""
     k_ex = div_k_ex(t0, fut, H)
     if k_ex < H:
         f = 1.0 - SPY_DIV["amount"] / S0
         for m in ("B1", "K1"):
             out[m]["close"][:, k_ex:] *= f
         out["B1"]["open"][:, k_ex:] *= f
+        if "low" in out["K1"]:
+            out["K1"]["low"][:, k_ex:] *= f
         out["div_applied"] = {"session_index": k_ex, "amount": SPY_DIV["amount"]}
     return out
+
+
+def spy_ladder_rows(base: dict, sp: dict, lad: pd.DataFrame, fut: pd.DatetimeIndex, end_mkt: pd.Timestamp,
+                    S0: float) -> list:
+    """Rows of Polymarket's SPY December-low ladder (regular-hours 1-min lows through end_mkt): the model is B1 with
+    Brownian-bridge lows; `other` is K1 with its own simulated session lows (K1_lows_challenger, A10 PS-4); when the
+    Q gate is clean, flag q_options_touch=<p> gives SPY's options' odds of the same touch from the Q engine's session
+    lows (A10 SB-1; never a reflection proxy). Rungs below 0.75 S0 are skipped."""
+    rows = []
+    nd = int((fut <= end_mkt).sum())
+    o = sp["B1"]["open"][:, :nd]
+    c = sp["B1"]["close"][:, :nd]
+    var = sp["B1"]["sd"] ** 2
+    q_ok = "Q" in sp and not sp["Q"].get("gate") and "low" in sp["Q"]
+    for r in lad.itertuples():
+        if not np.isfinite(r.K) or r.K < 0.75 * S0:
+            continue
+        pt = bridge_touch_down(o, c, r.K, var)
+        p_touch = float(1 - np.prod(1 - pt, axis=1).mean())
+        p_k1 = float((sp["K1"]["low"][:, :nd] <= r.K).any(1).mean())
+        qf_ = [f"q_options_touch={float((sp['Q']['low'][:, :nd] <= r.K).any(1).mean()):.3f}"] if q_ok else []
+        rows.append(_row(base, "spy", f"touch_le_{r.K:.0f}_by_{end_mkt:%Y-%m-%d}", nd, p_touch, market=r.p,
+                         other=p_k1, other_name="K1_lows_challenger",
+                         engine="B1_bridge", method="polymarket_1456698", S0=S0, end=end_mkt,
+                         flags=";".join(x for x in (r.flag, "spy_close_from_intraday" if "close_from_intraday"
+                                        in sp["flags"] else "", *qf_) if isinstance(x, str) and x),
+                         detail=f"regular-hours low; yes bid/ask {r.bid}/{r.ask}"))
+    return rows
 
 
 def bridge_touch_down(o: np.ndarray, c: np.ndarray, K: float, var: float) -> np.ndarray:
@@ -577,7 +788,9 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
     rng = np.random.default_rng([SEED, int(t0.strftime("%Y%m%d")), 1 if run == "am" else 2])
     man = {"engine": ENGINE, "fit_end": f"{FIT_END:%Y-%m-%d}", "lines": LINES, "flags": [], "inputs": {}}
     base = {"run": run_id, "origin": f"{t0:%Y-%m-%d}", "asof_ny": f"{now:%Y-%m-%d %H:%M}",
-            "model_version": f"{ENGINE}|rates,oas=rw63fhs|vixratio=ar1garch_fhs(other=kernel)|spy:P=K1(other=B1),Q=rnfhs|credit=judgment+copula"}
+            "model_version": f"{ENGINE}|rates,oas=rw63fhs|vixratio=ar1garch_fhs(other=kernel)|spy:P=K1(other=B1),Q=rnfhs|"
+                             f"spy_ladder:P=B1_bridge(other=K1_lows)|credit=judgment+copula|market=A6(mid,spread<=0.10,"
+                             f"pm_liq>=500,no_last,no_interp,one_venue)"}
     rows = []
     Hm = max(HS)
     end_mkt = MARKET_END
@@ -591,6 +804,7 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
     d2 = (y2.diff() * 100).dropna()
     pool2 = rw_pool(d2, "2016-01-01", FIT_END)
     sig2 = float(np.sqrt(np.mean(d2.to_numpy()[-63:] ** 2)))
+    rr2 = rms_ratio_text(d2)          # A10 (PS-3): the 63-session RMS against the 252-session RMS, in every 2y row
     n_mk = sessions_to(a2, end_mkt) if t0 < end_mkt else 0
     win2, lag2 = anchor_window(a2, t0, max(Hm, n_mk))
     P2 = y2.iloc[-1] + rw_paths(sig2, pool2, len(win2), n_paths, rng) / 100.0
@@ -612,10 +826,10 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
         end = win2[L - 1]
         rows.append(_row(base, "ust2y_par", f"touch_ge_{LINES['ust2y']:.2f}", h, hit[:, lag2:].any(1).mean(), engine="rw63fhs",
                          S0=float(y2.iloc[-1]), end=end, flags=fl2,
-                         detail=f"official par 2y {y2.iloc[-1]:.2f} on {a2:%Y-%m-%d}; sigma {sig2:.2f}bp/session"))
+                         detail=f"official par 2y {y2.iloc[-1]:.2f} on {a2:%Y-%m-%d}; sigma {sig2:.2f}bp/session; {rr2}"))
         rows.append(_row(base, "ust2y_par", "c4_on", h, c4[:, lag2:].any(1).mean(), engine="rw63fhs", S0=float(y2.iloc[-1]),
                          end=end, flags=fl2, detail="C4 = 2y up >= 50bp over 63 sessions; next lines " +
-                         ",".join(f"{b + 0.5:.2f}" for b in bases[lag2:lag2 + 5] if np.isfinite(b))))
+                         ",".join(f"{b + 0.5:.2f}" for b in bases[lag2:lag2 + 5] if np.isfinite(b)) + f"; {rr2}"))
         man["inputs"].setdefault("c4_on_paths", {})[h] = c4[:, lag2:].any(1)
     if n_mk:
         lad = poly_ladder(mk.get("pm_2y_high", []), "up")
@@ -625,20 +839,24 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
         for r in lad.itertuples():
             rows.append(_row(base, "ust2y_par", f"touch_ge_{r.K:.2f}_by_{end_mkt:%Y-%m-%d}", Lm - lag2, (mx >= r.K - 1e-9).mean(),
                              market=r.p, engine="rw63fhs", method="polymarket_1116514", S0=float(y2.iloc[-1]), end=end_mkt,
-                             flags=";".join(x for x in (fl2, r.flag) if x), detail=f"yes bid/ask {r.bid}/{r.ask}"))
+                             flags=";".join(x for x in (fl2, r.flag) if x), detail=f"yes bid/ask {r.bid}/{r.ask}; {rr2}"))
         for r in kl.itertuples():
             rows.append(_row(base, "ust2y_par", f"touch_ge_{r.K:.2f}_by_{end_mkt:%Y-%m-%d}", Lm - lag2, (mx >= r.K - 1e-9).mean(),
                              market=r.p, engine="rw63fhs", method="kalshi_KX2YRDIRHM", S0=float(y2.iloc[-1]), end=end_mkt,
-                             flags=";".join(x for x in (fl2, r.flag) if x), detail=f"yes bid/ask {r.bid}/{r.ask}"))
-        if len(lad) >= 2:
-            lo = lad[lad.K <= LINES["ust2y"]].tail(1)
-            hi = lad[lad.K >= LINES["ust2y"]].head(1)
+                             flags=";".join(x for x in (fl2, r.flag) if x), detail=f"yes bid/ask {r.bid}/{r.ask}; {rr2}"))
+        # LINES["ust2y"] between two rungs: A10 interpolates only rungs that have a market value, and the result is
+        # not a quote, so the market cell stays blank and the value is kept in the flags (pm_interp=...)
+        lq = lad[np.isfinite(lad.p.astype(float))] if len(lad) else lad
+        if len(lq) >= 2:
+            lo = lq[lq.K <= LINES["ust2y"]].tail(1)
+            hi = lq[lq.K >= LINES["ust2y"]].head(1)
             if len(lo) and len(hi) and float(hi.K.iloc[0]) > float(lo.K.iloc[0]):
                 pm = logit_interp(float(lo.p.iloc[0]), float(hi.p.iloc[0]), float(lo.K.iloc[0]), float(hi.K.iloc[0]), LINES["ust2y"])
                 rows.append(_row(base, "ust2y_par", f"touch_ge_{LINES['ust2y']:.2f}_by_{end_mkt:%Y-%m-%d}", Lm - lag2,
-                                 (mx >= LINES["ust2y"] - 1e-9).mean(), market=pm, engine="rw63fhs",
-                                 method="polymarket_logit_interp", S0=float(y2.iloc[-1]), end=end_mkt, flags=fl2,
-                                 detail=f"interpolated between {float(lo.K.iloc[0]):.2f} and {float(hi.K.iloc[0]):.2f}"))
+                                 (mx >= LINES["ust2y"] - 1e-9).mean(), market=np.nan, engine="rw63fhs",
+                                 method="polymarket_logit_interp", S0=float(y2.iloc[-1]), end=end_mkt,
+                                 flags=";".join(x for x in (fl2, "pm_blank:interpolated", f"pm_interp={pm:.4g}") if x),
+                                 detail=f"interpolated between {float(lo.K.iloc[0]):.2f} and {float(hi.K.iloc[0]):.2f}; {rr2}"))
 
     # ---------------- 30-year (^TYX line and rolling rule; par rows for the markets)
     y = pdx.yahoo()
@@ -657,6 +875,7 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
     dt = (tyx.diff() * 100).dropna()
     poolt = rw_pool(dt, "2016-01-01", FIT_END)
     sigt = float(np.sqrt(np.mean(dt.to_numpy()[-63:] ** 2)))
+    rrt = rms_ratio_text(dt)
     wint, lagt = anchor_window(at, t0, Hm)
     PT = tyx.iloc[-1] + rw_paths(sigt, poolt, len(wint), n_paths, rng) / 100.0
     th = tyx.to_numpy()
@@ -670,16 +889,17 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
         shock = (PT[:, :L] >= LINES["shock30_floor"]) & (PT[:, :L] > prior_hi)
         rows.append(_row(base, "ust30y_tyx", f"close_gt_{LINES['ust30y_tyx']:.3f}", h, hit.mean(), engine="rw63fhs",
                          S0=float(tyx.iloc[-1]), end=wint[L - 1], flags=flt,
-                         detail=f"^TYX {tyx.iloc[-1]:.3f} on {at:%Y-%m-%d}; sigma {sigt:.2f}bp/session"))
+                         detail=f"^TYX {tyx.iloc[-1]:.3f} on {at:%Y-%m-%d}; sigma {sigt:.2f}bp/session; {rrt}"))
         rows.append(_row(base, "ust30y_tyx", "shock_rule", h, shock[:, lagt:].any(1).mean(), engine="rw63fhs",
                          S0=float(tyx.iloc[-1]), end=wint[L - 1], flags=flt,
-                         detail=f"close >= 5.00 and above the prior 20-session closing high (now {th[-W:].max():.3f})"))
+                         detail=f"close >= 5.00 and above the prior 20-session closing high (now {th[-W:].max():.3f}); {rrt}"))
     if n_mk:
         y30 = pdx.par_series("30 Yr", start="2005-01-01").dropna()
         y30 = y30[y30.index <= t0]
         a30 = y30.index[-1]
         d30 = (y30.diff() * 100).dropna()
         sig30 = float(np.sqrt(np.mean(d30.to_numpy()[-63:] ** 2)))
+        rr30 = rms_ratio_text(d30)
         n30 = sessions_to(a30, end_mkt)
         P30 = y30.iloc[-1] + rw_paths(sig30, rw_pool(d30, "2016-01-01", FIT_END), n30, n_paths, rng) / 100.0
         mx30 = P30.max(1)
@@ -692,7 +912,7 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
                 rows.append(_row(base, "ust30y_par", f"touch_ge_{r.K:.2f}_by_{end_mkt:%Y-%m-%d}", n30 - lag30,
                                  (mx30 >= r.K - 1e-9).mean(), market=r.p, engine="rw63fhs", method=src,
                                  S0=float(y30.iloc[-1]), end=end_mkt, flags=";".join(x for x in (f"anchor_lag:{lag30}" if lag30 else "", r.flag) if x),
-                                 detail=f"official par 30y {y30.iloc[-1]:.2f} on {a30:%Y-%m-%d}; yes bid/ask {r.bid}/{r.ask}"))
+                                 detail=f"official par 30y {y30.iloc[-1]:.2f} on {a30:%Y-%m-%d}; yes bid/ask {r.bid}/{r.ask}; {rr30}"))
 
     # ---------------- VIX / VIX3M
     v, v3 = pdx.cboe("VIX"), pdx.cboe("VIX3M")
@@ -775,27 +995,34 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
                          detail=f"BB and BBB both wider than 21 sessions earlier on {f_bb:.2f} of days with HY up >= 16% over 21 sessions"))
 
     # ---------------- credit events (judgmental) and the second break
+    # A10 (R4): these rows carry their window end (the h-th session after t0, PRESSURE.md section 1) like every other
+    # row; it was blank, so the scorer could not resolve them
+    win_c = sessions_after(t0, max(HS))
     for k_, cfg in CREDIT_JUDGMENT.items():
         for h in HS:
             rows.append(_row(base, "credit", k_, h, cfg["p"][h], engine="judgment", flags="judgmental",
-                             detail=f"{cfg['label']}: {cfg['why']}"))
+                             detail=f"{cfg['label']}: {cfg['why']}", end=win_c[h - 1]))
     for h in HS:
         ps = [CREDIT_JUDGMENT[k]["p"][h] for k in CREDIT_JUDGMENT] + [p_ev5[h]]
         ind = 1 - np.prod([1 - p for p in ps])
         rows.append(_row(base, "credit", "second_break", h, union_copula(ps), other=ind, other_name="independence_upper_bound",
-                         engine=f"copula(rho={COPULA_RHO})", flags="judgmental_inputs",
+                         engine=f"copula(rho={COPULA_RHO})", flags="judgmental_inputs", end=win_c[h - 1],
                          detail="1 of 5 events counted (Nscale/Anthropic pause, 12-09); needs one of events 1, 2, 4, 5 "
                                 "(a second instance of event 3 is not counted as a second event)"))
     if n_mk:
         lad = mk.get("pm_orcl_junk", [])
         pm_or = np.nan
-        fl = "no_quote"
+        fl = "pm_blank:no_quote"
+        book = ""
         for m in lad if isinstance(lad, list) else []:
             if "December" in str(m.get("group")) and not m.get("closed"):
-                pm_or, fl = pdx.market_mid(m.get("bid", np.nan), m.get("ask", np.nan), m.get("last", np.nan))
+                pm_or, fl = pdx.market_mid(m.get("bid", np.nan), m.get("ask", np.nan), m.get("last", np.nan),
+                                           liquidity=m.get("liquidity"), min_liq=pdx.PM_MIN_LIQ)
+                fl = ";".join(x for x in (fl, liq_flag("polymarket", m.get("liquidity"))) if x)
+                book = f"; yes bid/ask {m.get('bid')}/{m.get('ask')}"    # A10: the book stays in the row
         rows.append(_row(base, "credit", f"oracle_one_junk_by_{end_mkt:%Y-%m-%d}", n_mk, ORACLE_ONE_JUNK["p_dec31"],
                          market=pm_or, engine="judgment", method="polymarket_1219847", flags=";".join(x for x in ("judgmental", fl) if x),
-                         detail=ORACLE_ONE_JUNK["why"], end=end_mkt))
+                         detail=ORACLE_ONE_JUNK["why"] + book, end=end_mkt))
 
     # ---------------- C9 (SPY) and the SPY touch ladder
     sp = None
@@ -810,7 +1037,7 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
     if sp is not None:
         man["spy"] = {k: v_ for k, v_ in sp.items() if k not in ("B1", "K1", "Q")}
         if "Q" in sp:
-            man["spy"]["Q"] = {k: v_ for k, v_ in sp["Q"].items() if k not in ("close", "cv")}
+            man["spy"]["Q"] = {k: v_ for k, v_ in sp["Q"].items() if k not in ("close", "low", "cv")}
         S0 = sp["S0"]
         spy_c = pdx.ywide(y, "close")["SPY"].dropna()
         spy_c = spy_c[spy_c.index < t0]
@@ -859,22 +1086,11 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
                              detail=(f"gauge replica {g_now:.1f} ({gdate:%Y-%m-%d}); P(gauge<20 at a close <= line | close <= line) "
                                      f"{gf.get('factor', np.nan):.3f} from {gf.get('episodes', 0)} episodes ({gf.get('episode_misses', 0)} misses); "
                                      f"P(C4 on within h) {p_c4:.3f}") if G is not None else "gauge unavailable: factor 1"))
-        # Polymarket SPY touch ladder (regular-hours 1-min lows, through 12-31) vs B1 with bridge lows
+        # Polymarket SPY touch ladder (regular-hours 1-min lows, through 12-31): B1 with bridge lows; K1's own lows
+        # in `other`; SPY's options in the flags (A10)
         if n_mk and isinstance(mk.get("pm_spy_dec"), list):
-            nd = int((fut <= end_mkt).sum())
-            o = sp["B1"]["open"][:, :nd]
-            c = sp["B1"]["close"][:, :nd]
-            var = sp["B1"]["sd"] ** 2
-            for r in poly_ladder(mk["pm_spy_dec"], "down").itertuples():
-                if not np.isfinite(r.K) or r.K < 0.75 * S0:
-                    continue
-                pt = bridge_touch_down(o, c, r.K, var)
-                p_touch = float(1 - np.prod(1 - pt, axis=1).mean())
-                rows.append(_row(base, "spy", f"touch_le_{r.K:.0f}_by_{end_mkt:%Y-%m-%d}", nd, p_touch, market=r.p,
-                                 engine="B1_bridge", method="polymarket_1456698", S0=S0, end=end_mkt,
-                                 flags=";".join(x for x in (r.flag, "spy_close_from_intraday" if "close_from_intraday"
-                                                in sp["flags"] else "") if isinstance(x, str) and x),
-                                 detail=f"regular-hours low; yes bid/ask {r.bid}/{r.ask}"))
+            rows += spy_ladder_rows(base, sp, poly_ladder(mk["pm_spy_dec"], "down"), fut, end_mkt, S0)
+    rows = dedup_venues(rows)     # A10: one market per event (an event quoted on both venues keeps one row)
     df = pd.DataFrame(rows)
     for k in ("c4_on_paths",):
         man["inputs"].pop(k, None)

@@ -58,8 +58,8 @@ RAW = ROOT / "data" / "raw" / "edge"
 EV_DIR = RAW / "events"
 RESULTS = Path(__file__).resolve().parent / "results"
 NY = livedata.NY
-ENGINE = "edge-events-1.4"
-MODEL_VERSION = ("events-1.3|move=mix(k0=60,z=r/sd252^(1-b)sd63^b)+boot(gjr,comp)|Q=SVI(lee1.9,bfly-pen,in-quotes,live-2sided,close-basis)|"
+ENGINE = "edge-events-1.5"
+MODEL_VERSION = ("events-1.5|move=mix(k0=60,z=r/sd252^g1(sd63/sd252)^g2)+boot(gjr,comp)|other=P0(z=r/sd252^(1-b)sd63^b)|Q=SVI(lee1.9,bfly-pen,in-quotes,live-2sided,close-basis)|"
                  "beat=BB-EB(rh-centred)|mu=t(lnG/C)+gm-reg+2part,realtime-widened|tgtx=2part")
 WINDOW = 45                     # sessions after the origin that define "inside a hold"
 FIT_END = data.FIT_END          # 2026-11-27: last date of every estimation sample
@@ -114,8 +114,10 @@ NO_SCORE_WHY = {
     "threshold_not_fixed": "no consensus value was fetched at this run, so the threshold is not fixed",
     "secondary_duplicate": "a second model of the same event as eps_beat_consensus (the primary row)",
     "undated_assumption": "the readout is undated: a timing assumption on an estimated prelim date, no named source",
+    "decomposition": "a split of the window forecast into its event-day and non-event parts (A10), for reading only",
 }
 COLS =["origin", "asof_ny", "section", "key", "event", "horizon_sessions", "exit_day", "model", "market", "gap",
+        "other", "other_name",
         "unit", "model_engine", "market_method", "model_version", "flags", "maps_to", "note"]
 
 # ------------------------------------------------------------------ sourced inputs (facts_events.md, 2026-12-11)
@@ -199,6 +201,13 @@ REV_SURPRISE_SD = 0.03          # assumed revenue-surprise sd (relative) for str
 REV_SD_NAME = {                 # name-specific scale: the company's own revenue-guide half-range relative to its midpoint
     "ORCL": (0.015, "Oracle FQ2-27 guide +30% to +34% y/y on $16.058B (Sept-10-2026 release via valueaddvc.com "
                     "2026-12-07; facts_events.md 3.2): half-range 2pp of growth = 1.5% of the $21.20B midpoint"),
+}
+# The company's own revenue guide for the quarter a Kalshi revenue ladder resolves on (A10, EV-6). Shown in the
+# ladder rows' note only: the base-rate normal does not use it. (report date, prior-year quarter revenue, guided y/y
+# growth low, high, source)
+REV_GUIDE = {
+    "ORCL": ("2026-12-14", 16.058e9, 0.30, 0.34, "Oracle FQ2-27 guide +30% to +34% y/y on $16.058B (Sept-10-2026 "
+             "release via valueaddvc.com 2026-12-07; facts_events.md 3.2)"),
 }
 OTHER_EVENTS = [  # dated company / industry items from facts_events.md 3.4 (listed, not modelled)
     ("TSM", "2027-01-08", "TSMC December-2026 monthly revenue (6-K); last year's pattern -> Jan 8-11, UNVERIFIED",
@@ -920,6 +929,41 @@ def apply_beta(z: pd.DataFrame, beta: float) -> pd.DataFrame:
     return z
 
 
+def fit_scale_c1(z: pd.DataFrame) -> tuple[float, float]:
+    """Amendment A10 (C1): pooled elasticities of the reaction size on the long-run daily sd and on the short- vs
+    long-run ratio: OLS of log|r| on (1, log sd252, log(sd63/sd252)) over the given reactions, each clipped to
+    [0, 1]. The 1.4 scale (P0) fixed the first elasticity at 1; on universe reactions 2022-01..2025-12 the pooled
+    OLS coefficient on log sd252 is 0.615 (n 2,013; simple slope 0.599; within names 0.08), and P0 over-forecast
+    E|r| for high-vol names (2024-25 walk-forward: high-scale tercile 1.36x realized). C1 was chosen on 2024-2025
+    by a rule written before it was scored (A10; research/edge/results/rule_c1_written_first.md, evaluation in
+    evalscale_c1.py and results/events_scale_c1.txt)."""
+    X = np.column_stack([np.ones(len(z)), np.log(z["sdl"]), np.log(z["sd"] / z["sdl"])])
+    b = np.linalg.lstsq(X, np.log(np.abs(z["r"]) + 1e-4), rcond=None)[0]
+    return float(np.clip(b[1], 0.0, 1.0)), float(np.clip(b[2], 0.0, 1.0))
+
+
+def apply_scale_c1(z: pd.DataFrame, g1: float, g2: float) -> pd.DataFrame:
+    z = z.copy()
+    z["s"] = np.exp(g1 * np.log(z["sdl"]) + g2 * np.log(z["sd"] / z["sdl"]))
+    z["z"] = z["r"] / z["s"]
+    return z
+
+
+def scale_now(sd_now: float, sdl_now: float, sc: dict) -> float:
+    """The reaction scale at the base session: C1 {kind c1, g1, g2} (production, A10) or P0 {kind p0, beta}."""
+    if sc.get("kind") == "c1":
+        return math.exp(sc["g1"] * math.log(sdl_now) + sc["g2"] * math.log(sd_now / sdl_now))
+    return math.exp((1 - sc["beta"]) * math.log(sdl_now) + sc["beta"] * math.log(sd_now))
+
+
+def scale_text(sc: dict, beta: float) -> str:
+    """The reaction scale in use, for the shrink_w note (A10): C1's (g1, g2) and P0's beta, each named."""
+    if sc.get("kind") == "c1":
+        return (f"reaction scale C1 (production): s = sd252^g1 (sd63/sd252)^g2 with g1={sc['g1']:.3f}, "
+                f"g2={sc['g2']:.3f}; challenger P0 (in `other`): s = sd252^(1-beta) sd63^beta with beta={beta:.3f}")
+    return f"reaction scale P0: s = sd252^(1-beta) sd63^beta with vol elasticity beta={sc.get('beta', beta):.3f}"
+
+
 def gjr_persistence() -> float:
     """a + g/2 + b of the production GJR fit (research/edge/results/prod_gjr.json, fit 2022-01-03..2026-11-27)."""
     try:
@@ -1285,7 +1329,7 @@ def date_unfixed(flags) -> bool:
 
 
 def row(ctx, section, key, event, model, market=None, unit="prob", engine="", method="none", flags="", note="",
-        exit_day=None, maps_to="", resolves="", no_score=()):
+        exit_day=None, maps_to="", resolves="", no_score=(), other=None, other_name=""):
     """One tidy row; horizon_sessions is always derived from exit_day (sessions after the base session through
     it), so the two columns cannot disagree. Every forecast row states how it resolves (named public source,
     tie / rounding rule) in its note ('resolves: ...'). A probability of an undecided event is published inside
@@ -1313,7 +1357,8 @@ def row(ctx, section, key, event, model, market=None, unit="prob", engine="", me
     hz = sessions_to(ctx, exit_day) if exit_day is not None else None
     return {"origin": f"{ctx['origin']:%Y-%m-%d}", "asof_ny": ctx["asof"], "section": section, "key": key,
             "event": event, "horizon_sessions": hz, "exit_day": f"{pd.Timestamp(exit_day):%Y-%m-%d}" if exit_day is not None else "",
-            "model": m, "market": k, "gap": (m - k) if (m is not None and k is not None) else None, "unit": unit,
+            "model": m, "market": k, "gap": (m - k) if (m is not None and k is not None) else None,
+            "other": num(other), "other_name": other_name if num(other) is not None else "", "unit": unit,
             "model_engine": engine, "market_method": method, "model_version": MODEL_VERSION, "flags": fl,
             "maps_to": maps_to, "note": note}
 
@@ -1380,7 +1425,8 @@ def move_rows(ctx, ev: dict, out: list):
     zp = ZPred(own, ctx["zpool"], eb["w"], ctx["zpool_grid"])
     rng = np.random.default_rng(SEED + sum(map(ord, key)))
     beta, phi = ctx["beta"], ctx["phi"]
-    s_ev = math.exp((1 - beta) * math.log(sdl_now) + beta * math.log(sd_now))   # reaction scale now
+    sc = ctx.get("scale") or {"kind": "p0", "beta": beta}
+    s_ev = scale_now(sd_now, sdl_now, sc)            # reaction scale now (A10: C1 in production)
     e_name = ctx["e_per"].get(nm)
     e_src = "own"
     if e_name is None or len(e_name) < 250:
@@ -1393,8 +1439,18 @@ def move_rows(ctx, ev: dict, out: list):
     qm = {q: float(np.quantile(R, q)) for q in QS}
     absR = float(np.abs(R).mean())
     abs_ev = float(np.abs(np.expm1(x_ev)).mean())
+    # A10 challenger: the 1.4 reaction scale (P0) with the same seed and non-event machinery, in `other`
+    q0, absR0, p0 = {q: None for q in QS}, None, ctx.get("p0")
+    if p0 is not None:
+        zp0 = ZPred(p0["zown"].get(nm), p0["zpool"], p0["live_w"].get(nm, {"w": 0.0})["w"], p0["zpool_grid"])
+        rng0 = np.random.default_rng(SEED + sum(map(ord, key)))
+        xe0, xn0, c0_ = window_draws(rng0, zp0, scale_now(sd_now, sdl_now, p0["scale"]), sig_j, e_name, N_SIM,
+                                     unit_e=(WINDOW_VARIANT == "unit"))
+        R0 = np.expm1(window_logret(WINDOW_VARIANT, xe0, xn0, c0_, nW, ctx["r_f"] + ERP))
+        q0, absR0 = {q: float(np.quantile(R0, q)) for q in QS}, float(np.abs(R0).mean())
     if stale is not None:              # the model would start from an older close than the declared base session
         qm, absR, abs_ev = {q: None for q in QS}, None, None
+        q0, absR0 = {q: None for q in QS}, None
     mk = ev.get("mkt")
     mflags = list(fl) + [f"e_{e_src}"]
     if mk is not None:
@@ -1448,27 +1504,63 @@ def move_rows(ctx, ev: dict, out: list):
                       "(an extrapolated number, methods B6)")
         out.append(row(ctx, "events.move", key, f"R_q{int(q * 100):02d}", qm[q], mq, unit="return",
                        method=meth if mq is not None else "none", flags=mflags, note=qnote,
-                       resolves=res_R + f"; quantile row: pinball loss at level {q:.2f} (and PIT)", **common))
+                       resolves=res_R + f"; quantile row: pinball loss at level {q:.2f} (and PIT)",
+                       other=q0[q], other_name="P0_scale_1.4", **common))
     e_mk = mk["E_absR"] if (use_q and mk["E_absR"] is not None) else None
     out.append(row(ctx, "events.move", key, "E_absR", absR, e_mk, unit="return",
                    method=meth if e_mk is not None else "none", flags=mflags,
                    note="mean |R| over W; market = E_Q|R| = straddle at K = base close priced off the fitted smile",
-                   resolves="|R| with " + res_R + "; point forecast of |R| (squared error)", **common))
+                   resolves="|R| with " + res_R + "; point forecast of |R| (squared error)",
+                   other=absR0, other_name="P0_scale_1.4", **common))
     st_ok = mk is not None and np.isfinite(mk["straddle"])
     out.append(row(ctx, "events.move", key, "straddle_move", absR, mk["straddle"] if st_ok else None, unit="return",
                    method=f"straddle:{pd.Timestamp(expiry):%Y-%m-%d}" if st_ok else "none",
                    flags=mflags + ["same_model_as:E_absR"],
                    note=(f"model E|R| over W vs (call+put mid at K={mk['K_straddle']:g})/S0, the same window"
                          if st_ok else "no straddle"),
-                   resolves="|R| with " + res_R + "; point forecast of |R| (squared error)", **common))
+                   resolves="|R| with " + res_R + "; point forecast of |R| (squared error)",
+                   other=absR0, other_name="P0_scale_1.4", **common))
     out.append(row(ctx, "events.move", key, "E_abs_event_day", abs_ev, None, unit="return", flags=fl,
                    note=("model mean |reaction-session return|; no market counterpart yet (the straddle also prices "
                          "the window's non-event sessions; compare it with E_absR / straddle_move, not with this)"),
                    exit_day=ev["react"], maps_to=nm, engine="ebmix", no_score="diagnostic"))
+    # A10 decomposition (never scored): which part of W carries the move, next to the market's term structure. The
+    # market's non-event vol is the exits' pre-event ATM IV (the run's wide file: iv_h, else iv_last, iv_front, else
+    # b0_sigma when its expiry is before the event), and its
+    # event sd is sqrt((straddle sqrt(pi/2))^2 - iv^2 (nW - 1)/252), a normal approximation (blank when negative).
+    if stale is None:
+        n_non = max(nW - 1, 0)
+        x_n = x_non - comp + (ctx["r_f"] + ERP) * n_non / 252.0
+        v_ev, v_non = float(np.var(x_ev)), float(np.var(x_non))
+        iv_pre, iv_src = (ctx.get("iv_pre") or {}).get(nm, (None, ""))
+        st_mk = mk["straddle"] if (mk is not None and np.isfinite(mk["straddle"])) else None
+        mk_ev = None
+        if iv_pre is not None and st_mk is not None:
+            v = (st_mk * math.sqrt(math.pi / 2)) ** 2 - iv_pre ** 2 * n_non / 252.0
+            mk_ev = math.sqrt(v) if v > 0 else None
+        dnote = (f"W = {nW} sessions: 1 reaction session + {n_non} non-event sessions; market non-event vol = the "
+                 f"exits' pre-event ATM IV (wide file {iv_src or 'none'}), not the event expiry")
+        out.append(row(ctx, "events.move", key, "E_absR_nonevent_part", float(np.abs(np.expm1(x_n)).mean()), None,
+                       unit="return", flags=fl, note="model mean |R| of the non-event sessions of W alone; " + dnote,
+                       exit_day=expiry, maps_to=nm, engine="boot_gjr", no_score="decomposition"))
+        out.append(row(ctx, "events.move", key, "event_share_of_logvar", v_ev / max(v_ev + v_non, 1e-12), None,
+                       unit="fraction", flags=fl, note="share of the model's window log-variance from the reaction session; "
+                       + dnote, exit_day=expiry, maps_to=nm, engine="ebmix_boot", no_score="decomposition"))
+        out.append(row(ctx, "events.move", key, "nonevent_vol_ann", math.sqrt(v_non / max(n_non, 1) * 252), iv_pre,
+                       unit="level", method=f"exits_wide:{iv_src}" if iv_pre is not None else "none", flags=fl,
+                       note="annualized vol of the model's non-event sessions vs the market's pre-event ATM IV; " + dnote,
+                       exit_day=expiry, maps_to=nm, engine="boot_gjr", no_score="decomposition"))
+        out.append(row(ctx, "events.move", key, "event_sd_log", math.sqrt(v_ev), mk_ev, unit="return",
+                       method="straddle_minus_pre_event_iv" if mk_ev is not None else "none", flags=fl,
+                       note=("sd of the reaction-session log return: model vs the term-structure split of the market, "
+                             "sqrt((straddle sqrt(pi/2))^2 - iv^2 (nW - 1)/252), a normal approximation that also "
+                             "ignores the term-structure shape between the IV's expiry and the event expiry (blank "
+                             "when negative); " + dnote),
+                       exit_day=expiry, maps_to=nm, engine="ebmix", no_score="decomposition"))
     out.append(row(ctx, "events.move", key, "shrink_w", eb["w"], None, unit="level", flags=fl,
                    note=(f"weight on own reactions w = n/(n+{K0_LIVE}) (n={eb['n']}; k0 chosen by walk-forward log "
                          f"score); in-sample DL weight {eb.get('w_dl') if eb.get('w_dl') is None else round(eb['w_dl'], 3)} "
-                         f"(tau2={ctx['eb']['tau2']:.3f}, kappa={ctx['eb']['kappa']:.2f}); vol elasticity beta={ctx['beta']:.3f}"),
+                         f"(tau2={ctx['eb']['tau2']:.3f}, kappa={ctx['eb']['kappa']:.2f}); {scale_text(sc, ctx['beta'])}"),
                    exit_day=ev["react"], maps_to=nm, engine="eb_dl", no_score="model_parameter"))
     out.append(row(ctx, "events.move", key, "ess", eb["ess"], None, unit="level", flags=fl,
                    note=f"effective sample size = n_own + k0 (k0={K0_LIVE} pooled-prior events; pool {ctx['n_pool']} reactions)",
@@ -1486,6 +1578,39 @@ def tukey_clip(s) -> tuple[np.ndarray, int]:
     q1, q3 = np.percentile(s, [25, 75])
     c = np.clip(s, q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1))
     return c, int(np.sum(c != s))
+
+
+def apply_cons_fallback(cons: dict, fallbacks: dict | None = None) -> dict:
+    """Fill each name's missing revenue / EPS consensus from CONS_FALLBACK (sourced, dated values; in place) and
+    record the source (fallback) and, from A10, which fields came from it (fallback_keys), so a ladder row can say
+    when its revenue consensus is an UNVERIFIED fallback (ladder_context)."""
+    for nm, fb in (CONS_FALLBACK if fallbacks is None else fallbacks).items():
+        rec = cons.setdefault(nm, {})
+        if not rec.get("rev") or not rec.get("eps"):
+            filled = [k for k in fb if k != "src" and not rec.get(k)]
+            rec.update({k: fb[k] for k in filled}, fallback=fb["src"], fallback_keys=filled)
+    return cons
+
+
+def ladder_context(nm: str, report: pd.Timestamp, cons: dict, c_rev: float, mu_s: float) -> tuple[list, str]:
+    """A10 (EV-6): flags and note text for a Kalshi revenue-ladder row. The rows keep A6's treatment (scored,
+    low_confidence); they say that the base-rate normal is centred on consensus x (1 + mu) and is not conditioned
+    on the company's guide range (flag not_guide_conditioned), where consensus sits in that range and the model's
+    median, and flag consensus_unverified when the revenue consensus is a fallback source marked UNVERIFIED."""
+    fl = ["not_guide_conditioned"]
+    fb_keys = cons.get("fallback_keys", ["rev"] if cons.get("fallback") else [])
+    if cons.get("fallback") and "rev" in fb_keys and "UNVERIFIED" in str(cons["fallback"]).upper():
+        fl.append("consensus_unverified")
+    med = c_rev * (1 + mu_s)
+    txt = f"model median ${med / 1e9:.3f}B (consensus x (1 + mu), mu = {mu_s:+.4f})"
+    g = REV_GUIDE.get(nm)
+    if g is not None and abs((pd.Timestamp(g[0]) - pd.Timestamp(report)).days) <= 10:
+        lo, hi = g[1] * (1 + g[2]), g[1] * (1 + g[3])
+        txt = (f"consensus ${c_rev / 1e9:.3f}B sits at {(c_rev - lo) / (hi - lo):.2f} of the company's guide range "
+               f"${lo / 1e9:.3f}-{hi / 1e9:.3f}B (midpoint ${(lo + hi) / 2e9:.3f}B; {g[4]}); " + txt)
+    else:
+        txt = "the company's guide range for this quarter is not in the inputs; " + txt
+    return fl, txt + "; not conditioned on the guide range: do not read the gap to the market as edge"
 
 
 def beat_rows(ctx, ev: dict, out: list):
@@ -1594,6 +1719,7 @@ def beat_rows(ctx, ev: dict, out: list):
         sig, sig_src = REV_SD_NAME.get(nm, (REV_SURPRISE_SD, "default assumption"))
         mu_s = sig * float(ndtri(min(max(p_rev, 1e-4), 1 - 1e-4)))
         sig_tag = f"{sig * 100:g}pct"
+        lfl, lnote = ladder_context(nm, ev["report"], cons, c_rev, mu_s)
         for m in kl:
             exp_t = pd.Timestamp(m["expected"]).tz_localize(None) if m.get("expected") else None
             if exp_t is None or abs((exp_t.normalize() - ev["report"]).days) > 10:
@@ -1603,10 +1729,10 @@ def beat_rows(ctx, ev: dict, out: list):
             mid, mfl, mtxt = usable_mid(m["bid"], m["ask"], m["last"])
             out.append(row(ctx, "events.beat", key, f"rev_gt_{m['strike'] / 1e9:.2f}B", pmod, mid,
                            engine=f"bb_prior_normal{sig_tag}", method=f"kalshi:{m['ticker']}" if mid is not None else "none",
-                           flags=rfl + [f"assumed_surprise_sd_{sig_tag}"] + mfl,
+                           flags=rfl + [f"assumed_surprise_sd_{sig_tag}"] + lfl + mfl,
                            note=(f"Kalshi {mtxt}; strike/consensus-1 = {sx:+.4f}; "
                                  f"S = actual/consensus-1 ~ N(mu, {sig:.3f}) with P(S>0) = P(rev beat) = {p_rev:.3f} "
-                                 f"(sd: {sig_src})"),
+                                 f"(sd: {sig_src}); {lnote}"),
                            resolves=(f"per the rules of Kalshi market {m['ticker']}: total revenue above "
                                      f"${m['strike'] / 1e9:.2f}B = Yes, as the contract defines (source and ties as "
                                      "stated in its rules)"),
@@ -1850,20 +1976,46 @@ def regulatory_rows(ctx, out: list):
 # ------------------------------------------------------------------ fit objects (frozen at FIT_END)
 
 def fit_move(st: dict, ev_names: list) -> dict:
-    zf = st["z"][st["z"]["react"] <= FIT_END]
-    uni0 = set(livedata.universe())
-    beta = fit_beta(zf[zf["ticker"].isin(uni0)])
-    zf = apply_beta(zf, beta)
-    zs = {t: g["z"].to_numpy() for t, g in zf.groupby("ticker")}
+    zf0 = st["z"][st["z"]["react"] <= FIT_END]
     uni = set(livedata.universe())
-    pool_z = zf[zf["ticker"].isin(uni)]["z"].to_numpy()
+    beta = fit_beta(zf0[zf0["ticker"].isin(uni)])
+    g1, g2 = fit_scale_c1(zf0[zf0["ticker"].isin(uni)])        # A10: production scale C1
+
+    def mixture(zf):
+        zs = {t: g["z"].to_numpy() for t, g in zf.groupby("ticker")}
+        pool_z = zf[zf["ticker"].isin(uni)]["z"].to_numpy()
+        pool = KDE(pool_z)
+        return zs, pool, pool.cdf(ZPred.GRID), len(pool_z)
+    zs, pool, grid, n_pool = mixture(apply_scale_c1(zf0, g1, g2))
     eb = eb_weights({t: v for t, v in zs.items() if t in uni})
     # live weights: predictive empirical Bayes, w = n/(n + K0_LIVE) (the DL weight is kept for reference)
     live_w = {t: {"n": len(v), "w": live_weight(len(v)), "ess": len(v) + K0_LIVE,
                   "w_dl": eb["per"].get(t, {}).get("w")} for t, v in zs.items()}
-    pool = KDE(pool_z)
-    return {"zown": zs, "zpool": pool, "zpool_grid": pool.cdf(ZPred.GRID), "eb": eb, "n_pool": len(pool_z),
-            "n_events": len(zf), "beta": beta, "live_w": live_w}
+    zs0, pool0, grid0, _ = mixture(apply_beta(zf0, beta))      # A10: the 1.4 scale (P0), logged as the challenger
+    p0 = {"zown": zs0, "zpool": pool0, "zpool_grid": grid0, "scale": {"kind": "p0", "beta": beta},
+          "live_w": {t: {"n": len(v), "w": live_weight(len(v))} for t, v in zs0.items()}}
+    return {"zown": zs, "zpool": pool, "zpool_grid": grid, "eb": eb, "n_pool": n_pool,
+            "n_events": len(zf0), "beta": beta, "live_w": live_w, "scale": {"kind": "c1", "g1": g1, "g2": g2},
+            "p0": p0}
+
+
+def pre_event_iv(wide: pd.DataFrame) -> dict:
+    """A10 decomposition rows: each name's pre-event ATM IV from the exits' wide file of the same run: iv_h, else
+    iv_last, else iv_front, else b0_sigma when b0's expiry is before the event -> {name: (iv, column)}. A name whose
+    exits market is withheld under the pre-registered gate (wide flag q_suppressed, A9) is skipped (EV-1 fix), so
+    its decomposition market cells stay blank with method 'none'."""
+    out = {}
+    for _, r_ in wide.iterrows():
+        if "q_suppressed" in str(r_.get("flags", "")):
+            continue                               # A9: the exits' market for this name is withheld; so is its IV here
+        for c_ in ("iv_h", "iv_last", "iv_front", "b0_sigma"):
+            if c_ == "b0_sigma" and str(r_.get("b0_post_event")).strip().lower() not in ("false", "0", "0.0"):
+                continue                           # b0's expiry prices the event: not a pre-event vol
+            v_ = pd.to_numeric(r_.get(c_), errors="coerce")
+            if np.isfinite(v_) and v_ > 0:
+                out[r_["name"]] = (float(v_), c_)
+                break
+    return out
 
 
 def first_open_day(sf: dict) -> pd.Timestamp:
@@ -1986,9 +2138,18 @@ def run(origin: pd.Timestamp, run_kind: str, out_path: Path, chains_run: str | N
     e_per, e_pool = e_pools(st["e"], FIT_END, names)
     ctx.update(std=st, zown=mv["zown"], zpool=mv["zpool"], zpool_grid=mv["zpool_grid"], eb=mv["eb"], live_w=mv["live_w"],
                e_per=e_per, e_pool=e_pool, beta=mv["beta"], phi=gjr_persistence(), n_pool=mv["n_pool"],
+               scale=mv["scale"], p0=mv["p0"],
                close=(cl.loc[sf["t_b"]].to_dict() if sf["t_b"] in cl.index else {}),   # base-session closes only
                close_any=cl.ffill().iloc[-1].to_dict())                                # spot reference for stale names
     ctx["guide_infl"] = guide_inflation()
+    # A10 decomposition rows: the exits' pre-event ATM IV per name from this run's wide file (live.py runs first)
+    ctx["iv_pre"] = {}
+    wide = Path(str(out_path).replace(".events.csv", ".wide.csv"))
+    if wide.exists() and wide != Path(out_path):
+        try:
+            ctx["iv_pre"] = pre_event_iv(pd.read_csv(wide))
+        except Exception as ex:                    # a diagnostic only: never stops the run
+            log(f"wide file not read for the decomposition rows: {ex!r}")
     ctx["r_f"] = livedata.tbill_rate(sf["t_b"])
     eh = eps_history()
     ehf = eh[eh["report_date"] <= FIT_END]
@@ -2020,10 +2181,7 @@ def run(origin: pd.Timestamp, run_kind: str, out_path: Path, chains_run: str | N
     cpacer = chains.Pacer(spacing=YAHOO_SPACING, max_tries=3, base_sleep=4.0)
     cons = cache.get("consensus.json", lambda: fetch_consensus(pm_names, cpacer, ctx["ysess"]))
     ctx["cons"] = {k: dict(v) for k, v in cons["data"].items()}
-    for nm, fb in CONS_FALLBACK.items():
-        rec = ctx["cons"].setdefault(nm, {})
-        if not rec.get("rev") or not rec.get("eps"):
-            rec.update({k: v for k, v in fb.items() if k != "src" and not rec.get(k)}, fallback=fb["src"])
+    apply_cons_fallback(ctx["cons"])
     kal = cache.get("kalshi.json", lambda: fetch_kalshi(near_names))
     ctx["kalshi"] = kal["data"]
     wh_names = [e for e in events if sf["fut"].searchsorted(e["react"], side="right") <= WHISPER_NEAR + 1
@@ -2109,6 +2267,7 @@ def run(origin: pd.Timestamp, run_kind: str, out_path: Path, chains_run: str | N
                    "fetched": {k: v["fetched_utc"] for k, v in (("polymarket", poly), ("consensus", cons),
                                                                  ("kalshi", kal), ("whisper", whd))}},
         "samples": {"reaction_events_fit": mv["n_events"], "pool_events": mv["n_pool"], "beta_vol_elasticity": mv["beta"],
+                    "reaction_scale_c1": mv["scale"],
                     "gjr_persistence": ctx["phi"],
                     "untimed_reports_dropped": st["untimed"], "eb": {k: v for k, v in mv["eb"].items() if k != "per"},
                     "weights_per_event_name": {e["name"]: mv["live_w"].get(e["name"]) for e in events},

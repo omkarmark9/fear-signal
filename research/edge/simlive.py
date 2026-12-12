@@ -77,9 +77,10 @@ def simulate(bp: BatchPools, j: np.ndarray, kind: str, prm, w: np.ndarray, s2_0:
     up, dn: scalars, or [J] per-name barriers (relative to the path's start of 1).
     s2_cap: optional [J] cap on the simulated variance and long-run component (as in simbatch).
     keep_closes: if > 0, also return closes for sessions 1..keep_closes [n, keep_closes].
-    keep_path: if > 0, also return opens, highs, closes, and the conditional variance (P scale) and long-run
-    component forecast for the next session as of each session's close, for sessions 1..keep_path
-    (option marks along the path).
+    keep_path: if > 0, also return opens, highs, lows, closes, and the conditional variance (P scale) and
+    long-run component forecast for the next session as of each session's close, for sessions 1..keep_path
+    (option marks along the path). The session lows (A10) are computed only for those sessions: no new draws,
+    and every other output is unchanged.
     lv: optional (a [J], b [J]) leverage function for the risk-neutral engine (research/edge/qfhs.py): the
     session's volatility is multiplied by L = exp(a x + b x^2), clipped to [LV_MIN, LV_MAX], with x the path's
     log price relative to its forward (log prev close - k mu_d); the GARCH update uses the return divided by
@@ -116,8 +117,9 @@ def simulate(bp: BatchPools, j: np.ndarray, kind: str, prm, w: np.ndarray, s2_0:
         cpj = checkpoints[j]
         cp = np.full(cpj.shape, np.nan)
     closes = np.empty((n, keep_closes)) if keep_closes else None
-    path = ({"open": np.empty((n, keep_path)), "high": np.empty((n, keep_path)), "close": np.empty((n, keep_path)),
-             "s2": np.empty((n, keep_path)), "q": np.empty((n, keep_path))} if keep_path else None)
+    path = ({"open": np.empty((n, keep_path)), "high": np.empty((n, keep_path)), "low": np.empty((n, keep_path)),
+             "close": np.empty((n, keep_path)), "s2": np.empty((n, keep_path)), "q": np.empty((n, keep_path))}
+            if keep_path else None)
     if lv is not None:
         la, lb = np.asarray(lv[0], float)[j], np.asarray(lv[1], float)[j]
     for k in range(H):
@@ -137,15 +139,19 @@ def simulate(bp: BatchPools, j: np.ndarray, kind: str, prm, w: np.ndarray, s2_0:
             d = -_interp_cgf(bp.cgf_c, j, sig)
             c = o * np.exp(sig * z[:, 3] + d)
             h = np.maximum(o * np.exp(sig * z[:, 1] + d), np.maximum(o, c))
-            if k == 0:
-                low1 = np.minimum(o * np.exp(sig * z[:, 2] + d), np.minimum(o, c))
+            if k == 0 or (keep_path and k < keep_path):
+                lo = np.minimum(o * np.exp(sig * z[:, 2] + d), np.minimum(o, c))
+                if k == 0:
+                    low1 = lo
         else:
             gap = sig * z[:, 0] + (mj - bp.K(j, sig))
             o = prev * np.exp(gap)
             h = o * np.exp(sig * z[:, 1])
             c = o * np.exp(sig * z[:, 3])
-            if k == 0:
-                low1 = o * np.exp(sig * z[:, 2])
+            if k == 0 or (keep_path and k < keep_path):
+                lo = o * np.exp(sig * z[:, 2])
+                if k == 0:
+                    low1 = lo
         hit_o = alive & (o >= upj)
         hit_h = alive & ~hit_o & (h >= upj)
         eprice[hit_o] = o[hit_o]
@@ -172,6 +178,7 @@ def simulate(bp: BatchPools, j: np.ndarray, kind: str, prm, w: np.ndarray, s2_0:
         if keep_path and k < keep_path:
             path["open"][:, k] = o
             path["high"][:, k] = h
+            path["low"][:, k] = lo         # A10: the session low of the same draw
             path["close"][:, k] = c
         r = np.log(c / prev) / kk
         gp = gap / kk
