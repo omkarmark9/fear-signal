@@ -275,9 +275,9 @@ def test_coverage_detail_and_spy_snapshot():
 
 def test_engine_versions():
     from . import events, live, pressure, supply
-    assert live.ENGINE == "edge-live-1.4" and events.ENGINE == "edge-events-1.5"
-    assert pressure.ENGINE == "pressure-1.2" and supply.ENGINE == "edge-supply-1.1"
-    assert events.MODEL_VERSION.startswith("events-1.5|")
+    assert live.ENGINE == "edge-live-1.4" and events.ENGINE == "edge-events-1.6"    # A11 (gov-events)
+    assert pressure.ENGINE == "pressure-1.3" and supply.ENGINE == "edge-supply-1.2"     # A11 (supply-pressure)
+    assert events.MODEL_VERSION.startswith("events-1.6|")
     return {"live": live.ENGINE, "events": events.ENGINE, "pressure": pressure.ENGINE, "supply": supply.ENGINE}
 
 

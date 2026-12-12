@@ -1,0 +1,133 @@
+{
+ "what": "A11 (integrated) scorer on the logged record runs 2026-12-10_am and 2026-12-11_pm, network blocked, complete_through pinned to 2026-12-10 (scoreedge.main into a scratch folder; VIX from the cached Cboe / FRED files cut at their capture time; bars of the pre-outcome copy)",
+ "record_files": [
+  "2026-12-10_am.csv",
+  "2026-12-11_pm.csv"
+ ],
+ "bars_last": "2026-12-10",
+ "vix_source": {
+  "primary": "cboe_VIX (pressdata.cboe)",
+  "fill": "fred_VIXCLS (pressdata.fred)",
+  "cutoff": "2026-12-10",
+  "cboe_VIX": {
+   "last": "2026-12-10"
+  },
+  "fred_VIXCLS": {
+   "last": "2026-12-09"
+  },
+  "non_session_dates_dropped": 29,
+  "fred_filled": {
+   "n": 1,
+   "last": [
+    "1999-12-31"
+   ]
+  },
+  "used_through": "2026-12-10",
+  "n_sessions": 9307,
+  "stale": false
+ },
+ "scorer_rows": 0,
+ "resolved_rows": 0,
+ "rows_have_resolved_on": null,
+ "earlystop": {
+  "exit": {
+   "state": "waiting",
+   "read_dates": [
+    "2027-06-10",
+    "2027-12-10"
+   ],
+   "data_through_by_read": [
+    "2027-06-09",
+    "2027-12-09"
+   ],
+   "basis": "no read made: counts only (A11 point 5)",
+   "n_units": 0,
+   "n_units_pending": 0,
+   "n_units_all_void": 0,
+   "n_void_rows": 0,
+   "lag": null,
+   "q": 0.97725,
+   "min_units": null,
+   "n_units_chosen": 0,
+   "retired": false,
+   "retired_at": null,
+   "reads": [],
+   "progress": {
+    "data_through": "2026-12-10",
+    "n_units": 0,
+    "n_units_pending": 0,
+    "n_units_all_void": 0,
+    "n_void_rows": 0,
+    "q": 0.97725,
+    "lag": null,
+    "min_units": null,
+    "note": "counts only: no statistic is shown before a read is made (A11 point 5)"
+   },
+   "lapsed": false
+  },
+  "drop": {
+   "state": "waiting",
+   "read_dates": [
+    "2027-06-10",
+    "2027-12-10"
+   ],
+   "data_through_by_read": [
+    "2027-06-09",
+    "2027-12-09"
+   ],
+   "basis": "no read made: counts only (A11 point 5)",
+   "n_units": 0,
+   "n_units_pending": 0,
+   "n_units_all_void": 0,
+   "n_void_rows": 0,
+   "lag": 5,
+   "q": 0.995,
+   "min_units": 12,
+   "n_units_chosen": 0,
+   "retired": false,
+   "retired_at": null,
+   "reads": [],
+   "progress": {
+    "data_through": "2026-12-10",
+    "n_units": 0,
+    "n_units_pending": 0,
+    "n_units_all_void": 0,
+    "n_void_rows": 0,
+    "q": 0.995,
+    "lag": 5,
+    "min_units": 12,
+    "note": "counts only: no statistic is shown before a read is made (A11 point 5)"
+   },
+   "lapsed": false
+  }
+ },
+ "statistic_keys_shown": {
+  "exit": [],
+  "drop": []
+ },
+ "promotion_n_resolved": 0,
+ "state_file_written": false,
+ "runs": [
+  {
+   "run": "2026-12-10_am",
+   "origin": "2026-12-10",
+   "vix_close": 26.23,
+   "vix_mean_50_prior": 20.0542,
+   "ratio": 1.308,
+   "ordinary": false,
+   "why": "selloff day (ratio >= 1.25): never an early-stop unit; section 10's data",
+   "eligible_exit": 112,
+   "eligible_drop": 112
+  },
+  {
+   "run": "2026-12-11_pm",
+   "origin": "2026-12-11",
+   "vix_close": null,
+   "ordinary": null,
+   "why": "no VIX close for the origin in the pre-outcome data (series through 2026-12-10): waits",
+   "eligible_exit": 116,
+   "eligible_drop": 116
+  }
+ ],
+ "runs_check": "earlystop.selloff_flags / ordinary_status / holds on scoreedge.vix_closes(cutoff=2026-12-10, refresh=False), network blocked; recomputed with the integrated code: unchanged"
+}

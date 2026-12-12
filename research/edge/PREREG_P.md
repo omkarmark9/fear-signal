@@ -861,3 +861,364 @@ and events of 2026-12-10_am, supply of 2026-12-11_pm) and on synthetic inputs ot
   E|R| is calibrated on average, with swings of about 18% by year (EV-4); the EPS beat base rate is calibrated
   (EV-5); undercovered supply procedures cannot be re-chosen under the data rule (PS-8); M3's optional void of
   marked rows is not adopted (marks only).
+
+**A11 (2026-12-11; written after research tracks T0-T4 and their adversarial verification; nothing in it was chosen on the outcome of a logged forecast).**
+Six tracks (T0, T1a, T1b, T2, T3, T4) each wrote a rule and hashed it before computing their first score (RULE.md, RULE.sha256, RULE_ERRATA.md
+in research/edge/results/a11/prereg/<track>/); two verifiers re-ran every decisive number with their own code; where
+a verifier's verdict or recommendation differs from a track's or a builder's, the verifier's is the one adopted.
+Every number that bears on a choice uses outcomes known by 2025-12-31 (fits through FIT_END where production already
+fits so); 2026 numbers are seen data, not used for any choice. Apart from the one provisional read shown to the owner and
+disclosed in (a)9, no outcome of a logged forecast was read: the builds
+and the integration ran offline on the pre-outcome data copy (bars end 2026-12-10) plus the 2026-12-11_pm input
+files, and the scorer's run on both logged record runs (2026-12-10_am, 2026-12-11_pm), with completed sessions pinned
+to 2026-12-10, resolves 0 rows. Nothing below was chosen, tuned or selected on outcomes. Engines: edge-events-1.6,
+edge-supply-1.2, pressure-1.3 (edge-live-1.4 unchanged: live.py gains only the retirement hook of (a)6, inactive
+until a retirement is recorded or the state file cannot be read); run.json lists each part's model_version. Effective times are
+in (g). Every behavioural change has a synthetic test that fails on A10 (38869dc) or on the builders' merge before the
+decisions below were applied; every value not meant to change was checked identical to A10's (h). A11 was integrated on
+A10's commit 38869dc and then moved onto A10's final head a302579 (A10's fixes after its verification, which touch
+none of the events, supply and pressure parts); the suites, the replays and the scorer run were repeated there with
+the same results (h).
+
+*(a) Early stop of the exit and drop odds on ordinary days (track T0; research/edge/earlystop.py, one call from
+scoreedge.main; effective for all record runs).*
+The owner's rule of 2026-12-11: if the exit and drop odds lose to the options over 6 months of ordinary days
+(t <= -2), retire them instead of waiting for section 10 (about 2029). It can only retire: nothing is adopted,
+promoted or sized early. The rule and the simulation of its error rates were fixed before either was run (T0 RULE.md,
+sha256 f2b856cd...08524317, errata E1-E6); E5 is the one change the simulation made, by the contingency fixed in
+advance (drops' quantile 97.725% -> 99.5%).
+1. Scope. Two sections, each decided separately. (a) Exits (ask 1): section `exit`, events target, stop and time,
+   names whose `model` and `market` are numeric for all three (A4; A10's eligible_counts); d_row = categorical log
+   score of `model` minus that of `market` (floor 1e-4, renormalised; scoreedge.cat_scores), the scorer's exit3 row.
+   (b) Drops (ask 5): section `drop`, event `x3_next_session`, rows with numeric `model` and `market`; d_row = binary
+   log score of `model` minus that of `market` (floor 1e-4). Out of scope: the SMH call rows, events, pressure,
+   supply and `front_close_le_level`. The `owner` (B0) and `other` (K1; model 1) columns are reported beside a read
+   and never decide. The scores are A10's scorer outputs (its source-run, void and x3 exit_day rules).
+2. Ordinary days. A selloff day is section 10's: VIX close >= 1.25 x the mean close of the 50 prior sessions of A10's
+   series (Cboe, FRED VIXCLS only for dates Cboe lacks; NYSE sessions; earlystop.selloff_flags gives exactly
+   scoreedge.selloff_days). A run is on an ordinary day when its origin has a VIX close and is not a selloff day.
+   Runs on selloff days, among them every run section 10 scores, never enter, so the early-stop data and the
+   promotion data never share a run. A run whose origin has no VIX close yet waits; one still without it at a read is
+   left out.
+3. Units, chosen from the logged files only, never from outcomes. A run holds a section when its combined file
+   (outputs/edge/runs/<D>_<am|pm>.csv, untagged) has at least 20 eligible rows of it (exits: eligible names, one per
+   name as A10's eligible_counts counts them); otherwise it counts as missing. (a) Drops: one unit per ordinary
+   session D: D_pm if it holds drops, else D_am (the next morning's run, named for origin D), else none. (b) Exits:
+   one unit per ISO week of the origin: the week's ordinary sessions in order, each one's pm run if it holds exits,
+   else its am run; the first such run is the unit. (c) d_u = the mean of d_row over the unit run's eligible rows,
+   taken only once every eligible row is resolved or void at the read's cutoff. A row is resolved at a cutoff when the
+   scorer resolved it with `resolved_on` on or before the cutoff. `resolved_on` is a required, scorer-written field of
+   every resolved row (rows.csv): the New York session date of the official bar that resolved it (an exit row: the bar
+   its target, stop or time exit fell on; an x3 row: the bar of its exit_day). The early stop reads only this date and
+   never infers a resolution date from `days` or from a calendar; a scored row without `resolved_on` is pending. Void:
+   not resolved once 5 completed sessions (NYSE sessions with an official bar, scoreedge.panel_sessions) follow its
+   exit_day. Void rows are counted and left out; a unit whose rows are all void is dropped; a unit with a pending row
+   is not used at that read.
+4. Statistic. Units in origin order (skipped days and weeks closed up); d_bar = mean of d_u; Newey-West variance
+   S = g_0 + 2 sum_{j=1..L} (1 - j/(L+1)) g_j with g_j = (1/n) sum_{u>j} (d_u - d_bar)(d_{u-j} - d_bar);
+   SE = sqrt(S/n); t = d_bar / SE. Lag: drops L = 5 units; exits L = ceil(P90 / 5), P90 = the 90th percentile (numpy,
+   linear) of horizon_sessions over the eligible rows of the read's units. Threshold c(n, L) = the q quantile of the
+   same t for n independent N(0, 1) values with the same L (Monte Carlo, 200,000 draws, seed numpy
+   default_rng([20261211, n, L])). Exits: q = 97.725% (c(40, 11) = 2.95); drops: q = 99.5% (E5; c(115, 5) = 2.82,
+   c(230, 5) = 2.70). Minimum: no read of a section with n < 2(L + 1) units.
+5. Reads. Read 1 uses every unit complete with official bars through 2027-06-09 and is taken by the first scorer run
+   on or after 2027-06-10 whose completed sessions AND VIX closes both reach 2027-06-09 (until then the block shows
+   state read_due; a lagging VIX source waits rather than leaving out runs whose VIX close is only late). Read 2,
+   only for a section not retired at read 1, uses every unit complete through 2027-12-09 and is taken by the first
+   such scorer run on or after 2027-12-10. A read is recorded when it is taken, made or not, in
+   outputs/edge/scores/earlystop_state.json (with the scorer run's New York time) and in summary.json (`earlystop`).
+   A section below the minimum has no read that date: the read is recorded as not made and stands, and it is never
+   made later, whatever later data show. There is no other read: after read 2 the early stop lapses (state lapsed)
+   and the section stays under section 10 unchanged. A recorded read stands as recorded: the scorer reads the
+   recorded reads before it computes, shows a recomputation that differs (recomputed_differs) and never re-decides;
+   a recorded read that did not retire (or was not made) leads on to read 2. Between reads the scorer's `earlystop`
+   block shows only the state, the read dates, the units complete and pending, the all-void units, the void rows and
+   the minimum units (with L and q); it shows no d_bar, SE, t, c, threshold or information-only statistic before a
+   read is made. Of the scorer's outputs on these rows, only this block is counts-only. A10's all-days model-versus-market comparison for exit:exit3 and
+   drop:x3_next_session (the log-score and Brier means and model_minus_market_logscore with its n, mean, SE and t,
+   clustered by origin) stays visible in summary.json, and every row's scores stay in rows.csv: every forecast is
+   scored against the market's odds with proper scoring rules, as the owner asked. That comparison pools all days
+   and is not the deciding statistic, but it shows its sign and rough size on every scorer run, so the early stop is
+   not blind. Its protection is that the rule (the thresholds c(n, L), the quantiles, L, the read dates, the minimum
+   units and the ordinary-day definition) is fixed now in this text; point 9 bounds the one change it allows.
+6. Decision. Retire a section iff d_bar < 0 and t <= -c(n, L) at a read. The state file then records the retirement
+   (section, read, read date, data_through, the statistics, the scorer run's time recorded_ny and the first run
+   affected: the first scheduled record run after it). Every run that starts after recorded_ny writes that section's
+   `model` and `gap` blank with the flag `retired_A11` in the run file (live.write_run; exits: every event of the
+   section, the P Kelly rows included, and the informational SMH call rows of section `call`, which come from the
+   same engine B1: their `model` and `gap`, the Kelly sizes included; drops: x3_next_session and front_close_le_level,
+   which share the engine; the manifest lists earlystop_retired_sections; the wide diagnostic file keeps its
+   columns). An unreadable state file never stops a record run or the scorer: the previous summary.json `earlystop`
+   block stands in for it (the scorer then leaves the file as it is, for repair from git); when that is unreadable
+   too, before 2027-06-10 (no retirement can exist yet) both sections stay open, and on or after 2027-06-10 both
+   are treated as retired (fail closed: `model` and `gap` blank with the flag retired_A11:state_unreadable, the wide
+   file keeping the values; the scorer leaves both out of section 10 and takes no read). The run manifest and the
+   block name the error (earlystop_state_unreadable). The section leaves section
+   10: no promotion test and no P sizing (scoreedge's promotion block becomes excluded_A11 for exits; drops have no
+   section-10 test in the code), unless a new amendment, written before the data it is judged on, brings it back.
+   `market`, `owner` and `other` continue as information. A section that does not lose is not adopted.
+7. Reported at a read, per section, in summary.json's `earlystop` block (and its `reads` entry): state, read dates,
+   number of complete units, resolved rows, first and last origin, d_bar, SE, t, c(n, L), L, q, the minimum 2(L + 1),
+   pending and all-void units, void rows and the decision; beside it, never decisive: the same statistic for `other`
+   and `owner` against `market`, the plain verdict t <= -2, a moving-block bootstrap t (blocks of L + 1 units, 499
+   resamples as T0 RULE.md B6 fixes for V3), and the
+   current cross-name model-minus-market offset in the read's units (`offset`: per event, the mean over the read's units
+   of the mean over each unit's resolved rows of model minus market probability, and of log(model / market)) beside the
+   offsets of the simulation's templates (2026-12-10_am and 2026-12-11_pm: S0 as logged, S3 doubled, S5 tripled; exits
+   target +0.048/+0.138/+0.227 and +0.051/+0.141/+0.229, drops +0.0009/+0.0012/+0.0015 and +0.0034/+0.0065/+0.0096) and
+   its null rates. The templates' probability offsets are evaluated at each row's logged base sqrt(model x market),
+   while B3 centres each simulated world on a world-dependent base, so they approximate the simulated scenarios; the
+   exact counterpart is on the log scale: `current_log_ratio` against the templates' mu_nats x 1, 2, 3
+   (simulation_log_ratio). The drops' 5% control held with the offset at its logged size (S0) or doubled (S3) and
+   failed at 0.061 with it tripled (S5, the verifier's scenario, not pre-registered); the report changes nothing under
+   the rule.
+8. Operating characteristics (T0 results, 2,000 simulated worlds per scenario; the verifier's independent
+   re-simulation in brackets). P(retire by read 2 | no true difference): exits at 97.725%, S0 0.032, S2 0.0285, S3
+   0.0285 [0.033, 0.020, 0.0275]; drops at 99.5%, S0 0.014, S2 0.000, S3 0.0465 [0.0115, 0.000, 0.0425]. Power
+   (pre-registered, B4: 0.01, 0.02 and 0.05 nats per row worse): drops 1.00 at 0.01; exits 0.14 at 0.05 (S0). T0's
+   supplementary table (not pre-registered, run after E5): exits 0.40 at 0.1 and 0.89 at 0.2 nats per row in S0,
+   only 0.15 and 0.44 in S3. Read 1 was
+   never made for exits in 8,099 worlds: about 16 complete weekly units by June 2027 (p90 19) against a minimum of
+   22-26, so exits have one read, in December 2027, with about 41 units.
+9. Departure from the owner's wording (recorded for the owner's acknowledgement). The owner asked for 6 months of
+   ordinary days and t <= -2. The rule departs in two ways: exits are read only once, at 12 months (point 8), and the
+   thresholds are c(n, L), about 2.95 for exits and 2.70-2.82 for drops, because the plain t <= -2 retires an equally
+   good model 6.5-8.0% of the time for exits and up to 10.6% for drops (S3), above the 5% the rule controls. The owner
+   may replace either section's threshold with the plain t <= -2 only by an amendment dated before the first scorer
+   run after the 2026-12-14 close, that is, before the first ordinary-day exit or drop row from a record run can be
+   scored;
+   after that the thresholds are fixed for good. The early stop's own block shows no statistic before a read, but
+   the early stop is not blind (point 5): A10's all-days comparison stays public. Disclosure: before this text was
+   written, the owner was shown one provisional read of the 2026-12-10_am run's rows resolved on the 2026-12-11
+   close: its next-session drop rows (one day, 111 names: model log loss 0.0297 against the options' 0.0287 per name;
+   no name dropped sharply) and its pressure rows. That run's origin, 2026-12-10, is a selloff day, so the early stop
+   never uses it (point 2).
+10. Implementation. The builder's resolutions D1-D15 of the draft's open points stand (results/a11/build_results.json,
+    key gov-events); D2 and D6 (the exit and x3 resolution dates) are now carried by the scorer's `resolved_on`
+    (point 3). Effect today: none. On the logged runs both sections are waiting with 0 units and the block shows counts
+    only: 2026-12-10 is a selloff day (VIX 26.23, 1.31 x the mean of its 50 prior closes) and 2026-12-11's runs wait
+    for that day's VIX close (results/a11/earlystop_today.json).
+
+*(b) Events reaction scale C3b (track T2; edge-events-1.6; prospective).*
+1. Model. C3b is C1's form on idiosyncratic sds: s = sdi252^g1 (sdi63/sdi252)^g2, with sdi252 the sd (ddof 1) of the
+   residuals of the name's ex-event daily log return on SPY's and SMH's (OLS with intercept over the trailing 252
+   sessions, >= 150 joint observations) and sdi63 the sd over the trailing 63 sessions (>= 40) of the residuals with
+   those 252-session betas, ending the session before the reaction; (g1, g2) by C1's pooled OLS of log(|r| + 1e-4) on
+   (1, log sdi252, log(sdi63/sdi252)) over universe reactions through FIT_END, each clipped to [0, 1] (0.546, 0.327;
+   C1 0.597, 0.296). Where either idiosyncratic sd is missing or non-positive, the reaction or event uses its total sds
+   with the same (g1, g2), never a mix (46 of 2,548 fit reactions; note idio_fallback). If SPY's or SMH's last bar is
+   before the base session, that session has no factor return and is left out of every window, and the move rows carry
+   idio_stale:<factor>:<date> (<factor>:none when the factor is missing from the bars file; every name then falls back
+   to its total sds and the model equals the C1 challenger). The mixture, shrinkage, non-event path, drift and seeds
+   are unchanged.
+2. Rule and evidence (T2 RULE.md, sha256 c50331ac...5ba473e95, written before the candidates were scored; no errata;
+   2024-25 walk-forward, closes through 2025-12-31, K = 16,000 non-event draws per window after the seed check failed
+   at 4,000 and 8,000 (T2's seed check; not re-run by the verifier)): reaction-day log score +0.0161 nats per reaction
+   over C1, t 3.34 by date and 3.08 by ISO week (the rule requires both >= 2), 2.39 by month (reported, not
+   decisive); 2024 +0.0290, 2025 +0.0040 (t 0.59 by ISO week); window +0.0069, t 2.90 by ISO week; reaction-day cov90
+   0.897 vs 0.894 (window 0.894 vs 0.893). The verifier reproduced the reaction-day scores exactly and the window part with its own seeds
+   (+0.0059, t 2.96 by date x h, 2.18 by ISO week). Caveats (verifier): the gain sits mainly in 2024; 2025's positive
+   sign comes from about 23 SMH constituents (non-members -0.0024), whose residuals remove part of their own variance;
+   the top 10 tickers carry 63% of the gain; the candidates were motivated by EV-M1/EV-M2 on the same 2024-25 data,
+   three were tested and the rule has no multiplicity correction; seen 2026 (not used): +0.0078, t 1.68 by ISO week.
+   The forward record, C3b in `model` against C1 in `other`, is the clean test.
+3. Challenger. `other` = C1, A10's production scale with its own mixture, the same seed and the same non-event
+   machinery (other_name C1; bit-identical to what edge-events-1.5 publishes as the model); scorex scores it beside
+   the model, informational. P0 is no longer computed or logged. Manifest: reaction_scale_c3b (g1, g2, fit and
+   fallback counts, idio_stale, event names on the fallback) and reaction_scale_c1_challenger.
+4. Factor bars. The part reads the run's own bars file (live.py's daily_<t_b>_<run>.parquet, events.load_bars), and
+   live.refresh_bars always downloads EXTRA_BARS (SMH, SPY, QQQ, TGTX) beside the universe, so every record run's
+   file carries SPY and SMH through its base session (daily_20261210_am and daily_20261211_pm: both, 157 tickers).
+   The stale and the missing-factor paths run without error and are flagged (tests_a11_events, end to end from a
+   synthetic bars file).
+5. Validation code (EV-M2; forecast rows unaffected): validate() and evalscale_c1.py score windows exactly
+   conditional on the non-event draws (window_logdensity_rb, common random numbers across variants and scales) in
+   place of a Silverman KDE of the simulated sums; the PIT comes from the same call. The A10 result files written
+   before the fix are not regenerated.
+
+*(c) Supply (tracks T1a and T1b; edge-supply-1.2; prospective).*
+1. Korea data path, dormant (T1a; procedure K unchanged). kcs_attach.py reads Hancom attachments by content (HWP 5.0
+   OLE compound files through olefile 0.47, imported only for an HWP file; HWPX zips); supply.kcs_refresh takes a
+   release's PDF first, else its .hwpx, else its .hwp, so a future release without a PDF is read. The 94 attachments
+   T1a fetched (2022-08..2025-06) were parsed: with production's parser the table would grow from 60 to 124
+   partial-print rows and from 25 to 53 확정치 finals (final-YoY 57 -> 78; monthly preliminary 34 unchanged); the
+   verifier reproduced it exactly with its own extractor. The extended history is NOT loaded into production's KCS
+   cache: loading it was not pre-registered; it would narrow today's semis 1-10 day 90% interval by about 18% and move
+   its probabilities by up to 0.07, while on the same history K's 90% intervals cover only 0.80 (0.74 at 1-10 days).
+   A pre-registered comparison will decide it: K on the extended error pool against K on the current pool, with an
+   interval-widening candidate. The offline loader (`python -m research.edge.kcs_attach --backfill <dir>`) is code
+   only and has not been run on production's data. What loading would do (offline, 2026-12-11 pm inputs): semis q05-q95
+   60,871-91,067 -> 63,118-87,883, P(> 62,977) 0.916 -> 0.952, P(>= 70,000) 0.699 -> 0.715, P(YoY > +264.9%) 0.438 ->
+   0.369, flag undercovered_cov90=0.73; total q05-q95 107,697-180,536 -> 109,584-178,389.
+2. KCS total parser (fix at the source). In the 2022-02-11 and 2022-06-13 1-10 day releases the period sentence
+   ('수출은 157억 달러, 수입은 ... 기록하며') matches neither total pattern, and the older-layout fallback read the
+   year-to-date sentence ('(연간누계) 수출 710억 달러, ... 수출 7.6% 증가') as the period total: 71,000 with +7.6%
+   (page: -12.6%) and 307,700 (97 x semis). The fallback now skips a match preceded by the label '누계'; those two rows
+   have no total and no other cell changes. The cached table is re-parsed only when a refresh adds a release text;
+   re-parsing the unchanged cache with the fix changes exactly those 4 cells and leaves every Korea row of the
+   2026-12-11 pm replay identical to A10's (the two months have no total target, so the misread values never entered
+   an error pool). Production's Korea values are A10's.
+3. Validation. supply_validation.json is rebuilt with the A11 code on the unchanged cache (a clone whose data/raw is the
+   pre-outcome copy): every section, Korea included, equals A10's; only the engine, the code hash and the build time
+   changed.
+4. P-ODM challenger (T1b; flags only). TSMC December revenue: z = mean of the six ODMs' rule-C log errors in months 1-2
+   of the quarter (>= 8 of 12), shift = b (z - mean z), b the OLS slope of past eG errors on z over quarters released on
+   or before the run's estimation cut-off (>= 12 pairs). The production draws are shifted in a copy; no random number is
+   drawn and no model value changes. Distribution rows carry odm_shift=<+x>(b,n,z,n_odm); probability rows also
+   odm_shift_p=<p>. Evidence: +0.0011 normalized pinball, t 0.86, 21 quarters, negative in 2021: a challenger under T1b
+   RULE.md section 7. On 2026-12-11: odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12); P(Dec > Nov) 0.985 and
+   P(Dec YoY > Nov's) 0.998 under the shift (model 0.98 and 0.98).
+5. Ornn drift, prospective rule (T1b RULE.md section 8; nothing chosen now; DF stays). Each Ornn GPU-month
+   distribution row (point, q05..q95) carries drift_q=DF:q05/q25/q50/q75/q95;DL:...;D0:... (the value separates its
+   variants with ';', the flags separator, as T1b's RULE fixed it: read it with parse_drift_q, not by splitting the
+   flags on ';'): DF production (0.5 x the
+   trailing 60-day slope ending at FIT_END), DL the slope ending at the last reading before the origin (A10's
+   last_reading_slope draws), D0 zero drift with production's (q, w, phi), q floor, seed, end day and 1.20 widening (own
+   generator; A10's 'zero' variant re-fits (q, w, phi) and is not D0). Score: five-level pinball of log monthly average
+   / DF's log 90% width at that run, averaged over runs whose origin is in the month or the 21 days before it, then per
+   GPU-month; clusters are resolution months; only months starting after 2026-12-11 count. Reads at 6 resolved months
+   (expected 2027-01..2027-06) and a final at 12: DL or D0 replaces DF only if gain > 0 with t >= 2.0 (2.5 at the
+   final read), gain > 0 in each half of the months, and pooled 90% coverage no further from 0.90 than DF's; if both
+   pass, the larger gain wins (`python -m research.edge.ornn_drift_prospective --score`).
+6. Supply intervals: no change (W0 and the undercovered_cov90 flags stay; supply_conformal.py is not merged).
+
+*(d) Pressure (track T4; pressure-1.3; prospective).*
+1. Selloff state. Every `spy` and `c9` row carries selloff_state:on(<day>) (VIX close >= 1.25 x the prior-50 mean on
+   the origin, a pm run counting its live VIX, or within the 5 sessions before it; <day> the latest such session) or
+   selloff_state:off. Context only. The series is the pressure part's VIX closes (Cboe, filled from Yahoo) on NYSE
+   sessions only, as section 10's is: the Cboe file's non-session dates (among them 2026-09-07 and 2026-11-26, inside
+   2026-12-10's prior-50 window) never enter the prior-50 mean (fixed after verification; as built the file's own dates entered, giving 1.2945 for 2026-12-10
+   against section 10's 1.308, and since 2010 two selloff days and 3 of 4,266 states differed). 2026-12-11: on
+   (2026-12-10).
+2. R2 in `other`. The `other` column of every ust2y_par touch_ge_X[_by_D] row (A10 leaves it empty on all of them)
+   holds the rw63 standardized-path bootstrap (pool: every session from 1990-04 whose 22-session path of standardized
+   cumulative 2y changes ends by FIT_END, 9,147 paths; the run's own trailing-63 RMS, anchor and lag;
+   P = (hits + 0.5)/(n + 1)), other_name rw63_pathboot_challenger; the scorer scores it beside the model; pressure's
+   model_version names it (ust2y_touch_ge:other=rw63_pathboot(R2)). A row whose window ends after the stored
+   22-session paths (anchor lag + h > 22: lag 2 with h 21, after a bond-market-only holiday or a late Treasury file,
+   about 3% of pm runs) keeps `other` blank and carries the flag r2_window_short:<lag + h>/22 (fixed after
+   verification: as built it took a silently shortened 20-session window, about 0.009 low). Evidence vs
+   rw63 (830 origins, 2016-2025): +0.0052; decisive t 2.02 by month in T4's run, 1.86-1.92 in the verifier's runs
+   (rw63's own score moves with its Monte Carlo seed); coverage 0.897 vs 0.883; worse in 4 of 10 years (2016, 2017,
+   2018, 2024, in every run); seen 2026 (not used) -0.0104, t -2.09. A challenger only. On 2026-12-11: touch 5.06 at
+   h1/h5/h21 0.005/0.048/0.273 (rw63 0.003/0.049/0.325); by 12-31: 5.00 0.263, 5.06 0.180.
+3. S2 not logged. S2 (the selloff-state path bootstrap on the SPY December-low ladder: +0.036 per event vs B1's bridge,
+   t 3.47 by episode, coverage 0.870 vs 0.658, worse in 2013, 2017 and 2023 in every run, 2022 about 0) passed only as
+   a challenger, and the ladder's scored challenger slot (`other`) already holds A10's K1_lows, which scored the same
+   on the ladder history (S2 minus K1_lows -0.00216, t -0.19 by episode, 2010-2025: T4's exploratory check after the
+   decision, results/a11/t4_explore_s2_vs_k1l.json, quoted by the verifier); a flag-only S2
+   would never be scored, so it could never build a record. The builder's s2_selloff_boot flag was removed before the
+   merge (code path and tests); nothing of S2 is logged.
+
+*(e) Scorer: a session's bar is its close only if fetched after that session's close (retro).*
+The scorer's inputs were checked for any way a pre-close intraday value could resolve a row (pressure, exits, drops,
+events). The record bar files are safe (the pm file's intraday-filled origin row is dropped; am files are fetched the
+next morning), so are yahoo_long (A9's complete_through sidecar) and the Treasury and FRED series (published after the
+close). Two caches were not: Cboe's VIX and VIX3M history files (3-hour cache) and the S&P 500 constituent panel
+(6-hour cache) are refreshed by the pm run at 14:53, and a file fetched during a session can carry a row for that
+session. Their rows feed the scorer's VIX series (section 10's selloff days and the early stop's ordinary days),
+pressure's VIX/VIX3M ratio series and C9's gauge; a scorer run after 16:30 would have read the 14:53 values as that
+session's closes. Fix (implementing the pre-registered close definitions): a file's rows count only through the last
+session that had closed when it was fetched (pressdata.counts_through: live.run_origin('am', the file's modification
+time in New York), the 16:30 rule); later rows are dropped (pressdata.capture_cut; scoreedge.vix_closes lists them
+under vix_source.capture_cut). The Cboe files are replaced whole on a refresh; the S&P 500 panel is merged into, so a
+ticker whose download failed kept its pre-close row under a later file time: a panel refresh now first drops the rows
+dated after the replaced file's counts_through (pressure.spx_panel), so every row on or before a file's counts_through
+is a close (a failed ticker's row is missing, never stale; with every ticker downloaded the panel is as before, and
+the pressure part's input changes only on such a failure, from pressure-1.3). The scorer recomputes every row on each
+run, so the fix applies to every logged run from the first scorer run after the merge. Tests: tests_a11_scorer.py (7
+of its 8 tests fail on the pre-fix code; the eighth documents that the record bar files were already safe). The
+incident that prompted the check (a builder's sandbox scorer run after 16:30 resolving pressure rows) came from a live
+post-close download inside that sandbox; no production run did it. Known limits, not changed by A11: (1) the cut
+drops a pre-close row but does not fetch the close again, so a scorer run within the caches' age limits after the pm
+run's 14:53 refresh (3 hours for Cboe, 6 for the panel) leaves that session's VIX-ratio and C9 rows, and its
+ordinary/selloff status, pending until a later scorer run (vix_source_stale): a delay, never a wrong close; (2) on the
+forecast side (pre-existing in A10), when an am run's Cboe or panel refresh fails completely, the pressure part (and
+the selloff_state flag) still reads the previous pm run's 14:53 row as that origin's close; scoring is not affected.
+
+*(f) Tested and rejected, or reported only (recorded; nothing logged unless (a)-(d) say so).*
+- *T0.* V1 (plain t <= -2) and V3 (moving-block bootstrap t) as the deciding statistic: false-retire rates 6.5-8.0%
+  and 7.95-9.8% for exits, up to 10.6% and 10.7% for drops (S3); V4 (lag 2L) almost never reads (3-5% of worlds);
+  drops at 97.725% (S3 0.090) and 99% (S3 0.060). V1 and V3 are printed beside a read as information.
+- *T1a (65 semis forecasts, 34 month clusters, 2022-2025; CRPS gain vs K).* K1 -0.00993 (t -2.15 by month, -2.50 by
+  date; negative in every year), K2 -0.00623 (t -1.77), working-day blend KW -0.00291 (t -1.05), ridge R -0.00189
+  (t -0.58): no candidate gained, so none is a challenger; KW and R differ from K in only 8 and 12 of the 65 forecasts;
+  total exports were not tested (no eligible forecast; the monthly preliminary releases of 2022-09..2025-04 were not
+  fetched). Loading the extended history ((c)1) was T1a's recommendation and was refuted by the verifier.
+- *T1b (485 checks released through 2025, 13 series).* CF1 -0.00173 (t -2.84 by month, -2.76 by date), CF1w -0.00135
+  (t -2.23), CF2 -0.00134 (t -2.79): better coverage (0.90-0.92 against W0's 0.878) but worse on the proper score;
+  P-FX -0.0009 (t -1.33); W2 (t3, reference only, chosen after seeing the checks) -0.00115 (t -1.68).
+- *T2.* C3a (a market-state regressor): +0.0010, t 0.48 by ISO week, negative in 2024; C3c shares C3a's reaction day
+  and fails the same part (its window part, +0.0030, t 2.04, did not hold at the verifier's seeds). Both rejected.
+- *T3 (exits and drops; 17,358 exit rows 2023-25).* E1_YZ (+0.0107, t_coarse 2.45), E2_HAR (+0.0157, t 2.07) and
+  E3_YZS (+0.0140, t 2.73) are PARTIAL, reported only, no column: each is zero or negative in 2023 (E1 -1.0e-5, E2
+  -0.0098, E3 -8e-5), and E2 and E3 also worsen the stop calibration (0.0603 and 0.0501 against a limit of 0.0492).
+  The verifier: E1's 2023 sign is engine noise (SE 0.0036; +7.6e-5 under the exact B1 law), but the rule fixes the
+  100,000-path table as the engine, so PARTIAL is the literal outcome; E1 trails A10's B1S (B1S's form refitted
+  walk-forward) by 0.0012. D1_LR (t about
+  0; calibration 0.0096 against 0.0022) and D2_HAR (t_coarse 0.13; 0.0029 against 0.0022) are rejected; K1's drop
+  odds are calibrated in the large (0.0270 against 0.0272). Finding: B1 under-forecasts the target (0.208 against
+  0.243 realized) and over-forecasts the stop (0.209 against 0.165) in every year 2023-25; an asymmetry that no
+  volatility-only change can fix. Any change to it needs its own forward test, pre-registered before its data.
+- *T4.* S1 on the ladder (+0.011, t 1.10; not logged: the rule logs only the larger-mean challenger); S1 and S2 for
+  the SPY close rows and C9's SPY leg against the K1 proxy (-0.013, t -1.14; -0.005, t -0.53 by episode); R1, a
+  walk-forward logistic recalibration of the 2y rows (-0.0005, t -0.81). S2 on the ladder: (d)3.
+
+*(g) Effective times.*
+- The early stop (a), with the scorer's `resolved_on`, applies to all record runs (2026-12-10_am onward); its first
+  possible read is 2027-06-10. The scorer fix (e) applies to every logged run from the first scorer run after the
+  merge.
+- Everything else, (b)-(d), applies from the first run after the merge commit (planned: Monday 2026-12-14 06:35 ET).
+  Runs logged before it keep their values and are scored under the rules that applied to them.
+
+*(h) Checks and evidence (research/edge/results/a11/).*
+- Offline replays of the 2026-12-11 pm inputs, A10 against A11 (38869dc against the integration on it, and again
+  A10's final head a302579 against A11 on it, with identical results), same seeds and inputs
+  (replays_1211pm.json): supply, 441 rows, model, market, gap, exit and horizon identical, flags differ only by the
+  added odm_shift / odm_shift_p / drift_q tokens on 56 rows (A10's tokens a subsequence), all 28 Korea rows
+  identical; pressure, 89 rows, model, market, gap, S0 and detail identical, `other`/`other_name` differ only on the
+  23 ust2y_par touch_ge rows (R2; A10's empty), flags only on the 9 spy and 3 c9 rows (selloff_state; no S2 token),
+  K1 SPY close <= 701.18 at h1/h5/h21 0.217/0.546/0.752 as logged; events move rows of the logged manifest, 1,638 rows,
+  `other` (A11) equals A10's model on every scored move row, every non-scale column and the non-event components are
+  identical, idio_stale none, no event on the fallback (events_replay_1211pm.json). model_version changes on every row.
+- Scorer on the logged runs with completed sessions pinned to 2026-12-10: 0 rows resolved, both sections waiting,
+  no statistic shown (earlystop_today.json).
+- Tests (research/edge/tests_*.py; all 18 suites pass, 190 tests, on A11 at A10's final head): tests_earlystop
+  (resolved_on required, counts-only block, offsets, reads, unreadable state, call rows), tests_a11_scorer, tests_a11_events (C3b, C1 identity, idio paths),
+  tests_a11_supply_pressure, tests_kcs_attach, tests_kcs_refresh_patch, tests_supply_tsmc_odm,
+  tests_ornn_drift_prospective, tests_presstail, and A10's suites with the engine pins updated.
+- Evidence: track_results.json, verify_models.json, verify_supply.json, build_results.json (the two builders' results;
+  its supply-pressure entry and supply_pressure.json describe the backfill as built, superseded by (c)1),
+  t0_earlystop_results.json, t1a_korea_eval.json, t1b_summary.json, t2_results.json, t3_results.json, t4_results.json,
+  t4_explore_s2_vs_k1l.json, and prereg/<track>/ with each track's RULE.md, RULE.sha256 and RULE_ERRATA.md (T2 needed
+  none). RULE sha256: T0 f2b856cd...08524317, T1a 4a05bef0...04a9e926, T1b 3f1d54d7...8ddedfb1e6, T2
+  c50331ac...5ba473e95, T3 7ebcca26...df6d8ced, T4 601f1741...3e142fffd.
+
+*(i) Fixes after the verification of the integration (two verifiers; recorded before the merge).*
+- The early stop is not blind (a)5, (a)9: the text no longer says interim results are blinded. Only the `earlystop`
+  block is counts-only; A10's per-event summaries and per-row scores stay public; the owner's option is bounded to
+  an amendment dated before the first scorer run after the 2026-12-14 close; the owner's one provisional read is
+  disclosed.
+- A read is taken only when the completed sessions and the VIX closes both reach its data_through, and is recorded
+  made or not; a not-made read stands ((a)5; tests_earlystop.test_read_needs_vix_and_a_taken_read_stands).
+- An unreadable state file never stops a run or the scorer ((a)6; test_unreadable_state_never_stops_a_run_or_the_scorer).
+- An exit retirement also blanks the SMH call rows ((a)6; test_exit_retirement_blanks_the_call_rows).
+- The A10 identity checks find A10's code as a302579, else production's 7abf996, else A10's research/edge tree
+  287e59c0..., and fail (never skip) without it (tests_a11_events.test_a10_base_lookup_never_skips).
+- R2's short-window rows are flagged, not shortened ((d)2; tests_presstail.test_r2_window_short); selloff_state uses
+  NYSE sessions ((d)1; tests_a11_supply_pressure.test_pressure_selloff_state_on_nyse_sessions); pressure's
+  model_version names R2; the reporting details of (a)7, (a)8, (b)2, (d)3 and (f) were corrected; (e) lists two
+  known limits. Each behavioural code change has a test that fails on the integration (16f1806) and passes after it
+  (pressure's new model_version label has none); the replays
+  of (h) were repeated and every logged value is unchanged (pressure: only model_version; supply: only wall-clock
+  tokens; the scorer on the logged runs: 0 resolved, both sections waiting, no statistic): results/a11/
+  verification_fixes.json.
+- Re-verification of these fixes (two more verifiers, 2026-12-11, before the merge): no blocker. Fixed then: the
+  preface names the disclosed provisional read; a recomputation of a read recorded as not made lists only its made
+  flag and unit count (recomputed_differs), so the block shows no t before a read is made; the retirement record's
+  effect text names the SMH call rows; wording in the preface, (a)5, (a)9, (d)1, README and docstrings. Known limits
+  of the early stop, recorded and to be fixed by an amendment dated before 2027-06-10 (neither can act before then):
+  (1) the VIX check that holds a read compares the VIX series' last date with data_through, so a session before it
+  missing from both Cboe and FRED would leave that origin's runs out of the read rather than hold it; (2) the
+  summary.json fallback covers an unreadable state file, not a deleted one: earlystop_state.json is never deleted,
+  only restored from git.

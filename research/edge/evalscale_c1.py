@@ -8,7 +8,9 @@ edge-events-1.4, under the selection rule written before C1 was scored (results/
 Data: daily closes through 2025-12-31 only; nothing later is loaded. Test: the walk-forward of events.validate()
 (monthly refits on reactions strictly before the month), test reactions 2024-01..2025-12; the window check at
 h = 5, 20, 45 sessions before the reaction, every window ending on or before 2025-12-31, with common random numbers
-per window (one seed for P0 and C1). The non-event path uses the production GJR persistence
+per window (one seed for P0 and C1). Amendment A11 (EV-M2 fix, track T2): the window log score is exact conditional on
+the non-event draws (events.window_logdensity_rb, the same draws for both scales), not a Silverman KDE of the
+simulated window sums; results/events_scale_c1.txt was written before this fix (A10's record). The non-event path uses the production GJR persistence
 (events.gjr_persistence(), as validate() does; fit 2022-01..2026-11-27; 0.9757 when fit through 2025-12-31).
 
 Rule part 2 (the window log score) is dominated by Monte Carlo noise in a few extreme windows, so the window check
@@ -158,15 +160,20 @@ def walk_forward(cl: pd.DataFrame, st: dict, uni: set, c1_fit_from: pd.Timestamp
                       "real_absR": abs(math.expm1(xr)), "n_own": rec["n_own"]}
                 for sch, seed_of in SEEDS.items():
                     seed = seed_of(tk, react, h)
+                    y_crn = None
                     for lab in SCALES:
                         s_ev = E.scale_now(float(sd_o), float(sdl_o), sc[lab])
                         rng = np.random.default_rng(seed)
                         x_ev, x_non, comp = E.window_draws(rng, zps[lab], s_ev, sig, ea, E.N_VAL, mom=mom)
                         xs = E.window_logret("comp", x_ev, x_non, comp, nW, drift)
-                        hb = E.silverman(xs)
-                        dens = float(np.mean(np.exp(-0.5 * ((xr - xs) / hb) ** 2))) / (hb * math.sqrt(2 * math.pi))
+                        # A11 (EV-M2 fix): the window log score exact conditional on the non-event draws, which are
+                        # common to both scales (the first scale's y), not a Silverman KDE of the simulated sums
+                        y_, d_ = E.window_rb_parts("comp", x_ev, x_non, comp, nW, drift)
+                        y_crn = y_ if y_crn is None else y_crn
+                        dens_g, cdf_g = E.mixture_grid(zps[lab], mods[lab][3], mods[lab][2])
+                        ls_, _ = E.window_logdensity_rb(xr, zps[lab], s_ev, y_crn, d_, dens_g, cdf_g)
                         qv = np.quantile(xs, [0.05, 0.95])
-                        wr.update({f"{sch}_{lab}_ls": math.log(max(dens, 1e-300)),
+                        wr.update({f"{sch}_{lab}_ls": ls_,
                                    f"{sch}_{lab}_absR": float(np.mean(np.abs(np.expm1(xs)))),
                                    f"{sch}_{lab}_lo05": bool(xr < qv[0]), f"{sch}_{lab}_hi95": bool(xr > qv[1])})
                 wrecs.append(wr)

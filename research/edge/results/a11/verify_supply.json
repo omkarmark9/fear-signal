@@ -1,0 +1,261 @@
+{
+ "verdicts": [
+  {
+   "track": "T0-earlystop",
+   "claim": "RULE.md (sha256 f2b856cd...24317) was hashed at 2026-12-11T21:35:04Z, before any early-stop statistic. The first simulated unit values came at 22:15:59Z and the first decision statistic at 22:23:15Z.",
+   "verdict": "confirmed",
+   "reason": "I recomputed the sha256 at 19:06 ET and it still matches RULE.sha256. RULE.md mtime is 21:35:02Z. Every simulation output and log under sim/out postdates the hash. The 'misread clock' in the header (~21:50 UTC) is covered by erratum E1 and makes the real time earlier, not later. Computation held only in memory cannot be excluded, as T0 itself says."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "The simulation uses only real bars from 2022-01-03 to 2025-12-31 (116 complete names, FRED VIXCLS selloff flags). No 2026 outcome was used, and no 2026 exit or drop number was printed.",
+   "verdict": "confirmed",
+   "reason": "My own prep (/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/verify-V-supply/t0/vsim.py) gives 1003 sessions, 116 names, 1850 reaction bars replaced and a selloff fraction of 0.0977. The drop logit fits (-4.2476, 2.6963), against T0's (-4.2463, 2.6948). results.json holds no 2026 exit or drop numbers; the only 2026 information is the logged forecast templates, which contain no outcomes."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "x3 events cluster across names: on ordinary days the daily-count variance is 39.5, against 2.09 for a binomial.",
+   "verdict": "confirmed",
+   "reason": "Over 804 ordinary sessions I get mean 2.127, variance 39.42 and binomial variance 2.088, with a maximum of 91."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "Critical values: c(115,5) = 2.82 and c(230,5) = 2.70 at 99.5%; c(40,11) = 2.95 at 97.725%.",
+   "verdict": "confirmed",
+   "reason": "My own Newey-West code, with the rule's seed default_rng([20261211,n,L]) and 200,000 draws, gives 2.8238, 2.6960 and 2.9464. These equal earlystop.critical_value to 1e-12. Also c(22,10) = 3.6125, c(30,5) = 2.6105, c(111,5) = 2.8219 and c(41,11) = 2.9019. My NW t equals es.nw_t on a test sequence. Log: /tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/verify-V-supply/t0/out/crit_check.log"
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "B8 for drops: V2 at 97.725% fails (S3 0.090) and 99% fails (S3 0.060). 99.5% passes: S0 0.014, S2 0.000, S3 0.0465. Drops therefore use q = 99.5%.",
+   "verdict": "confirmed",
+   "reason": "I re-simulated independently: 2,000 worlds per scenario, my own seeds default_rng([31337,scenario,world]), my own NW, block-bootstrap and unit code. My replicate reaches the same B8 outcome, 99.5%: 97.725% fails in S3 (0.084) and 99% fails in S3 (0.0575). Every rate agrees with T0's within Monte Carlo error (|z| <= 1.1).",
+   "corrected_numbers": "Mine, P(retire by read 2 | null), S0/S2/S3: at 97.725% 0.047/0.011/0.084; at 99% 0.021/0.0015/0.0575; at 99.5% 0.0115/0.000/0.0425; at 99.9% 0.005/0.000/0.019. Pooled with T0's, S3 at 99.5% is 0.0445 over 4,000 worlds (SE about 0.0033)."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "Drops at 99.5% keep P(retire | no true difference) at or below 0.05.",
+   "verdict": "confirmed_with_changes",
+   "reason": "This holds in the decisive scenarios S0/S2/S3, but the margin is thin in S3: 0.0465 (T0) and 0.0425 (mine), MC SE about 0.0045. I also ran a scenario that was NOT pre-registered, S5, with the systematic model-market offset tripled. In S5 the null rate at 99.5% is 0.061 (0.034 at 99.9%). The 5% error control for drops therefore depends on the cross-name offset staying within about 2x its logged size. This changes nothing under the rule. It is a caveat to report at each read.",
+   "corrected_numbers": "S5 (not pre-registered), drops: V1 0.1035, V3 0.1045, V2 at 97.725/99/99.5/99.9% 0.0925/0.0735/0.061/0.034. S5 exits at 97.725%: 0.0195."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "Exits: V2 at 97.725% has P(retire by read 2 | null) of 0.032 (S0), 0.0285 (S2) and 0.0285 (S3), so B8 is not triggered.",
+   "verdict": "confirmed",
+   "reason": "Mine are 0.033, 0.020 and 0.0275. The largest gap is S2 at z = -1.75, within MC error."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "The plain t <= -2 (V1) and the moving-block bootstrap t (V3) exceed 0.05 for exits, and for drops in S3.",
+   "verdict": "confirmed",
+   "reason": "Mine for exits, S0/S2/S3: V1 0.073/0.0615/0.065 and V3 0.0915/0.0785/0.081. Drops S3: V1 0.0955, V3 0.096. Drops S0: V1 0.057, V3 0.0605."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "Power. Drops are retired with probability 1.00 at Delta >= 0.01 nats per row. Exits in S0 have power 0.046/0.0605/0.14 at Delta 0.01/0.02/0.05 (supplementary: 0.40 at 0.1, 0.89 at 0.2); in S3, 0.033/0.0435/0.0755.",
+   "verdict": "confirmed",
+   "reason": "Mine for drops at 99.5%: 1.00 at Delta >= 0.01; read 1 alone gives 0.999 (S0) and 0.981 (S3) at 0.01. Supplementary drops at 0.001/0.002/0.003: S0 0.18/0.64/0.93 and S2 0.08/0.71/0.99, against T0's 0.19/0.65/0.94 and 0.09/0.72/0.99. Exits S0: 0.044/0.0645/0.1515, then 0.41 at 0.1 and 0.89 at 0.2. Exits S3: 0.033/0.0405/0.0715, then 0.16 and 0.44. Exits S2: 0.0715/0.1775/0.696. The exits' early stop catches only large shortfalls."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "Exits are never read at read 1 (about 16 weekly units against a minimum of 22-26). Their only read is 2027-12-10, with about 41 units and L of 11-12. Drops have about 111 units at read 1 and 226 at read 2.",
+   "verdict": "confirmed",
+   "reason": "In my S0/S2/S3/S5 worlds the exit read-1 'made' fraction is 0.0, and the read-2 fraction is 1.0. Exit units: 16.1 (p10-p90 14-19) at read 1 and 41.3-41.5 (39-44) at read 2; mean L is 11.1 (range 11-12). Drop units: 110.8 (99-121) at read 1 and 225.5 (209-241) at read 2. Exit d_u: sd 0.151 (S0), 0.053 (S2), 0.282 (S3); lag-1 autocorrelation 0.61. Drop d_u: sd 0.0097, lag-1 autocorrelation 0.06."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "V4 (lag 2L) almost never reads for exits (3-5% of worlds).",
+   "verdict": "confirmed",
+   "reason": "I did not re-simulate V4. My unit counts imply the same: the p90 of n at read 2 is 44, against a V4 minimum of 2(2L+1) >= 46."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "The 15 synthetic tests pass and earlystop.py implements A11 as written, including Q_BY_SECTION (exit 0.97725, drop 0.995), the minimum of 2(L+1) units, the reads and the lapse.",
+   "verdict": "confirmed_with_changes",
+   "reason": "All 15 tests pass in my copy (identical sha256). On review, critical_value, nw_t, read_section, section_status, choose_units and selloff_flags match A11 points 1-9, and A11_earlystop.md states the 99.5% for drops. One required change at merge: when a run file has no resolved_on column, scored_values infers the resolution date from the `days` field. That can date a resolution early if a bar is missing, which breaks the 'bars through 2027-06-09' cut. resolved_on should be a required, scorer-written column."
+  },
+  {
+   "track": "T0-earlystop",
+   "claim": "The A11 rule text is unambiguous and implementable.",
+   "verdict": "confirmed_with_changes",
+   "reason": "It is implementable as written, with deterministic thresholds, units and reads. It depends on A10's vix_closes (Cboe first, FRED filling gaps), eligible_counts, the M2 x3-on-exit_day rule and the void rule. Without A10 the CLI falls back to FRED and has 0 units today, so A11 must merge after A10. The rule also departs from the owner's literal instruction ('6 months, t <= -2'): exits are read only at 12 months, and the thresholds are about 2.9 for exits and 2.70-2.82 for drops. This was pre-registered in Part A, so it is not a violation, but it needs the owner's explicit acknowledgement. I did not re-run S1 or S4; they are not decisive."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "RULE.md (sha256 4a05bef0...e926) was hashed at 21:38:22Z, before any score. The first score came at 22:53:13Z, after the data close at 22:52:11Z.",
+   "verdict": "confirmed",
+   "reason": "The hash still matches at 19:06 ET; RULE.md mtime is 21:38:03Z. Two informational scripts, the mapping dry run (22:21Z) and check_final_yoy (22:20Z), ran before the data close. Neither is a candidate score, so this is only a procedural note. The rule's author had seen production's 2026-inclusive validation numbers; this is disclosed."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "Selection sample: 65 semis forecasts over 34 target months (2022: 2, 2023: 23, 2024: 22, 2025: 18). No total-exports forecast entered.",
+   "verdict": "confirmed",
+   "reason": "My code finds the same 65 and 34. For total exports, my check finds 4 forecasts per cut with an outcome by 2025-12-31, but at most 3 past errors each, below the required 6. Total exports are therefore untested, and KW and R were barely tested: they differ from K in only 8 and 12 of the 65 forecasts."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "Production K: CRPS 0.0467; cov90 0.800 (d10 0.742, d20 0.853); cov50 0.538.",
+   "verdict": "confirmed",
+   "reason": "Reproduced exactly with my own CRPS, interval and cluster code."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "Gains vs K by candidate (t by month / by date). K1 -0.00993 (t -2.15 / -2.50), negative in every year. K2 -0.00623 (-1.77 / -1.79). KW -0.00291 (-1.05 / -1.03). R -0.00189 (-0.58 / -0.69). All are rejected and K is kept.",
+   "verdict": "confirmed",
+   "reason": "Reproduced exactly: K1 -0.00993 (t_month -2.152, t_date -2.504); K2 -0.00623 (-1.771/-1.788, 2022 +0.0057 on n=2); KW -0.00291 (-1.048/-1.029); R -0.00189 (-0.582/-0.691). No candidate has a positive gain, so under RULE section 6 none is even a challenger."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "Fetched data is authentic: 98 attachments with meta sha256, the SEC MU companyfacts file, 13 KCS figures and 10 MU revenue figures.",
+   "verdict": "confirmed",
+   "reason": "All 98 files match their meta sha256, and the companyfacts sha256 matches 56d14301.... I spot-checked 13 KCS figures (partial semis, total and working days; finals) against the release texts, and 10 MU quarterly revenues against XBRL (e.g. FQ1-26 13,643; FQ4-25 11,315; FQ1-24 4,726). All match. There were 237 requests, all to www.customs.go.kr, with none in 18:20-18:50 ET."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "The KCS fetch ran one stream at a time, with requests at least 6-8 s apart.",
+   "verdict": "refuted",
+   "reason": "This is a minor politeness point. In requests.jsonl the median gap is 14 s, but the minimum is 1 s and 9 gaps are under 5 s. The kcs and kcs_list streams overlapped. The volume was still small and the policy otherwise held."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "Extended KCS table: partial-print rows go from 60 to 124 and \ud655\uc815\uce58 finals from 25 to 53, using production's unchanged parser on the HWP/HWPX texts.",
+   "verdict": "confirmed",
+   "reason": "I re-extracted every HWP/HWPX file with my own extractor (/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/verify-V-supply/t1a/myhwp.py) and ran production's kcs_table. The result reproduces T1a's table exactly: partial 124, prelim 34, final 53, final_yoy 78, with 0 value differences. Production's table has 60/34/25/57. kcs_attach drops line-break and fixed-width-space controls (codes 10 and 31) without a separator, but a scan of all 95 OLE files finds 0 such controls between two digits, so no number is merged in this data. Production's own cached text for 20250623_10143214 (the 2025-06 1-20 day print) is a 0-byte file; the backfill fills it."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "Effect today. Production table: semis q05-q95 60,871-91,067, P(>62,977) 0.916, P(>=70,000) 0.699, P(YoY>264.9) 0.438. Extended history: 63,118-87,883, 0.952, 0.715 and 0.369, with flag undercovered_cov90=0.73. Total exports: 107,697-180,536 becomes 109,584-178,389, and P(YoY>100.2) goes from 0.505 to 0.513.",
+   "verdict": "confirmed",
+   "reason": "I ran production's build_korea offline. On the production table it reproduces the logged 2026-12-11_pm Korea rows (28 rows, max diff 0.0, flags identical). On my independently rebuilt extended table, every number and flag quoted matches."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "Recommendation for A11: load the extended KCS history into production's cache, with K unchanged.",
+   "verdict": "refuted",
+   "reason": "No pre-registered rule tested this. RULE.md section 6 decides only K vs the candidates. The change moves today's semis d10 probabilities by up to 0.07 and narrows the 90% interval by about 18%. Yet T1a's own selection evidence on the same extended data shows K's 90% intervals cover only 0.80 (0.74 at d10), and production's flag would fire at 0.73. Whether narrower intervals score better under CRPS was never tested. At most this is a challenger column (extended-history quantiles logged as a flag). The parser code (kcs_attach and the kcs_refresh patch) can be merged as dormant code: tests pass and the extraction is reproduced exactly."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "The implementation is self-contained and its tests pass (tests_supply_korea 8, tests_kcs_attach 6, tests_kcs_refresh_patch 1).",
+   "verdict": "confirmed",
+   "reason": "15/15 pass on my clone, which has the patch applied with patch -p1. The refresh patch was never run against the live host (disclosed). Production's tests_supply passes 11/11 unpatched."
+  },
+  {
+   "track": "T1a-korea",
+   "claim": "Mapping M1 (b = 1.035, t 2.50, n = 21) and M2 (no relation) between MU revenue and Korea semis exports.",
+   "verdict": "unverified",
+   "reason": "Informational and not used for any decision. I spot-checked its MU revenue inputs (10 of 10 match XBRL) but did not re-estimate the regressions."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "claim": "RULE.md (sha256 3f1d54d7...e6) was hashed at 22:45:24Z, before any score. Before that only error counts existed (counts_only.json, 22:41:48Z); the first score came at 22:48Z.",
+   "verdict": "confirmed",
+   "reason": "The hash still matches at 19:06 ET; RULE.md mtime is 22:45:22Z. eval_intervals.py is from 22:47:10Z and the first results from 22:48:23Z. Prior knowledge of the PS-7 results is disclosed, and W2 was barred from adoption for that reason."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "claim": "Selection: 485 checks released by 2025-12-31 across 13 series. Factor sources: own 381, pooled 96, none 8. W0 cov90 0.878, cov50 0.511.",
+   "verdict": "confirmed",
+   "reason": "My independent code (/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/verify-V-supply/t1b/vt1b.py: own Weibull quantile, nested factors, pinball, CR1) uses production only for the error series and tq. All 584 checks match T1b's interval_checks.csv one by one (y, s90, s50, k90, k50, normalized pinball for every candidate, coverage, rel, origin; max diff 3e-15). Selection n = 485; cov90 0.8784, cov50 0.5113."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "claim": "CF1: gain -0.00173, t -2.84 by month (77 clusters) and -2.76 by date (183); cov90 0.901, cov50 0.592; negative in every year. CF1w: -0.00135 (-2.23/-2.29), cov90 0.922, 2024 +0.00001. CF2: -0.00134 (-2.79/-2.74), cov90 0.901, cov50 0.505. All rejected.",
+   "verdict": "confirmed",
+   "reason": "Reproduced exactly. CF1 -0.0017324 (t_month -2.839, t_date -2.759); raw pinball t -4.04; by family CAPEX_RR -0.0034 (t -4.21), ODM -0.0012 (-1.49), TSMC -0.0011 (-0.34). CF1w -0.0013460 (-2.228/-2.290). CF2 -0.0013425 (-2.794/-2.740); by year 2020 +0.00027, 2021 -0.00265, 2022 -0.00304, 2023 -0.00139, 2024 -0.00078, 2025 +0.0001. All gains are negative, so rejection follows from RULE section 6."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "claim": "W2 (reference only): -0.00115, t -1.68 by month and by date; cov90 0.969.",
+   "verdict": "confirmed",
+   "reason": "Reproduced exactly: -0.0011463, t -1.678/-1.682, cov90 0.9691, cov50 0.5959."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "claim": "W0 coverage by series through 2025 (e.g. TSMC eG 0.76/0.38, Wistron 0.79/0.50). Over all checks it reproduces supply_validation.json for all 13 series.",
+   "verdict": "confirmed",
+   "reason": "Every series matches. For example, all checks: eG 25 checks 0.80/0.44, Wistron 70 checks 0.80/0.514, META 31 checks 0.806/0.452, all equal to the validation file. Selection: eG 0.762/0.381, eUG 0.905/0.381, Gigabyte 0.828/0.414, ORCL 1.00/0.571."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "claim": "P-ODM is a challenger: pinball-0.5 gain +0.00106, t 0.86 (21 quarters), 2021 negative, cov90 0.857 vs 0.762. P-FX is rejected (-0.00088, t -1.33).",
+   "verdict": "confirmed",
+   "reason": "Reproduced exactly. P-ODM +0.0010590 (t 0.863, G 21); 5-level gain +0.000533 (t 0.663); by year 2021 -0.00236, 2022 +0.00069, 2023 +0.00021, 2024 +0.00688, 2025 +0.00042; RMSE 0.06985 vs 0.07167. P-FX -0.000885 (t -1.330). Under RULE section 7 a positive gain that fails t >= 2 and the year condition makes a challenger."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "claim": "Live P-ODM fit through FIT_END: b 0.229, n 37, correlation 0.30, z +0.0207, n_odm 12, shift +0.0051.",
+   "verdict": "confirmed",
+   "reason": "My independent fit gives b 0.22944, n 37, correlation 0.3034, z 0.020698, n_odm 12 and shift +0.005143. The patched builder's diagnostics agree."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "claim": "Identity: the P-ODM diff leaves all 148 TSMC, ODM and capex model values unchanged and only adds flags. Unpatched builders reproduce the logged 2026-12-11_pm rows exactly.",
+   "verdict": "confirmed",
+   "reason": "I ran the builders offline from two of my own clones. Patched vs unpatched: 148 rows each, model max |diff| 0.0, and flags differ only on the 8 TSMC Dec-2026 rows, which gain odm_shift=+0.0051(...) and odm_shift_p 0.9849 (p_gt_nov) and 0.9977 (p_yoy_gt_nov). Unpatched vs logged: 148/148 rows, max diff 0.0. Only 8 AMZN Polymarket staleness flags differ, because the cache copy was fetched at 11:36Z instead of 19:54Z."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "claim": "Tests: supply_tsmc_odm 3/3, ornn_drift_prospective 4/4, supply_conformal 10/10. tests_supply passes 11/11 on the patched clone after --validate.",
+   "verdict": "confirmed_with_changes",
+   "reason": "Implementation tests: 17/17 pass. Production's tests_supply on my patched clone, without --validate rerun, gives 10/11: test_validation_file fails because the recorded supply.py hash is stale. Unpatched gives 11/11. validate_all never calls the builders, so the validation content cannot change. The merge must still include a supply --validate rerun, as T1b states."
+  }
+ ],
+ "rule_timing": [
+  {
+   "track": "T0-earlystop",
+   "ok": true,
+   "note": "RULE.md is unchanged since its hash: mtime 21:35:02Z, RULE.sha256 dated 21:35:04Z, sha256 re-verified at 19:06 ET. The first simulated unit values (22:15:59Z) and the first statistic (22:23:15Z) came after the hash. Errata E1-E6 are disclosed; E5 is the pre-registered B8 outcome. The extra power table was not pre-registered and chooses nothing."
+  },
+  {
+   "track": "T1a-korea",
+   "ok": true,
+   "note": "RULE.md is unchanged since its hash: mtime 21:38:03Z, hashed 21:38:22Z. The first candidate score came at 22:53:13Z, after the data close at 22:52:11Z. The informational mapping dry run (22:21Z) ran before the data close; it is a procedural note only. The author's prior sight of production's 2026-inclusive K validation is disclosed."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "ok": true,
+   "note": "RULE.md is unchanged since its hash: mtime 22:45:22Z, hashed 22:45:24Z. Only error counts (22:41:48Z) came before it; the first score came at 22:48:23Z. Knowledge of the PS-7 results is disclosed, and W2 was barred from adoption."
+  }
+ ],
+ "data_cutoff": [
+  {
+   "track": "T0-earlystop",
+   "ok": true,
+   "note": "My independent prep confirms the window: bars 2022-01-03..2025-12-31 only, 1003 sessions, 116 names. Forecast templates come from the logged 2026-12-10_am and 2026-12-11_pm runs, which hold no outcomes. No 2026 exit or drop numbers appear in results.json or the logs."
+  },
+  {
+   "track": "T1a-korea",
+   "ok": true,
+   "note": "The selection filter is relF <= 2025-12-31, with errors published strictly before each origin; reproduced: n = 65. 2026 numbers appear only in the labelled post-decision block. Production shares a small look-ahead: the panel is latest-vintage, and K2 uses finals published after the origin in 50 of 65 forecasts. Its size is small (base-revision RMS 0.003 against a K error RMS of 0.079), and it does not favour any rejected candidate."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "ok": true,
+   "note": "The selection filter is rel <= 2025-12-31. Nested factors use rel_j <= o_i, and P-ODM/P-FX fits use earlier quarters with rel <= origin; my independent code gives the same 485 checks and identical factors. The live b uses rel <= FIT_END (2026-11-27), n = 37. 2026 checks are printed only after the decision, labelled."
+  }
+ ],
+ "recommendation": [
+  {
+   "track": "T0-earlystop",
+   "adopt": "Adopt to production as Amendment A11: V2, retire iff mean(d_u) < 0 and NW t <= -c(n,L); exits at q = 97.725% with L = ceil(P90 horizon / 5); drops at q = 99.5% (B8 via E5); reads 2027-06-10 and 2027-12-10; it lapses after read 2. Conditions: merge on top of A10 (vix_closes, eligible_counts, M2, void rule); make resolved_on a required scorer-written column; record the owner's acknowledgement that the thresholds are stricter than a literal t <= -2 and that exits get one 12-month read only; at each read, report the current cross-name model-market offset against the logged templates.",
+   "why": "The pre-registered B8 procedure ran as written, and my independent re-simulation (2,000 worlds per decisive scenario, my own seeds and code) reproduces every decisive rate within MC error and reaches the same B8 choice. Drops at 99.5%: 0.0115/0.000/0.0425 (S0/S2/S3). Exits at 97.725%: 0.033/0.020/0.0275. The thresholds c(n,L) are reproduced exactly, and the 15 tests pass. Two caveats. Exit power is low (0.15 at 0.05 nats per row, 0.41 at 0.1, 0.89 at 0.2). The drops' 5% control has a thin margin in S3 and fails (0.061) in my non-pre-registered S5 with the offset tripled.",
+   "challengers": "V1 (plain t <= -2) and V3 (moving-block bootstrap t), printed beside each read as information only; the same statistic for the owner and other columns against market, information only.",
+   "reject": "V1, V3 and V4 as the deciding statistic (V1/V3 exceed 0.05 for exits and for drops in S3; V4 almost never reads); drops at 97.725% and 99% (S3 0.084-0.090 and 0.0575-0.060)."
+  },
+  {
+   "track": "T1a-korea",
+   "adopt": "None: production K stays unchanged for semis and for total exports. Do not load the backfilled KCS history into production's cache under A11. kcs_attach.py and the kcs_refresh patch may be merged as dormant code (used only when a release has no PDF); tests pass and my own extractor reproduces their table exactly.",
+   "why": "All four candidates have negative CRPS gains, reproduced exactly (K1 -0.00993, t_month -2.15; K2 -0.00623; KW -0.00291; R -0.00189), so none qualifies even as a challenger. Total exports had no eligible forecast, and KW/R were barely tested. The cache load was not pre-registered. It moves today's semis probabilities by up to 0.07 and narrows the 90% interval by about 18%, while K's 90% intervals cover only 0.80 (0.74 at d10) on the same data.",
+   "challengers": "Optional: log the extended-history Korea quantiles and probabilities as a flag-only challenger column until a pre-registered comparison (with an interval-widening candidate) decides whether to load the history into production.",
+   "reject": "K1, K2, KW, R (semis); nothing tested for total exports."
+  },
+  {
+   "track": "T1b-supply-intervals",
+   "adopt": "None: W0 production intervals and probabilities stay, and the undercovered_cov90 flags stay. The P-ODM diff and the Ornn prospective module may be merged as flag-only code; rerun supply --validate after the merge.",
+   "why": "Every decisive number reproduces exactly and independently: all 584 checks are identical. CF1, CF1w and CF2 score significantly worse (t_month -2.84/-2.23/-2.79 over 77 clusters) despite better coverage. W2 is reference only and also worse. P-ODM's gain is positive but t = 0.86 on 21 quarters and 2021 is negative, so it is a challenger under RULE section 7. P-FX is negative. The identity test confirms the P-ODM diff leaves every model value unchanged (148 rows, max diff 0.0).",
+   "challengers": "P-ODM: TSMC month-3 (December) point shift, flags only (odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12); odm_shift_p 0.9849 and 0.9977). Ornn drift DL/D0 flags under the prospective rule (RULE section 8).",
+   "reject": "CF1, CF1w, CF2, P-FX; W2 (reference, could not be adopted)."
+  }
+ ]
+}

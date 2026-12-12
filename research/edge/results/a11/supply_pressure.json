@@ -1,0 +1,748 @@
+{
+ "builder": "supply-pressure",
+ "amendment": "A11",
+ "date": "2026-12-11",
+ "base": "A10 38869dc (the a10 head at the final rebase; built on 04aaa93, whose supply.py and pressure.py are identical)",
+ "network": "none: every fetch stubbed or blocked; inputs = pre-outcome data/raw copy (bars end 2026-12-10) plus the 2026-12-11_pm SPY bar file",
+ "korea_data_path": {
+  "backfill": {
+   "attachments": "T1a fetch/kcs/files (94 .hwp, 2 .hwpx, 2 .pdf, with .meta.json)",
+   "rows_before": {
+    "partial": 60,
+    "prelim": 34,
+    "final": 25,
+    "final_yoy": 57
+   },
+   "rows_after": {
+    "partial": 124,
+    "prelim": 34,
+    "final": 53,
+    "final_yoy": 78
+   },
+   "texts": {
+    "kept_existing_text": 4,
+    "written": 92
+   },
+   "files": {
+    "copied": 90,
+    "kept_existing_file": 6
+   },
+   "expected": "partial 60 -> 124, finals 25 -> 53 (T1a): reproduced",
+   "table_vs_T1a_extended": "identical (124/34/53/78 rows) except the two parser-fix fields below"
+  },
+  "parser_fix": {
+   "cause": "the older-layout fallback regex matched the year-to-date sentence '(연간누계) 수출 ...억 달러, 수입 ... 전년 동기 대비 수출 x% 증가' because the period sentence ('수출은 ...억 달러, 수입은 ... 기록하며') matches neither total pattern; fix: a match preceded by the '누계' label is skipped",
+   "changed_fields_same_cache_A10_vs_A11": [
+    {
+     "month": "2022-02",
+     "end_day": 10,
+     "rel": "2022-02-11",
+     "field": "total",
+     "A10": 71000.0,
+     "A11": null
+    },
+    {
+     "month": "2022-02",
+     "end_day": 10,
+     "rel": "2022-02-11",
+     "field": "total_yoy",
+     "A10": 7.6,
+     "A11": null
+    },
+    {
+     "month": "2022-06",
+     "end_day": 10,
+     "rel": "2022-06-13",
+     "field": "total",
+     "A10": 307700.0,
+     "A11": null
+    },
+    {
+     "month": "2022-06",
+     "end_day": 10,
+     "rel": "2022-06-13",
+     "field": "total_yoy",
+     "A10": 15.8,
+     "A11": null
+    }
+   ],
+   "effect_on_2026_12_total_row": "none: 2022-02 and 2022-06 have no total target in the panel (T is NaN), so the misread 1-10 day totals never entered the total error pool (10 production / 11 extended errors, unchanged)"
+  },
+  "korea_rows_2026_12_11_pm_A10_vs_A11_backfilled": {
+   "kr_semis_2026-12|point": {
+    "A10_production_cache": 71960.2765,
+    "A11_backfilled": 71960.2765,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_semis_2026-12|q05": {
+    "A10_production_cache": 60870.7241,
+    "A11_backfilled": 63118.1489,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_semis_2026-12|q25": {
+    "A10_production_cache": 68730.2401,
+    "A11_backfilled": 69360.9121,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_semis_2026-12|q50": {
+    "A10_production_cache": 74422.6698,
+    "A11_backfilled": 73609.1598,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_semis_2026-12|q75": {
+    "A10_production_cache": 80532.7556,
+    "A11_backfilled": 78182.0355,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_semis_2026-12|q95": {
+    "A10_production_cache": 91066.893,
+    "A11_backfilled": 87883.3396,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_yoy_semis_2026-12|point": {
+    "A10_production_cache": 246.4959,
+    "A11_backfilled": 246.4959,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_yoy_semis_2026-12|q05": {
+    "A10_production_cache": 193.0986,
+    "A11_backfilled": 203.9202,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_yoy_semis_2026-12|q25": {
+    "A10_production_cache": 230.943,
+    "A11_backfilled": 233.9797,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_yoy_semis_2026-12|q50": {
+    "A10_production_cache": 258.3526,
+    "A11_backfilled": 254.4355,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_yoy_semis_2026-12|q75": {
+    "A10_production_cache": 287.7733,
+    "A11_backfilled": 276.4543,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_yoy_semis_2026-12|q95": {
+    "A10_production_cache": 338.4962,
+    "A11_backfilled": 323.1671,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_semis_2026-12|p_yoy_gt_264.9": {
+    "A10_production_cache": 0.4379,
+    "A11_backfilled": 0.3692,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_semis_2026-12|p_gt_62977": {
+    "A10_production_cache": 0.9159,
+    "A11_backfilled": 0.952,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_semis_2026-12|p_ge_70000": {
+    "A10_production_cache": 0.6985,
+    "A11_backfilled": 0.7146,
+    "flags_A10": [
+     "n_err=16",
+     "t_scaled",
+     "wd_check=raw:0.097/wd:0.220(n=12)"
+    ],
+    "flags_A11": [
+     "n_err=53",
+     "empirical",
+     "undercovered_cov90=0.73",
+     "wd_check=raw:0.084/wd:0.183(n=19)"
+    ]
+   },
+   "kr_total_2026-12|point": {
+    "A10_production_cache": 135440.2036,
+    "A11_backfilled": 135440.2036,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_total_2026-12|q05": {
+    "A10_production_cache": 107696.6412,
+    "A11_backfilled": 109584.4716,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_total_2026-12|q25": {
+    "A10_production_cache": 126611.8429,
+    "A11_backfilled": 127517.8694,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_total_2026-12|q50": {
+    "A10_production_cache": 139597.1108,
+    "A11_backfilled": 139964.5604,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_total_2026-12|q75": {
+    "A10_production_cache": 154139.7683,
+    "A11_backfilled": 153588.5054,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_total_2026-12|q95": {
+    "A10_production_cache": 180535.6624,
+    "A11_backfilled": 178388.8803,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_yoy_total_2026-12|point": {
+    "A10_production_cache": 94.598,
+    "A11_backfilled": 94.598,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_yoy_total_2026-12|q05": {
+    "A10_production_cache": 54.7366,
+    "A11_backfilled": 57.449,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_yoy_total_2026-12|q25": {
+    "A10_production_cache": 81.9136,
+    "A11_backfilled": 83.2153,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_yoy_total_2026-12|q50": {
+    "A10_production_cache": 100.5706,
+    "A11_backfilled": 101.0985,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_yoy_total_2026-12|q75": {
+    "A10_production_cache": 121.4652,
+    "A11_backfilled": 120.6731,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_yoy_total_2026-12|q95": {
+    "A10_production_cache": 159.3903,
+    "A11_backfilled": 156.3059,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   },
+   "kr_total_2026-12|p_yoy_gt_100.2": {
+    "A10_production_cache": 0.5052,
+    "A11_backfilled": 0.5129,
+    "flags_A10": [
+     "n_err=10",
+     "t_scaled",
+     "wd_check=raw:0.131/wd:0.108(n=10)"
+    ],
+    "flags_A11": [
+     "n_err=11",
+     "t_scaled",
+     "wd_check=raw:0.126/wd:0.105(n=11)"
+    ]
+   }
+  },
+  "t1a_check_semis": "A11 on the backfilled cache: semis point 71,960; q05-q95 63,118-87,883; P(>62,977) 0.952; P(>=70,000) 0.715 (T1a's numbers)"
+ },
+ "supply_identity": {
+  "same_data_A10_vs_A11": {
+   "rows": 441,
+   "differing_columns": {
+    "asof_ny": 441,
+    "model_version": 441,
+    "flags": 56
+   },
+   "note": "asof_ny is the wall clock of the replay; model_version carries the engine and code hash; every model, market, gap, exit and horizon value identical; flags: A10's tokens are a subsequence of A11's in every row and the only new tokens are odm_shift, odm_shift_p and drift_q"
+  },
+  "A10_vs_A11_backfilled": {
+   "differing_columns": {
+    "model": 24,
+    "model_version": 441,
+    "flags": 84
+   },
+   "model_rows_changed": "24 supply_korea rows only (the Korea history extension)"
+  },
+  "replay_vs_logged_2026_12_11_pm": {
+   "supply_base": {
+    "tsmc_odm_capex": {
+     "n_logged": 148,
+     "n_matched": 148,
+     "max_abs_diff": 0.0,
+     "n_diff": 0
+    },
+    "gpu": {
+     "n_logged": 184,
+     "n_matched": 184,
+     "max_abs_diff": 0.0,
+     "n_diff": 0
+    },
+    "korea": {
+     "n_logged": 28,
+     "n_matched": 28,
+     "max_abs_diff": 0.0,
+     "n_diff": 0
+    },
+    "memory": {
+     "n_logged": 0,
+     "n_matched": 0,
+     "max_abs_diff": null,
+     "n_diff": 0
+    }
+   },
+   "supply_repo_prekcs": {
+    "tsmc_odm_capex": {
+     "n_logged": 148,
+     "n_matched": 148,
+     "max_abs_diff": 0.0,
+     "n_diff": 0
+    },
+    "gpu": {
+     "n_logged": 184,
+     "n_matched": 184,
+     "max_abs_diff": 0.0,
+     "n_diff": 0
+    },
+    "korea": {
+     "n_logged": 28,
+     "n_matched": 28,
+     "max_abs_diff": 0.0,
+     "n_diff": 0
+    },
+    "memory": {
+     "n_logged": 0,
+     "n_matched": 0,
+     "max_abs_diff": null,
+     "n_diff": 0
+    }
+   },
+   "supply_repo": {
+    "tsmc_odm_capex": {
+     "n_logged": 148,
+     "n_matched": 148,
+     "max_abs_diff": 0.0,
+     "n_diff": 0
+    },
+    "gpu": {
+     "n_logged": 184,
+     "n_matched": 184,
+     "max_abs_diff": 0.0,
+     "n_diff": 0
+    },
+    "korea": {
+     "n_logged": 28,
+     "n_matched": 28,
+     "max_abs_diff": 3183.553352531322,
+     "n_diff": 24
+    },
+    "memory": {
+     "n_logged": 0,
+     "n_matched": 0,
+     "max_abs_diff": null,
+     "n_diff": 0
+    }
+   }
+  },
+  "tsmc_odm_flags": {
+   "tsmc_rev_2026-12|point": [
+    "odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12)"
+   ],
+   "tsmc_rev_2026-12|q05": [
+    "odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12)"
+   ],
+   "tsmc_rev_2026-12|q25": [
+    "odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12)"
+   ],
+   "tsmc_rev_2026-12|q50": [
+    "odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12)"
+   ],
+   "tsmc_rev_2026-12|q75": [
+    "odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12)"
+   ],
+   "tsmc_rev_2026-12|q95": [
+    "odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12)"
+   ],
+   "tsmc_rev_2026-12|p_yoy_gt_nov": [
+    "odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12)",
+    "odm_shift_p=0.9977"
+   ],
+   "tsmc_rev_2026-12|p_gt_nov": [
+    "odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12)",
+    "odm_shift_p=0.9849"
+   ]
+  },
+  "ornn_drift_q_flags": {
+   "ornn_avg_h100_2026-12": [
+    "drift_q=DF:2.7500/2.8900/3.0100/3.1200/3.3100",
+    "DL:2.7000/2.8400/2.9500/3.0700/3.2400",
+    "D0:2.7100/2.8600/2.9600/3.0800/3.2600"
+   ],
+   "ornn_avg_h100_2027-01": [
+    "drift_q=DF:2.5200/2.8700/3.1400/3.4400/3.9300",
+    "DL:2.4000/2.7100/2.9500/3.2000/3.6300",
+    "D0:2.4400/2.7500/2.9900/3.2500/3.6800"
+   ],
+   "ornn_avg_h200_2026-12": [
+    "drift_q=DF:5.9500/6.3000/6.5600/6.8500/7.2900",
+    "DL:5.8800/6.2100/6.4600/6.7300/7.1500",
+    "D0:5.8400/6.1700/6.4200/6.6800/7.0900"
+   ],
+   "ornn_avg_h200_2027-01": [
+    "drift_q=DF:5.4800/6.3300/7.0000/7.7400/8.9800",
+    "DL:5.3500/6.0800/6.6400/7.2500/8.2500",
+    "D0:5.2300/5.9300/6.4700/7.0500/8.0100"
+   ],
+   "ornn_avg_b200_2026-12": [
+    "drift_q=DF:8.1000/8.4800/8.7600/9.0600/9.5300",
+    "DL:8.0300/8.3700/8.6300/8.9000/9.3100",
+    "D0:8.0200/8.3600/8.6200/8.8800/9.2900"
+   ],
+   "ornn_avg_b200_2027-01": [
+    "drift_q=DF:7.0700/8.3100/9.3200/10.4400/12.3400",
+    "DL:6.9100/7.8800/8.6500/9.4900/10.8400",
+    "D0:6.8500/7.8100/8.5800/9.4025/10.7400"
+   ],
+   "ornn_avg_b300_2026-12": [
+    "drift_q=DF:9.7700/10.3500/10.7700/11.2300/11.9600",
+    "DL:9.7300/10.3000/10.7300/11.1900/11.9200",
+    "D0:9.9200/10.4900/10.9200/11.3900/12.1200"
+   ],
+   "ornn_avg_b300_2027-01": [
+    "drift_q=DF:8.2400/9.5000/10.5000/11.5900/13.4000",
+    "DL:8.0600/9.3300/10.3500/11.4700/13.3300",
+    "D0:8.7900/10.0600/11.0500/12.1400/13.9205"
+   ]
+  },
+  "ornn_drift_q_check": "DF quantiles in the flag equal the logged q05..q95 rows exactly (max diff 0)"
+ },
+ "pressure_identity": {
+  "A10_vs_A11_2026_12_11_pm": {
+   "rows": 89,
+   "differing_columns": {
+    "model_version": 89,
+    "other": 23,
+    "other_name": 23,
+    "flags": 12
+   },
+   "note": "model, market, gap, S0, horizons, exits, details identical; other/other_name differ only on the 23 ust2y_par touch_ge rows whose A10 other is empty (R2); flags differ only on the 9 spy and 3 c9 rows, A10's flags a prefix of A11's",
+   "markets": "cached Polymarket/Kalshi snapshot of 2026-12-10 am (the pm snapshot is not in the pre-outcome copy), the same for both trees"
+  },
+  "selloff_state": {
+   "on": true,
+   "last_selloff_day": "2026-12-10",
+   "ratio_t0": 1.1329312518939207
+  },
+  "tail_challengers": {
+   "r2": 23,
+   "s2": 6
+  },
+  "k1_close_le_701.18": {
+   "h1": 0.2168,
+   "h5": 0.5465,
+   "h21": 0.7516
+  },
+  "t4_k1": "0.217/0.546/0.752 (reproduced)",
+  "s2_selloff_boot": {
+   "touch_le_650_by_2026-12-31": 0.1511,
+   "touch_le_660_by_2026-12-31": 0.2109,
+   "touch_le_670_by_2026-12-31": 0.3036,
+   "touch_le_680_by_2026-12-31": 0.4259,
+   "touch_le_690_by_2026-12-31": 0.5926,
+   "touch_le_700_by_2026-12-31": 0.7544
+  },
+  "t4_s2": "0.1511/0.2109/0.3036/0.4259/0.5926/0.7544 (reproduced)",
+  "r2_other": {
+   "touch_ge_5.06|h1": 0.004864451246174027,
+   "touch_ge_5.06|h5": 0.048480542195015304,
+   "touch_ge_5.06|h21": 0.27344774814167033,
+   "touch_ge_4.90_by_2026-12-31|h13": 0.479940970703979,
+   "touch_ge_5.00_by_2026-12-31|h13": 0.26262571053782247,
+   "touch_ge_5.10_by_2026-12-31|h13": 0.13614997813729776,
+   "touch_ge_5.20_by_2026-12-31|h13": 0.06640795802361171,
+   "touch_ge_5.30_by_2026-12-31|h13": 0.029350677743769128,
+   "touch_ge_5.40_by_2026-12-31|h13": 0.013937472671622212,
+   "touch_ge_5.50_by_2026-12-31|h13": 0.006066899868823787,
+   "touch_ge_5.65_by_2026-12-31|h13": 0.0012571053782247485,
+   "touch_ge_4.87_by_2026-12-31|h13": 0.5634564932225623,
+   "touch_ge_4.88_by_2026-12-31|h13": 0.5330673371228684,
+   "touch_ge_4.89_by_2026-12-31|h13": 0.5101114997813729,
+   "touch_ge_4.91_by_2026-12-31|h13": 0.4543616090948841,
+   "touch_ge_4.92_by_2026-12-31|h13": 0.42736117184083955,
+   "touch_ge_4.93_by_2026-12-31|h13": 0.4042960209881941,
+   "touch_ge_4.94_by_2026-12-31|h13": 0.38374508089199827,
+   "touch_ge_4.95_by_2026-12-31|h13": 0.3612264975951028,
+   "touch_ge_4.96_by_2026-12-31|h13": 0.34111281154350676,
+   "touch_ge_4.97_by_2026-12-31|h13": 0.3175010931351115,
+   "touch_ge_4.98_by_2026-12-31|h13": 0.2965128989943157,
+   "touch_ge_4.99_by_2026-12-31|h13": 0.27727372103191955
+  },
+  "t4_r2": "touch_ge_5.06 h1/h5/h21 0.0049/0.0485/0.273, by 12-31: 5.00 0.263 (reproduced; 5.06 by-date not in the 12-10 snapshot's ladder)",
+  "hook": "tail_challengers applies presstail on copies of the row dicts and swaps them in only on success"
+ },
+ "identity_replays_rerun_on_final_base": {
+  "pressure": {
+   "rows": 89,
+   "differing_columns": {
+    "model_version": 89,
+    "other": 23,
+    "other_name": 23,
+    "flags": 12
+   }
+  },
+  "supply_same_kcs_cache": {
+   "rows": 441,
+   "differing_columns": {
+    "model_version": 441,
+    "flags": 56
+   }
+  },
+  "supply_backfilled_cache": {
+   "rows": 441,
+   "differing_columns": {
+    "model": 24,
+    "model_version": 441,
+    "flags": 84
+   }
+  }
+ },
+ "validation_file": "supply_validation.json rebuilt offline with A11 code on the backfilled cache (origin 2026-12-11): every entry identical to A10's except engine, code hash, build time and the korea section",
+ "tests": {
+  "tests_a11_supply_pressure": "10/10 pass; on A10 (04aaa93 and 38869dc) 9 fail, 1 regression guard passes",
+  "track_tests": "tests_kcs_attach 6, tests_kcs_refresh_patch 1, tests_supply_tsmc_odm 3, tests_ornn_drift_prospective 4, tests_presstail 5: all pass",
+  "existing_suites": "tests_supply, tests_pressure, tests_scorex, tests_edge, tests_snapshot, tests_a10_integration, tests_a10_models: pass with the network blocked (A10's engine pins moved to pressure-1.3 / edge-supply-1.2; the pre-A10 'other' identity excludes the R2 rows and asserts their A10 'other' was empty)"
+ }
+}

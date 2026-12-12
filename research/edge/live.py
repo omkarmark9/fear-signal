@@ -1318,6 +1318,21 @@ def write_run(run_id: str, t0, now, a, wide: pd.DataFrame, call_rows: list, mani
     for c in call_rows:
         tidy.append(dict(base, **c))
     tdf = pd.DataFrame(tidy)
+    # A11 (early stop): a section the scorer retired before this run started is written with `model` and `gap`
+    # blank and the flag retired_A11 (earlystop_state.json); with nothing retired the rows are unchanged. An
+    # unreadable state file never stops the run (A11 fixes after verification, D-V3): the manifest names the error
+    # (earlystop_state_unreadable) and retired_for_run falls back (summary.json; else open before 2027-06-10 and
+    # fail closed, flag retired_A11:state_unreadable, on or after it)
+    from . import earlystop
+    es_info = {}
+    retired_secs = earlystop.retired_for_run(now, info=es_info)
+    if retired_secs:
+        tdf = earlystop.apply_retirement(tdf, retired_secs, flag=earlystop.UNREADABLE_FLAG if es_info.get(
+            "fail_closed") else earlystop.RETIRED_FLAG)
+        manifest = dict(manifest, earlystop_retired_sections=retired_secs)
+    if es_info.get("error"):
+        manifest = dict(manifest, **{earlystop.STATE_UNREADABLE: es_info},
+                        flags=list(manifest.get("flags") or []) + [earlystop.STATE_UNREADABLE])
     fn = RUNS / f"{run_id}.csv"
     tdf.to_csv(fn, index=False, float_format="%.6g")
     wfn = RUNS / f"{run_id}.wide.csv"

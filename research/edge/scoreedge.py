@@ -32,7 +32,9 @@ has not resolved, and has no official bar on its resolving day (or none on its o
 sessions of the bar files follow that day, is void: never scored, listed in summary 'void'. The decision reads
 only which bars exist, never prices. A row that resolved earlier (a target or stop hit) stays resolved.
 
-Outputs: outputs/edge/scores/rows.csv (one row per resolved name-event), outputs/edge/scores/summary.json
+Outputs: outputs/edge/scores/rows.csv (one row per resolved name-event; from A11 every row carries resolved_on, the
+New York session date of the official bar that resolved it: exits the bar resolve_exit stopped on, x3 its bar, the
+front row its expiry close, a pressure row its first hit (y = 1) or its window's end (y = 0)), outputs/edge/scores/summary.json
 (mean paired differences model - market with a moving-block bootstrap over origin dates, calibration in
 the large, the VIX source, void rows and the promotion tracker).
 
@@ -53,6 +55,13 @@ Implementation (Amendment A10, scorer fixes; the rule is unchanged):
     be selected by their outcomes). Episodes whose source run has no eligible forecast are listed under
     'no_forecast'.
 
+Early stop (Amendment A11, research/edge/earlystop.py): summary 'earlystop' gives, per section (exit, drop), the
+state (waiting / read_due / read / retired / lapsed), the read dates, the counts (units complete, pending and
+all-void, void rows, the minimum; this block shows no statistic before a read is made) and every read made (2027-06-10 and
+2027-12-10; ordinary days only; Newey-West t against c(n, L), with the model-minus-market offset of its units). A taken read, made or not, is recorded in
+outputs/edge/scores/earlystop_state.json and stands as recorded; a section it retires leaves section 10 (promotion
+'excluded_A11') and the next runs write its model column blank (flag retired_A11).
+
   python -m research.edge.scoreedge [--bars FILE]
 """
 from __future__ import annotations
@@ -70,7 +79,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import data, evalp, evalrun
+from . import data, earlystop, evalp, evalrun
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "outputs" / "edge" / "runs"
@@ -107,22 +116,34 @@ def latest_bars(path: str | None = None, cutoff: pd.Timestamp | None = None) -> 
     return d[d["date"] <= pd.Timestamp(cutoff).normalize()].reset_index(drop=True)
 
 
-def resolve_exit(bars: pd.DataFrame, origin: pd.Timestamp, exit_day: pd.Timestamp):
-    """(outcome 0/1/2, sessions held, return) or None while unresolved. bars: one name, indexed by date."""
+def resolve_exit_on(bars: pd.DataFrame, origin: pd.Timestamp, exit_day: pd.Timestamp):
+    """(outcome 0/1/2, sessions held, return, resolved_on) or None while unresolved; resolved_on is the date of the
+    official bar that resolved the row (A11 D-T0(a)). bars: one name, indexed by date."""
     if origin not in bars.index:
         return None
     s0 = float(bars.loc[origin, "close"])
     after = bars[(bars.index > origin) & (bars.index <= exit_day)]
     for k, (d, r) in enumerate(after.iterrows(), start=1):
         if r["open"] >= UP * s0:
-            return 0, k, r["open"] / s0 - 1
+            return 0, k, r["open"] / s0 - 1, pd.Timestamp(d).normalize()
         if r["high"] >= UP * s0:
-            return 0, k, UP - 1
+            return 0, k, UP - 1, pd.Timestamp(d).normalize()
         if r["close"] <= DN * s0:
-            return 1, k, r["close"] / s0 - 1
+            return 1, k, r["close"] / s0 - 1, pd.Timestamp(d).normalize()
     if len(after) and after.index[-1] == exit_day:
-        return 2, len(after), float(after["close"].iloc[-1]) / s0 - 1
+        return 2, len(after), float(after["close"].iloc[-1]) / s0 - 1, pd.Timestamp(after.index[-1]).normalize()
     return None
+
+
+def resolve_exit(bars: pd.DataFrame, origin: pd.Timestamp, exit_day: pd.Timestamp):
+    """(outcome 0/1/2, sessions held, return) or None while unresolved. bars: one name, indexed by date."""
+    res = resolve_exit_on(bars, origin, exit_day)
+    return None if res is None else res[:3]
+
+
+def day_str(d) -> str:
+    """resolved_on as written in rows.csv: the New York session date, YYYY-MM-DD (A11 D-T0(a))."""
+    return f"{pd.Timestamp(d):%Y-%m-%d}"
 
 
 def cat_scores(p: np.ndarray, y: int) -> tuple[float, float]:
@@ -205,16 +226,16 @@ def score_run(fn: Path, bars: pd.DataFrame, today: pd.Timestamp, void: list | No
             continue
         ex = pd.Timestamp(ev.loc["target", "exit_day"])
         b = by.get(name)
-        res = resolve_exit(b, origin, ex) if b is not None else None
+        res = resolve_exit_on(b, origin, ex) if b is not None else None
         if res is None:
             if void is not None:
                 cause = void_cause(b, origin, _day(ev.loc["target", "exit_day"]), sess)
                 if cause:
                     retire(name, "exit", "exit3", ex, cause)
             continue
-        y, days, ret = res
+        y, days, ret, on = res
         rec = {"run": run, "origin": origin, "key": name, "section": "exit", "event": "exit3", "y": y,
-               "days": days, "ret": ret, "exit_day": ex}
+               "days": days, "ret": ret, "exit_day": ex, "resolved_on": day_str(on)}
         for col in ("model", "market", "owner", "other"):
             ls, br = cat_scores(ev.loc[list(EXIT_EVENTS), col].to_numpy(float), y)
             rec[f"ls_{col}"], rec[f"br_{col}"] = ls, br
@@ -231,16 +252,17 @@ def score_run(fn: Path, bars: pd.DataFrame, today: pd.Timestamp, void: list | No
             # Amendment A10: the row resolves on the session it names (exit_day); a row logged without one (before
             # A9) on the first bar after the origin, as before
             x3_day = _day(ev.loc["x3_next_session"].get("exit_day"))
-            bar = None
+            bar = bar_day = None
             if s0 is not None:
                 if x3_day is not None:
-                    bar = b.loc[x3_day] if x3_day in b.index else None
+                    bar, bar_day = (b.loc[x3_day], x3_day) if x3_day in b.index else (None, None)
                 else:
                     nxt = b[b.index > origin]
-                    bar = nxt.iloc[0] if len(nxt) else None
+                    bar, bar_day = (nxt.iloc[0], nxt.index[0]) if len(nxt) else (None, None)
             if bar is not None and np.isfinite(sm):
                 y = int(float(bar["low"]) <= s0 * math.exp(-3.0 * sm))
-                rec = {"run": run, "origin": origin, "key": name, "section": "drop", "event": "x3_next_session", "y": y}
+                rec = {"run": run, "origin": origin, "key": name, "section": "drop", "event": "x3_next_session", "y": y,
+                       "resolved_on": day_str(bar_day)}
                 for col in ("model", "market", "other"):
                     rec[f"ls_{col}"], rec[f"br_{col}"] = bin_scores(float(ev.loc["x3_next_session", col]), y)
                 out.append(rec)
@@ -254,7 +276,8 @@ def score_run(fn: Path, bars: pd.DataFrame, today: pd.Timestamp, void: list | No
             if fe is not None and np.isfinite(lvl_rel):
                 if s0 is not None and fe in b.index:
                     y = int(float(b.loc[fe, "close"]) <= s0 * lvl_rel)
-                    rec = {"run": run, "origin": origin, "key": name, "section": "drop", "event": "front_close_le_level", "y": y}
+                    rec = {"run": run, "origin": origin, "key": name, "section": "drop", "event": "front_close_le_level", "y": y,
+                           "resolved_on": day_str(fe)}
                     for col in ("model", "market", "other"):
                         rec[f"ls_{col}"], rec[f"br_{col}"] = bin_scores(float(ev.loc["front_close_le_level", col]), y)
                     out.append(rec)
@@ -286,6 +309,9 @@ def vix_closes(cutoff: pd.Timestamp | None = None, refresh: bool = True) -> tupl
     without stopping the tracker. Before A10 the scorer read data/raw/edge/fred/VIXCLS.csv, which no job refreshed
     (it ended 2026-12-09), so the 2026-12-10 selloff day was invisible to it.
 
+    Amendment A11 (scorer fix): a Cboe row dated after the session that had closed when the file was fetched
+    (pressdata.counts_through; a pm run refreshes the file at 14:53) is dropped and listed under capture_cut.
+
     Returns (closes, record): the record gives each source's last date or error, the dates FRED filled, the last
     date used, the cutoff, and stale = the last date used is before the cutoff. refresh=False reads the cached files
     as they are (a research read of a past window; the tracker always refreshes)."""
@@ -298,9 +324,16 @@ def vix_closes(cutoff: pd.Timestamp | None = None, refresh: bool = True) -> tupl
     parts = {}
     for k, f in (("cboe_VIX", lambda: pdx.cboe("VIX", **age)), ("fred_VIXCLS", lambda: pdx.fred("VIXCLS", **age))):
         try:
-            s = pd.to_numeric(f(), errors="coerce").dropna()
+            raw = f()
+            ct = getattr(raw, "attrs", {}).get("counts_through")
+            s = pd.to_numeric(raw, errors="coerce").dropna()
             s.index = pd.DatetimeIndex(pd.to_datetime(s.index)).normalize()
             s = s[~s.index.duplicated(keep="last")].sort_index()
+            if ct is not None and (s.index > pd.Timestamp(ct)).any():
+                # A11 (scorer fix): a row fetched before its session's close is not a close (FRED may fill it later)
+                info.setdefault("capture_cut", {})[k] = {"counts_through": f"{pd.Timestamp(ct):%Y-%m-%d}",
+                                                         "dropped": [f"{d:%Y-%m-%d}" for d in s.index[s.index > ct]]}
+                s = s[s.index <= pd.Timestamp(ct)]
             if s.empty:
                 raise ValueError("empty series")
             parts[k] = s.astype(float)
@@ -782,10 +815,19 @@ def main(argv=None):
         vix, summ["vix_source"] = vix_closes()
         if summ["vix_source"]["stale"]:
             warnings.append("vix_source_stale")
+        # A11: the early stop of the exit and drop odds on ordinary days (earlystop.py; it can only retire)
+        try:
+            summ["earlystop"] = earlystop.scorer_block(files, df, bars, vix, scores_dir=SCORES)
+        except Exception as ex:                  # the recorded reads stay in earlystop_state.json
+            summ["earlystop"] = earlystop.block_on_error(ex, SCORES)
+            warnings.append("earlystop_error")
+        if summ["earlystop"].get(earlystop.STATE_UNREADABLE):          # A11 fixes (D-V3): named, never fatal
+            warnings.append(earlystop.STATE_UNREADABLE)
         elig = eligible_keys(files)
         summ["eligible_forecasts"] = {f"{r}:{s}": len(k) for (r, s), k in sorted(elig.items())}
         vids = void_ids(voids)
-        summ["promotion"] = promotion(df, vix, first, runs=runs, eligible=elig, void=vids, marks=marks)
+        summ["promotion"] = earlystop.unless_retired(summ["earlystop"], "exit", lambda: promotion(
+            df, vix, first, runs=runs, eligible=elig, void=vids, marks=marks))        # A11: a retired section leaves section 10
         summ["promotion_pressure_informational"] = promotion(df, vix, first, "pressure", runs=runs, eligible=elig,
                                                              void=vids)
         # A10 (R5, PS-2): the pressure comparison and tracker re-run on the rows that pass the A10 quote rule

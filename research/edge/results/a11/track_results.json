@@ -1,0 +1,1039 @@
+{
+ "T0-earlystop": {
+  "track": "T0-earlystop",
+  "rule_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/RULE.md",
+  "rule_written_utc": "2026-12-11T21:35:02Z (file mtime; hashed 2026-12-11T21:35:04Z per RULE.sha256; the header's '~21:50 UTC' was a misread clock, RULE_ERRATA E1). The hash was re-verified as unchanged at the end of the track. Errata: E1-E6 in /tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/RULE_ERRATA.md.",
+  "rule_sha256": "f2b856cd64316af2d9472dc44c6229a3c0c501fec5399a3ec956714708524317",
+  "data_cutoff": "Outcomes are real daily bars from 2022-01-03 to 2025-12-31 only, taken from the cc1211 pre-outcome copy of data/raw. They cover the 116 record names with complete bars, with FRED VIXCLS for the selloff flags. Forecast structure (names, horizons, model-vs-market disagreement) comes from the logged runs 2026-12-10_am and 2026-12-11_pm; no 2026 outcome was used or printed. The simulated calendar covers NYSE sessions from 2026-12-10 to 2027-12-09.",
+  "candidates": [
+   {
+    "name": "P0 production (no early stop)",
+    "description": "The exit and drop odds stay under section 10 until its promotion test (about 2029) and are never retired early. The owner's 2026-12-11 decision replaced this, not a score."
+   },
+   {
+    "name": "V1 plain t",
+    "description": "Mean of the unit values d_u with a Newey-West (Bartlett) SE. Lag: 5 units for drops; ceil(P90 horizon_sessions / 5) weekly units for exits. Retire iff the mean < 0 and t <= -2."
+   },
+   {
+    "name": "V2 (the rule, A11)",
+    "description": "The same t. Retire iff the mean < 0 and t <= -c(n, L), where c is the q-quantile of the same t for n i.i.d. N(0,1) values (200,000 draws, seed default_rng([20261211, n, L])). Pre-registered q = 97.725%, with the B8 contingency: 99%, 99.5% or 99.9% if P(retire by read 2 | null) > 0.05 in S0, S2 or S3. Adopted with exits at q = 97.725% and drops at q = 99.5% (E5). No read below 2(L+1) units. Read 1 uses data through 2027-06-09; read 2, only if read 1 did not retire, uses data through 2027-12-09. The rule lapses after read 2."
+   },
+   {
+    "name": "V3 moving-block bootstrap",
+    "description": "Moving-block bootstrap SE of the mean (blocks of L+1 units, 499 resamples). Retire iff the mean < 0 and t <= -2."
+   },
+   {
+    "name": "V4 lag 2L",
+    "description": "V2 with lag 2L and its own c(n, 2L). Minimum 2(2L+1) units."
+   }
+  ],
+  "results": [
+   {
+    "candidate": "V2 drops, adopted q = 99.5% (E5)",
+    "metric": "P(retire by read 2 | no true difference); P(retire | model worse by 0.01/0.02/0.05 nats per row)",
+    "n": 2000,
+    "cluster_units": "independent simulated worlds (stationary block bootstrap of 2022-2025 days); Monte Carlo SE = sqrt(p(1-p)/2000)",
+    "notes": "Null: S0 0.014, S2 0.000, S3 0.0465 (MC SE 0.0047), S4 0.012, S1 0/99 windows. Power at 0.01/0.02/0.05: 1.00 in every scenario; read 1 alone gives 1.00 in S0 and 0.973 in S3 at 0.01. Supplementary run, not pre-registered and done after E5, at 0.001/0.002/0.003: S0 0.19/0.65/0.94, S2 0.09/0.72/0.99, S3 0.17/0.57/0.81, S4 0.15/0.57/0.92. For scale, the market's own loss is about 0.11 nats per row. Units: about 111 at read 1 (p10-p90 99-121) and 226 by read 2. L = 5; sd(d_u) 0.0096; lag-1 acf 0.06. Examples of c: c(115,5) = 2.82, c(230,5) = 2.70."
+   },
+   {
+    "candidate": "V2 drops at the pre-registered 97.725% (replaced under B8)",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.0435, S2 0.015, S3 0.090, S4 0.0385, S1 0.131. S3 exceeds 0.05, which triggers B8. Read 1 null: S0 0.027, S3 0.0645. Power is 1.00 at 0.01/0.02/0.05. Cause: x3 events cluster across names on ordinary days (daily-count variance 39.5 against a binomial 2.09, 2022-2025), so d_u is skewed when the model has a common offset."
+   },
+   {
+    "candidate": "V2 drops at 99% (B8 step 1, fails)",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.0245, S2 0.001, S3 0.060 (above 0.05, so B8 moves on to 99.5%), S4 0.018, S1 0.030."
+   },
+   {
+    "candidate": "V2 drops at 99.9% (not reached by B8)",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.003, S2 0.000, S3 0.022. Power 0.9995-1.00 at 0.01. Not used, because B8 takes the first quantile that passes."
+   },
+   {
+    "candidate": "V1 plain t <= -2, drops",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.0525, S2 0.0225, S3 0.1055, S4 0.0505, S1 0.131. Power 1.00 at 0.01/0.02/0.05."
+   },
+   {
+    "candidate": "V3 moving-block bootstrap t <= -2, drops",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.0535, S2 0.0205, S3 0.1065, S4 0.052, S1 0.121."
+   },
+   {
+    "candidate": "V4 lag 2L, drops",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.033, S2 0.001, S3 0.077, S4 0.0255, S1 0.121."
+   },
+   {
+    "candidate": "V2 exits, adopted q = 97.725% (B8 not triggered)",
+    "metric": "P(retire by read 2 | no true difference); P(retire | model worse by 0.01/0.02/0.05 nats per row)",
+    "n": 2000,
+    "cluster_units": "independent simulated worlds; MC SE = sqrt(p(1-p)/2000)",
+    "notes": "Null: S0 0.032, S2 0.0285, S3 0.0285, S4 0.0335, S1 0/99 windows. Power at 0.01/0.02/0.05: S0 0.046/0.0605/0.14; S2 0.067/0.167/0.68; S3 0.033/0.0435/0.0755; S4 0.0475/0.066/0.158. Supplementary run (not pre-registered) at 0.1/0.15/0.2/0.3: S0 0.40/0.71/0.89/0.99; S3 0.15/0.29/0.44/0.75; S2 0.995 at 0.1. For scale, the exits' total loss is about 0.95 nats per row. Read 1 was never made in 8,099 worlds: about 16 complete weekly units (p90 19) against a minimum of 22-26. The only read is at read 2, with about 41 units. L is 10-12 (mean 11.1). sd(d_u): 0.15 (S0), 0.053 (S2), 0.28 (S3). Autocorrelation of d_u at lags 1/2/3: 0.62/0.38/0.21. Example: c(40,11) = 2.95."
+   },
+   {
+    "candidate": "V1 plain t <= -2, exits",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.0675, S2 0.0645, S3 0.066, S4 0.0795, S1 0.010. Power at 0.05: S0 0.29. All decisive scenarios are above 0.05."
+   },
+   {
+    "candidate": "V3 moving-block bootstrap t <= -2, exits",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.086, S2 0.0795, S3 0.084, S4 0.098, S1 0.010."
+   },
+   {
+    "candidate": "V4 lag 2L, exits",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.001, S2 0.0015, S3 0.001, S4 0.000. It reads in only 3-5% of worlds, because n < 2(2L+1). Power at 0.05 is at most 0.024."
+   },
+   {
+    "candidate": "Exits at 99/99.5/99.9% (informational; B8 not triggered)",
+    "metric": "P(retire by read 2 | no true difference)",
+    "n": 2000,
+    "notes": "S0 0.015/0.010/0.003; S2 0.015/0.0075/0.0025; S3 0.014/0.0095/0.002. Power at 0.05 in S0: 0.09/0.0625/0.0275."
+   }
+  ],
+  "decision": {
+   "adopt_production": "V2 as Amendment A11, dated 2026-12-11 and effective immediately for all record runs. It can only retire. Each section is retired iff mean(d_u) < 0 and the Newey-West t <= -c(n, L) at a read: read 1 uses units complete with bars through 2027-06-09 and is made at the first scorer run on or after 2027-06-10; read 2 uses data through 2027-12-09 and is made on or after 2027-12-10. Exits use q = 97.725% and L = ceil(P90 horizon/5) weeks. Drops use q = 99.5% (B8, applied by E5) and L = 5. Units come from ordinary-day runs only, so they never share a run with section 10's promotion data. There is no read below 2(L+1) units, and the rule lapses after read 2. On retirement the model and gap columns are blanked with the flag retired_A11, and the section leaves section 10. The market, owner and other columns continue as information. Text: /tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/A11_earlystop.md",
+   "challengers": [
+    "V1 (plain t <= -2) and V3 (moving-block bootstrap t): reported beside each read as information only (A11 point 7); they never decide.",
+    "The same statistic for the owner (B0) and other (K1, model 1) columns against market: information only."
+   ],
+   "rejected": [
+    "V1 as the deciding statistic: false-retire rate 6.5-8.0% for exits, and up to 10.6% for drops (S3).",
+    "V3: 7.95-9.8% for exits, and up to 10.7% for drops (S3).",
+    "V4 (lag 2L): exits reach its minimum in only 3-5% of worlds, so it almost never reads.",
+    "Drops at 97.725% (S3 0.090) and at 99% (S3 0.060): replaced by 99.5% under the pre-registered B8 contingency (E5).",
+    "P0 (no early stop): superseded by the owner's 2026-12-11 decision, not by any score."
+   ],
+   "reason": "Under no true difference, V2 keeps P(retire by read 2) at or below 0.05 in every decisive scenario: exits 0.0285-0.032, drops 0.000-0.0465 at 99.5%. The plain t <= -2 and the bootstrap t exceed 0.05 for exits (6.5-9.8%) and, in S3, for drops (about 10.6%). The fixed-b-style c(n, L) corrects the small-sample bias of the Newey-West SE. The extra drop correction comes from cross-name clustering of x3 events. A drop model worse by 0.01 nats per row or more is retired with probability 1.00, almost always in June 2027. The exits' early stop has low power: 0.14 at 0.05 nats per row, 0.40 at 0.1 and 0.89 at 0.2 (S0). Their only read is in December 2027, because weekly units overlap and outcomes co-move across names. No 2026 outcome was used or printed."
+  },
+  "report_path": "Not written: the harness refuses report .md files from subagents. This structured output carries the report content. Results are in /tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/results.json; its provenance field records that a second agent continued the track. The amendment text is /tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/A11_earlystop.md.",
+  "open_issues": [
+   "Pre-hash check: on file evidence, no candidate score was computed before RULE.sha256's timestamp (2026-12-11T21:35:04Z). Before it there were only the clone (21:19), the data copy (21:19:20) and bytecode from 21:31:12-13. That bytecode belongs to modules a calendar check imports: research/edge/{__init__,data,livedata}, research/live/livecal and src/fearsignal/*. There was no bytecode for scoreedge, earlystop or the simulation, no sim/out and no logs. The first agent's tests (21:40), earlystop.py (21:44), collect.py (21:45) and earlysim.py (21:46) postdate the hash and were never run by it. The first simulation output was the threshold check at 22:15:30Z (pure normal draws). The first simulated unit values came at 22:15:59Z, and the first decision statistic at 22:23:15Z. Caveat: computation held only in memory that left no file cannot be excluded. Production at 6acbd09 had resolved no forecast, so no real score in scope could have existed.",
+   "The track was continued by a second agent; the first was stopped at about 16:50 ET only to re-plan concurrency. REPORT.md could not be written because the harness refuses report .md files from subagents. The continuation is recorded in results.json (provenance), RULE_ERRATA E2 and the docstring of sim/earlysim.py. The orchestrator can write REPORT.md from this output.",
+   "Errata, all reported. E2 records three fixes to the unrun simulation before any run: a next-reaction cycle floor, seeds per B5, and exact Part A threshold draws. E3 and E4 record crashes fixed while running: prep KeyError 'ALAB', and argmax of an empty sequence for a final-session exit unit. The failed logs are sim/out/prep_failed_1.log and sim/out/failed_run1/; all world runs were restarted from scratch. E5 is the B8 outcome: drops go from 97.725% to 99.5%. E6 clarifies E5's clustering numbers for ordinary origins.",
+   "For the owner: the adopted thresholds are stricter than a literal t <= -2. For exits c is about 2.9 at read 2. For drops it is about 2.82 at read 1 and 2.70 at read 2. A literal t <= -2 would retire an equally good model 6.5-8.0% of the time for exits and up to 10.6% for drops (S3), against the 2.3% that 't <= -2' means for independent data. Going back to the literal reading would need a new amendment written before the data.",
+   "Exits cannot be read at 6 months: about 16 complete weekly units by 2027-06-09, against a minimum of 22-26, in every simulated world. Their only read is 2027-12-10, using about 12 months of origins. Power is low: 0.14 at 0.05 nats per row, 0.40 at 0.1 and 0.89 at 0.2 (S0); 0.08 / 0.15 / 0.44 in S3. The exits' early stop only catches a large shortfall.",
+   "B8 margin: the drops' S3 false-retire rate at 99.5% is 0.0465 with MC SE 0.0047, inside 0.05 by about one SE. B8's test ('0.05 or below') passes as written.",
+   "Not integrated, because production is read-only. The merge must add `summ[\"earlystop\"] = earlystop.scorer_block(files, df, bars, vix, prev=prev)` in scoreedge.main, and have edgerun/live call `apply_retirement(frame, retired_sections(<committed summary.json>))` before writing run files. Optionally, score_run can add a `resolved_on` column. Reads are reproducible from the files, so a merge any time before 2027-06-10 loses nothing.",
+   "Dependencies on A10, described in the review only and not on A10's internals: (1) vix_closes(), Cboe first with FRED filling gaps, returning (Series, info), for the selloff flags; (2) M2, x3 resolving only on the row's exit_day; (3) R3's eligible counts and the void-after-5-sessions rule. The module's CLI falls back to FRED VIXCLS when vix_closes() is missing (pre-A10). Under that fallback both logged runs wait for VIX closes (FRED ends 2026-12-09), so there are 0 units today. Under A10's Cboe series, 2026-12-10 is a selloff day (ratio 1.29) and never enters.",
+   "Production HEAD moved during the track, from 6acbd09 to 65ff535 ('Close 2026-12-11...'; production's own commit; the tree is clean; nothing of this track is under it). The clone is at 6acbd09, so the A11 merge must be rebased onto A10 and the current HEAD.",
+   "Simulation limits. Each name's model-market disagreement is held at its logged value (two templates). The base forecast is a construction (B1 lognormal with a Brownian-bridge high for exits; a fitted logistic for drops), not the options. Equal skill is imposed by centring each unit per (template, origin). Delta is a constant shift. Only 2022-2025 days are used, about 10% of them selloff days. November 2026 had many selloff days; if that continues, fewer ordinary units exist and the exits might not reach their minimum even in December 2027 (then there is no read and the rule lapses).",
+   "Not pre-registered: the extra power table (sim/extra_power.py, sim/out/extra_power.json, results.json supplementary_not_preregistered) was run after E5 on the same worlds. It chooses and changes nothing.",
+   "The module's CLI (main) may refresh the Cboe VIX file through A10's vix_closes(), as the scorer itself does. The scorer path (scorer_block) does no I/O beyond reading the run files it is given. Nothing in the module writes a file.",
+   "CPU windows: during 16:40-17:15 ET only short single-thread inspections ran (template summaries, a calendar check, unit selection on logged files). The simulation and tests were scheduled to start at 17:15:30 ET. All heavy work finished by 17:24:45 ET (3 processes at nice 19); since then only the 30-second test suite and a 6-second supplementary script ran, at 17:29-17:30 ET. Nothing is pending for the 18:20-18:50 window.",
+   "No network requests were made and nothing was fetched. data/raw/options_kill was never read. No 2026 numbers are printed for exits or drops; the real-file check shows 0 units."
+  ],
+  "implementation_paths": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/repo/research/edge/earlystop.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/repo/research/edge/tests_earlystop.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/A11_earlystop.md",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/RULE_ERRATA.md",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/results.json",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/sim/earlysim.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/sim/collect.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/sim/extra_power.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/sim/run_prep.sh",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/sim/run_worlds.sh",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/sim/timing.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/sim/tests_earlystop.log",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T0-earlystop/sim/out/"
+  ],
+  "first_score_computed_utc": "2026-12-11T22:15:59Z: the first simulated unit values (timing run, not saved). The first decision statistic came at 2026-12-11T22:23:15Z (stats S0). Both are after RULE.sha256 (2026-12-11T21:35:04Z). No real score in scope exists, because no forecast has resolved.",
+  "effect_today": "None. No row in scope has resolved. 2026-12-10's runs fall on a selloff day and never enter; 2026-12-11's runs wait for that day's VIX close. Nothing can be retired before read 1 (the first scorer run on or after 2027-06-10), and for exits not before read 2 (2027-12-10). Production code is unchanged until the A11 merge. The 15 synthetic-data tests pass (statsmodels cross-check included).",
+  "data_fetched": []
+ },
+ "T1b-supply-intervals": {
+  "track": "T1b-supply-intervals",
+  "rule_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/RULE.md",
+  "rule_sha256": "3f1d54d739306f03a6153f5759adeef08ef306eb8a356e8958aaf88ddedfb1e6",
+  "rule_written_utc": "2026-12-11T22:45:24Z (sha256 and date in RULE.sha256; RULE.md is read-only since then). RULE_ERRATA.md, written later, holds three clarifications: the Ornn drift_q flag also carries DF's quantiles; '6 months after A11' means months starting after the commit; decision and 2026 numbers are computed in the same process. None touches a decided item.",
+  "first_score_computed_utc": "2026-12-11T22:48Z (code/eval_intervals.py; before that only error counts, results/counts_only.json)",
+  "data_cutoff": "Selection used only checks whose outcome was released on or before 2025-12-31. Every factor or coefficient at a check used only data released on or before that check's origin. Live factors and the P-ODM slope b use checks released on or before FIT_END (2026-11-27). Data: a copy of cc1211/repo/data/raw. Its MOPS, FRED and SEC caches have the same fetch times as the logged 2026-12-11_pm run's inputs. Code: a clone at 6acbd09 (supply.py sha256 e12a058e).",
+  "data_fetched": [
+   "none: no network requests (offline guard patched requests and supply._get); nothing fetched"
+  ],
+  "candidates": [
+   {
+    "name": "W0",
+    "description": "Production interval rule (supply.tq / err_draws on the procedure's past out-of-sample errors). Comparator."
+   },
+   {
+    "name": "CF1",
+    "description": "Nested split-conformal factor, one factor, may narrow. Scores: s90 = side-relative standardized error against the W0 interval of each earlier check. k90 = Weibull (type 6) 0.90-quantile of the series' own earlier scores if there are at least 8, else of the pooled scores of all eligible series released before the origin, else 1. All five W0 quantiles are scaled about q50 by k90."
+   },
+   {
+    "name": "CF1w",
+    "description": "CF1 with k = max(1, k90): widen only."
+   },
+   {
+    "name": "CF2",
+    "description": "Two factors: q05/q95 scaled by k90; q25/q75 scaled by k50, the Weibull 0.50-quantile of the s50 scores; q50 unchanged; crossings repaired."
+   },
+   {
+    "name": "W2 (reference only)",
+    "description": "PS-7's Student-t with 3 df, scale rmse*sqrt(1+1/n). It was chosen after seeing these checks, so it could not be adopted."
+   },
+   {
+    "name": "P-ODM",
+    "description": "TSMC month-3 (December) point conditioning. z = mean of the six ODMs' rule-C log errors in months 1-2 of the quarter. Shift = b*(z - mean z), with b the expanding OLS of past eG errors on z (at least 12 pairs)."
+   },
+   {
+    "name": "P-FX",
+    "description": "TSMC month-3 point conditioning on f = log(FXq at origin / the 6-K guide's FX assumption), using the same shift regression."
+   },
+   {
+    "name": "Ornn DF/DL/D0 (prospective only)",
+    "description": "Drift fixed at FIT_END (production) vs the last-reading slope vs zero drift. Not evaluated: history starts 2026-09-11. The rule for deciding on post-A11 prints is in RULE.md section 8."
+   }
+  ],
+  "results": [
+   {
+    "candidate": "CF1",
+    "metric": "mean gain in the 5-level pinball (normalized by W0's ex-ante 90% width) vs W0; 13 series pooled, checks released <= 2025-12-31",
+    "n": 485,
+    "gain_vs_production": -0.00173,
+    "t_fine": -2.76,
+    "t_coarse": -2.84,
+    "cluster_units": "fine: release date (183 clusters); coarse: release month (77), which decides; quarter t -2.79",
+    "coverage": "cov90 0.901 vs W0 0.878; cov50 0.592 vs 0.511",
+    "by_year": "2019 -0.0022 (only 3 checks differ; not counted), 2020 -0.0051, 2021 -0.0017, 2022 -0.0018, 2023 -0.0028, 2024 -0.0003, 2025 -0.0015",
+    "notes": "REJECTED: worse score. Raw pinball also worse (t -4.0 by month). By family (t by month): capex RR -0.0034 (-4.2), ODM -0.0012 (-1.5), TSMC -0.0011 (-0.3). 2026 checks (seen data; not used for any choice): n 93, -0.0027 (t -2.8, 11 months)."
+   },
+   {
+    "candidate": "CF1w",
+    "metric": "same as CF1",
+    "n": 485,
+    "gain_vs_production": -0.00135,
+    "t_fine": -2.29,
+    "t_coarse": -2.23,
+    "cluster_units": "release date (183) / release month (77, decides)",
+    "coverage": "cov90 0.922; cov50 0.602",
+    "by_year": "2020 -0.0051, 2021 -0.0008, 2022 -0.0012, 2023 -0.0024, 2024 +0.00001, 2025 -0.0014",
+    "notes": "REJECTED. 2026 (seen data; not used for any choice): -0.0026 (t -3.3)."
+   },
+   {
+    "candidate": "CF2",
+    "metric": "same as CF1",
+    "n": 485,
+    "gain_vs_production": -0.00134,
+    "t_fine": -2.74,
+    "t_coarse": -2.79,
+    "cluster_units": "release date (183) / release month (77, decides)",
+    "coverage": "cov90 0.901; cov50 0.505",
+    "by_year": "2020 +0.0003, 2021 -0.0026, 2022 -0.0030, 2023 -0.0014, 2024 -0.0008, 2025 +0.0001",
+    "notes": "REJECTED. 2026 (seen data; not used for any choice): -0.0019 (t -2.1)."
+   },
+   {
+    "candidate": "W2 (reference)",
+    "metric": "same as CF1",
+    "n": 485,
+    "gain_vs_production": -0.00115,
+    "t_fine": -1.68,
+    "t_coarse": -1.68,
+    "cluster_units": "release date / release month",
+    "coverage": "cov90 0.969; cov50 0.596",
+    "by_year": "2019 +0.0002, 2020 -0.0012, 2021 -0.0015, 2022 -0.0005, 2023 -0.0019, 2024 -0.0001, 2025 -0.0020",
+    "notes": "Reference only; could not be adopted. TSMC eG +0.0022 (t 0.6), Wistron +0.0017 (0.7); capex RR and Wiwynn clearly worse. The only significant level-wise gain was at q50 (t 2.9), because it centres on the mean (post-decision diagnostic)."
+   },
+   {
+    "candidate": "W0 coverage by series (unchanged; production stays)",
+    "metric": "cov90 / cov50 on checks released <= 2025-12-31 (2026 seen in brackets)",
+    "n": 485,
+    "coverage": "TSMC eG 0.76/0.38 (1.00, n4); eUG 0.90/0.38 (1.00); Wistron 0.79/0.50 (0.82, n11); Gigabyte 0.83/0.41 (1.00); HonHai 0.84/0.55 (1.00); Quanta 0.90/0.53 (0.82); Inventec 0.93/0.41 (0.82); Wiwynn 0.91/0.66 (0.91); capex RR MSFT 0.93, GOOGL 0.96, AMZN 1.00, META 0.81, ORCL 1.00",
+    "notes": "W0's misses are 12.2% of checks, with a median excess of 0.25 half-widths beyond the interval (post-decision diagnostic). The under-coverage is real but costs little under a proper score. Over all checks the W0 coverage reproduces supply_validation.json exactly for all 13 series."
+   },
+   {
+    "candidate": "P-ODM",
+    "metric": "TSMC month-3 log revenue: gain in pinball at 0.5 (half the absolute error of the median) vs W0; eG checks 2020Q3-2025Q3",
+    "n": 21,
+    "gain_vs_production": 0.00106,
+    "t_fine": 0.86,
+    "t_coarse": 0.86,
+    "cluster_units": "quarter (= release month = date; one check each)",
+    "coverage": "cov90 0.857 vs W0 0.762",
+    "by_year": "2020 -0.0011 (n1, not counted), 2021 -0.0024, 2022 +0.0007, 2023 +0.0002, 2024 +0.0069, 2025 +0.0004",
+    "notes": "CHALLENGER: the gain is positive, but t < 2 and 2021 is negative. 5-level pinball +0.0005 (t 0.66); RMSE 0.0699 vs 0.0717. Through FIT_END b = 0.229 (n 37, correlation 0.30). 2026 (seen data; not used for any choice): +0.0042, n 4."
+   },
+   {
+    "candidate": "P-FX",
+    "metric": "same as P-ODM",
+    "n": 21,
+    "gain_vs_production": -0.00088,
+    "t_fine": -1.33,
+    "t_coarse": -1.33,
+    "cluster_units": "quarter",
+    "coverage": "cov90 0.810",
+    "by_year": "2021 -0.0039, 2022 -0.0009, 2023 -0.0011, 2024 -0.0002, 2025 +0.0016",
+    "notes": "REJECTED. 2026 (seen data; not used for any choice): -0.0015."
+   },
+   {
+    "candidate": "Ornn drift DF/DL/D0",
+    "metric": "prospective: 5-level pinball of log monthly average normalized by DF's 90% width, per GPU-month, clustered by resolution month",
+    "notes": "Not evaluated: no data through 2025. First read at 6 complete post-A11 months (expected 2027-01..06), t >= 2; final read at 12 months, t >= 2.5. A switch also needs a positive gain in both halves and coverage no worse than DF's. Otherwise DF stays. Implemented in ornn_drift_prospective.py (4/4 synthetic tests)."
+   }
+  ],
+  "decision": {
+   "adopt_production": "W0 (no change): production supply intervals and probabilities stay as they are; the undercovered_cov90 flags stay.",
+   "challengers": [
+    "P-ODM: TSMC month-3 point shift, logged as flags only. Dist rows get odm_shift=+x(b,n,z,n_odm); probability rows get odm_shift_p=x."
+   ],
+   "rejected": [
+    "CF1 (conformal factor, two-sided)",
+    "CF1w (conformal factor, widen only)",
+    "CF2 (two-level conformal factors)",
+    "P-FX (TSMC FX-path conditioning)",
+    "W2 (PS-7 reference; could not be adopted, and pooled it was also worse)"
+   ],
+   "reason": "Under the pre-registered rule, all three conformal interval rules lift 90% coverage to nominal (0.878 -> 0.90-0.92) but score significantly worse on the proper score. The pooled normalized 5-level pinball gain was -0.0013 to -0.0017, t -2.2 to -2.8 by release month (77 clusters). The gain was negative in nearly every year, and the 2026 checks (seen data; not used for any choice) agree. So widening the short-sample intervals buys coverage at a net loss, consistent with the PS-7 verifier. For TSMC December, conditioning on the ODMs' Oct-Nov surprises helped slightly (+0.0011, t 0.86 on 21 quarters, negative in 2021), so it is a challenger column. The FX-path conditioning was worse. Three interval and two TSMC candidates were each tested at t >= 2, with no multiplicity correction; none passed."
+  },
+  "effect_today": "No adopted change, so every logged 2026-12-11_pm supply interval and probability stays as logged.\n\nReproduction: production's own builders, run offline on the cached inputs, reproduced all 148 TSMC, ODM and capex rows exactly (max absolute difference 0.0). Eight AMZN rows differ only in their Polymarket staleness flags.\n\nP-ODM challenger (flags only): the TSMC December rows would carry odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12), and the challenger median would be 643.5 instead of 640.2 NT$bn.\n- P(Dec > Nov): odm_shift_p 0.9849 vs raw 0.9804.\n- P(Dec YoY > Nov YoY): 0.9977 vs 0.9961.\n- Both logged values stay 0.98 (clipped). No probability moves by more than 0.05.\n\nFor information only, CF1 (rejected, not logged) would have done this:\n- TSMC December 90% interval: 575.5-715.0 -> 551.1-750.0 (x1.43). P(Dec > Nov) 0.98 -> 0.93; P(YoY > Nov) 0.98 -> 0.96.\n- TSMC 4Q26 US$: x1.18; P(< 52.3) 0.02 -> 0.04.\n- Hon Hai: x1.56, probability unchanged.\n- Wistron: x1.44; P(YoY > 99.9%) 0.746 -> 0.686 (moves more than 0.05).\n- Gigabyte: x1.17.\n- MSFT: x1.12.\n- ORCL: narrows x0.75; P(> previous quarter) 0.782 -> 0.843 (moves more than 0.05).",
+  "implementation_paths": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/impl/research/edge/supply_tsmc_odm.py (FOR MERGE: P-ODM challenger functions; no A10 dependency)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/impl/research/edge/tests_supply_tsmc_odm.py (3/3 pass, synthetic)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/impl/a11_supply_tsmc_odm_challenger.diff (diff against 6acbd09 supply.py, build_tsmc only, flags only). On the patched clone all 148 TSMC/ODM/capex model values are unchanged, supply --validate content is identical (only the code hash changes), and tests_supply passes 11/11. Needs a 3-way merge if A10 also edits build_tsmc; rerun supply --validate after the merge.",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/impl/research/edge/ornn_drift_prospective.py (FOR MERGE: drift_q_flag / parse_drift_q / score_gpu_months / decide). Dependency: the call site goes in build_gpu where A10's drift_sens simulations already hold the D0 and DL monthly-average draws; A10's code was not read.",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/impl/research/edge/tests_ornn_drift_prospective.py (4/4 pass, synthetic)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/impl/research/edge/supply_conformal.py and tests_supply_conformal.py (10/10 pass): code of the rejected interval rule as evaluated; NOT for merge",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/code/ (offline.py, count_errors.py, eval_intervals.py, eval_tsmc_point.py, today_effect.py, diag_levels.py)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/results/ (intervals_selection.json = the decision input, intervals_results.json, interval_checks.csv, tsmc_point_selection.json, tsmc_point_results.json, today_effect.json, diag_levels.json, t1b_summary.json, logs)"
+  ],
+  "report_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1b-supply-intervals/results/t1b_summary.json (REPORT.md was not written: the harness blocks subagents from writing report .md files. The report is this structured output plus that summary JSON, from which REPORT.md can be rendered.)",
+  "open_issues": [
+   "REPORT.md is missing from the track folder because the harness refused the write. Its content is in this structured output and in results/t1b_summary.json; the orchestrator should render it if the deliverable is needed.",
+   "Under-coverage remains flagged, not fixed. TSMC month-3 cov90 is 0.76 through 2025 (0.80 over all checks) and Wistron 0.79. TrendForce next/realized, capex G, fixings, Korea, Silicon Data and Ornn B200 were not eligible (fewer than 12 errors through 2025) and keep their flags. PS-8's suggestion stands: coverage with binomial bands in the scorer output.",
+   "If A10 or a later amendment carries PS-7's interval_sens flags (TSMC December, Wistron, Gigabyte), read them as sensitivities. Through 2025 no widening rule improved the proper score.",
+   "Post-decision lead, not tested: W2's only significant level-wise gain was at q50 (t 2.9; it centres on the mean). The empirical (n >= 25) rule's location (mean vs median) could be a future pre-registered test; nothing was chosen on it.",
+   "P-ODM rests on 21 quarterly checks (t 0.86). Re-read it on forward quarters before any promotion; its effect today is under 0.005 in probability.",
+   "Ornn prospective rule: the call site for drift_q_flag must be wired into A10's build_gpu, where the drift_sens draws exist. The first read is expected after 6 complete post-A11 months (about July 2027); the final read at 12 months.",
+   "My sandbox clone (repo/) has a modified supply.py (the P-ODM patch), symlinks to the impl modules, and a refreshed supply_validation.json (code hash only). Production /home/user/fear-signal was not touched."
+  ]
+ },
+ "T1a-korea": {
+  "track": "T1a-korea",
+  "rule_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1a-korea/RULE.md",
+  "rule_written_utc": "2026-12-11T21:38:22Z",
+  "rule_sha256": "4a05bef01bad3cf9424df90c4cc54ce674ba6ebabeb418368f00203b04a9e926",
+  "data_cutoff": "Selection used only forecasts whose full-month value was published by 2025-12-31 (relF <= 2025-12-31). Each forecast used only errors published strictly before its origin. For today's rows, error pools and parameters were refitted on outcomes published through FIT_END 2026-11-27. The KCS fetch closed at 2026-12-11T22:52:11Z (last request 22:51:39Z). MU revenue came from SEC companyfacts fetched at 2026-12-11T21:38:31Z, using quarters ending by 2025-12-31.",
+  "data_fetched": [
+   "KCS board 1362 (https://www.customs.go.kr, \uc218\ucd9c\uc785 \ud604\ud669). This track fetched 94 release attachments between 2026-12-11T21:25:41Z (first agent) and 22:49:36Z (second agent): 29 \ud655\uc815\uce58 finals and 65 partial prints (1-10 and 1-20 day). Another 4 were copied from production's cache, for 98 files in all (94 .hwp, 2 .hwpx, 2 .pdf). 221 detail and attachment requests were logged, of which 30 failed (27 connection resets, 2 proxy errors, 1 chunked-encoding error). The URL, fileKey, title and fetch time of each file are in fetch/kcs/files/*.meta.json and fetch/kcs/requests.jsonl. One stream ran at a time, with requests at least 6-8 s apart, backoff, and no personal data sent.",
+   "KCS board list pages: fetch/kcs_list (9 requests) and fetch/kcs_list_retry (7 requests). Pages 2, 3, 6, 7 and 9 were read; pages 4 and 5 were reset and page 8 timed out.",
+   "SEC EDGAR XBRL companyfacts, https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json (Micron), User-Agent 'research-script contact@example.org', fetched 2026-12-11T21:38:31Z, HTTP 200, sha256 56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f, saved as fetch/sec/MU_companyfacts.json."
+  ],
+  "candidates": [
+   {
+    "name": "K (production)",
+    "description": "(K1+K2)/2 on the latest KCS partial print: the 1-20 day print when published, else the 1-10 day print. Uses supply.korea_forecast unchanged."
+   },
+   {
+    "name": "K1",
+    "description": "log(1+g): the partial print's YoY applied to the base (same-month-last-year completion ratio)."
+   },
+   {
+    "name": "K2",
+    "description": "log P_m + mean over j=1..3 of log(F/P)_{m-j} - log B: the recent three-month completion ratio."
+   },
+   {
+    "name": "KW",
+    "description": "K + b(K_wd - K). K_wd is production's working-day variant. b = clip(sum(e*d)/sum(d^2), 0, 1), fitted on an expanding window of past forecasts of the series; b = 0 below 12 pairs."
+   },
+   {
+    "name": "R",
+    "description": "Pooled ridge regression of log(F/P) on log(wF/wc), with 12 calendar-month effects (lambda = 2, a and b unpenalised), fitted per series and cut on an expanding window. Falls back to K below 12 past observations."
+   },
+   {
+    "name": "Interval rule (all candidates)",
+    "description": "Production's tq/err_draws applied to each candidate's own past out-of-sample log errors in the same series and cut, using an expanding window of errors published before the origin. At n >= 25 it is a smoothed bootstrap (Silverman); below that it is mean + t_{n-1} * s * sqrt(1+1/n). No separate scale is fitted."
+   }
+  ],
+  "results": [
+   {
+    "candidate": "K (production), semis",
+    "metric": "CRPS of y = log(1+YoY); selection sample (full-month value published by 2025-12-31)",
+    "n": 65,
+    "cluster_units": "Calendar month of the target (G=34, decides); date (G=65); quarter as a diagnostic (G=13)",
+    "coverage": "cov90 0.800 (d10 0.742, n=31; d20 0.853, n=34); cov50 0.538",
+    "gain_vs_production": 0,
+    "by_year": "Forecasts per year: 2022 2, 2023 23, 2024 22, 2025 18",
+    "notes": "Mean CRPS 0.0467; level CRPS 533.7 USD mn; RMSE 0.0843; mean error +0.0175. Post-decision diagnostic: 52 of 65 inside the 90% interval, binomial P = 0.011 if forecasts are treated as independent, which overstates the evidence."
+   },
+   {
+    "candidate": "K1, semis",
+    "metric": "CRPS gain vs K on log(1+YoY); selection sample",
+    "n": 65,
+    "gain_vs_production": -0.00993,
+    "t_coarse": -2.15,
+    "t_fine": -2.5,
+    "cluster_units": "t_coarse by calendar month (G=34); t_fine by date (G=65); quarter t -1.76",
+    "coverage": "cov90 0.846, cov50 0.431",
+    "by_year": "2022 (n=2) -0.0142; 2023 (23) -0.0033; 2024 (22) -0.0187; 2025 (18) -0.0071",
+    "notes": "Significantly worse than K. Level CRPS gain -111.8 (t_month -2.43). Holm p 0.156. Rejected."
+   },
+   {
+    "candidate": "K2, semis",
+    "metric": "CRPS gain vs K on log(1+YoY); selection sample",
+    "n": 65,
+    "gain_vs_production": -0.00623,
+    "t_coarse": -1.77,
+    "t_fine": -1.79,
+    "cluster_units": "t_coarse by calendar month (G=34); t_fine by date (G=65); quarter t -2.95",
+    "coverage": "cov90 0.923, cov50 0.569",
+    "by_year": "2022 (2) +0.0057; 2023 (23) -0.0106; 2024 (22) -0.0051; 2025 (18) -0.0034",
+    "notes": "Level gain -58.8 (t -1.43). Holm p 0.257. Rejected."
+   },
+   {
+    "candidate": "KW, semis",
+    "metric": "CRPS gain vs K on log(1+YoY); selection sample",
+    "n": 65,
+    "gain_vs_production": -0.00291,
+    "t_coarse": -1.05,
+    "t_fine": -1.03,
+    "cluster_units": "t_coarse by calendar month (G=34); t_fine by date (G=65); quarter t -0.86",
+    "coverage": "cov90 0.800, cov50 0.554",
+    "by_year": "2022 (2) -0.0001; 2023 (23) 0.0000; 2024 (22) 0.0000; 2025 (18) -0.0105",
+    "notes": "Its point differs from K in only 8 of 65 forecasts (1 in 2022, 7 in 2025). K_wd needs full-month working days from the monthly preliminary releases, and none were fetched for 2022-09..2025-04. Level gain -55.8 (t -1.02); Holm p 0.605. Rejected under the rule, but barely tested."
+   },
+   {
+    "candidate": "R, semis",
+    "metric": "CRPS gain vs K on log(1+YoY); selection sample",
+    "n": 65,
+    "gain_vs_production": -0.00189,
+    "t_coarse": -0.58,
+    "t_fine": -0.69,
+    "cluster_units": "t_coarse by calendar month (G=34); t_fine by date (G=65); quarter t -0.46",
+    "coverage": "cov90 0.800, cov50 0.554",
+    "by_year": "2022-2024 identical to K (fallback); 2025 (18) -0.0068",
+    "notes": "Its point differs from K in 12 of 65 forecasts, all in 2025, because fewer than 12 past working-day shares existed before then. Level gain -38.7 (t -0.64); Holm p 0.605. Rejected under the rule, but barely tested."
+   },
+   {
+    "candidate": "All candidates, total exports",
+    "metric": "CRPS of log(1+YoY); selection sample",
+    "n": 0,
+    "notes": "No forecast entered the scoring sample. For total exports, K needs the monthly preliminary totals, which were not fetched for 2022-09..2025-04, so no cell had 6 or more past errors published by 2025-12-31. Production K is kept by default; nothing was tested."
+   },
+   {
+    "candidate": "Seen-2026 block, semis (seen data; not used for any choice)",
+    "metric": "CRPS gain vs K on log(1+YoY); full-month value published in 2026",
+    "n": 30,
+    "cluster_units": "calendar month (G=15); date (G=30)",
+    "notes": "K: CRPS 0.0555, cov90 0.833. Gains vs K: K1 -0.0117 (t_month -2.15); K2 +0.0017 (t 0.25); KW +0.00008 (t 1.30); R +0.0080 (t_month 1.36, t_date 1.70). The block includes 8 forecasts of 2024-2025 months whose full-month value was first dated in 2026."
+   },
+   {
+    "candidate": "Seen-2026 block, total (seen data; not used for any choice)",
+    "metric": "CRPS gain vs K on log(1+YoY)",
+    "n": 12,
+    "cluster_units": "calendar month (G=6); date (G=12)",
+    "notes": "K: CRPS 0.0543, cov90 1.00. Gains vs K: KW +0.0178 (t_month 2.82); R +0.0127 (t_month 2.23); K1 +0.0024 (t 0.42); K2 -0.0217 (t -2.51). Six months only."
+   },
+   {
+    "candidate": "Production coverage flag after the data merge (post-decision; seen data; not used for any choice)",
+    "metric": "Production's rolling_coverage over all errors (min_hist 6; flag below 0.85)",
+    "coverage": "semis d10: 0.909 on 11 checks (production table) -> 0.729 on 48 checks (extended table); semis d20: 0.80 with both tables; total: 1.00",
+    "notes": "After the data merge, today's Dec-2026 d10 semis row would carry production's own flag 'undercovered_cov90=0.73'. Details in results/post_decision_coverage.json."
+   },
+   {
+    "candidate": "Mapping M1 (informational): MU revenue vs Korea semis exports",
+    "metric": "OLS of dlog(MU revenue per day) on dlog(Korea semis exports per day), quarter on quarter, over MU fiscal quarters FQ1-21..FQ1-26 (ending by 2025-12-31)",
+    "n": 21,
+    "notes": "b = 1.035 (HC1 SE 0.415, t 2.50); R2 0.46; correlation 0.68. Leave-one-out RMSE 0.160 vs 0.174 for a constant mean; expanding window (min 8, n=13) 0.190 vs 0.193. The out-of-sample gain is modest. Korea levels for 2020-2021 are mostly chained from YoY."
+   },
+   {
+    "candidate": "Mapping M2 (informational): MU guidance surprise",
+    "metric": "OLS of log(MU actual / guidance midpoint) on (Korea q/q log growth minus guided log growth)",
+    "n": 11,
+    "notes": "b = 0.071 (SE 0.284, t 0.25); R2 0.008. Leave-one-out RMSE 0.0375 is worse than the constant's 0.0329; expanding window (n=3) 0.0320 vs 0.0323. No usable relation."
+   }
+  ],
+  "decision": {
+   "adopt_production": "Keep K unchanged for semis and total, with the same interval rule. For A11 the recommendation is the data path only: load the extended KCS history into production's cache. The steps are kcs_attach.kcs_backfill on the fetched HWP/HWPX attachments, then supply.kcs_table(refresh=True), plus the kcs_refresh patch so future HWP/HWPX-only releases are read. Partial-print rows go from 60 to 124 and \ud655\uc815\uce58 finals from 25 to 53. Production's parser and build_korea stay unchanged.",
+   "challengers": [],
+   "rejected": [
+    "K1: gain -0.0099, t_month -2.15, significantly worse",
+    "K2: gain -0.0062, t_month -1.77",
+    "KW: gain -0.0029, t_month -1.05; differs from K in only 8 of 65 forecasts",
+    "R: gain -0.0019, t_month -0.58; differs from K in only 12 of 65 forecasts, all in 2025"
+   ],
+   "reason": "The selection sample has 65 semis forecasts over 34 months (2022-2025). Every candidate's mean CRPS gain over K is negative, so none meets the t >= 2 condition (month clusters) and none has the positive gain needed even to be a challenger. K1 is significantly worse. Total exports had no scored forecasts because the monthly preliminary releases for 2022-09..2025-04 were not fetched, so production stays there by default. The same gap means KW and R were nearly untested. The 2026 numbers were printed only after the decision and played no part in it."
+  },
+  "effect_today": "K itself does not change, so today's effect comes from the data merge alone. All rows below come from production's build_korea run offline (refresh='never', no Kalshi quotes). On the production table it reproduces the 2026-12-11_pm run file exactly.\n\nSemis, Dec-2026 (1-10 day print +243.8% YoY; base Dec-2025 20,768 USD mn):\n- As logged (16 errors, t-scaled): point 71,960; q05-q95 60,871-91,067 (q50 74,423); P(>62,977) 0.916; P(>=70,000) 0.699; P(YoY > 264.9) 0.438.\n- With the extended history (53 errors, empirical rule): point 71,960; q05-q95 63,118-87,883 (q50 73,609); P(>62,977) 0.952; P(>=70,000) 0.715; P(YoY > 264.9) 0.369. The row also gets production's flag 'undercovered_cov90=0.73'.\n- The narrower interval should be read with that flag: K's 90% intervals covered 80% of selection outcomes (74% for d10).\n\nTotal exports, Dec-2026: point 135,440 in both cases. q05-q95 moves from 107,697-180,536 to 109,584-178,389, and P(YoY > 100.2) from 0.505 to 0.513 (error pool 10 -> 11).\n\nRejected candidates on the extended history, for information only (P(>62,977) / P(>=70,000)):\n- K1: point 71,400; 0.914 / 0.660\n- K2: point 72,525; 0.909 / 0.647\n- KW: point 71,890; 0.940 / 0.715\n- R: point 68,909, q05-q95 58,681-83,891; 0.908 / 0.602",
+  "first_score_computed_utc": "2026-12-11T22:53:13Z",
+  "implementation_paths": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1a-korea/impl/a11_supply_kcs_refresh.patch",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1a-korea/impl/research/edge/kcs_attach.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1a-korea/impl/research/edge/tests_kcs_attach.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1a-korea/impl/research/edge/tests_kcs_refresh_patch.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1a-korea/impl/research/edge/supply_korea.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1a-korea/impl/research/edge/tests_supply_korea.py"
+  ],
+  "report_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1a-korea/results/korea_eval.json",
+  "open_issues": [
+   "Provenance check (requested): no candidate score, forecast error or coverage was computed before RULE.sha256's timestamp (2026-12-11T21:38:22Z). Before it there were only fetch and list files, the HWP-to-text step, production's parser output (kcs_table.json, 21:33:47Z) and an outcome-free data cross-check (21:34:18Z). The scoring code dates from 21:40Z or later, results/ was empty at takeover, and the first score was computed at 22:53:13Z, after the data close at 22:52:11Z. The evidence is file mtimes only; the first agent's interactive session cannot be audited. RULE.md is unchanged (sha256 re-verified). Production's own validation numbers for K (SUPPLY.md, which include 2026 errors) were visible to the rule's author.",
+   "REPORT.md was not written because the harness refuses report .md files from this subagent. The report is this structured result plus results/track_log.json. That log records that the track was continued by a second agent: the first agent was stopped at about 16:50 ET and the second took over at 21:48Z. RULE.md was not rewritten. Errata E1 (check (d) ratio bound 2.5 -> 1.5, affecting only 2026 rows) and E2 (headline YoY sign taken from '\uac10\uc18c') are in RULE_ERRATA.md and were written before any score.",
+   "Total exports are untested and KW/R were nearly untested. No monthly preliminary releases (total exports and full-month working days) were fetched for 2022-09..2025-04 because the KCS host kept resetting connections and the fetch closed at 22:52Z. A real test needs those roughly 32 releases and a new pre-registration before their 2022-2025 scores are computed. The seen-2026 total block favours KW and R (t_month 2.82 and 2.23 on 6 months), but by rule it cannot be used for any choice.",
+   "K's intervals undercover. In the selection sample cov90 is 0.80 (0.74 at d10). After the data merge, production's own rolling flag would read 'undercovered_cov90=0.73' on today's d10 semis row (seen data). RULE.md pre-registered no interval change, so nothing was adopted. A widening rule or sensitivity flag, like A10's INTERVAL_SENS for TSMC and ODM, needs its own pre-registration.",
+   "Data extension fell short of 2015..2025. Partial prints now cover 2021-08..2026-12 (124 rows), with gaps such as 2023-09 d10 and parts of 2022-09..2022-11. \ud655\uc815\uce58 finals cover 2022-07..2025-05 almost completely. Pre-2021 history was not extended: list pages 4, 5 and 8 failed and only 2 pre-2021 PDFs were found, both already in production's text. MOTIE monthly press releases and the customs statistics portal were not tried, for lack of time with one polite stream. Two items failed at the close (the 20221011 file and the 20220921 detail page).",
+   "Production's parser misreads the total in two 2022 1-10 day rows. 2022-02 shows 71,000 with YoY +7.6% against the page's -12.6%; 2022-06 shows 307,700, 97 times semis. The eval dropped both by pre-registered check (d). A merge through production's unchanged parser keeps them in the total table, where they can enter total error pools. No parser fix was made.",
+   "Look-ahead shared with production: historical errors (production's korea_errors and this eval) use the latest-vintage panel. A 1-10 day forecast of month m therefore uses the m-1 \ud655\uc815\uce58 final, which was published about 4 days later. This affects K and K2 but not K1. Two related data caveats: 24 months of levels are chained from YoY, and months known only from a 14-month final_yoy row are dated by the last release carrying them, so up to 12 months late. That moves 8 forecasts from the selection sample into the seen-2026 block.",
+   "Implementation notes: kcs_attach needs olefile (0.47 in the venv; pure Python, BSD) for HWP 5.0. One KCS file (the 2022-08 \ud655\uc815\uce58) is HWP 5.0 content under a .hwpx name, which content dispatch handles. The kcs_refresh patch was tested offline only, with a stubbed _get, never against the live host. A10 dependency: none. A10 changes no Korea/KCS line, and the patch applies to the A10 integration copy at offset +53. All synthetic tests pass: tests_supply_korea 8, tests_kcs_attach 6, tests_kcs_refresh_patch 1, test_korea_x 9, test_korea_eval_synth.",
+   "Mapping evidence is thin: 21 quarters for M1 and 11 for M2. M1's out-of-sample gain is small (leave-one-out RMSE about 8% lower, expanding window about 2% lower), and M2 shows none. No claim beyond same-quarter co-movement is supported."
+  ]
+ },
+ "T3-exits-drops": {
+  "track": "T3-exits-drops",
+  "rule_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/RULE.md",
+  "rule_written_utc": "2026-12-11T21:57:18Z",
+  "rule_sha256": "7ebcca26bac1e6e96ddf81e7e653e809da86288a974b1a53569e7976df6d8ced",
+  "first_score_computed_utc": "2026-12-11T22:16Z. Both runs started at 17:16 New York time; the drops summary was written at 22:16:23Z and the exits summary at 22:18:19Z. RULE_ERRATA.md E1 (five implementation details) was written at about 22:02Z, before any score.",
+  "data_cutoff": "Only outcomes known by 2025-12-31 were used: panels were loaded through 2025-12-31 from the pre-outcome copy of data/raw (bars through 2026-12-10). No 2026 row was read or scored for exits or drops. Fits and maps are walk-forward by year; the final fits use windows ending by 2025-12-31. No network requests were made.",
+  "data_fetched": [],
+  "candidates": [
+   {
+    "name": "E1_YZ (B1-YZ)",
+    "description": "B1's law, drift and barriers unchanged; the vol is Yang-Zhang over B1's 63-session window, excluding own-earnings days, with at least 20 days: var(g) + k var(c) + (1-k) mean(RS), k = 0.34/(1.34+(n+1)/(n-1)). No fitted parameters."
+   },
+   {
+    "name": "E2_HAR (B1-HAR)",
+    "description": "Variance f_h = c5 M5 + c21 M21 + c63 M63 + c252 M252, where M_n is the mean of the range variance g^2+RS over non-earnings days and all c >= 0. Fitted per anchor h in {5, 21, 63} by pooled QLIKE against the forward mean squared close-to-close return, walk-forward by year from 2022-01-03 on 134 names, then interpolated linearly in H."
+   },
+   {
+    "name": "E3_YZS (B1-YZS)",
+    "description": "Variance (1-k_h) YZ63^2 + k_h YZ252^2: B1S-style shrinkage on Yang-Zhang inputs, with k_h fitted walk-forward by the same QLIKE (grid step 0.01) and interpolated linearly in H."
+   },
+   {
+    "name": "R_B1S_WF (reference only, never chosen)",
+    "description": "A10's B1S form (1-k_h) t63^2 + k_h t252^2 with k_h fitted walk-forward by the same QLIKE. Shown to compare the range candidates with A10's challenger."
+   },
+   {
+    "name": "D1_LR (K1-LR)",
+    "description": "logit p' = a + b logit(p_K1) + c log(VIX/VIX3M) + d log(SPY sd63/sd252), penalised maximum likelihood. Walk-forward by year on every session of the prior years (2023, plus 2024 for the 2025 map), with outcomes before Y-01-01."
+   },
+   {
+    "name": "D2_HAR (K1-HAR)",
+    "description": "K1's standardised pool and cumulant at sigma = sqrt(c1 v_t + c5 M5 + c21 M21 + c63 M63 + c252 M252), all c >= 0. Fitted by pooled QLIKE against the next session's squared return, walk-forward by year from 2022-01-03."
+   },
+   {
+    "name": "R_D1_base (reference only)",
+    "description": "D1 without the two state terms (a + b logit p_K1), to show what the market-state terms add."
+   }
+  ],
+  "results": [
+   {
+    "candidate": "B1 (production exit P)",
+    "metric": "Categorical log score over target/stop/time (floor 1e-4), per-date means, read from a common-random-number B1-law table with 100,000 paths",
+    "n": 17358,
+    "notes": "Rows: 2023 = 5,870 (every 5th session, evalp.run eligibility); 2024-25 = 11,488 (exactly the rows of select_K1.csv). 149 dates, 0 rows dropped, 0 outcome mismatches. Mean log score -0.74839. Checks: the table's B1 against the logged 4,000-path b1_* differs by 0.0043/0.0043/0.0041 on average in absolute terms, which is Monte Carlo noise. The mean log score of the logged B1 on 2024-25 is -0.77707, matching section 6's -0.7771; the table's B1 gives -0.77599. The rebuilt t63 matches evalp.trailing_vol to 2e-16. B1 under-forecasts the target (0.208 against a realized 0.243) and over-forecasts the stop (0.209 against 0.165) in every year from 2023 to 2025. That is an asymmetry, so it cannot come from the vol level alone.",
+    "coverage": "Calibration in the large, |mean P - frequency|: target 0.0346, stop 0.0442 (ECE 0.035 and 0.055). 90% coverage is not defined for categorical forecasts."
+   },
+   {
+    "candidate": "E1_YZ",
+    "metric": "Categorical log score (target/stop/time); mean over dates of the per-date mean of (candidate - B1)",
+    "n": 17358,
+    "gain_vs_production": 0.01067,
+    "t_fine": 4.78,
+    "t_coarse": 2.45,
+    "cluster_units": "Origin date (fine, t 4.78). Calendar month (t 3.13) and 13-date moving blocks (t 2.45); t_coarse = min(month, block13).",
+    "by_year": "2023: -0.00001; 2024: +0.0146; 2025: +0.0176",
+    "coverage": "Target 0.0307 (B1 0.0346), stop 0.0485 (B1 0.0442; the limit is 0.0492), so part (c) passes. 90% coverage is not applicable.",
+    "notes": "PARTIAL: it fails part (b) because its 2023 mean is -1.0e-5, i.e. not above 0. Reported only; no column is logged. Against B1S-WF it is -0.0012. The gain grows with the hold length: -0.0001 at H <= 5, +0.018 at H 42-63. After vol spikes (t63/t252 >= 1.25) it is -0.030 (t -0.96); on selloff-day origins +0.013 (t 1.57, 12 dates). The median sigma is 1.6% above B1's."
+   },
+   {
+    "candidate": "E2_HAR",
+    "metric": "Categorical log score (target/stop/time); mean over dates of the per-date mean of (candidate - B1)",
+    "n": 17358,
+    "gain_vs_production": 0.01571,
+    "t_fine": 3.75,
+    "t_coarse": 2.07,
+    "cluster_units": "Origin date (fine, t 3.75). Calendar month (t 2.48) and 13-date moving blocks (t 2.07); t_coarse = min.",
+    "by_year": "2023: -0.0098; 2024: +0.0230; 2025: +0.0346",
+    "coverage": "Target 0.0201, stop 0.0603 against a limit of 0.0492, so part (c) fails. 90% coverage is not applicable.",
+    "notes": "PARTIAL: it fails part (b) on 2023 and part (c) on stop calibration. Reported only. Against B1S-WF it is +0.0039. The median sigma is 5.6% above B1's. 3 rows fell above the sigma grid's edge (0.25 per day) and were clipped to it. Final fits through 2025 (c5, c21, c63, c252): h5 0.490/0.190/0.335/0.084, h21 0.190/0.441/0.192/0.269, h63 0.155/0.315/0.253/0.389."
+   },
+   {
+    "candidate": "E3_YZS",
+    "metric": "Categorical log score (target/stop/time); mean over dates of the per-date mean of (candidate - B1)",
+    "n": 17358,
+    "gain_vs_production": 0.014,
+    "t_fine": 5.34,
+    "t_coarse": 2.73,
+    "cluster_units": "Origin date (fine, t 5.34). Calendar month (t 3.45) and 13-date moving blocks (t 2.73); t_coarse = min.",
+    "by_year": "2023: -0.00008; 2024: +0.0182; 2025: +0.0242",
+    "coverage": "Target 0.0293, stop 0.0501 against a limit of 0.0492, so part (c) fails by 0.0009. 90% coverage is not applicable.",
+    "notes": "PARTIAL: it fails part (b) on 2023 and part (c) on stop calibration. Reported only. Against B1S-WF it is +0.0022. After vol spikes it is -0.021 (t -0.69). Final k_yzs through 2025: 0.20/0.28/0.38 at H = 5/21/63."
+   },
+   {
+    "candidate": "R_B1S_WF (reference only)",
+    "metric": "Categorical log score; mean over dates of (reference - B1)",
+    "n": 17358,
+    "gain_vs_production": 0.01177,
+    "t_fine": 5.24,
+    "t_coarse": 2.87,
+    "cluster_units": "Origin date (fine). Month (t 3.22) and block13 (t 2.87); t_coarse = min.",
+    "by_year": "2023: +0.0010; 2024: +0.0137; 2025: +0.0212",
+    "coverage": "Target 0.0293, stop 0.0501, which would fail part (c).",
+    "notes": "Never a candidate under the rule; A10 already logs B1S as a challenger. Its final QLIKE weights through 2025 (0.34/0.41/0.49) reproduce A10's frozen B1S weights (0.34/0.40/0.49). The walk-forward weights were lower: 0.22-0.26 for 2023 and 0.29-0.32 for 2025. It is the only variant that helps after vol spikes (+0.027, t 2.62)."
+   },
+   {
+    "candidate": "K1 (production drop engine, exact pool probability)",
+    "metric": "Binary log score for x3 at the next session (floor 1e-4), per-date means",
+    "n": 11488,
+    "notes": "2024-25 select_K1 rows: 99 dates, event rate 0.0272. Mean log score -0.11397; A2 reported -0.1141. The x3 outcomes and sigma_MAD match the logged values exactly, and K1's sigma matches the cached filter exactly. Exact K1 against the logged 4,000-path Monte Carlo: mean difference -0.00002, mean absolute difference 0.0019, correlation 0.996; the logged Monte Carlo scores -0.11405.",
+    "coverage": "Mean p 0.0270 against a rate of 0.0272 (absolute error 0.0002, ECE 0.0024)."
+   },
+   {
+    "candidate": "D1_LR",
+    "metric": "Binary log score for x3; mean over dates of (candidate - K1)",
+    "n": 11488,
+    "gain_vs_production": 1e-05,
+    "t_fine": 0,
+    "t_coarse": 0,
+    "cluster_units": "Origin date (t 0.00). Month (t 0.21) and block13 (t 0.00); t_coarse = min.",
+    "by_year": "2024: -0.0064; 2025: +0.0068",
+    "coverage": "Mean p 0.0176 against a rate of 0.0272: absolute error 0.0096, far above K1's 0.0002 + 0.002. Fails.",
+    "notes": "REJECTED. The walk-forward map carries the prior years' event rate forward: 2023 every-session rows had a 1.1% rate against K1's 2.6% mean, so the 2024 map gave p of about 0.0085 against a rate of 0.0227. On selloff-day origins it is +0.019 (t 1.32, 11 dates); after vol spikes -0.013. BFGS reported 'not converged' (precision loss) for the 2025 map; the coefficients are finite."
+   },
+   {
+    "candidate": "D2_HAR",
+    "metric": "Binary log score for x3; mean over dates of (candidate - K1)",
+    "n": 11488,
+    "gain_vs_production": 0.00059,
+    "t_fine": 0.24,
+    "t_coarse": 0.13,
+    "cluster_units": "Origin date (t 0.24). Month (t 0.13) and block13 (t 0.27); t_coarse = min.",
+    "by_year": "2024: -0.0002; 2025: +0.0014",
+    "coverage": "Mean p 0.0301 against a rate of 0.0272: absolute error 0.0029, above K1's 0.0002 + 0.002. Fails.",
+    "notes": "REJECTED. The HAR next-day fits emitted divide-by-zero gradient warnings at line-search points with f near 0; the fits converged (2025 coefficients 0.157/0.258/0.198/0.347/0.099)."
+   },
+   {
+    "candidate": "R_D1_base (reference only)",
+    "metric": "Binary log score for x3; mean over dates of (reference - K1)",
+    "n": 11488,
+    "gain_vs_production": -0.00481,
+    "t_fine": -1.01,
+    "t_coarse": -0.99,
+    "cluster_units": "Origin date; month (t -0.98); block13 (t -0.99).",
+    "by_year": "2024: -0.0052; 2025: -0.0044",
+    "coverage": "Mean p 0.0151 against a rate of 0.0272.",
+    "notes": "Recalibrating K1 on prior years hurts in both years, so K1's own calibration is already better than any map fitted on prior years."
+   }
+  ],
+  "decision": {
+   "adopt_production": "None. B1 stays the exit P and K1 stays the drop engine; the production columns are unchanged.",
+   "challengers": [],
+   "rejected": [
+    "E1_YZ: PARTIAL, reported only with no column. It fails part (b) because its 2023 mean is -1.0e-5.",
+    "E2_HAR: PARTIAL, reported only with no column. It fails part (b) on 2023 (-0.0098) and part (c) on stop calibration (0.0603 against a limit of 0.0492).",
+    "E3_YZS: PARTIAL, reported only with no column. It fails part (b) on 2023 (-8e-5) and part (c) on stop calibration (0.0501 against 0.0492).",
+    "D1_LR: REJECTED (t about 0; calibration 0.0096 against 0.0022).",
+    "D2_HAR: REJECTED (t_coarse 0.13; calibration 0.0029 against 0.0022)."
+   ],
+   "reason": "The decisions follow RULE.md, hashed before any score. All three exit candidates pass part (a): their mean gains are +0.0107 to +0.0157 with t_coarse 2.07 to 2.73. But each is zero or negative in 2023, the first year, which also serves as a second sample, so part (b) fails. E2 and E3 also make the stop calibration worse, so part (c) fails for them. The rule makes these PARTIAL, which means reported only, and no column is added. The gains are concentrated in 2024-25, where B1S was also found, and they grow with the hold length, as with EX7's B1S, which failed its second sample. B1's real miss is an asymmetry: it under-forecasts the target and over-forecasts the stop in every year, and no vol-only change can fix both. Both drop candidates are rejected: their gains are about zero (t below 0.3) and both worsen calibration, while K1 is already calibrated in the large (0.0270 against 0.0272). On PREREG section 12, the text allows more than a challenger column, but only through a later amendment that pre-registers a forward comparison on data after the amendment (A2's clause: 'a later amendment written before the data it would be judged on'). Replacing B1 on 2023-25 evidence is not allowed, and the question does not arise tonight because nothing passed."
+  },
+  "effect_today": "Not computed. RULE.md section 3 computes today's 2026-12-11_pm rows only for a passing exit candidate or an adopted or logged drop candidate, and nothing about 2026 was computed beyond that. No challenger exists, so the B1 and K1 columns and gaps are unchanged, and A10's EX1 decomposition of the +0.048 target gap stands. As 2023-25 context only, not a 2026 computation: the candidates' sigma was 1.6% (E1) to 5.6% (E2) above B1's at the median. That raises P(target) and P(stop) together, so on its own it would not close a positive target gap. t3_today.py is written but was not run.",
+  "implementation_paths": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/impl/research/edge/volrange.py (reference only, not recommended for merge: YZ/range/HAR/YZS estimators and an empty challenger registry; reproduces the evaluation's inputs on the real 2021-25 panel to 2e-14 relative)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/impl/research/edge/tests_volrange.py (synthetic tests; pass)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/impl/research/edge/tests_a11_identity.py (identity tests: common draws, assemble unchanged, score_run unchanged; pass)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/impl/a11_hooks_reference.diff (live.exit_challengers, assemble columns and scoreedge challenger scoring against 6acbd09; no-ops while the registries are empty)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/a11 (clone at 6acbd09 with the hooks and modules applied)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/impl/research/edge/dropx3.py (exact x3 probability helper; untested beyond the evaluation code)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/code/t3_exits.py, t3_drops.py, t3lib.py, t3_today.py, t3_tables.py, run_eval.sh (evaluation code)",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/results/exits_summary.json, drops_summary.json, exits_rows.parquet, drops_rows.parquet, b1_table.npy"
+  ],
+  "report_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T3-exits-drops/results/t3_results.json",
+  "open_issues": [
+   "REPORT.md was not written. The harness refused the write ('Subagents should return findings as text, not write report files'). The report's content is in this structured result and in results/t3_results.json, which holds the decisions, checks, tables and splits. The owner or the orchestrator can render REPORT.md from these.",
+   "The exit miss is an asymmetry, not a vol level. Over 2023-25, B1 forecasts the target at 0.208 against a realized 0.243 and the stop at 0.209 against 0.165, and the same pattern holds in each year separately. Vol-only candidates move both probabilities the same way. A drift or skew candidate would need its own pre-registration, and a drift fitted on 2023-25 semiconductors risks fitting a bull market.",
+   "The range-based gains appear only in 2024-25 (2023 is about 0), as with A10's B1S (EX7). Only a forward test pre-registered before its data (the section 12 / A2 route) could establish them; none was written tonight.",
+   "The reference hook diff conflicts textually with A10's edits to live.main, simulate_batch, assemble and the scoreedge summary. With A10 merged, any future range challenger is one more entry in A10's b1_variants. Nothing from T3 should be merged under this rule.",
+   "The first tests_volrange run failed its 5% bias tolerance at 390 intraday steps (YZ 0.937, range mean 0.927). The cause is the known discretisation bias of sampled ranges (Broadie-Glasserman-Kou), not a code error. The test now uses 2,000 steps and documents the bias; that run passed. On the real panel YZ was not biased low against close-to-close (median sigma ratio 1.016).",
+   "Warnings: the HAR QLIKE fits emitted divide-by-zero gradient warnings at line-search points with f near 0, and the fits converged. BFGS reported precision-loss 'not converged' for the 2025 D1 map and the 2024 base map; their coefficients are finite. 3 E2 rows were clipped at the sigma grid's 0.25-per-day edge.",
+   "Production HEAD moved to 65ff535 during the session (production's own commit; its working tree is clean and untouched by this track). All T3 code and diffs are against 6acbd09, as instructed.",
+   "No refit through FIT_END 2026-11-27 was made, since nothing was adopted. The final fits through 2025-12-31 are stored in exits_summary.json and drops_summary.json."
+  ]
+ },
+ "T2-events": {
+  "track": "T2-events",
+  "rule_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/RULE.md",
+  "rule_written_utc": "2026-12-11T21:55:18Z (file time; sha256 recorded in RULE.sha256 at 21:55:36Z; hash still matches; no RULE_ERRATA.md was needed)",
+  "rule_sha256": "c50331aceb4cc829bb0d13f0d56a1c6e07ba1ec271250d78afc773b5ba473e95",
+  "first_score_computed_utc": "2026-12-11T21:59:30Z (smoke test of the code: 4 reactions of 2024-03, K=500; after the RULE hash at 21:55:36Z)",
+  "data_cutoff": "Selection used only outcomes through 2025-12-31: test reactions 2024-01-01..2025-12-31 and windows (h = 5, 20, 45) ending by 2025-12-31. Each month was refitted on reactions strictly before it. GJR persistence was fitted from 2022-01-03 to the month start minus 100 days. Today's effect used fits through FIT_END 2026-11-27, bars through 2026-12-10 (pre-outcome copy), plus the logged 2026-12-11 pm origin bars file. The 2026 seen-data run came after the decision: reactions 2026-01..2026-11, windows ending by 2026-11-27.",
+  "data_fetched": [
+   "None. No network requests were made. Bars were copied from cc1211/repo/data/raw (options_kill was not read). The 12-11 pm origin bars file was copied read-only from production's data/raw/edge/yahoo_live; its sha256 and copy time are in inputs/SOURCE.txt."
+  ],
+  "candidates": [
+   {
+    "name": "C1 (baseline: production from Monday under A10)",
+    "description": "Reaction-day scale s = sd252^g1 (sd63/sd252)^g2. The coefficients come from a pooled OLS of log(|r|+1e-4) on (1, log sd252, log ratio), each clipped to [0,1]. The KDE mixture is f = w own + (1-w) pool with w = n/(n+60). The window's non-event part uses GJR on total vol. This is this track's re-implementation of the review's description; its reaction-day mean log score is 0.7261, the same as the verifier's."
+   },
+   {
+    "name": "C3a",
+    "description": "C1 plus log(SPY sd63/sd252), taken on the session before the reaction, as a third OLS regressor. g3 is clipped to [-1,1]. The window non-event part is unchanged from C1."
+   },
+   {
+    "name": "C3b",
+    "description": "C1 on idiosyncratic vols. sd252 and sd63 are taken from the residual of the name's ex-event daily log return on SPY and SMH: a two-factor OLS with intercept and rolling 252-session betas, and the 63-session residual sd also uses the 252-session betas. Where betas are unavailable the total sds are used; this happened for 46 of 2,043 reactions. The window non-event part is unchanged from C1."
+   },
+   {
+    "name": "C3c",
+    "description": "C3a's reaction-day scale, with the window's non-event GJR sd path also multiplied by M_origin^g3, where g3 is C3a's coefficient."
+   }
+  ],
+  "results": [
+   {
+    "candidate": "C1",
+    "metric": "reaction-day mean log score (nats per reaction, exact predictive density)",
+    "n": 1055,
+    "gain_vs_production": 0,
+    "coverage": "cov90 0.894 (2024 0.863, 2025 0.923); misses below/above 0.048/0.058",
+    "by_year": "2024 ls 0.6557; 2025 ls 0.7919",
+    "notes": "Baseline. Mean ls 0.7261, the same as the verifier's. E|r| ratio (model/realized) 0.960: 0.798 in 2024, 1.139 in 2025."
+   },
+   {
+    "candidate": "C1",
+    "metric": "window mean log score (h = 5, 20, 45; exact density by conditional MC, K = 16,000, common random numbers)",
+    "n": 3157,
+    "gain_vs_production": 0,
+    "coverage": "cov90 0.893 (2024 0.853, 2025 0.929)",
+    "by_year": "2024 0.2643; 2025 0.2891",
+    "notes": "Mean wls 0.2771; E|R| ratio 0.964."
+   },
+   {
+    "candidate": "C3a",
+    "metric": "reaction-day mean log score gain vs C1",
+    "n": 1055,
+    "gain_vs_production": 0.001,
+    "t_fine": 0.5,
+    "t_coarse": 0.48,
+    "cluster_units": "fine: date (280 clusters); coarse: ISO week (90); month (24) t 0.41",
+    "by_year": "2024 -0.0001 (t -0.03 by date and by ISO week); 2025 +0.0021 (t 0.79 by date, 0.71 by ISO week)",
+    "coverage": "cov90 0.903 vs C1 0.894",
+    "notes": "REJECTED: fails part 1 (t < 2, and the sign differs between years). Monthly g3 ranged from -0.045 to -0.19."
+   },
+   {
+    "candidate": "C3a",
+    "metric": "window mean log score gain vs C1",
+    "n": 3157,
+    "gain_vs_production": 0.0001,
+    "t_fine": 0.36,
+    "t_coarse": 0.27,
+    "cluster_units": "fine: date x h (840); coarse: ISO week (90); month t 0.26",
+    "by_year": "2024 -0.0008; 2025 +0.0011",
+    "coverage": "cov90 0.895 vs 0.893",
+    "notes": "MC seed SD 0.00007, below the 0.00010 limit."
+   },
+   {
+    "candidate": "C3b",
+    "metric": "reaction-day mean log score gain vs C1",
+    "n": 1055,
+    "gain_vs_production": 0.0161,
+    "t_fine": 3.34,
+    "t_coarse": 3.08,
+    "cluster_units": "fine: date (280; SE 0.0048); coarse: ISO week (90; SE 0.0052); month (24) t 2.39",
+    "by_year": "2024 +0.0290 (n 510; t 3.80 by date, 4.10 by ISO week); 2025 +0.0040 (n 545; t 0.69 by date, 0.59 by ISO week)",
+    "coverage": "cov90 0.897 vs C1 0.894 (guard passes)",
+    "notes": "ADOPT-eligible: passes all parts. Mean ls 0.7422 vs 0.7261; E|r| ratio 0.971 vs 0.960. Holm-adjusted one-sided p over 3 candidates (ISO week, information only): 0.0031. The 2025 gain is small and not significant."
+   },
+   {
+    "candidate": "C3b",
+    "metric": "window mean log score gain vs C1",
+    "n": 3157,
+    "gain_vs_production": 0.0069,
+    "t_fine": 4.95,
+    "t_coarse": 2.9,
+    "cluster_units": "fine: date x h (840; SE 0.0014); coarse: ISO week (90; SE 0.0024); month t 3.11",
+    "by_year": "2024 +0.0093; 2025 +0.0046",
+    "coverage": "cov90 0.894 vs 0.893",
+    "notes": "MC seed SD 0.00009, below the 0.00035 limit. E|R| ratio 0.968 vs 0.964."
+   },
+   {
+    "candidate": "C3c",
+    "metric": "reaction-day mean log score gain vs C1",
+    "n": 1055,
+    "gain_vs_production": 0.001,
+    "t_fine": 0.5,
+    "t_coarse": 0.48,
+    "cluster_units": "date (280) / ISO week (90)",
+    "by_year": "identical to C3a",
+    "coverage": "cov90 0.903",
+    "notes": "C3c's reaction day is C3a's by construction, so it fails part 1 -> REJECTED."
+   },
+   {
+    "candidate": "C3c",
+    "metric": "window mean log score gain vs C1",
+    "n": 3157,
+    "gain_vs_production": 0.003,
+    "t_fine": 2.93,
+    "t_coarse": 2.04,
+    "cluster_units": "fine: date x h (840); coarse: ISO week (90); month t 1.67",
+    "by_year": "2024 -0.0001; 2025 +0.0058",
+    "coverage": "cov90 0.896 vs 0.893",
+    "notes": "C3c minus C3a on windows: +0.0028 (t 3.80 by date x h, 2.50 by ISO week; 2024 +0.0007, 2025 +0.0048). The window part helps, but the rule requires the reaction-day part to pass. MC seed SD 0.00018, below the 0.00025 limit."
+   },
+   {
+    "candidate": "MC draws check (EV-M2 fix, pre-registered)",
+    "metric": "seed SD over seeds 0-2 of the mean window difference vs C1, which must be < 1/4 of the smaller clustered SE",
+    "notes": "K=4000: C3b failed (0.00054 vs 0.00046). K=8000: C3a (0.00035 vs 0.00012) and C3c (0.00053 vs 0.00027) failed. K=16000: all passed (C3a 0.00007/0.00010, C3b 0.00009/0.00035, C3c 0.00018/0.00025). The decision uses K=16000, seed 0. All three K gave the same decision. On synthetic data the RB density's seed SD at a tail point was 0.031, against 1.40 for a Silverman KDE."
+   },
+   {
+    "candidate": "C3b (2026 seen data; not used for any choice)",
+    "metric": "reaction-day and window mean log score gain vs C1",
+    "n": 521,
+    "gain_vs_production": 0.0078,
+    "t_fine": 1.66,
+    "t_coarse": 1.68,
+    "cluster_units": "date (130) / ISO week (42); month (11) t 1.54",
+    "coverage": "reaction-day cov90 0.908 vs C1 0.896; window 0.863 vs 0.861",
+    "notes": "Window D_W +0.0023 (t 1.35 by date x h, 1.10 by ISO week; n 1,563). Same sign as 2024-25, smaller, and not significant."
+   },
+   {
+    "candidate": "C3a / C3c (2026 seen data; not used for any choice)",
+    "metric": "mean log score gain vs C1",
+    "n": 521,
+    "notes": "C3a reaction day -0.0019 (t -1.47 by date, -2.04 by ISO week): the market-state term would have hurt in 2026. C3c window +0.0064 (t 3.75 by date x h, 3.30 by ISO week). All procedures under-forecast 2026 windows: C1 cov90 0.861, E|R| ratio 0.895, upper-tail misses 0.085."
+   },
+   {
+    "candidate": "Context, not for selection: 5-95% coverage by SPY regime (sd63/sd252 > 1.2 vs <= 1.2), 2024-25",
+    "metric": "90% range coverage and E|.| ratio (model/realized)",
+    "coverage": "Reaction day, SPY_hi (n 164): C1 0.963 / 1.296; C3b 0.951 / 1.177; C3a 0.963 / 1.255. Reaction day, SPY_lo (n 891): C1 0.881 / 0.909; C3b 0.887 / 0.940. Windows, SPY_hi (n 688): C1 0.943 / 1.004; C3b 0.940 / 0.983; C3c 0.936 / 0.960. Windows, SPY_lo (n 2,469): C1 0.878 / 0.950; C3b 0.881 / 0.963.",
+    "by_year": "2025 SPY_hi: reaction day (n 138) C1 0.971 / 1.399, C3b 0.957 / 1.262; windows (n 474) C1 0.968 / 1.198, C3b 0.964 / 1.166. 2024 SPY_hi reaction day (n 26): both 0.923.",
+    "notes": "C3b reduces EV-M1's high-regime over-forecast only in part. In 2026 (seen data) the high regime was under-forecast instead: reaction-day C1 cov90 0.814, ratio 0.856; C3b 0.831, 0.885."
+   }
+  ],
+  "decision": {
+   "adopt_production": "C3b",
+   "challengers": [],
+   "rejected": [
+    "C3a",
+    "C3c"
+   ],
+   "reason": "Under the pre-registered rule, only C3b passed every part. RULE.md was hashed before any score, and no errata were needed. The scoring used K = 16,000 draws, after the seed check failed at 4,000 and at 8,000 and K was doubled as the rule says. C3b's reaction-day gain is +0.0161 nats per reaction over C1: t 3.34 by date and 3.08 by ISO week (the coarser cluster, which decides), 2.39 by month. The gain is positive in both 2024 (+0.0290) and 2025 (+0.0040). The window score also improved: +0.0069, t 4.95 by date x h and 2.90 by ISO week. 90% coverage stays within the guard. C3a's market-state regressor added only +0.0010 (t 0.48 by ISO week) and was negative in 2024. C3c shares C3a's reaction day, so it fails the same part, even though its window part helped (+0.0030, t 2.04 by ISO week). Limits on the evidence: C3b's gain sits mainly in 2024 (2025 t 0.59 by ISO week). The candidates were motivated by EV-M1 and EV-M2 on the same 2024-25 data, so this is not an independent test. On 2026 seen data (not used) the gain has the same sign but is smaller and not significant: reaction day +0.0078, t 1.68 by ISO week. Recommendation for the merge: log the displaced C1 in A10's 'other' column, as A10 did with P0, so the forward record tests C3b directly against C1. This is a monitoring column, not a T2 challenger under the rule."
+  },
+  "effect_today": "These are the 2026-12-11_pm rows for ORCL, JBL and MU. Each covers a 5-session window to the 2026-12-18 expiry and gives the simple-return E|R| with the [5%, 95%] quantiles. Fits run through 2026-11-27 with 20,000 paths, using the run's own origin bars.\n\nReproduction check: the logged P0 values were reproduced exactly first. ORCL 0.1588 [-0.2629, +0.4187]; JBL 0.1171 [-0.2119, +0.2786]; MU 0.1923 [-0.3169, +0.4884].\n\nChange from C1 (this track's re-implementation of A10: g1 0.597, g2 0.296) to C3b (g1 0.546, g2 0.327 on idiosyncratic sds):\n- ORCL: E|R| 0.1389 [-0.2372, +0.3470] -> 0.1350 [-0.2315, +0.3310]; event-day E|r| 0.1148 -> 0.1107.\n- JBL: 0.1103 [-0.2015, +0.2577] -> 0.0980 [-0.1813, +0.2238]; event day 0.0925 -> 0.0785.\n- MU: 0.1618 [-0.2781, +0.3930] -> 0.1381 [-0.2466, +0.3245]; event day 0.1219 -> 0.0902.\n\nMarket, risk-neutral, for reference:\n- ORCL: E|R| 0.1465 (straddle 0.1467) [-0.284, +0.311].\n- JBL: 0.1016 (0.1011) [-0.207, +0.214].\n- MU: 0.1160 (0.1168) [-0.243, +0.240].\n\nModel E|R| relative to the market, C1 -> C3b:\n- MU: 39% above -> 19% above.\n- JBL: 9% above -> about 4% below.\n- ORCL: 5% below -> 8% below.\n\nMU moves most because most of its recent vol is shared with SMH: idiosyncratic sd63/sd252 is 0.023/0.028 against total 0.060/0.054.\n\nFor comparison, C3a and C3c gave ORCL 0.1355 / 0.1339, JBL 0.1072 / 0.1061 and MU 0.1588 / 0.1563, with SPY sd63/sd252 at 1.353 and factor M^g3 0.964. These rows' outcomes are not yet known.",
+  "implementation_paths": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/a11/events_a11.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/a11/tests_events_a11.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/a11/INTEGRATION_NOTES.txt",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/t2_eval.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/t2_summarize.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/t2_today.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/t2_collect.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/run_sel.sh",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/run_after.sh",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/results/T2_results.json"
+  ],
+  "report_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T2-events/results/sel_K16000/summary.txt (REPORT.md was not written because the harness refuses report files from subagents; the combined results are in results/T2_results.json and the 2026 seen-data summary in results/seen2026/summary_seen.txt)",
+  "open_issues": [
+   "REPORT.md was not written: the harness refused a report-file Write from this subagent. Its content is in this structured result, results/sel_K16000/summary.txt and results/T2_results.json; the parent can write REPORT.md from them.",
+   "C3b's 2024-25 gain sits mainly in 2024 (2025: +0.0040, t 0.69 by date, 0.59 by ISO week). The candidates were motivated by EV-M1/EV-M2 findings on the same data and three were tested (Holm-adjusted p 0.0031, information only), so this is not an independent test. On 2026 seen data the gain has the same sign but is not significant (t 1.68 by ISO week). The forward record of C3b vs C1 is the clean test.",
+   "A10 dependency: the merge needs A10's fit_scale_c1/apply_scale_c1/scale_now, ctx['scale'], the other/other_name columns and scorex's scoring of 'other' (per review EV-2; a11 imports no A10 code). Logging C1 in 'other' means dropping P0 from the live rows; keeping P0 as well needs other2/other2_name and a scorex extension. Owner's call. Suggested engine string: edge-events-1.6.",
+   "C3b needs SPY and SMH bars at the base session in every run's bars file. Both are in the 12-11 pm file. Stale-factor handling (idio_stale flag) was specified in INTEGRATION_NOTES but never met in the evaluation.",
+   "Residualizing against SMH removes part of the own variance of SMH constituents in the universe (e.g. NVDA, AVGO, AMD, MU). The evaluation includes them, so the measured gain reflects this, but a heavy constituent's scale depends on its SMH weight. A residual against an index that excludes the name would need its own pre-registration.",
+   "The C1 numbers here (evaluation and today's effect) come from this track's re-implementation of the review's description of A10. They match the verifier's reaction-day score (0.7261), but A10's own build may differ in small details. The A10 sandbox was not read or touched.",
+   "Not addressed by any candidate, for a future pre-registered round (2026 seen data, not used): all procedures under-forecast 2026 windows (cov90 about 0.86, E|R| ratio about 0.90, upper-tail misses 8.5%), and EV-M1's high-regime over-forecast reversed to an under-forecast in 2026. The non-event market-state scaling (C3c's window part) helped windows in both periods (2024-25 C3c minus C3a +0.0028, t 2.50 by ISO week; 2026 +0.0059, t 4.24). A window-only variant on top of C3b would need its own RULE.",
+   "The EV-M2 fix to production's validate()/evalscale_c1.py is not merged. window_logdensity_rb is provided in a11, with K = 16,000 recommended (4,000 and 8,000 failed the seed check here).",
+   "In the seen-2026 summary, the 'MC ... FAIL' and 'REJECTED' lines are mechanical outputs of a single-seed run on seen data, not decisions.",
+   "Disclosure: the 4-reaction smoke test (K=500, seconds of single-thread CPU, niced) ran at 16:59 ET, inside the 16:40-17:15 ET quiet window. All substantive runs started at or after 17:15:17 ET and finished by 17:24:55 ET."
+  ]
+ },
+ "T4-tails-rates": {
+  "track": "T4-tails-rates",
+  "rule_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T4-tails-rates/RULE.md",
+  "rule_written_utc": "2026-12-11 22:33:37 UTC (time of the sha256 record in RULE.sha256). RULE.md line 3 gives an estimated writing window; RULE_ERRATA.md E1 corrects it.",
+  "rule_sha256": "601f1741685f46aceb86eae312741d7fc5a4ad852d2113d85657e783e142fffd",
+  "first_score_computed_utc": "2026-12-11 ~22:38 UTC (rates evaluation, decision written 22:38:40 UTC); SPY scores ~22:41 UTC (decision written 22:41:21 UTC)",
+  "data_cutoff": "Data came from the pre-outcome copy of data/raw: SPY bars through 2026-12-10, Cboe VIX through 2026-12-10, and FRED DGS2 through 2026-12-09 spliced with the Treasury par CSVs. Selection used only outcomes whose windows ended by 2025-12-31. Production refits by the same fixed procedure ran through FIT_END 2026-11-27. No network requests were made.",
+  "data_fetched": [
+   "none: no network requests; all data came from the pre-outcome copy of data/raw (cc1211), and options_kill was not read"
+  ],
+  "candidates": [
+   {
+    "name": "S1 selloff-state vol multiplier (SPY)",
+    "description": "Applies in state S: the origin is a selloff day (VIX close >= 1.25 x mean of the prior 50 closes) or one of the 5 sessions after one. B1 and B1's Brownian-bridge lows then use sd x m_h. m_h is chosen per horizon h=1,5,21 on a grid 0.80..2.50 to maximize the mean log score over all close (C) and low (L) events, fitted walk-forward on earlier state-S origins (expanding from 2004-04). Fitted values were about 1.25/1.25/1.15 every year; the refit through FIT_END is [1.25,1.25,1.20]. A live horizon between two fitted horizons is interpolated linearly in n."
+   },
+   {
+    "name": "S2 selloff-state path bootstrap (SPY)",
+    "description": "Applies in state S. The pool holds standardized realized SPY paths, closes and daily lows, from earlier state-S origins (2004-04 on): log moves net of dividend drops, divided by the origin's trailing-63 sd. Each pool path is scaled by today's sd and today's known dividend drops are added. P = (E*f + p_B1)/(E+1), where f is the share of pool paths with the event and E is the number of episodes in the pool, so B1 counts as one pseudo-episode of shrinkage. The pool through FIT_END holds 1,124 origins in 78 episodes."
+   },
+   {
+    "name": "R1 walk-forward logistic recalibration of rw63 (2y only)",
+    "description": "p' = logistic(a_h + b_h*logit(p_rw63)) for each h in {1,5,14,21}. Fitted by maximum likelihood (pressval.recal) on up-side rw63 events at every-3rd-session origins from 2000 whose windows ended before the test year, and refitted each year. Live rows map to the nearest fitted h. The refit through FIT_END gives slopes 0.92/0.95/0.90/0.83."
+   },
+   {
+    "name": "R2 rw63 with standardized-path bootstrap tails (2y)",
+    "description": "P(max over the window >= X) = (n_hit+0.5)/(n+1). The pool holds standardized 2y paths (y_{s+j}-y_s)/rr63(s) for every session from 1990-04 whose 21-session window had ended: before the test year in the evaluation, through FIT_END live (9,147 paths). Paths are scaled by today's rr63. By-date rows count the anchor-lag session, as production's by-date rows do."
+   },
+   {
+    "name": "K1_lows (reference only; A10's ladder challenger)",
+    "description": "The K1 proxy's simulated session lows, scored on the ladder (family L). Reported for comparison; not a candidate."
+   },
+   {
+    "name": "B1 (reference only, close rows)",
+    "description": "B1, lognormal at the trailing-63 sd, scored on the close rows (family C) against the K1 proxy. Reported only. The production procedures being compared against are the K1 proxy (GJR-GARCH bar-FHS, refitted yearly on the prior 5 years) for close rows and C9's SPY leg, B1's bridge for the ladder, and rw63 FHS for the 2y."
+   }
+  ],
+  "results": [
+   {
+    "candidate": "S1, family C (spy close rows and C9's SPY leg), vs K1 proxy",
+    "metric": "Mean binary log score per origin over 18 events (h 1/5/21 x k 0.25-2.5, in units of sd*sqrt(h), close minimum); paired gain vs production, nats per event; state-S origins 2010-2025",
+    "n": 857,
+    "gain_vs_production": -0.01334,
+    "t_coarse": -1.14,
+    "t_fine": -1.45,
+    "cluster_units": "coarse: episode (63 clusters; decisive t = min(CR1, Newey-West(1))); fine: month (99 clusters; CR1 -1.45, NW -1.21)",
+    "coverage": "90% coverage 0.843 vs production 0.895",
+    "by_year": "positive in 8 of 16 years; 2020 -0.190",
+    "notes": "Rejected. By horizon: h1 -0.012 (t -1.74), h5 -0.016, h21 -0.012."
+   },
+   {
+    "candidate": "S2, family C (spy close rows and C9's SPY leg), vs K1 proxy",
+    "metric": "As for S1, family C",
+    "n": 857,
+    "gain_vs_production": -0.00519,
+    "t_coarse": -0.53,
+    "t_fine": -0.67,
+    "cluster_units": "coarse: episode (63); fine: month (99)",
+    "coverage": "0.892 vs production 0.895",
+    "by_year": "positive in 10 of 16 years; 2020 -0.145",
+    "notes": "Rejected. S2 had the best average calibration on close rows (h21 k1: frequency 0.256, S2 0.258, K1 proxy 0.315) but lost on log score, mostly in 2020."
+   },
+   {
+    "candidate": "B1 (reference), family C, vs K1 proxy",
+    "metric": "As above",
+    "n": 857,
+    "gain_vs_production": -0.02645,
+    "t_coarse": -1.48,
+    "t_fine": -1.76,
+    "cluster_units": "coarse: episode (63); fine: month (99)",
+    "coverage": "0.772 vs 0.895",
+    "by_year": "positive in 10 of 16 years",
+    "notes": "Reference only. This confirms the known under-forecast in state S: B1 gives 0.006 at h1 k2.5 against an observed frequency of 0.055."
+   },
+   {
+    "candidate": "S1, family L (SPY December-low ladder), vs B1 bridge",
+    "metric": "Mean binary log score per origin over 18 events (h 1/5/21 x k 0.25-2.5, daily-low minimum); paired gain, nats per event; state-S origins 2010-2025",
+    "n": 857,
+    "gain_vs_production": 0.01089,
+    "t_coarse": 1.1,
+    "t_fine": 1.07,
+    "cluster_units": "coarse: episode (63; CR1 1.12, NW 1.10); fine: month (99)",
+    "coverage": "0.693 vs production 0.658",
+    "by_year": "positive in 8 of 16 years",
+    "notes": "Improves but fails the t and every-year parts. The rule logs only the larger-mean challenger (S2), so S1 is not logged. Secondary state (origin itself a selloff day), reported only: +0.036, t 2.65."
+   },
+   {
+    "candidate": "S2, family L (SPY December-low ladder), vs B1 bridge",
+    "metric": "As for S1, family L",
+    "n": 857,
+    "gain_vs_production": 0.03626,
+    "t_coarse": 3.47,
+    "t_fine": 3.74,
+    "cluster_units": "coarse: episode (63; CR1 3.55, NW 3.47); fine: month (99; CR1 3.74, NW 3.46)",
+    "coverage": "0.870 vs production 0.658",
+    "by_year": "positive in 12 of 16 years; negative in 2013 (-0.026), 2017 (-0.016), 2022 (-0.001), 2023 (-0.011)",
+    "notes": "Challenger: it fails only the every-year part. By horizon: h1 +0.051 (t 6.35), h5 +0.035 (2.56), h21 +0.022 (1.66). Calibration: B1's bridge gives 0.80 at h1 k0.25 against a frequency of 0.64 (S2 0.67), and 0.012 at h1 k2.5 against 0.093 (S2 0.090). Secondary state, reported only: +0.059, t 4.08."
+   },
+   {
+    "candidate": "K1_lows (A10 challenger; reference), family L, vs B1 bridge",
+    "metric": "As for family L",
+    "n": 857,
+    "gain_vs_production": 0.03842,
+    "t_coarse": 1.77,
+    "t_fine": 2.18,
+    "cluster_units": "coarse: episode (63; CR1 1.87, NW 1.77); fine: month (99)",
+    "coverage": "0.883 vs 0.658",
+    "by_year": "positive in 8 of 16 years",
+    "notes": "Reference only. Its mean gain is slightly larger than S2's but less stable across years."
+   },
+   {
+    "candidate": "R1, 2y walk-forward logistic recalibration, vs rw63",
+    "metric": "Mean binary log score per origin over 20 up-side events (h 1/5/14/21 x k 0.5-2.5, in units of sqrt(h)*rr63); paired gain, nats per event; every 3rd session 2016-2025",
+    "n": 830,
+    "gain_vs_production": -0.00047,
+    "t_coarse": -0.81,
+    "t_fine": -1.04,
+    "cluster_units": "coarse: month (119; CR1 -0.81, NW -0.74); fine: origin date (830)",
+    "coverage": "0.896 vs rw63 0.883",
+    "by_year": "positive in 5 of 10 years",
+    "notes": "Rejected. Walk-forward slopes were 0.90-1.0 before 2022; the over-confidence is recent. Down side, reported only: +0.0020 (t 1.70 by month)."
+   },
+   {
+    "candidate": "R2, 2y rw63 standardized-path bootstrap, vs rw63",
+    "metric": "As for R1",
+    "n": 830,
+    "gain_vs_production": 0.00517,
+    "t_coarse": 2.02,
+    "t_fine": 4.6,
+    "cluster_units": "coarse: month (119; CR1 2.54, NW 2.02 decisive); fine: origin date (830; CR1 4.60, NW 3.61)",
+    "coverage": "0.897 vs rw63 0.883",
+    "by_year": "positive in 6 of 10 years; negative in 2016 (-0.004), 2017 (-0.010), 2018 (-0.013), 2024 (-0.002); largest in 2019 (+0.027), 2020 (+0.024), 2021 (+0.015)",
+    "notes": "Challenger: it fails the every-year part. By horizon: +0.0005/+0.0027/+0.0068/+0.0106 at h1/5/14/21. Down side, reported only: +0.0028 (t 0.64)."
+   },
+   {
+    "candidate": "Seen 2026 data; not used for any choice",
+    "metric": "Same metrics, windows ending 2026-01-01..2026-11-27, computed after the decisions were written",
+    "notes": "SPY: 48 origins but only 2 episodes, so the episode t is undefined. Close rows vs K1 proxy: S1 -0.021, S2 -0.029, B1 -0.076. Ladder vs B1 bridge: S1 +0.080, S2 +0.076, K1_lows +0.103. 2y: 69 origins in 10 months. R1 +0.0025 (t 0.69); R2 -0.0104 (t -2.09 by month). Coverage: rw63 0.837, R1 0.866, R2 0.859."
+   },
+   {
+    "candidate": "Exploratory, after the decision (not pre-registered): S2 minus K1_lows on the ladder",
+    "metric": "Family L paired log-score gain, same 857 origins",
+    "n": 857,
+    "gain_vs_production": -0.00216,
+    "t_coarse": -0.19,
+    "t_fine": -0.23,
+    "cluster_units": "episode (63) / month (99)",
+    "by_year": "S2 ahead in 11 of 16 years; K1_lows ahead in 2010, 2018 and 2020",
+    "notes": "On average S2 adds nothing measurable beyond A10's K1_lows challenger; it is steadier from year to year. Not used for any choice."
+   }
+  ],
+  "decision": {
+   "adopt_production": "None. Production is unchanged: K1 for the spy close_le rows and C9's SPY leg, B1 Brownian-bridge for the SPY December-low ladder, and rw63 FHS for the 2y rows.",
+   "challengers": [
+    "S2, selloff-state path bootstrap: SPY ladder rows (spy touch_le_K_by_D) in state S, logged as the flag s2_selloff_boot=<p>. A10's K1_lows already occupies the ladder's `other` column. Every spy and c9 row also gets the flag selloff_state:on(<day>) or selloff_state:off.",
+    "R2, rw63 standardized-path bootstrap: ust2y_par touch_ge rows, logged in `other` with other_name rw63_pathboot_challenger."
+   ],
+   "rejected": [
+    "S1 for the close rows and C9 (-0.0133, t -1.14 by episode)",
+    "S2 for the close rows and C9 (-0.0052, t -0.53 by episode)",
+    "R1, 2y logistic recalibration (-0.0005, t -0.81 by month)",
+    "S1 for the ladder: it improved (+0.011, t 1.10) but is not logged, because the rule logs only the larger-mean challenger"
+   ],
+   "reason": "Rule (RULE.md, pre-registered): a candidate replaces production only with mean gain > 0, decisive t >= 2 (the minimum of CR1 and Newey-West at the coarser clustering), a positive gain in every calendar year, and 90% coverage no worse than production. A candidate that improves but fails a part becomes a challenger column. Close rows: S1 and S2 both lost to the K1 proxy, so nothing changes for C9 or the close_le rows. Ladder: S2 beat B1's bridge by +0.036 nats per event (t 3.47 by episode, 3.74 by month), with coverage 0.870 vs 0.658, but was worse in 4 of 16 years, so it is a challenger. S1 also improved, by less (+0.011, t 1.10). 2y: R2 beat rw63 by +0.0052 (t 2.02 by month, just past the bar) but was worse in 4 of 10 years, so it is a challenger. R1 did not improve (-0.0005, t -0.81) and is rejected. Seen 2026 data, not used for any choice: R2 did worse than rw63 (-0.0104, t -2.09 by month), and S2 or K1_lows beat B1's bridge on the ladder, though on only 2 episodes. No candidate changes any production value or the section 10 promotion rule."
+  },
+  "effect_today": "2026-12-11_pm rows. B1 recomputed exactly from the run's inputs (S0 707.60, sd 0.013135, 12-18 dividend). State S is ON: 12-10 was a selloff day (VIX ratio 1.29); 12-11 is not one (VIX 23.18, ratio 1.13). Nothing was adopted, so every production value is unchanged.\n\nSPY close <= 701.18 at h1/h5/h21: K1 0.217/0.546/0.752 (B1 challenger 0.240/0.569/0.775). For information only (rejected for these rows): S1 0.288/0.609/0.795; S2 0.265/0.539/0.707.\n\nC9 fires at h1/h5/h21: 0.212/0.530/0.670, unchanged. For information only: S1 0.282/0.590/0.709; S2 0.259/0.522/0.631. Both use the candidate's SPY leg times the logged c9/spy factor.\n\nSPY December-low ladder (touch_le by 12-31, 13 sessions), rungs 650/660/670/680/690/700:\n- B1 bridge: 0.073/0.142/0.250/0.402/0.597/0.820\n- S2 challenger, pool through FIT_END: 0.151/0.211/0.304/0.426/0.593/0.754\n- S2 with the pool through 2025: 0.143/0.196/0.288/0.412/0.582/0.747\n- Polymarket: 0.144/0.22/0.295/0.435/0.58/0.79\n- S1, not logged: 0.146/0.233/0.351/0.498/0.669/0.854\n\n2y (anchor 4.78 on 12-10, rr63 6.39 bp, lag 1):\n- touch_ge_5.06 at h1/h5/h21: rw63 0.0031/0.0495/0.325, R2 0.0049/0.0485/0.273\n- touch_ge_5.00 by 12-31: rw63 0.307, R2 0.263, market 0.115\n- touch_ge_5.06 by 12-31: rw63 0.205, R2 0.180, market 0.057\n- R1, rejected: 0.0050/0.0538/0.314/0.298/0.206\n\nOn the ladder S2 sits close to Polymarket at every rung (within about 0.04). On the 2y, R2 narrows the gap to the market by about 0.03-0.04 but leaves most of it.",
+  "report_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T4-tails-rates/results.json",
+  "implementation_paths": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T4-tails-rates/repo/research/edge/presstail.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T4-tails-rates/repo/research/edge/tests_presstail.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T4-tails-rates/repo/research/edge/pressure.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T4-tails-rates/impl_a11_pressure.diff",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T4-tails-rates/t4_check_impl.py",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T4-tails-rates/check_impl.json",
+   "evaluation code: /tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T4-tails-rates/{t4common.py,t4_spy.py,t4_spy_eval.py,t4_rates.py,t4_today.py,t4_explore.py}; outputs {results_spy.json,results_rates.json,today_effect.json,explore_s2_vs_k1l.json,RULE_ERRATA.md}"
+  ],
+  "open_issues": [
+   "REPORT.md was not written: the harness refuses report .md files from subagents. The report content is in this structured output, and results.json (report_path) holds the combined machine-readable results, built from results_spy.json, results_rates.json, today_effect.json, explore_s2_vs_k1l.json and check_impl.json.",
+   "S2 and R2 are challengers only and change no production value. Adopting either would need a new pre-registered confirmation; any sizing still goes through PREREG_P section 10, which is unchanged.",
+   "R2 warning: it did worse than rw63 in the seen 2026 data (-0.0104, t -2.09 by month over 10 months; not used for any choice) and in the rising-rate years 2016-2018 and 2024. Its 2016-2025 gain sits mostly in 2019-2021. The expanding pools used for the early test years carried the 1990-2007 decline (a drift of about -0.08 to -0.11 sd*sqrt(21)), so part of its edge may be drift rather than tail shape. A drift-neutral variant would need its own pre-registered test.",
+   "Ladder overlap with A10: in an exploratory comparison after the decision, S2 minus K1_lows was -0.002 (t -0.19 by episode). S2 is steadier across years (ahead in 11 of 16); K1_lows wins the volatility-explosion years. Whoever merges may keep only one ladder challenger; the rule's verdict for S2 (challenger) stands.",
+   "On the close rows, the stand-in for production was a K1 proxy (GJR bar-FHS on SPY's own bars, refitted yearly on the prior 5 years), not the production bar engine. 'K1 stays' rests on that proxy. Untested idea for a future rule: standardize S2 by a GARCH sigma instead of the trailing sd. S2 had the best average calibration but lost in 2020 to a model that reacts to volatility.",
+   "Production quirk, not fixed because production is read-only: pressure.py's by-date 2y rows take the max over P2[:, :Lm], which includes the unpublished anchor-lag session (12-11 today), while pressres resolves on (origin, end]. The effect is tiny today, and R2 mirrors it so the two values describe the same event. Worth a fix in A11.",
+   "The A11 glue in pressure.py was not run end to end: compute() fetches markets and Yahoo, and this track had no network. It is syntax-checked, production's tests_pressure passes on the patched clone (10/10), the 5 synthetic tests_presstail tests pass, and t4_check_impl.py reproduces today's challenger values on the logged rows (25 2y rows, 6 ladder rows, within 5e-4). Replay it in a run-free window before merging.",
+   "Merge notes: the diff is against 6acbd09. Production HEAD is now 65ff535, a close/scores commit with no changes under research/edge, src or config, so the diff still applies. A10 edits the same SPY ladder block, so expect a context conflict there. The ENGINE string bump is left to whoever merges. S2 depends on A10 only in that A10 fills the ladder's `other` column; that is why S2 goes in the flags.",
+   "R1 failed because the 2y's over-confidence is recent: walk-forward slopes were 0.90-1.0 before 2022, and the refit through FIT_END gives 0.92/0.95/0.90/0.83. A re-test could be pre-registered once more post-2022 data exist.",
+   "The SPY 2026 seen data has only 2 episodes, so no inference can be drawn from it.",
+   "RULE_ERRATA.md E1 corrects the writing-time statement on RULE.md's line 3: the hash was taken at 17:33:37 New York, and no score was computed before it. E2 clarifies that S2's coverage interval gives each pool origin equal weight; no verdict depends on it."
+  ]
+ }
+}

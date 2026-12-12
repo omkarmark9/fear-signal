@@ -58,8 +58,9 @@ RAW = ROOT / "data" / "raw" / "edge"
 EV_DIR = RAW / "events"
 RESULTS = Path(__file__).resolve().parent / "results"
 NY = livedata.NY
-ENGINE = "edge-events-1.5"
-MODEL_VERSION = ("events-1.5|move=mix(k0=60,z=r/sd252^g1(sd63/sd252)^g2)+boot(gjr,comp)|other=P0(z=r/sd252^(1-b)sd63^b)|Q=SVI(lee1.9,bfly-pen,in-quotes,live-2sided,close-basis)|"
+ENGINE = "edge-events-1.6"
+MODEL_VERSION = ("events-1.6|move=mix(k0=60,z=r/sdi252^g1(sdi63/sdi252)^g2,idio=SPY+SMH)+boot(gjr,comp)|"
+                 "other=C1(z=r/sd252^g1(sd63/sd252)^g2)|Q=SVI(lee1.9,bfly-pen,in-quotes,live-2sided,close-basis)|"
                  "beat=BB-EB(rh-centred)|mu=t(lnG/C)+gm-reg+2part,realtime-widened|tgtx=2part")
 WINDOW = 45                     # sessions after the origin that define "inside a hold"
 FIT_END = data.FIT_END          # 2026-11-27: last date of every estimation sample
@@ -102,6 +103,7 @@ PM_CHAIN_CUTOFF = (15, 8)       # a pm run made before 15:50 stops fetching chai
 P_CLIP = (0.02, 0.98)           # model probabilities of undecided events are published inside this range
 NO_SCORE = "no_score"           # rows carrying this flag are not forecasts to score (reason in no_score_reason=...)
 DATE_UNFIXED = ("date_estimated", "date_unconfirmed")   # report-date flags: exit_day is not a fixed resolution date
+OTHER_NAME = "C1"               # A11: the move rows' challenger in `other` (A10's production reaction scale C1)
 MIN_SIDE_QUOTES = 2             # a usable smile has at least this many OTM puts and calls within one ATM sd of F
 MIN_BID_SHARE = 0.5             # share of near-money (|K/S - 1| <= 25%) OTM strikes with a bid; below: quotes blanked
 SPOT_MAX_OFF = 0.03             # parity spot vs base close beyond which the market side is withheld (A9; live.Q_GATE)
@@ -906,7 +908,8 @@ def standardize(cl: pd.DataFrame, ev: pd.DataFrame) -> dict:
                          "r": float(rv), "sd": float(s1), "sdl": float(sL) if np.isfinite(sL) and sL > 0 else float(s1)})
     z = pd.DataFrame(rows)
     e = (r_ex / sd_prev)
-    return {"r": r, "sd": sd, "sdl": sdl, "z": z, "e": e, "untimed": int(ev["untimed"].sum())}
+    return {"r": r, "sd": sd, "sdl": sdl, "z": z, "e": e, "untimed": int(ev["untimed"].sum()),
+            "r_ex": r_ex}                                     # A11: the ex-event returns (C3b's idiosyncratic sds)
 
 
 def fit_beta(z: pd.DataFrame, min_n: int = 4) -> float:
@@ -949,15 +952,138 @@ def apply_scale_c1(z: pd.DataFrame, g1: float, g2: float) -> pd.DataFrame:
     return z
 
 
-def scale_now(sd_now: float, sdl_now: float, sc: dict) -> float:
-    """The reaction scale at the base session: C1 {kind c1, g1, g2} (production, A10) or P0 {kind p0, beta}."""
-    if sc.get("kind") == "c1":
+def idio_sds(r_ex: pd.DataFrame, f1: pd.Series, f2: pd.Series, win_l: int = SD_LONG, min_l: int = SD_LONG_MIN,
+             win_s: int = SD_WIN, min_s: int = SD_MIN) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Amendment A11 (C3b, track T2): two-factor idiosyncratic daily sds through session t. Betas b_t: OLS with
+    intercept of the name's ex-event log return on (f1, f2) = (SPY, SMH) over the trailing win_l sessions (joint valid
+    days >= min_l); sd252_idio^2 = var_r - c'V^-1 c; sd63_idio^2 = var over the trailing win_s sessions (>= min_s) of
+    r - b_t'f with the same 252-session betas. ddof 1. NaN where unavailable. A day on which a factor has no return
+    (e.g. its last bar is before the base session) is left out of every window (track T2's code, verbatim)."""
+    sd_i = pd.DataFrame(np.nan, index=r_ex.index, columns=r_ex.columns)
+    sdl_i = sd_i.copy()
+    F1, F2 = f1.reindex(r_ex.index).to_numpy(float), f2.reindex(r_ex.index).to_numpy(float)
+
+    def rsum(a, w):
+        return pd.Series(a).rolling(w, min_periods=1).sum().to_numpy()
+
+    for c in r_ex.columns:
+        y = r_ex[c].to_numpy(float)
+        ok = np.isfinite(y) & np.isfinite(F1) & np.isfinite(F2)
+        if ok.sum() < min_s:
+            continue
+        Y, A, B = np.where(ok, y, 0.0), np.where(ok, F1, 0.0), np.where(ok, F2, 0.0)
+        o = ok.astype(float)
+        mom = {}
+        for w in (win_l, win_s):
+            n = rsum(o, w)
+            sums = {k: rsum(v, w) for k, v in (("Y", Y), ("A", A), ("B", B), ("YY", Y * Y), ("AA", A * A),
+                                                  ("BB", B * B), ("YA", Y * A), ("YB", Y * B), ("AB", A * B))}
+            with np.errstate(invalid="ignore", divide="ignore"):
+                d1 = np.maximum(n - 1, 1)
+                cv = {k: (sums[k] - sums[k[0]] * sums[k[1]] / n) / d1 for k in ("YY", "AA", "BB", "YA", "YB", "AB")}
+            mom[w] = (n, cv)
+        n, cv = mom[win_l]
+        det = cv["AA"] * cv["BB"] - cv["AB"] ** 2
+        with np.errstate(invalid="ignore", divide="ignore"):
+            b1 = (cv["BB"] * cv["YA"] - cv["AB"] * cv["YB"]) / det
+            b2 = (cv["AA"] * cv["YB"] - cv["AB"] * cv["YA"]) / det
+            res_l = cv["YY"] - (b1 * cv["YA"] + b2 * cv["YB"])
+            n6, c6 = mom[win_s]
+            res_s = (c6["YY"] - 2 * (b1 * c6["YA"] + b2 * c6["YB"])
+                     + b1 * b1 * c6["AA"] + b2 * b2 * c6["BB"] + 2 * b1 * b2 * c6["AB"])
+        okl = (n >= min_l) & np.isfinite(b1) & np.isfinite(b2) & (det > 0)
+        oks = okl & (n6 >= min_s)
+        sdl_i[c] = np.where(okl, np.sqrt(np.maximum(res_l, 1e-12)), np.nan)
+        sd_i[c] = np.where(oks, np.sqrt(np.maximum(res_s, 1e-12)), np.nan)
+    return sd_i, sdl_i
+
+
+IDIO_FACTORS = ("SPY", "SMH")
+
+
+def idio_frames(st: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """C3b's idiosyncratic sds of every name (idio_sds on standardize's ex-event returns against SPY and SMH's daily
+    log returns); all NaN (every name falls back to its total sds) when a factor is not in the bars."""
+    r = st.get("r")
+    if r is None:                                   # no return panel (a reactions-only input): every name falls back
+        return pd.DataFrame(), pd.DataFrame()
+    if not all(f in r.columns for f in IDIO_FACTORS):
+        nan = pd.DataFrame(np.nan, index=r.index, columns=r.columns)
+        return nan, nan.copy()
+    return idio_sds(st.get("r_ex", r), r[IDIO_FACTORS[0]], r[IDIO_FACTORS[1]])
+
+
+def idio_stale_of(last_valid: dict, t_b: pd.Timestamp) -> str | None:
+    """'SPY:YYYY-MM-DD' (comma-joined) for each factor whose last valid close is before the base session t_b (or
+    'none'), else None. Such a factor has no base-session return, so idio_sds leaves the base session out of every
+    window (the idio sds are computed without it) and the move rows carry flag idio_stale (A11)."""
+    out = []
+    for f in IDIO_FACTORS:
+        d = last_valid.get(f)
+        if d is None or pd.isna(d):
+            out.append(f"{f}:none")
+        elif pd.Timestamp(d) < pd.Timestamp(t_b):
+            out.append(f"{f}:{pd.Timestamp(d):%Y-%m-%d}")
+    return ",".join(out) or None
+
+
+def idio_ok(sd_i, sdl_i) -> bool:
+    """Both idiosyncratic sds usable (finite and positive)."""
+    return all(v is not None and np.isfinite(v) and v > 0 for v in (sd_i, sdl_i))
+
+
+def add_idio(z: pd.DataFrame, sd_i: pd.DataFrame, sdl_i: pd.DataFrame) -> pd.DataFrame:
+    """Columns sd_i, sdl_i on the session before each reaction (as standardize's sds); where either is missing or
+    non-positive, the reaction's total sd/sdl with flag column idio_fallback (never a mix of the two)."""
+    z = z.copy()
+    a, b = sd_i.shift(1), sdl_i.shift(1)
+    z["sd_i"] = [a.at[d, t] if t in a.columns and d in a.index else np.nan for d, t in zip(z["react"], z["ticker"])]
+    z["sdl_i"] = [b.at[d, t] if t in b.columns and d in b.index else np.nan for d, t in zip(z["react"], z["ticker"])]
+    bad = ~(np.isfinite(z["sd_i"]) & (z["sd_i"] > 0) & np.isfinite(z["sdl_i"]) & (z["sdl_i"] > 0))
+    z["idio_fallback"] = bad
+    z.loc[bad, "sd_i"], z.loc[bad, "sdl_i"] = z.loc[bad, "sd"], z.loc[bad, "sdl"]
+    return z
+
+
+def fit_scale_c3b(z: pd.DataFrame) -> tuple[float, float]:
+    """Amendment A11 (C3b): C1's pooled OLS of log(|r| + 1e-4) on (1, log sd252_i, log(sd63_i/sd252_i)) on the
+    idiosyncratic sds (add_idio), each coefficient clipped to [0, 1]."""
+    X = np.column_stack([np.ones(len(z)), np.log(z["sdl_i"]), np.log(z["sd_i"] / z["sdl_i"])])
+    b = np.linalg.lstsq(X, np.log(np.abs(z["r"]) + 1e-4), rcond=None)[0]
+    return float(np.clip(b[1], 0.0, 1.0)), float(np.clip(b[2], 0.0, 1.0))
+
+
+def apply_scale_c3b(z: pd.DataFrame, g1: float, g2: float) -> pd.DataFrame:
+    z = z.copy()
+    z["s"] = np.exp(g1 * np.log(z["sdl_i"]) + g2 * np.log(z["sd_i"] / z["sdl_i"]))
+    z["z"] = z["r"] / z["s"]
+    return z
+
+
+def scale_now(sd_now: float, sdl_now: float, sc: dict, sd_i_now: float | None = None,
+              sdl_i_now: float | None = None) -> float:
+    """The reaction scale at the base session: C3b {kind c3b, g1, g2} (production, A11) on the idiosyncratic sds
+    (sd_i_now, sdl_i_now; the total sds with the same g1, g2 when either is missing or non-positive, never a mix),
+    C1 {kind c1, g1, g2} (A10; the challenger from A11) or P0 {kind p0, beta} (engine 1.4)."""
+    k = sc.get("kind")
+    if k == "c3b":
+        a, b = (sd_i_now, sdl_i_now) if idio_ok(sd_i_now, sdl_i_now) else (sd_now, sdl_now)
+        return math.exp(sc["g1"] * math.log(b) + sc["g2"] * math.log(a / b))
+    if k == "c1":
         return math.exp(sc["g1"] * math.log(sdl_now) + sc["g2"] * math.log(sd_now / sdl_now))
     return math.exp((1 - sc["beta"]) * math.log(sdl_now) + sc["beta"] * math.log(sd_now))
 
 
-def scale_text(sc: dict, beta: float) -> str:
-    """The reaction scale in use, for the shrink_w note (A10): C1's (g1, g2) and P0's beta, each named."""
+def scale_text(sc: dict, beta: float, ch: dict | None = None) -> str:
+    """The reaction scale in use, for the shrink_w note: C3b's (g1, g2) and the C1 challenger's (A11), C1's (g1, g2)
+    and P0's beta (A10), each named."""
+    if sc.get("kind") == "c3b":
+        t = (f"reaction scale C3b (production, A11): s = sdi252^g1 (sdi63/sdi252)^g2 on idiosyncratic sds (two-factor "
+             f"SPY+SMH residuals) with g1={sc['g1']:.3f}, g2={sc['g2']:.3f}")
+        if ch is not None:
+            t += (f"; challenger C1 (in `other`): s = sd252^g1 (sd63/sd252)^g2 with g1={ch['g1']:.3f}, "
+                  f"g2={ch['g2']:.3f}")
+        return t
     if sc.get("kind") == "c1":
         return (f"reaction scale C1 (production): s = sd252^g1 (sd63/sd252)^g2 with g1={sc['g1']:.3f}, "
                 f"g2={sc['g2']:.3f}; challenger P0 (in `other`): s = sd252^(1-beta) sd63^beta with beta={beta:.3f}")
@@ -1039,6 +1165,48 @@ def window_logret(variant: str, x_ev, x_non, comp, n_w: int, drift_ann: float) -
         x = x_ev + x_non
         return x + drift_ann * n_w / 252.0 - math.log(float(np.mean(np.exp(x))))
     return x_ev + x_non - comp + drift_ann * max(n_w - 1, 0) / 252.0
+
+
+ZEDGE = 15.9          # |z| beyond which the mixture density is evaluated exactly (ZPred.GRID spans -16..16)
+
+
+def mixture_grid(zp: ZPred, pool_pdf_grid: np.ndarray | None = None, pool_cdf_grid: np.ndarray | None = None):
+    """The reaction mixture's density and CDF on ZPred.GRID (pool grids may be passed in to save time). A11 (EV-M2
+    fix, track T2's code)."""
+    G = ZPred.GRID
+    ppdf = zp.pool.pdf(G) if pool_pdf_grid is None else pool_pdf_grid
+    pcdf = zp.pool.cdf(G) if pool_cdf_grid is None else pool_cdf_grid
+    dens = (1 - zp.w) * ppdf + (zp.w * zp.own.pdf(G) if zp.own is not None else 0.0)
+    cdf = (1 - zp.w) * pcdf + (zp.w * zp.own.cdf(G) if zp.own is not None else 0.0)
+    return dens, cdf
+
+
+def window_logdensity_rb(x: float, zp: ZPred, s_ev: float, y: np.ndarray, d: float, dens_grid: np.ndarray,
+                         cdf_grid: np.ndarray, floor: float = 1e-300) -> tuple[float, float]:
+    """A11 (EV-M2 fix, validation code only; track T2): the window log return X = s_ev Z + Y + d with Z ~ the
+    reaction mixture zp and Y = x_non - comp (window_draws' non-event draws). Exact conditional on Y (Rao-Blackwell):
+    p(x) = mean_k f((x - d - y_k)/s_ev)/s_ev and PIT = mean_k F((x - d - y_k)/s_ev), f and F linear-interpolated on
+    ZPred.GRID and f evaluated exactly beyond |z| > ZEDGE. Returns (log p(x), PIT). Pass the same y to every
+    procedure (common random numbers). It replaces the Silverman KDE of the simulated window sums, whose bandwidth
+    and Monte Carlo noise dominated the window log score in a few extreme windows."""
+    G = ZPred.GRID
+    zk = (x - d - np.asarray(y, float)) / s_ev
+    f = np.interp(zk, G, dens_grid)
+    far = np.abs(zk) > ZEDGE
+    if far.any():
+        f[far] = zp.pdf(zk[far])
+    p = float(f.mean()) / s_ev
+    pit = float(np.interp(zk, G, cdf_grid, left=0.0, right=1.0).mean())
+    return math.log(max(p, floor)), pit
+
+
+def window_rb_parts(variant: str, x_ev, x_non, comp, n_w: int, drift_ann: float) -> tuple[np.ndarray, float]:
+    """(y, d) of window_logret's variant for window_logdensity_rb, so that window_logret = x_ev + y + d:
+    'comp'/'unit' y = x_non - comp, d = drift (nW - 1)/252; 'norm' y = x_non, d = drift nW/252 - log mean exp(x_ev +
+    x_non) (its own constant, from the same draws). For 'unit' pass x_non/sd_e and comp(sd_e) as window_logret."""
+    if variant == "norm":
+        return np.asarray(x_non, float), drift_ann * n_w / 252.0 - math.log(float(np.mean(np.exp(x_ev + x_non))))
+    return np.asarray(x_non, float) - comp, drift_ann * max(n_w - 1, 0) / 252.0
 
 
 # ------------------------------------------------------------------ live fetches (cached)
@@ -1401,6 +1569,9 @@ def move_rows(ctx, ev: dict, out: list):
     stale = ctx.get("stale", {}).get(nm)
     if stale is not None:
         fl.append(f"stale_bars:{stale}")
+    sc = ctx.get("scale") or {"kind": "p0", "beta": ctx["beta"]}
+    if sc.get("kind") == "c3b" and ctx.get("idio_stale"):
+        fl.append(f"idio_stale:{ctx['idio_stale']}")       # A11: a factor's last bar is before the base session
     sd_now = float(st["sd"][nm].iloc[-1]) if nm in st["sd"].columns else np.nan
     sdl_now = float(st["sdl"][nm].iloc[-1]) if nm in st["sdl"].columns else np.nan
     if not np.isfinite(sdl_now) or sdl_now <= 0:
@@ -1425,8 +1596,10 @@ def move_rows(ctx, ev: dict, out: list):
     zp = ZPred(own, ctx["zpool"], eb["w"], ctx["zpool_grid"])
     rng = np.random.default_rng(SEED + sum(map(ord, key)))
     beta, phi = ctx["beta"], ctx["phi"]
-    sc = ctx.get("scale") or {"kind": "p0", "beta": beta}
-    s_ev = scale_now(sd_now, sdl_now, sc)            # reaction scale now (A10: C1 in production)
+    sd_i_now, sdl_i_now = (ctx.get("idio_now") or {}).get(nm, (np.nan, np.nan))
+    idio_fb = sc.get("kind") == "c3b" and not idio_ok(sd_i_now, sdl_i_now)
+    # reaction scale now (A11: C3b in production; the total sds with the same g1, g2 when an idio sd is unusable)
+    s_ev = scale_now(sd_now, sdl_now, sc, sd_i_now=sd_i_now, sdl_i_now=sdl_i_now)
     e_name = ctx["e_per"].get(nm)
     e_src = "own"
     if e_name is None or len(e_name) < 250:
@@ -1439,12 +1612,13 @@ def move_rows(ctx, ev: dict, out: list):
     qm = {q: float(np.quantile(R, q)) for q in QS}
     absR = float(np.abs(R).mean())
     abs_ev = float(np.abs(np.expm1(x_ev)).mean())
-    # A10 challenger: the 1.4 reaction scale (P0) with the same seed and non-event machinery, in `other`
-    q0, absR0, p0 = {q: None for q in QS}, None, ctx.get("p0")
-    if p0 is not None:
-        zp0 = ZPred(p0["zown"].get(nm), p0["zpool"], p0["live_w"].get(nm, {"w": 0.0})["w"], p0["zpool_grid"])
+    # A11 challenger: A10's production scale C1 with its own mixture, the same seed and non-event machinery, in
+    # `other` (so `other` is what A10's code would have published as the model)
+    q0, absR0, chal = {q: None for q in QS}, None, ctx.get("c1")
+    if chal is not None:
+        zp0 = ZPred(chal["zown"].get(nm), chal["zpool"], chal["live_w"].get(nm, {"w": 0.0})["w"], chal["zpool_grid"])
         rng0 = np.random.default_rng(SEED + sum(map(ord, key)))
-        xe0, xn0, c0_ = window_draws(rng0, zp0, scale_now(sd_now, sdl_now, p0["scale"]), sig_j, e_name, N_SIM,
+        xe0, xn0, c0_ = window_draws(rng0, zp0, scale_now(sd_now, sdl_now, chal["scale"]), sig_j, e_name, N_SIM,
                                      unit_e=(WINDOW_VARIANT == "unit"))
         R0 = np.expm1(window_logret(WINDOW_VARIANT, xe0, xn0, c0_, nW, ctx["r_f"] + ERP))
         q0, absR0 = {q: float(np.quantile(R0, q)) for q in QS}, float(np.abs(R0).mean())
@@ -1467,6 +1641,10 @@ def move_rows(ctx, ev: dict, out: list):
             f"{ev['react']:%Y-%m-%d}; W = close {ctx['t_b']:%Y-%m-%d} .. close {pd.Timestamp(expiry):%Y-%m-%d} "
             f"({nW} sessions); sd63 {sd_now:.4f} sd252 {sdl_now:.4f} event scale {s_ev:.4f}; n_own {eb['n']} "
             f"w {eb['w']:.2f}")
+    if sc.get("kind") == "c3b":
+        note += (f"; reaction scale C3b (idiosyncratic to SPY+SMH) g1 {sc['g1']:.3f} g2 {sc['g2']:.3f}; "
+                 + (f"idio sd63/sd252 {sd_i_now:.4f}/{sdl_i_now:.4f}" if not idio_fb else
+                    "idio_fallback: an idiosyncratic sd is missing or non-positive, the total sds are used"))
     if stale is not None:
         note += f"; model blank: last close {stale} is before the base session {ctx['t_b']:%Y-%m-%d}"
     if nm == "TGTX":
@@ -1505,13 +1683,13 @@ def move_rows(ctx, ev: dict, out: list):
         out.append(row(ctx, "events.move", key, f"R_q{int(q * 100):02d}", qm[q], mq, unit="return",
                        method=meth if mq is not None else "none", flags=mflags, note=qnote,
                        resolves=res_R + f"; quantile row: pinball loss at level {q:.2f} (and PIT)",
-                       other=q0[q], other_name="P0_scale_1.4", **common))
+                       other=q0[q], other_name=OTHER_NAME, **common))
     e_mk = mk["E_absR"] if (use_q and mk["E_absR"] is not None) else None
     out.append(row(ctx, "events.move", key, "E_absR", absR, e_mk, unit="return",
                    method=meth if e_mk is not None else "none", flags=mflags,
                    note="mean |R| over W; market = E_Q|R| = straddle at K = base close priced off the fitted smile",
                    resolves="|R| with " + res_R + "; point forecast of |R| (squared error)",
-                   other=absR0, other_name="P0_scale_1.4", **common))
+                   other=absR0, other_name=OTHER_NAME, **common))
     st_ok = mk is not None and np.isfinite(mk["straddle"])
     out.append(row(ctx, "events.move", key, "straddle_move", absR, mk["straddle"] if st_ok else None, unit="return",
                    method=f"straddle:{pd.Timestamp(expiry):%Y-%m-%d}" if st_ok else "none",
@@ -1519,7 +1697,7 @@ def move_rows(ctx, ev: dict, out: list):
                    note=(f"model E|R| over W vs (call+put mid at K={mk['K_straddle']:g})/S0, the same window"
                          if st_ok else "no straddle"),
                    resolves="|R| with " + res_R + "; point forecast of |R| (squared error)",
-                   other=absR0, other_name="P0_scale_1.4", **common))
+                   other=absR0, other_name=OTHER_NAME, **common))
     out.append(row(ctx, "events.move", key, "E_abs_event_day", abs_ev, None, unit="return", flags=fl,
                    note=("model mean |reaction-session return|; no market counterpart yet (the straddle also prices "
                          "the window's non-event sessions; compare it with E_absR / straddle_move, not with this)"),
@@ -1560,7 +1738,8 @@ def move_rows(ctx, ev: dict, out: list):
     out.append(row(ctx, "events.move", key, "shrink_w", eb["w"], None, unit="level", flags=fl,
                    note=(f"weight on own reactions w = n/(n+{K0_LIVE}) (n={eb['n']}; k0 chosen by walk-forward log "
                          f"score); in-sample DL weight {eb.get('w_dl') if eb.get('w_dl') is None else round(eb['w_dl'], 3)} "
-                         f"(tau2={ctx['eb']['tau2']:.3f}, kappa={ctx['eb']['kappa']:.2f}); {scale_text(sc, ctx['beta'])}"),
+                         f"(tau2={ctx['eb']['tau2']:.3f}, kappa={ctx['eb']['kappa']:.2f}); "
+                         f"{scale_text(sc, ctx['beta'], (ctx.get('c1') or {}).get('scale'))}"),
                    exit_day=ev["react"], maps_to=nm, engine="eb_dl", no_score="model_parameter"))
     out.append(row(ctx, "events.move", key, "ess", eb["ess"], None, unit="level", flags=fl,
                    note=f"effective sample size = n_own + k0 (k0={K0_LIVE} pooled-prior events; pool {ctx['n_pool']} reactions)",
@@ -1976,27 +2155,37 @@ def regulatory_rows(ctx, out: list):
 # ------------------------------------------------------------------ fit objects (frozen at FIT_END)
 
 def fit_move(st: dict, ev_names: list) -> dict:
+    """The move model's fit objects, frozen at FIT_END. Amendment A11: the production reaction scale is C3b (C1's
+    pooled OLS on idiosyncratic sds; track T2) and A10's production C1, with its own mixture, is the challenger
+    logged in `other` (mv['c1']); P0 is no longer computed."""
     zf0 = st["z"][st["z"]["react"] <= FIT_END]
     uni = set(livedata.universe())
     beta = fit_beta(zf0[zf0["ticker"].isin(uni)])
-    g1, g2 = fit_scale_c1(zf0[zf0["ticker"].isin(uni)])        # A10: production scale C1
+    g1, g2 = fit_scale_c1(zf0[zf0["ticker"].isin(uni)])        # A10's C1: the challenger from A11
+    sd_i, sdl_i = idio_frames(st)                               # A11: C3b, idiosyncratic to SPY + SMH
+    zfi = add_idio(zf0, sd_i, sdl_i)
+    h1, h2 = fit_scale_c3b(zfi[zfi["ticker"].isin(uni)])
 
     def mixture(zf):
         zs = {t: g["z"].to_numpy() for t, g in zf.groupby("ticker")}
         pool_z = zf[zf["ticker"].isin(uni)]["z"].to_numpy()
         pool = KDE(pool_z)
         return zs, pool, pool.cdf(ZPred.GRID), len(pool_z)
-    zs, pool, grid, n_pool = mixture(apply_scale_c1(zf0, g1, g2))
+    zs, pool, grid, n_pool = mixture(apply_scale_c3b(zfi, h1, h2))
     eb = eb_weights({t: v for t, v in zs.items() if t in uni})
     # live weights: predictive empirical Bayes, w = n/(n + K0_LIVE) (the DL weight is kept for reference)
     live_w = {t: {"n": len(v), "w": live_weight(len(v)), "ess": len(v) + K0_LIVE,
                   "w_dl": eb["per"].get(t, {}).get("w")} for t, v in zs.items()}
-    zs0, pool0, grid0, _ = mixture(apply_beta(zf0, beta))      # A10: the 1.4 scale (P0), logged as the challenger
-    p0 = {"zown": zs0, "zpool": pool0, "zpool_grid": grid0, "scale": {"kind": "p0", "beta": beta},
-          "live_w": {t: {"n": len(v), "w": live_weight(len(v))} for t, v in zs0.items()}}
+    zs1, pool1, grid1, _ = mixture(apply_scale_c1(zf0, g1, g2))   # A11: A10's production scale C1, the challenger
+    c1 = {"zown": zs1, "zpool": pool1, "zpool_grid": grid1, "scale": {"kind": "c1", "g1": g1, "g2": g2},
+          "live_w": {t: {"n": len(v), "w": live_weight(len(v))} for t, v in zs1.items()}}
+    last = {t: (float(sd_i[t].iloc[-1]), float(sdl_i[t].iloc[-1])) for t in sd_i.columns} if len(sd_i) else {}
+    fb = zfi[zfi["ticker"].isin(uni)]["idio_fallback"]
     return {"zown": zs, "zpool": pool, "zpool_grid": grid, "eb": eb, "n_pool": n_pool,
-            "n_events": len(zf0), "beta": beta, "live_w": live_w, "scale": {"kind": "c1", "g1": g1, "g2": g2},
-            "p0": p0}
+            "n_events": len(zf0), "beta": beta, "live_w": live_w, "scale": {"kind": "c3b", "g1": h1, "g2": h2},
+            "c1": c1, "idio_now": last,
+            "idio": {"fit_reactions": int(len(fb)), "fit_idio_fallback": int(fb.sum()),
+                     "factors": list(IDIO_FACTORS)}}
 
 
 def pre_event_iv(wide: pd.DataFrame) -> dict:
@@ -2138,7 +2327,8 @@ def run(origin: pd.Timestamp, run_kind: str, out_path: Path, chains_run: str | N
     e_per, e_pool = e_pools(st["e"], FIT_END, names)
     ctx.update(std=st, zown=mv["zown"], zpool=mv["zpool"], zpool_grid=mv["zpool_grid"], eb=mv["eb"], live_w=mv["live_w"],
                e_per=e_per, e_pool=e_pool, beta=mv["beta"], phi=gjr_persistence(), n_pool=mv["n_pool"],
-               scale=mv["scale"], p0=mv["p0"],
+               scale=mv["scale"], c1=mv["c1"], idio_now=mv["idio_now"],
+               idio_stale=idio_stale_of(bars_info["last_valid"], sf["t_b"]),
                close=(cl.loc[sf["t_b"]].to_dict() if sf["t_b"] in cl.index else {}),   # base-session closes only
                close_any=cl.ffill().iloc[-1].to_dict())                                # spot reference for stale names
     ctx["guide_infl"] = guide_inflation()
@@ -2267,7 +2457,10 @@ def run(origin: pd.Timestamp, run_kind: str, out_path: Path, chains_run: str | N
                    "fetched": {k: v["fetched_utc"] for k, v in (("polymarket", poly), ("consensus", cons),
                                                                  ("kalshi", kal), ("whisper", whd))}},
         "samples": {"reaction_events_fit": mv["n_events"], "pool_events": mv["n_pool"], "beta_vol_elasticity": mv["beta"],
-                    "reaction_scale_c1": mv["scale"],
+                    "reaction_scale_c3b": {**mv["scale"], **mv["idio"], "idio_stale": ctx["idio_stale"],
+                                           "event_names_idio_fallback": sorted(
+                                               nm for nm in ev_names if not idio_ok(*mv["idio_now"].get(nm, (None, None))))},
+                    "reaction_scale_c1_challenger": mv["c1"]["scale"],
                     "gjr_persistence": ctx["phi"],
                     "untimed_reports_dropped": st["untimed"], "eb": {k: v for k, v in mv["eb"].items() if k != "per"},
                     "weights_per_event_name": {e["name"]: mv["live_w"].get(e["name"]) for e in events},
@@ -2350,6 +2543,7 @@ def validate() -> dict:
         eb = eb_weights({t: v for t, v in zs.items() if t in uni})
         pool = KDE(fit[fit["ticker"].isin(uni)]["z"].to_numpy())
         pg = pool.cdf(ZPred.GRID)
+        ppg = pool.pdf(ZPred.GRID)                      # A11 (EV-M2): the mixture density grid of the window check
         shp = {}
         for lab, dm in (("m2", True), ("m2raw", False)):
             k_ = KDE(shape_pool({t: v for t, v in zs.items() if t in uni}, eb, demean=dm))
@@ -2385,6 +2579,7 @@ def validate() -> dict:
             # window check: origin h sessions before the reaction, end = last session on/before the Friday of the
             # reaction week (weekly-expiry proxy); same machinery as move_rows, inputs as of the origin only
             zp_live = models[MOVE_MODEL]
+            dens_g, cdf_g = mixture_grid(zp_live, ppg, pg)  # A11 (EV-M2)
             for h in WIN_H:
                 i_r = sess_pos.get(x.react)
                 if i_r is None or i_r - h < 0:
@@ -2412,16 +2607,18 @@ def validate() -> dict:
                 sig = nonevent_scale_path(sd_o, sdl_o, phi, nW - 1)
                 x_ev, x_non, comp = window_draws(wrng, zp_live, s_ev, sig, ea, N_VAL, mom=mom)
                 sd_e = math.sqrt(mom[0])
-                sims = {"norm": window_logret("norm", x_ev, x_non, comp, nW, drift),
-                        "comp": window_logret("comp", x_ev, x_non, comp, nW, drift),
-                        "unit": window_logret("unit", x_ev, x_non / sd_e, cumulant_comp(mom, sig, sd_e), nW, drift)}
+                parts = {"norm": (x_non, comp), "comp": (x_non, comp),
+                         "unit": (x_non / sd_e, cumulant_comp(mom, sig, sd_e))}
+                sims = {k: window_logret(k, x_ev, xn_, c_, nW, drift) for k, (xn_, c_) in parts.items()}
                 wr = {"ticker": x.ticker, "react": x.react, "h": h, "nW": nW, "xr": xr, "sd_e": sd_e}
                 for lab, xs in sims.items():
-                    hb = silverman(xs)
-                    dens = float(np.mean(np.exp(-0.5 * ((xr - xs) / hb) ** 2))) / (hb * math.sqrt(2 * math.pi))
+                    # A11 (EV-M2 fix): log score and PIT exact conditional on the non-event draws (the same draws
+                    # for every variant: common random numbers), not a Silverman KDE of the simulated sums
+                    y_, d_ = window_rb_parts(lab, x_ev, *parts[lab], nW, drift)
+                    ls_, pit_ = window_logdensity_rb(xr, zp_live, s_ev, y_, d_, dens_g, cdf_g)
                     qv = np.quantile(xs, [0.05, 0.25, 0.5, 0.75, 0.95])
-                    wr[f"{lab}_ls"] = math.log(max(dens, 1e-300))
-                    wr[f"{lab}_pit"] = float(np.mean(xs <= xr))
+                    wr[f"{lab}_ls"] = ls_
+                    wr[f"{lab}_pit"] = pit_
                     wr[f"{lab}_in90"] = bool(qv[0] <= xr <= qv[4])
                     wr[f"{lab}_in50"] = bool(qv[1] <= xr <= qv[3])
                     wr[f"{lab}_med"] = float(qv[2])
@@ -2504,8 +2701,10 @@ def validate() -> dict:
                    "window end = last session on/before the Friday of the reaction week (weekly-expiry proxy); "
                    "predictive of the window log return from inputs as of the origin (sd63/sd252 at the origin, "
                    "reaction predictive k60 fitted on reactions before the month, non-event pools ending 100 days "
-                   "before the month, GJR persistence of the production fit); N_VAL draws, KDE log score; baseline "
-                   "normal with variance (nW-1) sd63^2 + (pi/2) mean|r_event|^2"),
+                   "before the month, GJR persistence of the production fit); N_VAL draws; log score and PIT "
+                   "exact conditional on the non-event draws (window_logdensity_rb, A11 EV-M2 fix; coverage and "
+                   "median from the draws' quantiles); baseline normal with variance (nW-1) sd63^2 + (pi/2) "
+                   "mean|r_event|^2"),
         "variants_described": {"norm": "first version: mean of S_T/S_0 forced to exp(drift nW/252)",
                                "comp": "event day empirical, non-event days compensated (E exp = 1) plus drift",
                                "unit": "as comp with the non-event pool rescaled to unit variance"},

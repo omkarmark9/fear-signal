@@ -66,7 +66,8 @@ RAW = ROOT / "data" / "raw" / "edge" / "supply"
 RESULTS = ROOT / "research" / "edge" / "results"
 VALID = RESULTS / "supply_validation.json"
 NY = "America/New_York"
-ENGINE = "edge-supply-1.1"   # A10: Ornn drift_end, drift_sens and beyond_validated_horizon flags; interval_sens (no model change)
+ENGINE = "edge-supply-1.2"   # A11: KCS HWP/HWPX data path and total-parser fix; P-ODM and drift_q challenger flags
+# (A10, edge-supply-1.1: Ornn drift_end, drift_sens and beyond_validated_horizon flags; interval_sens; no model change)
 FIT_END = pd.Timestamp("2026-11-27")      # estimation samples end here (outcomes released on or before)
 QS = (0.05, 0.25, 0.50, 0.75, 0.95)
 N_SIM = 40000
@@ -744,6 +745,23 @@ def _kcs_period(row: str, rel: pd.Timestamp):
     return None
 
 
+_KCS_TOT_OLDER = re.compile(r"수출\s*([\d,.]+)\s*억\s*달러,\s*수입[^\n]*?전년\s*동기\s*대비\s*수출\s*" + _NUM
+                            + r"\s*%\s*(?:\([^)]*\))?\s*(증가|감소)")
+_KCS_YTD = re.compile(r"누계\s*\)?\s*$")
+
+
+def _kcs_period_total_older(t: str):
+    """The partial print's total in the older layout ('수출 158억 달러, 수입 213억 달러로 전년 동기 대비 수출 4.7% 증가').
+    A11 (T1a parser fix): a match introduced by the year-to-date label '(연간누계)' is the cumulative total since 1
+    January, not the 1-10/1-20 day total, and is skipped. Before A11 the 2022-02 and 2022-06 1-10 day rows read their
+    year-to-date totals (71,000 and 307,700 US$M with the year-to-date YoY), because their own period sentence
+    ('수출은 157억 달러, 수입은 ... 기록하며') matches neither pattern; those rows now have no total."""
+    for m in _KCS_TOT_OLDER.finditer(t):
+        if not _KCS_YTD.search(t[max(0, m.start() - 20):m.start()]):
+            return m
+    return None
+
+
 def kcs_table(refresh: bool = False) -> dict:
     """Parse every cached KCS release text. Returns dict of DataFrames:
     partial: month, end_day, rel, semis (US$M), semis_yoy (%), total (US$M), total_yoy, wd_cy, wd_ly
@@ -774,8 +792,7 @@ def kcs_table(refresh: bool = False) -> dict:
             s = re.search(r"^\s*반\s*도\s*체\s+([\d,]+)\s+" + _NUM, t, flags=re.M)
             tot = re.search(r"수출은\s*([\d,.]+)\s*억\s*달러로\s*전년\s*동기\s*대비\s*" + _NUM + r"\s*%\s*(증가|감소)", t)
             if not tot:     # older layout: "수출 158억 달러, 수입 213억 달러로 전년 동기 대비 수출 4.7%(...) 증가"
-                tot = re.search(r"수출\s*([\d,.]+)\s*억\s*달러,\s*수입[^\n]*?전년\s*동기\s*대비\s*수출\s*" + _NUM
-                                + r"\s*%\s*(?:\([^)]*\))?\s*(증가|감소)", t)
+                tot = _kcs_period_total_older(t)
             if not s:
                 continue
             ty = np.nan
@@ -882,18 +899,28 @@ def kcs_refresh(origin: pd.Timestamp, refresh: str) -> list:
                                                                   nttSnUrl=it["nttSnUrl"]), timeout=30, tries=2)
         if not r:
             continue
-        keys = [(k, ti) for k, ti in re.findall(r'fileKey=([0-9a-f]+)"\s+title="([^"]+)"', r) if ".pdf" in ti.lower()]
+        found = re.findall(r'fileKey=([0-9a-f]+)"\s+title="([^"]+)"', r)
+        keys, ext = [(k, ti) for k, ti in found if ".pdf" in ti.lower()], ".pdf"
+        for e in ((".hwpx", ".hwp") if not keys else ()):     # A11: HWP/HWPX-only releases (kcs_attach)
+            keys = [(k, ti) for k, ti in found if re.search(re.escape(e) + r"(?![a-z])", ti.lower())]
+            if keys:
+                ext = e
+                break
         if not keys:
             continue
         b = _get(base + "/common/nttFileDownload.do", params=dict(fileKey=keys[0][0]), timeout=60, tries=2, binary=True)
         if not b:
             continue
-        (KCS_DIR / "pdf").mkdir(parents=True, exist_ok=True)
-        fp = KCS_DIR / "pdf" / f"{tag}.pdf"
+        (KCS_DIR / ext[1:]).mkdir(parents=True, exist_ok=True)
+        fp = KCS_DIR / ext[1:] / f"{tag}{ext}"
         fp.write_bytes(b)
         try:
-            txt = subprocess.run(["pdftotext", "-layout", str(fp), "-"], capture_output=True,
-                                 timeout=60).stdout.decode("utf-8", "replace")
+            if ext == ".pdf":
+                txt = subprocess.run(["pdftotext", "-layout", str(fp), "-"], capture_output=True,
+                                     timeout=60).stdout.decode("utf-8", "replace")
+            else:
+                from . import kcs_attach
+                txt = kcs_attach.attachment_text(str(fp))
         except Exception:
             continue
         (KCS_DIR / "txt" / f"{tag}.txt").write_text(f"# {it['row']}\n# file {keys[0][1]}\n# fetched {utc_now()}\n" + txt,
@@ -2140,6 +2167,32 @@ def ornn_drift_sens_params(o: pd.DataFrame, params: dict, fe: pd.Timestamp, last
     return {"zero": (params0, ornn_q_floor(params0)), "last_reading_slope": (params_last, ornn_q_floor(params))}
 
 
+def ornn_d0_paths(dg: pd.DataFrame, fe: pd.Timestamp, last_day: pd.Timestamp, params_g: dict, q_floor: float,
+                  k: float, seed: int) -> np.ndarray | None:
+    """A11 (T1b RULE.md section 8) variant D0 of the prospective Ornn drift rule: zero drift with everything else as in
+    production (the production (q, w, phi) fit and cross-GPU q floor, the same seed, end day and widening k). A10's
+    drift_sens 'zero' variant re-fits (q, w, phi) given mu = 0, so it is not used for D0; DL is A10's
+    'last_reading_slope' variant, which matches the rule. Own random generator: production draws are unchanged."""
+    try:
+        _, p0, _ = ornn_sim(dg, fe, last_day, pd.Timestamp("2027-01-31"), N_SIM, np.random.default_rng(seed),
+                            q_floor=q_floor, params=dict(params_g, mu=0.0, mu_sd=0.0))
+        return _scale_paths(p0, k)
+    except Exception:
+        return None
+
+
+def ornn_drift_q(df_draws, dl_draws, d0_draws) -> list:
+    """['drift_q=DF:q05/q25/q50/q75/q95;DL:...;D0:...'] from monthly-average draws (DF = production); [] when a variant
+    is missing (the prospective rule scores only rows that carry all three)."""
+    if dl_draws is None or d0_draws is None:
+        return []
+    try:
+        from .ornn_drift_prospective import drift_q_flag
+        return [drift_q_flag({"DF": df_draws, "DL": dl_draws, "D0": d0_draws})]
+    except Exception:
+        return []
+
+
 def ornn_eval(o: pd.DataFrame, fit_end: pd.Timestamp, horizons=ORNN_EVAL_HORIZONS, step: int = 4,
               min_fit: int = 30, n: int = 2000, use_floor: bool = True, mult: float | None = None) -> dict:
     """Rolling-origin check of the Ornn level + AR(1) model (parameters and the cross-GPU q floor re-estimated at
@@ -2460,6 +2513,7 @@ def build_gpu(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict, val: dict
             _, sp_, _ = ornn_sim(dg, fe, last_day, pd.Timestamp("2027-01-31"), N_SIM,
                                  np.random.default_rng(SEED + 10 + len(g)), q_floor=qf_, params=pr_[g])
             sens_paths[tag_] = _scale_paths(sp_, k_ornn)
+        d0_paths = ornn_d0_paths(dg, fe, last_day, params[g], qf, k_ornn, SEED + 10 + len(g))   # A11 (T1b): drift_q D0
         diag[f"ornn_{g}"] = {k: (float(v) if isinstance(v, (float, np.floating)) else v) for k, v in info.items()}
         diag[f"ornn_{g}"]["drift_per_30d"] = {"fit_end": 30 * float(params[g]["mu"]),
                                              "zero": 0.0, "last_reading": 30 * float(sens["last_reading_slope"][0][g]["mu"])}
@@ -2476,7 +2530,11 @@ def build_gpu(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict, val: dict
             fl += [f"drift_end={fe:%Y-%m-%d}"] + ornn_beyond_flag(per, info["last_obs"])
             note = (f"Ornn OCPI-{ORNN_NAMES[g].replace(' ', '-')} arithmetic mean of finalized daily settled values "
                     f"dated in {mon}, rounded to cent (Polymarket rule); last obs {info['last_obs']}")
-            R.dist(sec, key, avg, "usd_hr", "edge-supply-ornn-llar1", ex, flags=fl, maps_to=mp, note=note)
+            # A11 (T1b RULE.md section 8): drift_q=DF:..;DL:..;D0:.. (five quantiles of the monthly average under each
+            # drift variant) on the distribution rows only; scored prospectively by ornn_drift_prospective
+            dq = ornn_drift_q(avg, avg_s.get("last_reading_slope"),
+                              month_average_draws(dg, per, dates, d0_paths) if d0_paths is not None else None)
+            R.dist(sec, key, avg, "usd_hr", "edge-supply-ornn-llar1", ex, flags=fl + dq, maps_to=mp, note=note)
             ev = pm.get(f"ornn_avg_{g}_{mon}")
             if not ev:
                 continue
@@ -2592,6 +2650,24 @@ def build_korea(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict, kalshi:
     diag["kcs_fetched"] = got
 
 
+def tsmc_odm_challenger_flags(p: pd.DataFrame, e: pd.DataFrame, q: pd.Period, origin: pd.Timestamp,
+                              m3: np.ndarray, diag: dict) -> tuple:
+    """A11 (T1b RULE.md section 7, P-ODM): the challenger column for TSMC's month-3 (December) revenue, flags only.
+    The shift b (z - mean z) uses the six ODMs' rule-C errors of months 1-2 of the quarter (point in time: p is the
+    origin's MOPS panel) and the eG errors e released on or before the run's estimation cut-off. It moves a copy of
+    the production draws m3 by exp(shift); m3 itself, the model values and the probabilities are unchanged and no
+    random number is drawn. Returns (challenger draws or None, [flag]); never raises."""
+    try:
+        from . import supply_tsmc_odm
+        odm = supply_tsmc_odm.odm_errors_by_name(p, ODM_CODES, odm_errors, ym)
+        ch = supply_tsmc_odm.tsmc_odm_challenger(e, odm, q, _fit_end(origin))
+        diag["tsmc_odm_challenger"] = {k: v for k, v in ch.items() if k != "flag"}
+        return (m3 * np.exp(ch["shift"]) if ch["ok"] else None), [ch["flag"]]
+    except Exception as ex:                       # the challenger never blocks the section
+        diag["tsmc_odm_challenger"] = {"error": repr(ex)}
+        return None, ["odm_shift=error"]
+
+
 def build_tsmc(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict) -> None:
     sec, mp = "supply_tsmc", MAPS["tsmc"]
     p = mops_pit(mops_panel(), origin)                   # point in time
@@ -2628,21 +2704,27 @@ def build_tsmc(R: Rows, origin: pd.Timestamp, refresh: str, diag: dict) -> None:
         fl.append("guide_parse_mismatch")
     flU = fl + undercov(diag["tsmc_eval"][colU]["cov"].get("cov90"))
     fl = fl + undercov(diag["tsmc_eval"][col3]["cov"].get("cov90"))
+    m3_ch, fl_ch = tsmc_odm_challenger_flags(p, e, q, origin, m3, diag)     # A11 (T1b P-ODM): flags only
+
+    def chp(fn):
+        from .supply_tsmc_odm import challenger_prob_flag
+        return [challenger_prob_flag(p_of(m3_ch, fn))] if m3_ch is not None else []
     note = (f"TSMC Dec-2026 revenue (NT$ bn, MOPS/6-K ~Jan 8-10); Oct {f['M1']:.1f}, Nov {f['M2']:.1f}; "
             f"4Q26 guide US${lo}-{hi}B @31.8")
     R.dist(sec, "tsmc_rev_2026-12", m3, "level", "edge-supply-tsmc", _exit("tsmc_dec"), point=float(np.exp(lm3)),
-           flags=fl + interval_sens_flag(proc3, m3s), maps_to=mp, note=note)
+           flags=fl + interval_sens_flag(proc3, m3s) + fl_ch, maps_to=mp, note=note)
     dec25 = rev.get(ym("2025-12"), np.nan)
     nov_yoy = rev[ym("2026-11")] / rev[ym("2025-11")] - 1
     thr = round(float(nov_yoy) * 100, 1)
     yoy_gt = lambda v: np.round((v / dec25 - 1) * 100, 1) > thr          # noqa: E731
     R.add(sec, "tsmc_rev_2026-12", "p_yoy_gt_nov", p_of(m3, yoy_gt), "prob",
-          "edge-supply-tsmc", _exit("tsmc_dec"), flags=fl + [f"thr={thr:.1f}"] + interval_sens_flag(proc3, m3s, yoy_gt),
-          maps_to=mp,
+          "edge-supply-tsmc", _exit("tsmc_dec"),
+          flags=fl + [f"thr={thr:.1f}"] + interval_sens_flag(proc3, m3s, yoy_gt) + fl_ch + chp(yoy_gt), maps_to=mp,
           note=f"event: Dec-2026 revenue YoY (vs {dec25:.1f}) > Nov YoY {thr:.1f}%; YoY from the MOPS t21sc03 / TSMC "
                f"monthly revenue figures (NT$ thousand), rounded to 0.1 pp; equal to the threshold resolves No")
     R.add(sec, "tsmc_rev_2026-12", "p_gt_nov", p_of(m3, lambda v: v > f["M2"]), "prob", "edge-supply-tsmc",
-          _exit("tsmc_dec"), flags=fl + interval_sens_flag(proc3, m3s, lambda v: v > f["M2"]), maps_to=mp,
+          _exit("tsmc_dec"), flags=fl + interval_sens_flag(proc3, m3s, lambda v: v > f["M2"]) + fl_ch
+          + chp(lambda v: v > f["M2"]), maps_to=mp,
           note=f"event: Dec-2026 revenue > Nov {f['M2']:.3f} NT$ bn (MOPS t21sc03 / TSMC monthly revenue release, "
                f"NT$ thousand; equal resolves No)")
     noteu = f"TSMC 4Q26 revenue in US$ bn as stated in its 4Q26 earnings release (~2027-01-14); guide {lo}-{hi}"

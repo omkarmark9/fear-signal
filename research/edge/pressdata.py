@@ -53,6 +53,45 @@ def _stale(fn: Path, hours: float) -> bool:
     return (not fn.exists()) or (time.time() - fn.stat().st_mtime) > hours * 3600
 
 
+def captured_ny(fn: Path) -> pd.Timestamp | None:
+    """The New York wall time a cached file was last written (its mtime), or None when it does not exist."""
+    p = Path(fn)
+    if not p.exists():
+        return None
+    return pd.Timestamp(p.stat().st_mtime, unit="s", tz="UTC").tz_convert(NY).tz_localize(None)
+
+
+def counts_through(fn: Path) -> pd.Timestamp | None:
+    """The last session whose bar a cached file can hold as that session's close (Amendment A11, scorer fix): the last
+    session whose close had happened when the file was written (the 16:30 New York rule of pressres.complete_through,
+    at the file's mtime). A row dated after it was fetched before that session's close (a pm run's 14:53 refresh holds
+    the session so far) and is never a close. None when the file does not exist."""
+    t = captured_ny(fn)
+    if t is None:
+        return None
+    from .live import run_origin
+    return run_origin("am", t)
+
+
+def capture_attrs(fn: Path) -> dict:
+    """attrs a loader attaches to what it read from a cached file: captured_ny and counts_through (A11, scorer fix).
+    Values are unchanged; the scorer cuts at counts_through (capture_cut)."""
+    t = captured_ny(fn)
+    return {} if t is None else {"captured_ny": t, "counts_through": counts_through(fn)}
+
+
+def capture_cut(s):
+    """A loaded series or frame (date index) without the dates after its counts_through attr (A11, scorer fix: a
+    session's bar counts as its close only when it was fetched after that close); unchanged when the attr is absent
+    (a stub, or a source that publishes official values only)."""
+    ct = getattr(s, "attrs", {}).get("counts_through")
+    if ct is None:
+        return s
+    out = s[s.index <= pd.Timestamp(ct)].copy()
+    out.attrs = dict(s.attrs)
+    return out
+
+
 # ----------------------------------------------------------------- Treasury par curve
 
 def treasury_par(years=(2022, 2023, 2024, 2025, 2026), max_age_h: float = 3.0) -> pd.DataFrame:
@@ -109,7 +148,9 @@ def fred(series: str, max_age_h: float = 12.0) -> pd.Series:
 # ----------------------------------------------------------------- Cboe
 
 def cboe(name: str, max_age_h: float = 3.0) -> pd.Series:
-    """Official daily close of a Cboe index (VIX, VIX3M, ...)."""
+    """Official daily close of a Cboe index (VIX, VIX3M, ...). attrs: captured_ny and counts_through of the cached
+    file (A11): the scorer reads no row dated after counts_through (a refresh before a session's close could hold
+    that session's value so far)."""
     PDIR.mkdir(parents=True, exist_ok=True)
     fn = PDIR / f"cboe_{name}.csv"
     if _stale(fn, max_age_h):
@@ -122,7 +163,9 @@ def cboe(name: str, max_age_h: float = 3.0) -> pd.Series:
     x.columns = [c.strip().upper() for c in x.columns]
     x["DATE"] = pd.to_datetime(x["DATE"], format="%m/%d/%Y")
     col = "CLOSE" if "CLOSE" in x.columns else x.columns[-1]
-    return x.set_index("DATE")[col].astype(float).rename(name)
+    out = x.set_index("DATE")[col].astype(float).rename(name)
+    out.attrs.update(capture_attrs(fn))     # A11 (scorer fix): when the file was fetched; values unchanged
+    return out
 
 
 # ----------------------------------------------------------------- Yahoo

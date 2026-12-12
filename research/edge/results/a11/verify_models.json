@@ -1,0 +1,229 @@
+{
+ "verdicts": [
+  {
+   "track": "T2-events",
+   "claim": "The C1 baseline (this track's re-implementation of A10's reaction-day scale) has a reaction-day mean log score of 0.7261 on n = 1,055 reactions from 2024-25, with cov90 0.894.",
+   "verdict": "confirmed",
+   "reason": "My own code (verify-V-models/v_t2_react.py) re-implements the masking, KDE, mixture, OLS and quantiles; it uses production code only to load bars and list reports. It reproduces C1 at 0.7261, and every per-reaction log score agrees with T2's to within 4e-14. It also matches the review verifier's 0.7261."
+  },
+  {
+   "track": "T2-events",
+   "claim": "C3b (idiosyncratic sd63/sd252 vs SPY+SMH) improves reaction-day log score by +0.0161 nats, t 3.34 by date (280 clusters) and 3.08 by ISO week (90), 2.39 by month (24). By year: 2024 +0.0290, 2025 +0.0040. cov90 0.897 vs 0.894. This passes rule part 1 and part 3.",
+   "verdict": "confirmed",
+   "reason": "Reproduced exactly: +0.01611, t 3.34 by date, 3.08 by ISO week, 2.39 by month (CR1 3.33/3.06/2.34). 2024 +0.0290 (t 3.80 by date, 4.10 by ISO week); 2025 +0.0040 (t 0.69, 0.59). cov90 0.897 vs 0.894, so the guard passes. The betas and sds use windows ending the session before the reaction, so there is no look-ahead. Robustness probes: clustered by name, t 3.31. Dropping the top ISO week gives t 2.86, the top ticker (ESTC) 2.82, the top month 2.36. Weak point: the top 10 tickers carry 63% of the gain. An approximate SMH-membership split (information only) shows the positive 2025 sign rests on about 23 SMH constituents (2025 +0.0359). The other 112 names lose in 2025 (-0.0024), even though they gain +0.0145 overall (t 2.82). For SMH members, residualizing on SMH partly removes their own variance. The rule passes as written, but the 2025 support is thin."
+  },
+  {
+   "track": "T2-events",
+   "claim": "C3b window score gain is +0.0069, t 4.95 by date x h and 2.90 by ISO week (K = 16,000). By year: 2024 +0.0093, 2025 +0.0046. cov90 0.894 vs 0.893. Rule part 2 passes.",
+   "verdict": "confirmed_with_changes",
+   "reason": "My independent window scorer (v_t2_window.py: own seeds, K = 4,000, common random numbers) gives a smaller gain with the same sign and still passes part 2, which only needs D_W >= -1 SE. The 0.0010 gap is about twice T2's own K = 4,000 seed SD (0.00054). That is consistent with T2's finding that K = 4,000 is too noisy. The decision does not depend on it.",
+   "corrected_numbers": "Mine (K = 4,000): C3b-C1 +0.0059, t 2.96 by date x h, 2.18 by ISO week, 2.28 by month. By year: 2024 +0.0069, 2025 +0.0049. cov90 0.894 vs 0.893."
+  },
+  {
+   "track": "T2-events",
+   "claim": "C3a is rejected: reaction day +0.0010, t 0.50 by date and 0.48 by ISO week, 2024 negative.",
+   "verdict": "confirmed",
+   "reason": "Reproduced: +0.00102, t 0.50 by date, 0.48 by ISO week, 0.41 by month. 2024 -0.0001, 2025 +0.0021. It fails part 1, and the CHALLENGER tier also needs t >= 2, so it is REJECTED."
+  },
+  {
+   "track": "T2-events",
+   "claim": "C3c is rejected because its reaction day equals C3a's. Its window part helps: C3c-C1 +0.0030 (t 2.93 / 2.04) and C3c-C3a +0.0028 (t 3.80 / 2.50).",
+   "verdict": "confirmed_with_changes",
+   "reason": "The rejection follows by construction. The claim that the window part helps against C1 does not hold up at my seeds. Against C3a it holds only borderline. This is context for any future window-only rule.",
+   "corrected_numbers": "Mine (K = 4,000): C3c-C1 windows +0.0021, t 1.29 by date x h, 0.98 by ISO week. C3c-C3a +0.0026, t 2.80, 2.00. C3a-C1 -0.0004."
+  },
+  {
+   "track": "T2-events",
+   "claim": "Holm-adjusted one-sided p over the 3 candidates (ISO week) is 0.0031 (information only).",
+   "verdict": "confirmed",
+   "reason": "Arithmetic checks out from the ISO-week t values 3.08, 0.48 and 0.48."
+  },
+  {
+   "track": "T2-events",
+   "claim": "MC seed check: K = 4,000 and 8,000 failed and K = 16,000 passed for every candidate. The decision used K = 16,000, seed 0.",
+   "verdict": "unverified",
+   "reason": "I did not rerun the 3-seed check at each K. My single-seed K = 4,000 differences from T2's K = 16,000 values fit the noise level T2 reported."
+  },
+  {
+   "track": "T2-events",
+   "claim": "Today's effect (2026-12-11 pm). MU E|R| goes from 0.1618 to 0.1381, JBL from 0.1103 to 0.0980, ORCL from 0.1389 to 0.1350. MU's idiosyncratic sd63/sd252 is 0.023/0.028 against total 0.060/0.054.",
+   "verdict": "unverified",
+   "reason": "I did not re-simulate the E|R| values. I did recompute the inputs from T2's copy of the 12-11 pm bars file. MU: idiosyncratic 0.0233/0.0275, total 0.0602/0.0541, matching the claim. ORCL: 0.0295/0.0297 idiosyncratic, 0.0438/0.0380 total. JBL: 0.0170/0.0192 idiosyncratic, 0.0336/0.0315 total. The direction of the change (smaller scale for MU and JBL) is consistent with these inputs."
+  },
+  {
+   "track": "T2-events",
+   "claim": "The A11 implementation (a11/events_a11.py plus tests) is a self-contained, mergeable implementation of C3b on top of A10.",
+   "verdict": "confirmed_with_changes",
+   "reason": "6/6 synthetic tests pass in my clone. It is a function library, not integrated into or run end to end through production. It needs A10's fit_scale_c1, apply_scale_c1 and scale_now, ctx['scale'], the other/other_name columns and scorex's scoring of 'other'. It also needs SPY and SMH bars at the base session in every run file; the idio_stale path was never exercised. Logging C1 in 'other' displaces A10's P0 logging unless an other2 column and a scorer extension are added."
+  },
+  {
+   "track": "T2-events",
+   "claim": "2026 seen data (not used): C3b reaction day +0.0078 (t 1.68 by ISO week), windows +0.0023. C3a reaction day -0.0019.",
+   "verdict": "unverified",
+   "reason": "Not recomputed; these numbers were not used for any choice. They are computed after the decision, as RULE section 6 requires."
+  },
+  {
+   "track": "T3-exits-drops",
+   "claim": "Exit sample: 17,358 rows (2023: 5,870; 2024-25: 11,488) on 149 dates. B1 forecasts the target low (0.208 against 0.243 realized) and the stop high (0.209 against 0.165) in every year.",
+   "verdict": "confirmed",
+   "reason": "My t63 and YZ63 equal T3's to 1e-14 on 600 sampled rows, and the row counts match. My exact quadrature of B1's law (no MC; it agrees with itself to 5 decimals between N = 801 and 1,601 grid points and lies within 1.7 SE of a 400k-path MC) gives P(target) 0.2076 against 0.2426 and P(stop) 0.2089 against 0.1646. The asymmetry is real, and no vol-only change fixes both sides."
+  },
+  {
+   "track": "T3-exits-drops",
+   "claim": "E1_YZ is PARTIAL: gain +0.01067, t_decide 2.45 (block13; month 3.13). It fails part (b) because the 2023 mean is -1.0e-5. Report only, no column.",
+   "verdict": "confirmed_with_changes",
+   "reason": "Literal rule outcome confirmed: re-scoring T3's stored MC-table probabilities with my own code gives exactly +0.010665 with 2023 at -1.04e-05. But the 2023 sign is engine noise: that year's date-clustered SE is 0.0036, so the mean is 0.003 SE from zero. Under the exact B1 law the 2023 sign flips to positive and E1 passes (a), (b) and (c); see corrected numbers. The rule fixes the 100k-path table with seed [20261211, 311] as the engine, so PARTIAL is the literal pre-registered outcome, and I accept it. A PASS would only have added a non-promotion challenger column, and E1 trails A10's B1S on the same rows (-0.0012), so nothing practical is lost.",
+   "corrected_numbers": "Exact law: +0.010775; t_date 4.78, t_month 3.14, t_block13 2.47 (evalp seed) / 2.52 (seed 777). 2023 +7.55e-05, 2024 +0.0145, 2025 +0.0180. errT 0.0310 (limit 0.0400), errS 0.04866 (limit 0.04935)."
+  },
+  {
+   "track": "T3-exits-drops",
+   "claim": "E2_HAR is PARTIAL: +0.0157, t_coarse 2.07. It fails (b) (2023 -0.0098) and (c) (stop calibration 0.0603 against a limit of 0.0492).",
+   "verdict": "confirmed",
+   "reason": "Table re-score: +0.015715; 2023 -0.00983; errS 0.06033. Exact law: +0.01585; 2023 -0.0098; errS 0.0605 against 0.0494. Both (b) and (c) fail under both engines."
+  },
+  {
+   "track": "T3-exits-drops",
+   "claim": "E3_YZS is PARTIAL: +0.0140, t_coarse 2.73. It fails (b) (2023 -8e-5) and (c) (errS 0.0501 against 0.0492).",
+   "verdict": "confirmed",
+   "reason": "Table re-score: +0.014003; 2023 -8.3e-05; errS 0.05009. Exact law: +0.01417; 2023 -3.3e-05; errS 0.0502 against 0.04935. Part (c) fails under both engines, so the verdict is robust even though (b) is a knife-edge."
+  },
+  {
+   "track": "T3-exits-drops",
+   "claim": "D1_LR is rejected: +0.00001, t 0.00; mean p 0.0176 against a rate of 0.0272.",
+   "verdict": "confirmed",
+   "reason": "Re-scoring the stored probabilities with my own code (out_t3/drops_rescore.json) gives +0.00001: t_date 0.00, t_month 0.21, t_block13 0.00. By year: 2024 -0.0064, 2025 +0.0068. Absolute error 0.0096 against K1's 0.0002 + 0.002. These are re-scored, not re-fitted."
+  },
+  {
+   "track": "T3-exits-drops",
+   "claim": "D2_HAR is rejected: +0.00059, t_coarse 0.13; calibration error 0.0029.",
+   "verdict": "confirmed",
+   "reason": "Re-scored: +0.00059, t 0.24 by date, 0.13 by month, 0.27 by block13. By year: 2024 -0.0002, 2025 +0.0014. Absolute error 0.0029 against a limit of 0.0022. R_D1_base: -0.00481 (t about -1). K1: mean p 0.0270 against 0.0272. All match T3."
+  },
+  {
+   "track": "T3-exits-drops",
+   "claim": "The reference hooks are no-ops while the registries are empty, and the identity tests prove the production columns and scoring are unchanged.",
+   "verdict": "confirmed",
+   "reason": "In my clone at 6acbd09 with a11_hooks_reference.diff applied (it applied cleanly), tests_a11_identity passes 3/3: common draws, assemble adds only b1x_* columns, scoreedge output unchanged. tests_volrange passes 4/4; its tolerance was relaxed after a first failure, which T3 disclosed. This is reference code only, and it conflicts textually with A10."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "Samples: 857 SPY state-S origins in 63 episodes and 99 months; S2 live pool of 1,124 origins in 78 episodes; 830 2y origins in 119 months; R2 live pool of 9,147 paths. State S is ON today (12-10 VIX ratio 1.29; 12-11 1.13).",
+   "verdict": "confirmed",
+   "reason": "Rebuilt independently. 12-10 ratio 1.294; 12-11 (VIX 23.18) ratio 1.133. 2y origins run from 2016-01-04 to 2025-11-26."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "S2 on the SPY ladder beats the B1 bridge by +0.0363 nats per event, t 3.47 by episode (decisive) and 3.74 by month, coverage 0.870 vs 0.658. Negative in 4 of 16 years, so it is a challenger.",
+   "verdict": "confirmed",
+   "reason": "My own code (v_t4_spyL.py, B1 bridge at 20k paths) and a full rerun (v_t4_spyC.py, 4k paths) both reproduce it. The every-year part fails robustly (2013, 2017 and 2023 are negative in every run; 2022 is about 0). Calibration at h1 k0.25: frequency 0.636, B1 0.802, S2 0.671. At h1 k2.5: 0.093, 0.0123, 0.0903.",
+   "corrected_numbers": "20k paths: +0.03582; by episode CR1 3.55, NW 3.49; by month 3.74 / 3.48; 12/16 years positive; cov 0.870 vs 0.658. 4k paths: +0.03599; by episode 3.59 / 3.52; 13/16 years positive (2022 +0.0016)."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "S1 on the ladder improves but is not logged: +0.011, t 1.10. The rule logs only the larger-mean challenger.",
+   "verdict": "confirmed",
+   "reason": "Mine: +0.0102, t 1.05 / 1.03 by episode, 7/16 years positive. S2's mean is larger, so the rule's 'both only improve' clause logs S2."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "S1 and S2 are rejected for SPY close rows and C9: S1 -0.0133 (t -1.14 by episode), S2 -0.0052 (t -0.53). Both are worst in 2020.",
+   "verdict": "confirmed",
+   "reason": "I built my own K1 proxy (GJR bar-FHS via arch, refitted yearly on the prior 5 years) in two variants, and the results are nearly identical. The 'K1 stays' conclusion still rests on a proxy for production's bar engine, as T4 disclosed.",
+   "corrected_numbers": "Mine: S1-K1 -0.0133 (by episode CR1 -1.17, NW -1.08; 9/16 years; 2020 -0.185). S2-K1 -0.0049 (-0.50 / -0.47; 10/16 years; 2020 -0.145). B1-K1 -0.0256. cov90: K1 0.898, S1 0.841, S2 0.892, B1 0.774."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "K1_lows, A10's challenger and a reference here, beats the B1 bridge on the ladder by +0.0384 (t 1.77 by episode, 2.18 by month); coverage 0.883.",
+   "verdict": "confirmed",
+   "reason": "Mine: +0.0377; by episode 1.85 / 1.75; by month 2.16 / 1.91; 8/16 years positive; coverage 0.879."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "R2 (rw63 standardized-path bootstrap) beats rw63 on 2y up-side touches by +0.0052, decisive t 2.02 (month, NW). Positive in 6 of 10 years, coverage 0.897 vs 0.883, so it is a challenger.",
+   "verdict": "confirmed_with_changes",
+   "reason": "R2's own score reproduces exactly (mean log score -0.36463). The difference lies in R0's Monte Carlo seed: T4's R0 scores -0.3698, mine -0.36953 (4k paths) and -0.36963 (400k). So 'just past t = 2' is not robust: in my runs the decisive t falls short of 2. The verdict is unchanged, because the rule makes any mean d > 0 that fails a part a challenger, and the every-year part fails in every run (2016, 2017, 2018 and 2024 are negative).",
+   "corrected_numbers": "Mine with R0 at 4k paths: +0.00491; by month CR1 2.35, NW 1.86. With R0 at 400k: +0.00501; CR1 2.44, NW 1.92. Decisive t 1.86-1.92. 6/10 years positive. Coverage: R0 0.882-0.883, R2 0.897."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "R1 (walk-forward logistic recalibration of rw63) is rejected: -0.00047, t -0.81 by month.",
+   "verdict": "confirmed",
+   "reason": "Mine: -0.00054; CR1 -0.95, NW -0.87; 5/10 years positive. The mean is below 0, so it is rejected."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "Today's challenger values. S2 ladder at rungs 650-700: 0.151 / 0.211 / 0.304 / 0.426 / 0.593 / 0.754. R2 2y at h1/5/21: 0.0049 / 0.0485 / 0.273. By 12-31: 0.263 at 5.00 and 0.180 at 5.06.",
+   "verdict": "confirmed",
+   "reason": "Reproduced with my own pool code (v_t4_today.py, v_t4_today_r2.py). S2: 0.1511 / 0.2109 / 0.3036 / 0.4259 / 0.5926 / 0.7544. R2: 0.0049 / 0.0485 / 0.2732, then 0.2626 and 0.1797. rr63 is 6.391 bp."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "The A11 implementation leaves every production value unchanged, logs S2 as a flag on ladder rows and R2 in 'other' on 2y rows, and is mergeable.",
+   "verdict": "confirmed_with_changes",
+   "reason": "impl_a11_pressure.diff applies cleanly at 6acbd09. tests_presstail passes 5/5, and production's tests_pressure passes 10/10 on the patched clone. apply_challengers writes only other/other_name (only where 'other' is blank) and flags, never model or market. But S2 lives only inside the flags string. Production's scorer (scoreedge) scores only the model, market, owner and other columns, so S2 would never be scored, and the 'challenger column' record the rule calls for would not accumulate. It needs a scored other2 column or a scorer extension. There is no identity test on real rows (check_impl only reproduces values), and the pressure.py glue was not run end to end."
+  },
+  {
+   "track": "T4-tails-rates",
+   "claim": "2026 seen data (not used): R2 -0.0104 (t -2.09 by month). Ladder: S2 +0.076 and K1_lows +0.103 on only 2 episodes.",
+   "verdict": "unverified",
+   "reason": "Not recomputed. I checked the code order: these were computed after the decisions were written and labelled as not used for any choice."
+  }
+ ],
+ "rule_timing": [
+  {
+   "track": "T2-events",
+   "ok": true,
+   "note": "RULE.md mtime is 21:55:18Z; its sha256 was recorded at 21:55:36Z and still matches (c50331ac...); no errata. Timeline: t2_eval.py was written at 21:57:18Z; the first output (the 4-reaction smoke test) is at 21:59:30Z; the selection runs are at 22:17 (K4000), 22:19 (K8000) and 22:23:09 (K16000); today and seen2026 followed at 22:23:39 and 22:24:55, after the decision. Production modules were imported in T2's clone at 21:52:43Z, before the hash. But research.edge.events was first compiled at 21:59:26Z, and no output file predates 21:59:30Z. That fits a data or API check, and there is no evidence of a score before the rule. One operational lapse: the smoke test ran at 16:59 ET, inside the 16:40-17:15 quiet window (disclosed). Not an independent test: RULE section 0 discloses that the candidates were suggested by EV-M1/EV-M2 on the same 2024-25 data."
+  },
+  {
+   "track": "T3-exits-drops",
+   "ok": true,
+   "note": "RULE.md is at 21:57:17Z and its hash at 21:57:18Z (matches 7ebcca26...). RULE_ERRATA E1 was written at 22:02:10Z, before any score; it fixes only implementation details, not a candidate, metric or threshold. Timeline: code compiled 22:02:10Z; first repo import 22:16:07Z; drops summary 22:16:23Z; exits summary 22:18:19Z. No activity before the hash was found."
+  },
+  {
+   "track": "T4-tails-rates",
+   "ok": true,
+   "note": "RULE.md mtime is 22:33:36Z and its hash 22:33:37Z (matches 601f1741...). Timeline: t4common.py written 22:34:58Z; first t4_spy import 22:36:18Z; first pressval import 22:38:29Z; rates decision written 22:38:40Z; SPY decision 22:41:21Z. RULE.md line 3 gives a writing window (17:35-17:55 NY) that falls after its own hash (17:33:37 NY); errata E1 corrects it. The 'timing test' mentioned before the hash left no traces, so it can be neither confirmed nor refuted. The 2026 seen-data blocks ran in the same processes but after the decisions were written to disk (code order checked). The candidates were motivated by review findings on overlapping data, as disclosed."
+  }
+ ],
+ "data_cutoff": [
+  {
+   "track": "T2-events",
+   "ok": true,
+   "note": "Selection uses reactions dated 2024-01..2025-12-31 (code: d[date] <= END). Windows ending after END are skipped. Each month is refitted on reactions strictly before it, and the GJR fit is cut at month start minus 100 days. The idiosyncratic betas and sds use windows ending the session before the reaction; my independent code with those windows matches T2 to 4e-14. Today's run uses fits through FIT_END 2026-11-27 (allowed). 2026 numbers were printed only after the decision and are labelled seen data. No network was used and no data was fetched, so spot-check (6) does not apply."
+  },
+  {
+   "track": "T3-exits-drops",
+   "ok": true,
+   "note": "The code asserts that the panel ends on or before 2025-12-31. The latest exit origin is 2025-12-15 with H <= 2, and holds shrink toward year-end, so the latest window ends 2025-12-17. The latest drop origin is 2025-12-15. Walk-forward QLIKE, HAR and D1 fits use outcomes before Y-01-01. No 2026 row or number appears in any result, row file or summary, and today's computation was not run because nothing passed, as PREREG_P section 12 requires. No network and no fetched data."
+  },
+  {
+   "track": "T4-tails-rates",
+   "ok": true,
+   "note": "Test windows end on or before 2025-12-31 (SPY: 857 origins; 2y: last origin 2025-11-26). The S1 grid fits, the S2 pool, the K1-proxy fits (prior 5 years), R1's training and R2's pool all use windows ending before the test year. FIT_END refits are used only for the live values. My reproduction with these cutoffs matches. Seen-2026 numbers were computed after the decision and labelled. No network and no fetched data; options_kill was not read."
+  }
+ ],
+ "recommendation": [
+  {
+   "track": "T2-events",
+   "adopt": "Adopt C3b (idiosyncratic-vol reaction-day scale) as A11 on top of A10, conditional on A10 merging its C1 code (fit_scale_c1 / apply_scale_c1 / scale_now, ctx['scale'], other columns, scorex 'other').",
+   "challengers": "None under the rule. As a monitoring column, log the displaced C1 in 'other' so the forward record tests C3b against C1. This drops A10's P0 logging unless an other2 column and a scorex extension are added; that is the owner's call.",
+   "reject": "C3a and C3c (reaction-day t 0.48-0.50 by ISO week, and 2024 negative).",
+   "why": "The pre-written rule passed (part 1: t 3.34 by date and 3.08 by ISO week, both years positive; part 2: window D_W > 0; part 3: coverage guard), and I reproduced the decisive numbers with independent code: reaction-day scores match exactly, and the window part matches with my own seeds (+0.0059, t 2.96 / 2.18). The evidence is weaker than the headline t suggests. The gain sits mostly in 2024 (+0.029). 2025 is +0.004 (t 0.6), and its positive sign comes from about 23 SMH constituents; non-members gained -0.0024 in 2025. The top 10 tickers carry 63% of the gain. The test is not independent, because the candidates were motivated by the same 2024-25 data, and the 2026 seen data show the same sign but no significance (t 1.68). Before merging, make sure every run file carries SPY and SMH bars, and test the idio_stale path. Sizing is still possible only through PREREG_P section 10, which is unchanged. My code and outputs are in /tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/verify-V-models/."
+  },
+  {
+   "track": "T3-exits-drops",
+   "adopt": "No production change: B1 stays the exit P and K1 stays the drop engine. Merge none of T3's reference code.",
+   "challengers": "None.",
+   "reject": "D1_LR and D2_HAR (rejected). E1_YZ, E2_HAR and E3_YZS are PARTIAL: report only, no column.",
+   "why": "Every decisive number reproduced (exit gains, t values, years and calibration from T3's stored table; drop gains, t values and calibration re-scored with my code), and the identity tests pass. One finding against the record: E1's PARTIAL rests on a 2023 mean of -1.0e-5 against an SE of 0.0036, and under the exact B1 law it is +7.6e-5, so E1 would pass. The rule fixes the MC-table engine, so PARTIAL is the literal outcome. Even a pass would only add a non-promotion column trailing A10's B1S (-0.0012), so nothing should change tonight. B1's real problem is the target/stop asymmetry (0.208 vs 0.243 and 0.209 vs 0.165), which no vol candidate addresses. Any range-vol idea needs a forward test pre-registered before its data (PREREG_P section 12)."
+  },
+  {
+   "track": "T4-tails-rates",
+   "adopt": "No adoption. Production stays K1 for SPY close rows and C9, the B1 bridge for the SPY December-low ladder, and rw63 FHS for the 2y.",
+   "challengers": "R2 (rw63 standardized-path bootstrap) in 'other' on ust2y touch_ge rows. Caveats: its decisive t is 1.86-1.92 in my runs, not 2.02; it is negative in 4 of 10 years, including the rising-rate years 2016-18; and it was worse in seen 2026 data (-0.0104, not used). S2 (selloff-state path bootstrap) on SPY ladder rows in state S, but only if it gets a scored column (other2 or a scoreedge extension). As implemented, a flags-only S2 is never scored. Exploratory, after the decision: S2 minus K1_lows on the ladder is -0.002 (t -0.19), so the owner may keep just one ladder challenger.",
+   "reject": "S1 and S2 for SPY close rows and C9; R1. S1 on the ladder improved but is not logged under the rule.",
+   "why": "I reproduced every verdict with independent code: my own B1 bridge, my own K1 proxy, my own S1, S2, R1 and R2, and today's values to 4 decimals. S2 on the ladder: +0.036, t 3.5-3.6 by episode, coverage 0.870 vs 0.658, but negative in 2013, 2017 and 2023, so it fails the every-year part and is a challenger. Close rows: S1 -0.013 and S2 -0.005 against the K1 proxy, so they are rejected. 2y: R2's mean is above 0 but it fails the every-year part (and in my runs also t >= 2), so it is a challenger; R1's mean is below 0, so it is rejected. Nothing changes a production value or PREREG_P section 10."
+  }
+ ]
+}

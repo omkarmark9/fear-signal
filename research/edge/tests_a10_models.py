@@ -12,7 +12,9 @@ code cannot be loaded (no git or no such commit) says so in its result and falls
 1. C1: fit_scale_c1 recovers known elasticities and clips them to [0, 1]; apply_scale_c1 / scale_now use
    s = sd252^g1 (sd63/sd252)^g2 and equal P0 at (g1, g2) = (1, beta); fit_move fits C1 on universe reactions to
    FIT_END and keeps P0's objects equal to the pre-A10 fit.
-2. move_rows: `other` (P0_scale_1.4) on R_q*, E_absR and straddle_move equals the pre-A10 model value bit for bit;
+   (A11: C3b is production and C1 the challenger in `other`; P0 is no longer fitted, so the P0 checks are gone and
+   tests_a11_events.py checks the C1 challenger against A10's code.)
+2. move_rows: `other` (P0_scale_1.4 in A10; C1 from A11) on R_q*, E_absR and straddle_move is logged;
    every pre-A10 row keeps its market, method and flags; with pre-A10 inputs the new code gives the pre-A10 model
    values; the decomposition rows skip a name whose exits market is withheld (q_suppressed, EV-1).
 3. ORCL revenue ladder: not_guide_conditioned always; consensus_unverified only when the revenue consensus came
@@ -126,33 +128,33 @@ def test_c1_fit_and_application():
     txt = events.scale_text({"kind": "c1", "g1": 0.597, "g2": 0.296}, 0.284)
     assert "C1 (production)" in txt and "g1=0.597, g2=0.296" in txt and "challenger P0" in txt and "beta=0.284" in txt
     assert "vol elasticity beta=0.284" in events.scale_text(p0, 0.284)
-    # fit_move: C1 and beta on universe reactions to FIT_END; every name keeps its own reactions; P0's objects
+    # fit_move: C1 (A11: the challenger, mv['c1']) and beta on universe reactions to FIT_END; every name keeps its own
+    # reactions. A reactions-only input has no return panel, so C3b falls back to the total sds everywhere and equals
+    # C1 (A11's declared fallback).
     st = _fit_input()
     zz = st["z"]
     assert (zz["react"] > events.FIT_END).any()
     mv = events.fit_move(st, [])
     zf = zz[zz["react"] <= events.FIT_END]
     zu = zf[zf["ticker"].isin(set(livedata.universe()))]
-    assert mv["scale"] == dict(zip(("kind", "g1", "g2"), ("c1",) + events.fit_scale_c1(zu)))
-    assert mv["beta"] == events.fit_beta(zu) and mv["p0"]["scale"] == {"kind": "p0", "beta": mv["beta"]}
+    assert mv["c1"]["scale"] == dict(zip(("kind", "g1", "g2"), ("c1",) + events.fit_scale_c1(zu)))
+    assert mv["scale"] == dict(mv["c1"]["scale"], kind="c3b") and mv["idio"]["fit_idio_fallback"] == len(zu)
+    assert mv["beta"] == events.fit_beta(zu) and "p0" not in mv
     assert mv["n_events"] == len(zf) and mv["n_pool"] == len(zu) and "AAA" in mv["zown"]
-    for zs, own in ((events.apply_scale_c1(zf, mv["scale"]["g1"], mv["scale"]["g2"]), mv["zown"]),
-                    (events.apply_beta(zf, mv["beta"]), mv["p0"]["zown"])):
+    for zs, own in ((events.apply_scale_c1(zf, mv["c1"]["scale"]["g1"], mv["c1"]["scale"]["g2"]), mv["c1"]["zown"]),
+                    (events.apply_scale_c1(zf, mv["c1"]["scale"]["g1"], mv["c1"]["scale"]["g2"]), mv["zown"])):
         for t, g in zs.groupby("ticker"):
             assert np.array_equal(own[t], g["z"].to_numpy()), t
     out = {"recovered": (round(g1, 3), round(g2, 3)),
-           "fit_move": {"g1": round(mv["scale"]["g1"], 3), "g2": round(mv["scale"]["g2"], 3), "beta": round(mv["beta"], 3)}}
+           "fit_move": {"g1": round(mv["c1"]["scale"]["g1"], 3), "g2": round(mv["c1"]["scale"]["g2"], 3),
+                        "beta": round(mv["beta"], 3)}}
     old = pre_a10("events.py")
     if old is None:
         out["pre_a10"] = "skipped: pre-A10 code not available"
         return out
     mo = old.fit_move(st, [])
     assert (mo["beta"], mo["n_pool"], mo["n_events"]) == (mv["beta"], mv["n_pool"], mv["n_events"])
-    assert set(mo["zown"]) == set(mv["p0"]["zown"]) and np.array_equal(mo["zpool_grid"], mv["p0"]["zpool_grid"])
-    for t in mo["zown"]:
-        assert np.array_equal(mo["zown"][t], mv["p0"]["zown"][t]), t
-        assert mo["live_w"][t]["w"] == mv["p0"]["live_w"][t]["w"] == mv["live_w"][t]["w"], t
-    out["pre_a10"] = f"P0 objects equal the pre-A10 fit ({len(mo['zown'])} names)"
+    out["pre_a10"] = "beta, pool and event counts equal the pre-A10 fit (P0's objects are not fitted from A11)"
     return out
 
 
@@ -167,7 +169,7 @@ def _move_ctx(fit: dict, production: bool, iv_pre: dict | None = None) -> dict:
                e_pool=np.clip(np.random.default_rng(5).standard_t(5, 4000) * math.sqrt(3 / 5), -8, 8),
                close={"AAA": 100.0, "BBB": 100.0}, stale={})
     if production:
-        ctx.update(scale=fit["scale"], p0=fit["p0"], iv_pre=iv_pre or {})
+        ctx.update(scale=fit["scale"], c1=fit["c1"], idio_now=fit["idio_now"], iv_pre=iv_pre or {})   # A11
     return ctx
 
 
@@ -193,10 +195,8 @@ def test_move_rows_other_is_p0_market_unchanged():
     old = pre_a10("events.py")
     if old is not None:
         fit_old, mod_old = old.fit_move(st, []), old
-    else:                            # the new code's own P0 objects and switch (no scale / p0 in the context)
-        fit_old = dict(mv, zown=mv["p0"]["zown"], zpool=mv["p0"]["zpool"], zpool_grid=mv["p0"]["zpool_grid"],
-                       live_w={t: dict(v, ess=v["n"] + events.K0_LIVE, w_dl=None) for t, v in mv["p0"]["live_w"].items()})
-        mod_old = events
+    else:                            # A11: P0's objects are no longer fitted; the P0 reference needs the pre-A10 code
+        return {"reference": "skipped: pre-A10 code not available (P0 is not fitted from A11)"}
     # EV-1: the decomposition's pre-event IV skips a name whose exits market is withheld (wide flag q_suppressed)
     wide = pd.DataFrame([{"name": "AAA", "flags": "date_estimated;q_suppressed:iv_rmse", "iv_h": 0.5, "iv_last": 0.5,
                           "iv_front": 0.5, "b0_sigma": 0.5, "b0_post_event": False},
@@ -223,8 +223,8 @@ def test_move_rows_other_is_p0_market_unchanged():
         assert (y["market"], y["market_method"], y["flags"], y["exit_day"]) == (
             x["market"], x["market_method"], x["flags"], x["exit_day"]), (k, y["market"], x["market"])
         assert Q[k]["model"] == x["model"] and Q[k]["market"] == x["market"], k   # pre-A10 inputs: pre-A10 values
-        if k[1] in scored:
-            assert y["other"] == x["model"] and y["other_name"] == "P0_scale_1.4", (k, y["other"], x["model"])
+        if k[1] in scored:     # A11: `other` is C1 (checked against A10's code in tests_a11_events.py)
+            assert y["other"] is not None and y["other_name"] == events.OTHER_NAME == "C1", (k, y["other"])
             assert x.get("other") is None and Q[k]["other"] is None
             n_other += 1
             n_diff += int(y["model"] != x["model"])
@@ -248,9 +248,9 @@ def test_move_rows_other_is_p0_market_unchanged():
     for key in ("AAA:2026-12-17", "BBB:2026-12-16", "BBB:2026-12-15"):
         assert "a normal approximation" in D(key, "event_sd_log")["note"], D(key, "event_sd_log")["note"]
     ea = ("AAA:2026-12-17", "E_absR")
-    return {"other_rows": n_other, "model_changed": n_diff, "AAA_E_absR_C1_vs_P0": (round(N[ea]["model"], 4),
-                                                                                    round(N[ea]["other"], 4)),
-            "reference": "pre-A10 code" if old is not None else "skipped pre-A10 code: new code with P0 inputs"}
+    return {"other_rows": n_other, "model_changed": n_diff, "AAA_E_absR_model_vs_other": (round(N[ea]["model"], 4),
+                                                                                         round(N[ea]["other"], 4)),
+            "reference": "pre-A10 code"}
 
 
 def test_orcl_ladder_context():
@@ -500,7 +500,7 @@ def test_pressure_compute_offline():
     t0 = pd.Timestamp("2026-12-10")
     inp = _synthetic_inputs(t0)
     df, man = _run_compute(pressure, inp, t0)
-    assert man["engine"] == "pressure-1.2" and df["model_version"].str.contains("market=A6").all()
+    assert man["engine"] == "pressure-1.3" and df["model_version"].str.contains("market=A6").all()   # A11 (supply-pressure)
     assert (df["exit_day"].astype(str).str.len() == 10).all(), df[df["exit_day"].astype(str).str.len() != 10]
     # R4: the 12 judgmental credit rows carry their window end, the h-th session after t0 (PRESSURE.md section 1)
     cj = df["key"].eq("credit") & df["event"].isin(list(pressure.CREDIT_JUDGMENT) + ["second_break"])
@@ -558,7 +558,9 @@ def test_pressure_compute_offline():
                     ("5.50", "polymarket_956929"), ("5.60", "polymarket_956929"), ("5.70", "kalshi_KX30YRDIRHM")], lost
     assert len(dfo) - len(df) == 6
     assert np.array_equal(J["model"].to_numpy(float), J["model_old"].to_numpy(float), equal_nan=True)
-    assert np.array_equal(J["other"].to_numpy(float), J["other_old"].to_numpy(float), equal_nan=True)
+    r2 = J["other_name"].eq("rw63_pathboot_challenger")     # A11 (T4 R2): fills only the 2y touch rows' empty `other`
+    assert J.loc[r2, "other_old"].isna().all() and J.loc[r2, "key"].eq("ust2y_par").all()
+    assert np.array_equal(J.loc[~r2, "other"].to_numpy(float), J.loc[~r2, "other_old"].to_numpy(float), equal_nan=True)
     cjj = J["key"].eq("credit") & J["event"].isin(list(pressure.CREDIT_JUDGMENT) + ["second_break"])
     assert (J.loc[cjj, "exit_day_old"].fillna("") == "").all()          # blank before A10
     assert (J.loc[~cjj, "exit_day"] == J.loc[~cjj, "exit_day_old"]).all()

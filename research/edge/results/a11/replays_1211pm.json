@@ -1,0 +1,529 @@
+{
+ "what": "A11 integration replays of the 2026-12-11 pm inputs, A10 (38869dc) vs A11 (integrated on it), repeated after A11 was moved onto A10's final head (a302579 vs A11 on it: post_rebase), network blocked, same seeds, the same data/raw copy (pre-outcome copy, bars end 2026-12-10, plus the 2026-12-11_pm chains and bar files); no outcome read",
+ "supply": {
+  "cmd": "supply.run(2026-12-11, 'pm', refresh='never') in each tree (supply_replay.py)",
+  "rows": 441,
+  "differing_columns": {
+   "asof_ny": 441,
+   "model_version": 441,
+   "flags": 56
+  },
+  "same_order": true,
+  "a10_tokens_subsequence": true,
+  "new_token_names": {
+   "drift_q": [
+    "supply_gpu"
+   ],
+   "DL": [
+    "supply_gpu"
+   ],
+   "D0": [
+    "supply_gpu"
+   ],
+   "odm_shift": [
+    "supply_tsmc"
+   ],
+   "odm_shift_p": [
+    "supply_tsmc"
+   ]
+  },
+  "korea_rows": 28,
+  "korea_identical_except_asof_engine": true,
+  "model_market_gap_identical_all_rows": true,
+  "flag_rows_by_section": {
+   "supply_gpu": 48,
+   "supply_tsmc": 8
+  },
+  "note": "DL and D0 are the parts of the drift_q token after its ';' separators"
+ },
+ "korea_reparse": {
+  "what": "the unchanged KCS cache re-parsed with the A11 parser (kcs_table(refresh=True), as the next refresh would) and the supply run replayed: Korea rows compared with A10's",
+  "changed_cells": [
+   {
+    "table": "partial",
+    "row": {
+     "month": "2022-02",
+     "end_day": "10",
+     "rel": "2022-02-11"
+    },
+    "col": "total",
+    "cached": 71000.0,
+    "reparsed": null
+   },
+   {
+    "table": "partial",
+    "row": {
+     "month": "2022-06",
+     "end_day": "10",
+     "rel": "2022-06-13"
+    },
+    "col": "total",
+    "cached": 307700.0,
+    "reparsed": null
+   },
+   {
+    "table": "partial",
+    "row": {
+     "month": "2022-02",
+     "end_day": "10",
+     "rel": "2022-02-11"
+    },
+    "col": "total_yoy",
+    "cached": 7.6,
+    "reparsed": null
+   },
+   {
+    "table": "partial",
+    "row": {
+     "month": "2022-06",
+     "end_day": "10",
+     "rel": "2022-06-13"
+    },
+    "col": "total_yoy",
+    "cached": 15.8,
+    "reparsed": null
+   }
+  ],
+  "table_rows": {
+   "partial": 60,
+   "prelim": 34,
+   "final": 25,
+   "final_yoy": 57
+  },
+  "korea_rows_identical_to_A10": true
+ },
+ "pressure": {
+  "cmd": "pressure.compute(2026-12-11, 'pm', now 14:53 NY) in each tree (press_replay.py; markets from the cached 2026-12-10_am snapshot, SPY bars spy_bars_20261211_pm.parquet, the pm run's VIX anchor)",
+  "rows": 89,
+  "differing_columns": {
+   "model_version": 89,
+   "other": 23,
+   "other_name": 23,
+   "flags": 12
+  },
+  "same_order": true,
+  "a10_tokens_subsequence": true,
+  "new_token_names": {
+   "selloff_state": [
+    "pressure"
+   ]
+  },
+  "other_rows": {
+   "n": 23,
+   "keys": [
+    "ust2y_par"
+   ],
+   "other_name": [
+    "rw63_pathboot_challenger"
+   ],
+   "a10_other_all_nan": true
+  },
+  "flag_rows_by_key": {
+   "spy": 9,
+   "c9": 3
+  },
+  "s2_flag_present": false,
+  "model_market_gap_S0_identical": true,
+  "detail_identical": true,
+  "K1_spy_close_le_701.18": [
+   [
+    "1.0",
+    0.21678
+   ],
+   [
+    "5.0",
+    0.54646
+   ],
+   [
+    "21.0",
+    0.75162
+   ]
+  ],
+  "selloff_tokens": [
+   "selloff_state:on(2026-12-10)"
+  ]
+ },
+ "events": {
+  "cmd": "move rows of the logged 2026-12-11_pm events manifest (replay_events_1211pm.py; the full events CLI needs the Nasdaq calendar, which is not cached offline)",
+  "identity": {
+   "other_A11_equals_model_A10_on_scored_move_rows": true,
+   "nonevent_rows_identical": true,
+   "n_rows": 1638
+  },
+  "columns": {
+   "asof_ny": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "exit_day": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "flags": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "gap": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "horizon_sessions": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "maps_to": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "market": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "market_method": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "model": {
+    "rows_identical": 468,
+    "rows_differ": 1170,
+    "events_differ": [
+     "E_absR",
+     "E_abs_event_day",
+     "R_q05",
+     "R_q25",
+     "R_q50",
+     "R_q75",
+     "R_q95",
+     "event_sd_log",
+     "event_share_of_logvar",
+     "straddle_move"
+    ]
+   },
+   "model_engine": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "model_version": {
+    "rows_identical": 0,
+    "rows_differ": 1638,
+    "events_differ": [
+     "E_absR",
+     "E_absR_nonevent_part",
+     "E_abs_event_day",
+     "R_q05",
+     "R_q25",
+     "R_q50",
+     "R_q75",
+     "R_q95",
+     "ess",
+     "event_sd_log",
+     "event_share_of_logvar",
+     "nonevent_vol_ann",
+     "shrink_w",
+     "straddle_move"
+    ]
+   },
+   "note": {
+    "rows_identical": 936,
+    "rows_differ": 702,
+    "events_differ": [
+     "R_q05",
+     "R_q25",
+     "R_q50",
+     "R_q75",
+     "R_q95",
+     "shrink_w"
+    ]
+   },
+   "origin": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "other": {
+    "rows_identical": 819,
+    "rows_differ": 819,
+    "events_differ": [
+     "E_absR",
+     "R_q05",
+     "R_q25",
+     "R_q50",
+     "R_q75",
+     "R_q95",
+     "straddle_move"
+    ]
+   },
+   "other_name": {
+    "rows_identical": 819,
+    "rows_differ": 819,
+    "events_differ": [
+     "E_absR",
+     "R_q05",
+     "R_q25",
+     "R_q50",
+     "R_q75",
+     "R_q95",
+     "straddle_move"
+    ]
+   },
+   "section": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   },
+   "unit": {
+    "rows_identical": 1638,
+    "rows_differ": 0,
+    "events_differ": []
+   }
+  },
+  "fit": {
+   "A10_C1": {
+    "kind": "c1",
+    "g1": 0.5970085602122992,
+    "g2": 0.29568570141156547
+   },
+   "A11_C3b": {
+    "kind": "c3b",
+    "g1": 0.545920773326546,
+    "g2": 0.3266257958948051
+   },
+   "A11_challenger_C1": {
+    "kind": "c1",
+    "g1": 0.5970085602122992,
+    "g2": 0.29568570141156547
+   },
+   "A11_idio": {
+    "fit_reactions": 2548,
+    "fit_idio_fallback": 46,
+    "factors": [
+     "SPY",
+     "SMH"
+    ]
+   },
+   "idio_stale": null
+  },
+  "t2_comparison": {
+   "ORCL:2026-12-14": {
+    "T2": {
+     "E_absR_C1": 0.1389,
+     "E_absR_C3b": 0.135,
+     "q05_C1": -0.2372,
+     "q95_C1": 0.347,
+     "q05_C3b": -0.2315,
+     "q95_C3b": 0.331
+    },
+    "replay": {
+     "E_absR": {
+      "A10_C1": 0.1389,
+      "A11_C3b": 0.135,
+      "A11_other_C1": 0.1389
+     },
+     "q05": {
+      "A10_C1": -0.2372,
+      "A11_C3b": -0.2315
+     },
+     "q95": {
+      "A10_C1": 0.347,
+      "A11_C3b": 0.331
+     },
+     "idio_sd63_sd252": [
+      0.0295,
+      0.0297
+     ],
+     "idio_fallback": false,
+     "nW": 5
+    }
+   },
+   "JBL:2026-12-16": {
+    "T2": {
+     "E_absR_C1": 0.1103,
+     "E_absR_C3b": 0.098,
+     "q05_C1": -0.2015,
+     "q95_C1": 0.2577,
+     "q05_C3b": -0.1813,
+     "q95_C3b": 0.2238
+    },
+    "replay": {
+     "E_absR": {
+      "A10_C1": 0.1103,
+      "A11_C3b": 0.098,
+      "A11_other_C1": 0.1103
+     },
+     "q05": {
+      "A10_C1": -0.2015,
+      "A11_C3b": -0.1813
+     },
+     "q95": {
+      "A10_C1": 0.2577,
+      "A11_C3b": 0.2238
+     },
+     "idio_sd63_sd252": [
+      0.017,
+      0.0192
+     ],
+     "idio_fallback": false,
+     "nW": 5
+    }
+   },
+   "MU:2026-12-17": {
+    "T2": {
+     "E_absR_C1": 0.1618,
+     "E_absR_C3b": 0.1381,
+     "q05_C1": -0.2781,
+     "q95_C1": 0.393,
+     "q05_C3b": -0.2466,
+     "q95_C3b": 0.3245
+    },
+    "replay": {
+     "E_absR": {
+      "A10_C1": 0.1618,
+      "A11_C3b": 0.1381,
+      "A11_other_C1": 0.1618
+     },
+     "q05": {
+      "A10_C1": -0.2781,
+      "A11_C3b": -0.2466
+     },
+     "q95": {
+      "A10_C1": 0.393,
+      "A11_C3b": 0.3245
+     },
+     "idio_sd63_sd252": [
+      0.0233,
+      0.0275
+     ],
+     "idio_fallback": false,
+     "nW": 5
+    }
+   }
+  }
+ },
+ "supply_validation": {
+  "rebuilt_with": "A11 code on the unchanged (pre-backfill) KCS cache, a clone whose data/raw is the plain pre-outcome copy; supply --validate --origin 2026-12-11",
+  "sections_equal_to_A10": [
+   "fit_end",
+   "origin",
+   "mem",
+   "gpu",
+   "korea",
+   "tsmc",
+   "odm",
+   "capex"
+  ],
+  "changed": [
+   "engine",
+   "built_utc",
+   "code",
+   "runtime_s"
+  ]
+ },
+ "post_rebase": {
+  "a10_final_head": "a302579 (A10 fixes after verification; touches none of events.py, supply.py, pressure.py, presstail.py, pressdata.py)",
+  "a11": "A11 moved onto a302579 (one 3-way merge of the integration; README.md conflict only)",
+  "supply": {
+   "summary": {
+    "same_order": true,
+    "a10_tokens_subsequence": true,
+    "new_token_names": {
+     "drift_q": [
+      "supply_gpu"
+     ],
+     "DL": [
+      "supply_gpu"
+     ],
+     "D0": [
+      "supply_gpu"
+     ],
+     "odm_shift": [
+      "supply_tsmc"
+     ],
+     "odm_shift_p": [
+      "supply_tsmc"
+     ]
+    },
+    "korea_rows": 28,
+    "korea_identical_except_asof_engine": true,
+    "model_market_gap_identical_all_rows": true,
+    "flag_rows_by_section": {
+     "supply_gpu": 48,
+     "supply_tsmc": 8
+    }
+   },
+   "vs_pre_rebase": "every column identical to the first replays in both trees except asof_ny and the wall-clock pm_stale=<hours> token (Polymarket cache age at replay time; normalised in the comparison)"
+  },
+  "pressure": {
+   "summary": {
+    "same_order": true,
+    "a10_tokens_subsequence": true,
+    "new_token_names": {
+     "selloff_state": [
+      "pressure"
+     ]
+    },
+    "other_rows": {
+     "n": 23,
+     "keys": [
+      "ust2y_par"
+     ],
+     "other_name": [
+      "rw63_pathboot_challenger"
+     ],
+     "a10_other_all_nan": true
+    },
+    "flag_rows_by_key": {
+     "spy": 9,
+     "c9": 3
+    },
+    "s2_flag_present": false,
+    "model_market_gap_S0_identical": true,
+    "detail_identical": true,
+    "K1_spy_close_le_701.18": [
+     [
+      "1.0",
+      0.21678
+     ],
+     [
+      "5.0",
+      0.54646
+     ],
+     [
+      "21.0",
+      0.75162
+     ]
+    ],
+    "selloff_tokens": [
+     "selloff_state:on(2026-12-10)"
+    ]
+   },
+   "vs_pre_rebase": "identical to the first replays in both trees (every column)"
+  },
+  "events": {
+   "identity": true,
+   "vs_pre_rebase": "the replay's JSON is identical to the first one except a10_commit (38869dc -> a302579)"
+  },
+  "scorer": {
+   "resolved_rows": 0,
+   "statistic_keys_shown": {
+    "exit": [],
+    "drop": []
+   },
+   "earlystop_state": {
+    "exit": "waiting",
+    "drop": "waiting"
+   },
+   "vs_pre_rebase": "identical to the first run (earlystop_today.json)"
+  },
+  "suites": "all 18 research/edge/tests_*.py suites pass (184 tests) on A11 at a302579, the spx_panel guard included",
+  "pressure_after_panel_guard": "the pressure replay re-run on A11 with the spx_panel refresh guard (PREREG A11 (e)): identical in every column (the guard acts only when a refresh writes the panel; offline nothing is downloaded and the cached panel is not rewritten)"
+ }
+}

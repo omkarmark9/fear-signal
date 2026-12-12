@@ -75,6 +75,8 @@ browser-impersonating library; USD/TWD comes from FRED only). Nothing here trade
 | `drift_end=<date>` | Ornn rows (A10): the drift slope is the trailing slope ending at that date (FIT_END), not at the last reading. |
 | `beyond_validated_horizon:days=<n>` | Ornn rows (A10): the month ends n days after the last reading, beyond the longest horizon the procedure was validated at (28 days). Scored. |
 | `interval_sens=<rule>:<p>`, `interval_sens_q90=<rule>:<q05>/<q95>` | TSMC December revenue, Wistron and Gigabyte (A10): the probability, or the 90% interval, under the wider interval rule that qualified on checks released through 2025; the production rule W0 stays the model. |
+| `odm_shift=<+x>(b=..,n=..,z=..,n_odm=..)`, `odm_shift_p=<p>` | TSMC December revenue (A11, P-ODM challenger, 2.4): the log shift the six ODMs' October-November surprises imply for December (`odm_shift` on the distribution rows), and each probability under the shifted draws (`odm_shift_p` on the probability rows). Flags only; the model column is unchanged. `odm_shift=na(...)` when fewer than 12 past pairs or 8 ODM errors exist, `odm_shift=error` if the challenger failed. |
+| `drift_q=DF:q05/q25/q50/q75/q95;DL:...;D0:...` | Ornn monthly-average distribution rows (A11, 2.2): the five quantiles under the production drift (DF, equal to the row's own quantiles), the last-reading slope (DL) and zero drift (D0). Scored prospectively by `ornn_drift_prospective`; never a model value. The value separates its variants with `;`, the flags separator (T1b's format): read it with `ornn_drift_prospective.parse_drift_q`, not by splitting the flags on `;`. |
 | `reference_class_mismatch` | The event has no historical analog in the error history used (TrendForce section). |
 | `card_reading`, `alt_reading` | Which reading of a card's wording grades it (C10). |
 | `benchmark_only` | Comparison row (guide-implied value, run-rate point); not a forecast to score (`no_score`). |
@@ -253,6 +255,20 @@ regular table) = 0.76.
     drift or the last-reading slope, against Polymarket's 0.23. Whether the slope is a fitted parameter, frozen under
     section 1, or a conditioning input is the owner's decision; until then it stays frozen, and every Ornn row carries
     `drift_end=2026-11-27` and, on the ladders, `drift_sens=zero:<p>/last_reading_slope:<p>`.
+  * **Drift, prospective rule (A11; T1b RULE.md section 8).** Ornn's history starts 2026-09-11, so nothing could be selected
+    on past data and the production drift (DF: 0.5 x the trailing 60-day slope ending at FIT_END) stays. From the first run
+    after A11 each Ornn GPU-month distribution row (point, q05..q95) carries `drift_q=DF:..;DL:..;D0:..`: the five quantiles
+    of the monthly average under DF, under DL (0.5 x the trailing 60-day slope ending at the last reading before the origin;
+    A10's `last_reading_slope` simulation) and under D0 (zero drift with production's (q, w, phi) fit, q floor, seed, end day
+    and 1.20 widening; own generator, so the production draws are unchanged; A10's `zero` variant re-fits (q, w, phi) and is
+    not D0). Score: five-level pinball loss of the log monthly average, divided by DF's log 90% width at that run, averaged
+    over the runs whose origin is in the month or the 21 days before it, then per GPU-month; clusters are resolution
+    months; only months starting after 2026-12-11 count. Reads: at 6 resolved months (expected 2027-01..2027-06) and a
+    final at 12. DL or D0 replaces DF only if its gain is > 0 with t >= 2.0 (t >= 2.5 at the final read), > 0 in each half
+    of the months, and its pooled 90% coverage is no further from 0.90 than DF's; if both pass, the larger gain wins.
+    `python -m research.edge.ornn_drift_prospective --score` writes `outputs/edge/scores/ornn_drift_prospective.json`
+    (verdict `insufficient` until 6 months resolve). On 2026-12-11 (offline replay of the pm inputs) H100 December:
+    DF q50 3.01, DL 2.95, D0 2.96.
   * **Horizon (A10 review).** The January-average ladders (62 of the 117 rows) average days 22-52 after the last reading,
     beyond `ornn_eval`'s 7-28-day checks, and hold the largest gaps (mean +0.063 in January against +0.037 in December;
     +0.019 and +0.013 with zero drift). Every January-average row (ladder, quantile and point) carries
@@ -284,6 +300,45 @@ regular table) = 0.76.
 * **History.** KCS releases 2021-08..2022-07 and 2025-07..2026-12, parsed from PDF/HWPX. Full-month targets come from MOTIE
   (transcribed) or the KCS 확정치. The HWP-only releases of 2022-08..2025-06 could not be added: the KCS host reset connections
   on 2026-12-11.
+* **History extension (A11, track T1a): code merged dormant; the extended history is not loaded.**
+  * `kcs_attach.py` reads Hancom attachments by content: HWP 5.0 (OLE compound file; BodyText sections, raw deflate,
+    paragraph-text records; needs `olefile`, 0.47 in the edge venv, imported only when an HWP 5.0 file is read) and HWPX
+    (OWPML zip). `kcs_refresh` now takes a release's PDF first, else its .hwpx, else its .hwp attachment (saved under
+    `kcs/hwpx/`, `kcs/hwp/`), so a future release without a PDF is read. Nothing else in the Korea path changed, and the
+    table is re-parsed only when a refresh adds a release text.
+  * Track T1a fetched and parsed 94 attachments of the 2022-08..2025-06 releases (29 확정치 finals, 65 partial prints):
+    with production's parser the table would grow from 60 to 124 partial-print rows, 확정치 finals from 25 to 53 and
+    final-YoY rows from 57 to 78 (monthly preliminary rows unchanged at 34). The verifier re-extracted every file with its
+    own reader and reproduced that table exactly.
+  * **Not loaded (A11, D-T1a).** Production's KCS cache keeps the current history (the 16-error semis 1-10 day pool).
+    Loading the extended history was not pre-registered; it would narrow today's semis 1-10 day 90% interval by about 18%
+    and move its probabilities by up to 0.07, while on the same history K's 90% intervals cover only 0.80 (0.74 at 1-10
+    days). A pre-registered comparison will decide it: K on the extended error pool against K on the current pool, with
+    an interval-widening candidate. The offline entry point that would load it
+    (`python -m research.edge.kcs_attach --backfill <folder> [--kcs-dir DIR] [--json PATH]`: copy the attachments into
+    `kcs/hwp|hwpx/`, write the missing or `NO_PDF` texts, never replace a parsed text, rebuild the table) is code only and
+    has not been run on production's data. The builder's merge steps that ran it (results/a11/build_results.json, key
+    supply-pressure, and results/a11/supply_pressure.json) are superseded: A11's merge has no step that loads the history.
+  * Parser fix: in the 2022-02 and 2022-06 1-10 day releases the period sentence ('수출은 157억 달러, 수입은 ... 기록하며')
+    matches neither total pattern, and the older-layout fallback read the year-to-date sentence '(연간누계) 수출 710억 달러,
+    ... 수출 7.6% 증가' as the period total (71,000 with +7.6% against the page's -12.6%; 307,700, 97 times semis). The
+    fallback now skips a match introduced by the '누계' label, so those two rows have no total (no other row changes); it
+    takes effect at the next re-parse. The misread values never entered an error pool (those months have no total
+    target), so the fix moves no 2026 row.
+  * Tested and rejected on the extended history (65 semis forecasts, 34 month clusters, 2022-2025): K1 (CRPS gain -0.0099,
+    t -2.15), K2 (-0.0062, t -1.77), working-day blend KW (-0.0029, t -1.05) and ridge R (-0.0019, t -0.58). No candidate
+    had a positive gain, so none is even a challenger; KW and R differ from K in only 8 and 12 of the 65 forecasts. Totals
+    could not be scored (the monthly preliminary releases of 2022-09..2025-04 were not fetched), so K stays there by
+    default.
+  * What loading would do (offline, 2026-12-11 pm inputs; not applied): semis point unchanged at US$71,960M; 90% interval
+    60,871-91,067 -> 63,118-87,883 (53 errors, smoothed bootstrap, instead of 16 with a t scale); P(> Nov record 62,977)
+    0.916 -> 0.952; P(>= 70,000) 0.699 -> 0.715; P(YoY > +264.9%) 0.438 -> 0.369; the rows would carry
+    `undercovered_cov90=0.73`. Total: point 135,440 unchanged; 90% 107,697-180,536 -> 109,584-178,389 (11 errors instead
+    of 10); P(YoY > +100.2%) 0.505 -> 0.513. On the extended cache the validation's semis 1-10 day pool would have 53
+    errors (log RMSE 0.095; 48 coverage checks, cov50 0.35, cov90 0.73), semis 1-20 day 56 errors (RMSE 0.069, cov90
+    0.80), total 1-10 day 11 errors (RMSE 0.126); the working-day check on 19 months gives raw 0.084 vs adjusted 0.183.
+  * Validation: `supply_validation.json` was rebuilt with the A11 code on the unchanged cache. Every section, Korea
+    included, equals A10's; only the engine, the code hash and the build time changed.
 * **Evaluation.**
 
   | estimator | errors through FIT_END | RMSE (log) | coverage checks | cov50 | cov90 |
@@ -325,6 +380,14 @@ regular table) = 0.76.
   * Interval sensitivity (A10; presentation only, section 3): the December rows carry `interval_sens` from a t3 shape at
     1.73x the error sd, e.g. P(Dec > Nov) t3x1.73: 0.943, P(Dec YoY > Nov's) 0.960, 90% interval 557-738.5.
   * History: above the top of the guide 19/37 quarters (51%), below the bottom 1/37.
+  * P-ODM challenger (A11, track T1b; flags only). z = mean of the six ODMs' rule-C log errors in months 1-2 of the
+    quarter (at least 8 of 12); shift = b (z - mean z), b the OLS slope of past eG errors on z over quarters released on
+    or before the run's estimation cut-off (at least 12 pairs). The December draws are moved by exp(shift) in a copy;
+    the model column, the intervals and the probabilities stay W0's. Distribution rows carry `odm_shift=...`, probability
+    rows also `odm_shift_p=<p>`. Evidence (checks released through 2025, 21 quarters): +0.0011 normalized pinball, t 0.86,
+    negative in 2021, so a challenger, not a change. Conditioning on the FX path (P-FX) was worse (-0.0009, t -1.33) and
+    is rejected. On 2026-12-11: `odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12)`; P(Dec > Nov) 0.985 and P(Dec YoY >
+    Nov's) 0.998 under the shift (model 0.98 and 0.98).
 * **Current nowcast.**
   * December NT$635.3B (90% 576-715; 634.9 with the earlier Yahoo FX extension). P(Dec > Nov 561.9) 0.98; P(Dec YoY > Nov's +63.5%) 0.98 (raw 0.996). The December
     interval under-covers, so treat both as "very likely", not as 50:1.
@@ -448,6 +511,13 @@ the generator so that every production draw is unchanged, and `undercovered_cov9
 TSMC 11 of 15 (P 0.056), Wistron 41 of 52 (P 0.013), Gigabyte 43 of 52 (P 0.071). TrendForce, Korea, the capex guide and Ornn
 B200 cannot be re-chosen this way: too few checks were released through 2025.
 
+Interval rule re-tested (A11, track T1b; checks released through 2025, 13 series, 485 checks). Three split-conformal
+rules were tested against W0: CF1 (one factor, may narrow), CF1w (widen only) and CF2 (separate 50% and 90% factors).
+All three lift 90% coverage to nominal (0.878 -> 0.90-0.92) but lose on the proper score: pooled normalized five-level
+pinball gain -0.0013 to -0.0017, t -2.2 to -2.8 by release month (77 clusters), negative in nearly every year. The PS-7
+t3 reference (W2) was also worse (-0.0012, t -1.68). So the intervals stay as they are and the `undercovered_cov90` flags
+stay: widening these short-sample intervals buys coverage at a net loss.
+
 ## 4. What each series has historically predicted (mapping evidence; facts_supply.md section 6)
 
 | series | moves | evidence (numbers, n) |
@@ -499,8 +569,9 @@ outcome they forecast was known; the evidence for each is computed in `validate_
   * Fixings have 12 errors from secondary transcriptions.
   * The capex G procedure has 8 errors from two companies; GOOGL's guide accuracy is assumed equal to the pooled META/AMZN
     errors, and AMZN's own location rests on two errors.
-  * Korea has 15-16 errors because the 2022-08..2025-06 KCS HWP releases could not be fetched (the KCS host was resetting
-    connections).
+  * Korea: the semis 1-10 day pool has 16 errors. The 2022-08..2025-06 KCS HWP releases were fetched and parsed (A11,
+    53 errors) but are not loaded (see 'History extension'); on that longer history those intervals under-cover (cov90
+    0.73). Totals rest on 10 errors: the monthly preliminary releases of 2022-09..2025-04 were not fetched.
 * **Silicon Data.** Before the 30-day daily table the history rests on dated secondary levels (unverified). H100/B200 intervals
   over-cover before FIT_END (z-RMS 0.39-0.48) and are not narrowed; with k = z-RMS the C10 card reading would be 0.44 instead of
   0.62. C10 also moves with the drift choice (0.62 / 0.76 / 0.81 for multipliers 0 / 0.5 / 1).

@@ -57,7 +57,7 @@ those rows beside the logged ones, `pressure_market_clean`).
 
 | point | production (P) | challenger (`other`) | market (Q) |
 |---|---|---|---|
-| 2y, 30y (par and ^TYX) | random walk at the trailing-63 RMS daily change, bootstrapped standardized changes (pool 2016..2026-11-27) | none | prediction-market ladders |
+| 2y, 30y (par and ^TYX) | random walk at the trailing-63 RMS daily change, bootstrapped standardized changes (pool 2016..2026-11-27) | 2y `touch_ge` rows: R2, the rw63 standardized-path bootstrap (`rw63_pathboot_challenger`, A11, section 9); otherwise none | prediction-market ladders |
 | VIX / VIX3M | AR(1)-GARCH(1,1) on 10 ln(VIX/VIX3M), bootstrapped residuals, fit 2009-09..2026-11-27 | kernel analog: share of past origins with a similar ratio whose next h closes reached 1.10 | none |
 | HY OAS | random walk on log OAS at the trailing-63 RMS (pool 2024-01..); unpublished days nowcast from HYG and IEF returns (fit through 2026-11-27) | none | none |
 | credit events 1, 2, 4 | stated hazards (section 5) | none | Polymarket for Oracle's first junk rating |
@@ -256,3 +256,57 @@ Fear days, as decision inputs:
   live (0.3 to 0.4), and the prediction markets price them lower.
 - A second credit break within a month is about 0.3, driven by December's gate decisions.
 - The bands stay context. A fear day changes a trade only through these probabilities or the exits'.
+
+## 9. A11 challengers (track T4): R2 and the selloff state; S2 not logged
+
+Engine pressure-1.3 (from the first run after A11's merge; its model_version adds
+`ust2y_touch_ge:other=rw63_pathboot(R2)`). Two input changes come with it, both from A11 (e): the S&P 500 panel
+refresh first drops the rows dated after the replaced file's last closed session (a ticker whose download failed has
+no row there, never a pre-close one), and the scorer reads the Cboe and panel files only through the session that had
+closed when each was fetched (capture cut).
+
+Pre-registered in T4's RULE.md (written before any score). A candidate replaces production only with a mean log-score
+gain > 0, decisive t >= 2 (the smaller of CR1 and Newey-West at the coarser clustering), a gain in every calendar year
+and 90% coverage no worse; one that improves but fails a part is logged as a challenger. No production value changed:
+an offline replay of the 2026-12-11 pm inputs (A10 vs A11, same seeds) differs only in the engine string, R2's `other`
+cells on the 23 2y `touch_ge` rows and the `selloff_state` flags on the 9 `spy` and 3 `c9` rows
+(`research/edge/results/a11/replays_1211pm.json`). The verifier reproduced every verdict below with its own code
+(`research/edge/results/a11/verify_models.json`).
+
+* **Selloff state** (flag on every `spy` and `c9` row): `selloff_state:on(<day>)` when the VIX close was >= 1.25 x the
+  mean of its prior 50 closes on the origin (a pm run counts its live VIX) or within the 5 sessions before it, `<day>`
+  the latest such session; else `selloff_state:off`. The series is this part's VIX closes (Cboe, filled from Yahoo) on
+  NYSE sessions only, as section 10's is (fixed after verification: as built the Cboe file's non-session dates, e.g.
+  2026-11-26, entered the prior-50 mean, giving 2026-12-10 a ratio of 1.2945 against section 10's 1.308). On
+  2026-12-11 it was on (last 2026-12-10; the ratio at the 12-11 origin, with the pm run's live VIX, is 1.14 on NYSE
+  sessions, 1.13 on the file's own dates).
+* **S2, selloff-state path bootstrap: a challenger, not logged (A11, D-T4).** Pool: the standardized 21-session close
+  and low paths of every state-S origin from 2004-04 whose window ends by FIT_END (1,124 origins, 78 episodes), scaled by
+  the run's own B1 sd and S0, with SPY's dividend as a discrete drop; P = (E f + p_B1) / (E + 1), E the number of
+  episodes. Ladder evidence vs B1's bridge (857 checks): +0.036 nats per event, t 3.47 by episode (63) and 3.74 by month,
+  coverage 0.870 vs 0.658, but worse in 2013, 2017 and 2023 in every run (T4: 2013 -0.026, 2017 -0.016, 2023 -0.011;
+  2022 about 0: -0.001 in T4's run, +0.0016 in the verifier's 4,000-path run), so only a challenger. It is not logged:
+  the ladder's scored challenger slot (`other`) already holds A10's `K1_lows_challenger`, which scored the same on the
+  ladder history (S2 minus K1_lows -0.00216, t -0.19 by episode, 2010-2025: T4's exploratory check after the decision,
+  `results/a11/t4_explore_s2_vs_k1l.json`, quoted by the verifier), and a flag-only S2 would never be scored, so it could never build a record. The code that
+  would log it (`s2_selloff_boot`) was removed before the merge. Its offline values on 2026-12-11 (rungs 650..700): 0.151,
+  0.211, 0.304, 0.426, 0.593, 0.754 (B1 bridge 0.073, 0.142, 0.250, 0.402, 0.597, 0.820).
+* **R2, rw63 standardized-path bootstrap** (`other` of every `ust2y_par touch_ge_X[_by_D]` row whose A10 `other` is
+  empty, which is all of them; `other_name` `rw63_pathboot_challenger`). Pool: every session from 1990-04 whose 22-session
+  path of standardized cumulative 2y changes ends by FIT_END (FRED DGS2 spliced with the Treasury CSV; 9,147 paths),
+  scaled by the run's own trailing-63 RMS from its own anchor; P = (hits + 0.5) / (n + 1); by-date rows count the anchor's
+  lag sessions as production does. A row whose window would end after the stored 22-session paths (anchor lag + h >
+  22, e.g. lag 2 with h 21 after a bond-market-only holiday, about 3% of pm runs) keeps `other` blank and carries the
+  flag `r2_window_short:<lag + h>/22` (fixed after verification; as built it used a shortened window, about 0.009
+  low). Evidence vs rw63 (830 origins): +0.0052, t 2.02 by month in T4's run (NW, decisive;
+  CR1 2.54); the verifier's runs give a decisive t of 1.86-1.92 (rw63's own score depends on its Monte Carlo seed), so
+  'just past t = 2' is not robust. Coverage 0.897 vs 0.883, but worse in 4 of 10 years (2016 -0.004, 2017 -0.010, 2018
+  -0.013, 2024 -0.002, in every run), and worse on the seen 2026 data (-0.0104, t -2.09 by month; not used for any
+  choice), so a challenger only. On 2026-12-11:
+  touch 5.06 at 1/5/21 sessions 0.005 / 0.048 / 0.273 (rw63 0.003 / 0.049 / 0.325); by 12-31: 5.00 0.263 (rw63 0.307).
+  The scorer scores `other` beside the model, so R2 is scored with no further change.
+* **Tested and rejected.** S1 (in state S, B1 and its bridge with the volatility multiplied by a fitted m_h) and S2 for the close rows and C9's SPY leg (vs the K1 proxy:
+  -0.013, t -1.14 and -0.005, t -0.53 by episode; nothing changes for C9 or `close_le`), R1 (walk-forward logistic
+  recalibration of the 2y rows: -0.0005, t -0.81). S1 also improved the ladder (+0.011, t 1.10) but is not logged: the
+  rule logs only the larger-mean challenger. Seen 2026 (2 SPY episodes; not used): on the ladder S2 +0.076 and K1_lows
+  +0.103 vs the bridge.

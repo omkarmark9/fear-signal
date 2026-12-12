@@ -1,0 +1,35 @@
+{
+ "what": "A11 fixes after the verification of the integration (16f1806): checks of the fixes (offline, network blocked, pre-outcome data plus the 2026-12-11_pm inputs)",
+ "fail_before_on_16f1806": {
+  "tests_earlystop.test_read_needs_vix_and_a_taken_read_stands": "fails: read 1 made on 121 units with the VIX closes ending 2027-05-28 (D-V2, V-CODE-5)",
+  "tests_earlystop.test_unreadable_state_never_stops_a_run_or_the_scorer": "fails: earlystop.retired_for_run and block_on_error raise JSONDecodeError on a conflicted state file (D-V3, V-CODE-4, V-RULES-12)",
+  "tests_earlystop.test_exit_retirement_blanks_the_call_rows": "fails: the SMH call rows keep model and gap after an exit retirement (D-V4, V-CODE-7)",
+  "tests_presstail.test_r2_window_short": "fails: the lag-2, h-21 row gets a value from a 20-session window (V-CODE-2)",
+  "tests_a11_supply_pressure.test_pressure_selloff_state_on_nyse_sessions": "fails: a non-session date enters the prior-50 mean (state off, ratio 1.18 instead of 1.275) (V-CODE-3, V-RULES-4)",
+  "tests_a11_events (D-V5, V-RULES-2, V-CODE-6)": "with A10's commit absent, 16f1806's identity test returns {'a10': 'skipped: A10 code not available'} and passes; now the base is found as a302579, 7abf996 or the tree 287e59c0f66d112f8aa0a46f70fb5a9fe9db6520, and the checks fail without it (test_a10_base_lookup_never_skips)"
+ },
+ "replays_1211pm_fixed_vs_16f1806": {
+  "pressure": "89 rows; only model_version differs (adds ust2y_touch_ge:other=rw63_pathboot(R2)); every value, other, other_name and flag identical; 23 R2 cells, no r2_window_short; selloff_state {\"on\": true, \"last_selloff_day\": \"2026-12-10\", \"ratio_t0\": 1.144578313253012} (16f1806: ratio_t0 1.1329, on, same last day)",
+  "supply": "441 rows; model, market and gap identical; flags differ only by the wall-clock token pm_stale (14h vs 15h) on 125 rows; asof_ny differs (run time)",
+  "events": "events.py unchanged from 16f1806 (only tests changed): the events replay of (h) stands",
+  "scorer_logged_runs_complete_through_2026-12-10": {
+   "resolved_rows": 0,
+   "state_file_written": false,
+   "statistic_keys_shown": {
+    "exit": [],
+    "drop": []
+   },
+   "promotion_n_resolved": 0,
+   "earlystop_states": {
+    "exit": "waiting",
+    "drop": "waiting"
+   }
+  },
+  "data_raw_edge": "md5 of every file under data/raw/edge identical before and after the replays"
+ },
+ "not_changed": {
+  "V-CODE-8": "forecast-side capture cut not applied: a pm run is intraday by design (the gauge and the VIX series use the session so far), so a cut there would change every pm run's inputs; recorded as a known pre-existing limit in A11 (e)",
+  "V-RULES-13": "the scorer does not re-fetch a cut Cboe or panel file; the rows wait for a later scorer run (a delay, never a wrong close); recorded in A11 (e)",
+  "V-CODE-9 (drift_q separator)": "format kept as T1b's RULE fixed it; documented (parse_drift_q docstring, README, SUPPLY.md, A11 (c)5)"
+ }
+}

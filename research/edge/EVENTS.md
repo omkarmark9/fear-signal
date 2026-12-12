@@ -1,11 +1,12 @@
 # Events: outcome ranges for scheduled events inside a hold (ask 3)
 
-Module `research/edge/events.py` (engine `edge-events-1.5`), tests `research/edge/tests_events.py`, validation
+Module `research/edge/events.py` (engine `edge-events-1.6`), tests `research/edge/tests_events.py`, validation
 `research/edge/results/events_validation.json`. Inputs were compiled 2026-12-10/11 (`knowledge/facts_events.md`, cited
 below as "facts"); every estimation sample ends on or before 2026-11-27 (`data.FIT_END`). Prices, consensus and
 prediction-market quotes are live conditioning inputs fetched at run time. Section 9 lists what changed in 1.2 after
 the review of 2026-12-11, section 10 what changed in 1.3 at the last gate before the record runs, section 11 what
-changed in 1.5 under Amendment A10 (the reaction-day scale C1).
+changed in 1.5 under Amendment A10 (the reaction-day scale C1), section 12 what changes in 1.6 under Amendment A11
+(the reaction-day scale C3b, C1 in `other`; from the first run after the merge, Monday 2026-12-14 06:35 ET).
 
 ```
 python -m research.edge.events --origin YYYY-MM-DD --run am|pm --out PATH [--chains RUN_ID] [--refresh] [--budget-s N]
@@ -109,16 +110,29 @@ inside W. TGTX's January preliminary revenue announcement is added from TG's pat
 1. Reactions. Every past report 2021-12..2026-11-27 (Robinhood calendar + snapshots, TGTX's own press-release list)
    gives the reaction-session log return r. Untimed reports are dropped.
 2. Scale. sd63 and sd252 are trailing ex-event daily sds (63 sessions, >= 40 obs; 252 sessions, >= 150 obs) ending
-   the session before the reaction. From 1.5 (A10) the scale is C1: s = sd252^g1 (sd63/sd252)^g2, z = r/s, with
-   (g1, g2) from the pooled OLS of log(|r| + 1e-4) on (1, log sd252, log(sd63/sd252)) over the universe's reactions
-   through FIT_END, each clipped to [0, 1]: g1 = 0.597, g2 = 0.296 (the constant is absorbed by the KDEs).
+   the session before the reaction. From 1.6 (A11) the scale is C3b: C1's form on idiosyncratic sds,
+   s = sdi252^g1 (sdi63/sdi252)^g2, z = r/s, where sdi252 and sdi63 are the sds of the residuals of the name's
+   ex-event daily log return on SPY's and SMH's (OLS with intercept over the trailing 252 sessions, >= 150 joint
+   observations, ddof 1; sdi63 = the sd over the trailing 63 sessions, >= 40, of the residuals with those 252-session
+   betas), ending the session before the reaction; (g1, g2) from the pooled OLS of log(|r| + 1e-4) on (1, log sdi252,
+   log(sdi63/sdi252)) over the universe's reactions through FIT_END, each clipped to [0, 1]: g1 = 0.546, g2 = 0.327.
+   Where either idiosyncratic sd is missing or non-positive the reaction (or the live event) uses its TOTAL sds with
+   the same g1, g2, never a mix (46 of the 2,548 fit reactions; note `idio_fallback` on a live row). When SPY's or
+   SMH's last bar is before the base session, the base session has no factor return and is left out of every
+   window (the idiosyncratic sds are computed without it) and every move row carries `idio_stale:<factor>:<date>`.
+   The manifest records `reaction_scale_c3b` (g1, g2, fit and fallback counts, idio_stale, event names on the
+   fallback) and `reaction_scale_c1_challenger`.
+   The 1.5 scale (C1, A10): s = sd252^g1 (sd63/sd252)^g2 on the total sds, (g1, g2) by the same pooled OLS:
+   g1 = 0.597, g2 = 0.296 (the constant is absorbed by the KDEs). C1 is computed with its own mixture and the same
+   draws and logged in `other` (`other_name` C1) on R_q05..R_q95, E_absR and straddle_move, so `other` is what the
+   1.5 code would have published as the model; scorex scores it beside the model (informational).
    Reaction sizes grow with a name's long-run vol less than one for one: on 2022-2025 reactions the pooled
    coefficient on log sd252 is 0.615 (n 2,013, name-clustered bootstrap SE 0.078; simple slope 0.599; by year
    0.647 / 0.779 / 0.693 / 0.596; between names 0.640, within names 0.080), so an elasticity of 1 is rejected in
    every year. The 1.4 scale (P0) fixed that elasticity at 1: s = sd252^(1-beta) sd63^beta, with beta = 0.284 from
    the within-name OLS of log|r| - log sd252 on log(sd63/sd252) (fit sample; 0.19-0.44 across the monthly folds).
-   P0 is still computed with the same draws and logged in `other` (`other_name` P0_scale_1.4) on R_q05..R_q95,
-   E_absR and straddle_move; section 6 has the rule and the evidence.
+   In 1.5 P0 was logged in `other` (`other_name` P0_scale_1.4); from 1.6 it is no longer computed or logged.
+   Section 6 has the rules and the evidence for C1 and C3b.
 3. Shrinkage. Predictive of z for a name with n past reactions:
    `f(z) = w f_own(z) + (1 - w) f_pool(z)`, `w = n/(n + k0)`, k0 = 60, both variance-preserving Gaussian KDEs (Jones
    smoothed bootstrap, Silverman bandwidth; the pool is the universe's 2,548 reactions). Effective sample size
@@ -130,7 +144,7 @@ inside W. TGTX's January preliminary revenue announcement is added from TG's pat
    (kappa - 1)/n understates Var(log mean z^2) at small n (unit test `test_shrinkage`).
 4. Window. log(S_T/S_0) = s_now z + sum_j (sig_j e_j) - C + (r_f + 5%) (nW - 1)/252, nW = sessions after t_b through
    the expiry, where
-   - s_now = the reaction scale of item 2 (C1) at the base session;
+   - s_now = the reaction scale of item 2 (C3b; C1 for `other`) at the base session;
    - e_j are i.i.d. bootstrap draws of demeaned standardized non-event returns e = r_t/sd63_{t-1} (the name's own
      2022+ days when it has >= 250, else the universe+TGTX pool; ETFs and ^VIX excluded);
    - sig_j^2 = sd252^2 + phi^j (sd63^2 - sd252^2), phi = a + g/2 + b = 0.985 from the production GJR fit
@@ -337,7 +351,29 @@ Caveats:
   and 1.30x under C1, over 7 months, mostly 2025 and about two episodes. A market-wide vol term (C3) would be a
   further challenger with its own rule, written first.
 - The window log score is noisy across Monte Carlo seeds (by about 0.013 in the mean; nine windows differ by more
-  than 2 nats), the same order as comp minus baseline below (+0.011).
+  than 2 nats), the same order as comp minus baseline below (+0.011). A11 replaces that KDE by an exact conditional
+  density (next paragraph).
+
+Reaction-day scale C3b (A11; track T2, research/edge/results/a11/, the walk-forward of `evalscale_c1` with closes
+through 2025-12-31, test reactions 2024-01..2025-12, K = 16,000 non-event draws per window). Under T2's rule, written
+before the candidates were scored, C3b replaces C1: reaction-day log score +0.0161 nats per reaction over C1, t 3.34
+clustered by date and 3.08 by ISO week (the rule requires both >= 2), 2.39 by month (reported, not decisive); 2024
++0.0290, 2025 +0.0040 (t 0.59 by ISO week); window log score +0.0069, t 2.90 by ISO week (the window score now exact conditional on the non-event draws,
+the EV-M2 fix below). Caveats:
+- The gain sits mainly in 2024; 2025 alone is not distinguishable from zero, and 2025's positive sign comes from about
+  23 SMH constituents (non-members -0.0024); the top 10 tickers carry 63% of the gain (the verifier's checks).
+- SMH holds several universe names (e.g. NVDA, AVGO, AMD, MU): their residual to SMH removes part of their own
+  variance, so their idiosyncratic sd is lower partly by construction (the walk-forward includes them, so the gain
+  reflects it, but a heavily weighted constituent's scale depends on its SMH weight).
+- The candidates were motivated by EV-M1 / EV-M2 on the same 2024-25 data; three were tested (C3a, a market-wide vol
+  term; C3b; C3c, C3a's term also on the non-event days) and the rule has no multiplicity correction. C3a and C3c
+  were rejected. The forward record, C3b in `model` against C1 in `other`, is the clean test.
+- EV-M2 fix (validation code only; forecast rows unaffected): `validate()` and `evalscale_c1.py` score windows with
+  `window_logdensity_rb`, p(x) = mean_k f((x - d - y_k)/s_ev)/s_ev over the non-event draws y = x_non - comp (the
+  same draws for every variant and scale: common random numbers), f the reaction mixture's density on ZPred.GRID
+  (exact beyond |z| > 15.9), the PIT from the same call; coverage and the median still come from the draws'
+  quantiles. `results/events_scale_c1.txt` and `results/events_validation.json` were written before the fix and
+  have not been regenerated.
 
 Full window (event day + non-event days, the live machinery with inputs as of the origin; origins 5, 20 and 45
 sessions before each reaction, window end = Friday of the reaction week as a weekly-expiry proxy, so nW <= 49 with
@@ -571,3 +607,29 @@ Runs logged before the merge stay on P0 (`edge-events-1.4`) and are scored under
 E_absR -0.0077, R_q95 -0.028, R_q05 +0.006; model above the straddle on 80 of 95 events (81 before), median ratio
 1.169 (1.196 before); JBL 11.95% to 11.28% (straddle 10.67%).
 
+## 12. Changes in 1.6 (Amendment A11, 2026-12-11; from the first run after the merge, 2026-12-14 06:35 ET)
+
+| item | change |
+|---|---|
+| T2 reaction scale | C3b replaces C1 as the reaction-day scale (section 3 item 2; rule, evidence and caveats in section 6); C1 is logged in `other` (`other_name` C1, its own mixture, same seed and non-event machinery: bit-identical to what 1.5 publishes as the model); P0 is no longer computed or logged; manifest `reaction_scale_c3b` and `reaction_scale_c1_challenger`; flags `idio_stale:<factor>:<date>`; note `idio_fallback` |
+| EV-M2 | window log score and PIT in `validate()` / `evalscale_c1` exact conditional on the non-event draws (validation code only) |
+
+Offline replay of 2026-12-11_pm (the run's bars file daily_20261211_pm.parquet, its 117 events, chain expiries and
+r_f 0.0426 from the logged manifest; market side not rebuilt; `results/a11/events_replay_1211pm.json`): every
+non-scale column is identical; `other` (1.6) equals the 1.5 model on every scored move row; E_absR_nonevent_part
+and nonevent_vol_ann are identical; no event is on the fallback; `idio_stale` none. Fits: C1 (0.597, 0.296), C3b
+(0.546, 0.327). E|R| (1.5 C1 -> 1.6 C3b) and the 5-95% range: ORCL 13.89% -> 13.50% (-23.72%..+34.70% ->
+-23.15%..+33.10%), JBL 11.03% -> 9.80% (-20.15%..+25.77% -> -18.13%..+22.38%), MU 16.18% -> 13.81% (-27.81%..+39.30%
+-> -24.66%..+32.45%), the numbers of T2's own re-implementation to the fourth decimal.
+
+Factor bars (A11, D-T2). The part reads the run's own bars file (live.py's `daily_<t_b>_<run>.parquet`, via
+`load_bars`), and live.refresh_bars always downloads EXTRA_BARS (SMH, SPY, QQQ, TGTX) beside the universe, so every
+record run's file carries SPY and SMH: daily_20261210_am and daily_20261211_pm hold both through their base sessions
+(157 tickers each). If one is stale or missing the part still runs: a factor whose last bar is before the base
+session gives `idio_stale:<factor>:<date>` and idiosyncratic sds computed without the base session; a factor missing
+from the file gives `idio_stale:<factor>:none`, and every reaction and event then falls back to its total sds (note
+`idio_fallback`), so the model equals the C1 challenger (tests_a11_events
+test_idio_stale_and_fallback_from_bars_file, end to end from a synthetic bars file).
+
+Runs logged before the merge keep the scale they were logged under (1.4: P0; 1.5: C1, P0 in `other`) and are
+scored under the rules that applied to them.

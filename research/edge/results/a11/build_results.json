@@ -1,0 +1,300 @@
+{
+ "supply-pressure": {
+  "key": "supply-pressure",
+  "clone": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/a11/supply-pressure/repo",
+  "branch": "a11-supply-pressure",
+  "commit": "167254563ee7f4d6e690f31befe78c6e34489617",
+  "base_commit": "38869dcbf7b5347e8bbc31473cf643bf7028510c",
+  "patch": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/a11/supply-pressure.patch",
+  "draft_paths": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/a11/supply-pressure/A11_draft_part2.txt"
+  ],
+  "items": [
+   {
+    "id": "T1a-data-path",
+    "status": "done",
+    "notes": "Merged kcs_attach.py: HWP 5.0 read through a lazy olefile import, HWPX, and dispatch by content. Applied the kcs_refresh patch to supply.py: PDF first, else .hwpx, else .hwp. Added the offline entry point `python -m research.edge.kcs_attach --backfill DIR [--kcs-dir] [--json]` (install_attachments + kcs_backfill + kcs_table(refresh=True)). Ran it in the clone on a copy of T1a's fetched files: partial prints 60->124, finals 25->53, final_yoy 57->78, prelim 34. Texts: 92 written, 4 existing kept. Files: 90 copied, 6 kept. The table equals T1a's extended table except the two parser-fix cells. Implementation choice: one attachment's .meta.json has no board row (20250623_10143214), so the backfill takes the row from the cache's own list.json. Without that, the result is 123 rows plus a no_board_row warning. build_korea offline reproduces T1a exactly. Semis: point 71,960; q05-q95 63,118-87,883; P(>62,977) 0.952; P(>=70,000) 0.715; P(YoY>264.9%) 0.369; n_err 53, empirical; undercovered_cov90=0.73. Total: point 135,440; q05-q95 109,584-178,389; P(YoY>100.2%) 0.513; n_err 11.",
+    "files": [
+     "research/edge/kcs_attach.py",
+     "research/edge/tests_kcs_attach.py",
+     "research/edge/tests_kcs_refresh_patch.py",
+     "research/edge/supply.py"
+    ]
+   },
+   {
+    "id": "T1a-parser-fix",
+    "status": "done",
+    "notes": "Fixed at the source. Cause: in the 2022-02-11 and 2022-06-13 releases the period sentence ('\uc218\ucd9c\uc740 ...\uc5b5 \ub2ec\ub7ec, \uc218\uc785\uc740 ... \uae30\ub85d\ud558\uba70') matches neither total pattern, so the older-layout fallback regex matched the year-to-date sentence '(\uc5f0\uac04\ub204\uacc4) \uc218\ucd9c 710\uc5b5 \ub2ec\ub7ec, ... \uc218\ucd9c 7.6% \uc99d\uac00'. New _kcs_period_total_older() skips a match preceded by the '\ub204\uacc4' label. Same cache, A10 vs A11: only 2022-02 d10 (total 71000->NaN, total_yoy 7.6->NaN) and 2022-06 d10 (307700->NaN, 15.8->NaN) change. Effect on the Dec-2026 total row: none. Neither month has a total target in the panel, so the misread values never entered the pool: 10 errors on the production cache, 11 on the extended one, before and after. A synthetic test reproduces the misread: it fails on A10 with 71000/+7.6 and passes on A11.",
+    "files": [
+     "research/edge/supply.py",
+     "research/edge/tests_a11_supply_pressure.py"
+    ]
+   },
+   {
+    "id": "T1a-olefile-dependency",
+    "status": "done",
+    "notes": "The repository declares no requirements for the edge venv. pyproject.toml covers only the fearsignal package and lists none of the edge dependencies (requests, yfinance extras, exchange_calendars). olefile 0.47 is already installed in /home/user/.venv-edge. The dependency is recorded in SUPPLY.md 2.3. The import is lazy: without olefile, only HWP 5.0 texts fail, and they are logged as parse_failed.",
+    "files": [
+     "research/edge/SUPPLY.md"
+    ]
+   },
+   {
+    "id": "T1b-P-ODM",
+    "status": "done",
+    "notes": "Merged supply_tsmc_odm.py and its tests. Hook: tsmc_odm_challenger_flags() in build_tsmc shifts a copy of m3, draws no random numbers and never raises. Distribution rows get odm_shift=+0.0051(b=0.229,n=37,z=+0.0207,n_odm=12). Probability rows also get odm_shift_p: p_gt_nov 0.9849, p_yoy_gt_nov 0.9977. USD rows are untouched.",
+    "files": [
+     "research/edge/supply_tsmc_odm.py",
+     "research/edge/tests_supply_tsmc_odm.py",
+     "research/edge/supply.py"
+    ]
+   },
+   {
+    "id": "T1b-Ornn-drift-prospective",
+    "status": "done",
+    "notes": "Merged ornn_drift_prospective.py and its tests, and added the scorer side: logged_rows, score_logged, and `--score`, which writes outputs/edge/scores/ornn_drift_prospective.json. Call site in A10's build_gpu: ornn_d0_paths() and ornn_drift_q() write drift_q=DF:..;DL:..;D0:.. on the distribution rows (point, q05..q95) only. Implementation choices: DL = A10's last_reading_slope draws. D0 = production (q, w, phi) and q floor with mu = mu_sd = 0, the same seed, end day and widening, and its own generator. A10's 'zero' variant re-fits (q, w, phi), so it is not used. DF quantiles in the flag equal the logged q rows (max diff 0). A scorer run on the clone's logged runs: 0 logged rows, 0 resolved, verdict insufficient.",
+    "files": [
+     "research/edge/ornn_drift_prospective.py",
+     "research/edge/tests_ornn_drift_prospective.py",
+     "research/edge/supply.py"
+    ]
+   },
+   {
+    "id": "T1b-conformal",
+    "status": "not merged (by decision)",
+    "notes": "supply_conformal.py was rejected by T1b and is not merged. The interval result is documented in SUPPLY.md section 3: lifted to nominal coverage but lost on the proper score, pooled gain -0.0013 to -0.0017, t -2.2 to -2.8 by release month. W0 and the undercovered flags stay."
+   },
+   {
+    "id": "T4-S2-and-selloff-state",
+    "status": "done",
+    "notes": "Merged presstail.py and its tests. pressure.s2_inputs computes the selloff state with the pm live VIX and builds the pool only in state S. pressure.tail_challengers applies the challengers after A10's dedup_venues, on copies of the rows, and swaps them in only on success. s2_selloff_boot=<p> goes on spy touch_le_K_by_D rows in state S. selloff_state:on(<day>)/off goes on every spy and c9 row. Replay of 2026-12-11 pm: state on (last 2026-12-10, ratio 1.133). S2 for rungs 650..700: 0.1511/0.2109/0.3036/0.4259/0.5926/0.7544 (T4's values).",
+    "files": [
+     "research/edge/presstail.py",
+     "research/edge/tests_presstail.py",
+     "research/edge/pressure.py"
+    ]
+   },
+   {
+    "id": "T4-R2",
+    "status": "done",
+    "notes": "A10 never writes `other` on ust2y_par rows (checked in code and in the replay: all 23 rows' A10 other is NaN), so R2 goes in `other` with other_name rw63_pathboot_challenger. Pool: par_series('2 Yr') from 1990, cut at FIT_END. Replay: touch_ge_5.06 h1/h5/h21 0.004864/0.048481/0.273448 and 5.00 by 12-31 0.262626, all equal to T4's.",
+    "files": [
+     "research/edge/pressure.py"
+    ]
+   },
+   {
+    "id": "identity-and-replays",
+    "status": "done",
+    "notes": "Offline replays of the 2026-12-11 pm inputs, A10 vs A11, network blocked, same seeds. Re-run after the rebase on 38869dc. Supply: every value column identical on the same KCS cache. The replay reproduces all 360 logged supply rows exactly, including T1b's 148 TSMC/ODM/capex rows. Pressure: model, market, gap, S0 and detail identical. K1 SPY close<=701.18 is 0.2168/0.5465/0.7516, the logged 0.217/0.546/0.752. Results are in research/edge/results/a11/supply_pressure.json.",
+    "files": [
+     "research/edge/results/a11/supply_pressure.json"
+    ]
+   },
+   {
+    "id": "validation-file",
+    "status": "done",
+    "notes": "supply_validation.json was rebuilt offline with A11 code on the backfilled cache, so test_validation_file and the manifest's validation_code_matches hold. Every entry is identical to A10's except engine, code hash, build time and the korea section. New korea values: semis_d10 53 errors, cov90 0.73 on 48 checks; semis_d20 56 errors, cov90 0.80; total 11 errors.",
+    "files": [
+     "research/edge/results/supply_validation.json"
+    ]
+   },
+   {
+    "id": "A10-test-pins",
+    "status": "done",
+    "notes": "Engines moved to pressure-1.3 and edge-supply-1.2. Updated A10's engine pins in tests_a10_integration.test_engine_versions and tests_a10_models.test_pressure_compute_offline. The pre-A10 `other` identity in tests_a10_models now excludes the R2 rows and asserts that their pre-A10 other was empty.",
+    "files": [
+     "research/edge/tests_a10_integration.py",
+     "research/edge/tests_a10_models.py"
+    ]
+   },
+   {
+    "id": "docs",
+    "status": "done",
+    "notes": "SUPPLY.md: flags table; GPU drift prospective rule; Korea history extension and effect, parser fix, validation, rejected candidates; TSMC P-ODM; section 3 interval-rule result; limitations. PRESSURE.md: model table cells and new section 9 (S2, R2, selloff_state, with S2's 4 losing years of 16 and R2's 4 losing years of 10 and its worse seen-2026 result; rejected S1, S2-close, R1). README.md: only the other/other_name row and supply/pressure flag rows. PREREG_P.md and EVENTS.md untouched.",
+    "files": [
+     "research/edge/SUPPLY.md",
+     "research/edge/PRESSURE.md",
+     "research/edge/README.md"
+    ]
+   },
+   {
+    "id": "amendment-draft",
+    "status": "done",
+    "notes": "10 numbered points. Point 10 records what was tested and rejected in T1a, T1b and T4.",
+    "files": [
+     "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/a11/supply-pressure/A11_draft_part2.txt"
+    ]
+   }
+  ],
+  "tests_run": [
+   "tests_a11_supply_pressure (new; network blocked): 10/10 pass on A11; on A10 04aaa93 and 38869dc, 9 fail and the 1 regression guard (older-layout total) passes",
+   "tests_kcs_attach: 6/6 pass",
+   "tests_kcs_refresh_patch: 1/1 pass (patched path, not skipped)",
+   "tests_supply_tsmc_odm: 3/3 pass",
+   "tests_ornn_drift_prospective: 4/4 pass",
+   "tests_presstail: 5/5 pass",
+   "tests_supply: pass (test_validation_file passes after the rebuilt supply_validation.json, sha 6e4d076fbd)",
+   "tests_pressure: pass (re-run after the atomic hook)",
+   "tests_scorex: pass",
+   "tests_edge: pass",
+   "tests_snapshot: pass",
+   "tests_a10_integration: 7/7 pass after the engine pin update (its promotion test uses synthetic data only)",
+   "tests_a10_models: pass after the engine pin update and the R2 exclusion in the pre-A10 'other' identity",
+   "Scorer: research.edge.ornn_drift_prospective --score on the clone's logged runs: 0 logged rows, 0 resolved GPU-months, verdict insufficient (zero resolved rows)",
+   "Offline replays (network blocked): supply A10 vs A11 on the same KCS cache, A11 on the backfilled cache, and pressure A10 vs A11 on the 2026-12-11 pm inputs; re-run on base 38869dc after the rebase"
+  ],
+  "identity_checks": [
+   "Supply, same KCS cache, A10 38869dc vs A11: 441 rows, same keys. Only model_version (441 rows) and flags (56 rows: 48 supply_gpu + 8 supply_tsmc) differ. model, market, gap, exit_day and horizon are bit-identical. In every row A10's flag tokens are a subsequence of A11's. The only new tokens are odm_shift, odm_shift_p and drift_q.",
+   "Supply, A10 vs A11 on the backfilled cache: model differs only on the 24 supply_korea rows (the data path). Korea rows from A10 and A11 code on the same cache are bit-identical.",
+   "Supply replay vs the logged 2026-12-11_pm.supply.csv: 148/148 TSMC/ODM/capex, 184/184 GPU and 28/28 Korea rows match with max abs diff 0, for A10 and for A11 on the same cache (repeats T1b's 148-row check).",
+   "drift_q DF quantiles equal the logged q05..q95 rows exactly (8 GPU-month rows).",
+   "Pressure 2026-12-11 pm replay, A10 vs A11 run at the same time: 89 rows, same keys. Only model_version (89), other/other_name (23 ust2y_par touch_ge rows, A10 other all NaN) and flags (9 spy + 3 c9 rows) differ. A10's flags are a prefix of A11's; the added tokens are only selloff_state:on(2026-12-10) and s2_selloff_boot. model, market, gap, S0 and detail are identical.",
+   "Pressure: K1 spy close_le_701.18 is 0.21678/0.54646/0.75162 at h1/h5/h21, the logged 0.217/0.546/0.752. S2 and R2 equal T4's check_impl values.",
+   "KCS table, same cache, A10 vs A11 code: only 4 cells change (the 2022-02 and 2022-06 d10 total and total_yoy).",
+   "supply_validation.json: every entry except the korea section and metadata is identical to A10's."
+  ],
+  "discrepancies": [
+   "R2 was applied to 23 rows in the full pressure replay against 25 in T4's check. The replay uses the cached 2026-12-10 am markets snapshot, because the pm snapshot (markets/2026-12-11_pm.json) is not in the pre-outcome copy and copying it is not allowed. So the 5.06 by-12-31 rung (T4: 0.180) is not in the replay's ladder; all R2 values present match T4.",
+   "The pressure replay's market column comes from that 2026-12-10 snapshot, not the logged pm quotes. The identity is between trees fed the same inputs.",
+   "Two replays run after 00:00 UTC lost the SPY Q values (market/rnfhs) in both trees, likely a date-keyed cache, while the 23:5x runs had them. A10 and A11 run at the same time still differ only in the expected columns.",
+   "The challengers are applied after A10's dedup_venues, so only surviving rows get R2/S2. T4's diff, written on pre-A10 code, applied them before dedup.",
+   "D0 is not A10's 'zero' drift_sens variant: that variant re-fits (q,w,phi) given mu=0, while T1b's rule requires the same (q,w,phi) fit. D0 is a separate simulation with production parameters, mu=mu_sd=0, the same seed and its own generator.",
+   "Backfill: the .meta.json of 20250623_10143214 has no board row. backfill() takes it from the cache's list.json, which gives 124 rows; kcs_backfill alone gives 123 and a no_board_row warning.",
+   "Engine bumps (pressure-1.3, edge-supply-1.2) change model_version on every row and broke A10's pinned engine assertions. Those were updated in tests_a10_integration.py and tests_a10_models.py, so the integrator should keep these edits if the other builder touches those files.",
+   "tests_a10_integration prints n_resolved 1 inside its synthetic promotion test (temporary synthetic files). No scorer run over logged outcomes resolved any row."
+  ],
+  "merge_steps": [
+   "1. Merge branch a11-supply-pressure (commit 1672545, on A10 38869dc). data/raw is gitignored, so the Korea history is loaded separately, before the first record run (Mon 2026-12-14 06:35 ET).",
+   "2. Optional backup, from /home/user/fear-signal: tar -C data/raw/edge/supply -czf data/raw/edge/kcs_pre_a11.tgz kcs kcs_table.json kcs_table.json.meta.json",
+   "3. Backfill straight from T1a's fetch folder. Only <tag>.hwp/.hwpx files and their .meta.json are used; the 2 PDFs are ignored. Files are installed into data/raw/edge/supply/kcs/hwp|hwpx/, texts into data/raw/edge/supply/kcs/txt/, and kcs_table.json is rebuilt: cd /home/user/fear-signal && PYTHONPATH=src:. /home/user/.venv-edge/bin/python -m research.edge.kcs_attach --backfill /tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/improve/T1a-korea/fetch/kcs/files --json data/raw/edge/kcs_backfill_a11.json",
+   "4. Expected printout, with production's cache as of 2026-12-11 (526 txt files): rows_before {partial 60, prelim 34, final 25, final_yoy 57}, rows_after {partial 124, prelim 34, final 53, final_yoy 78}, texts {written 92, kept_existing_text 4}, files {copied 90, kept_existing_file 6}, and no WARN lines. If a newer KCS release was cached first, partial can be higher by those prints. Existing texts and files are never overwritten, and re-running is a no-op.",
+   "5. Verify: PYTHONPATH=src:. /home/user/.venv-edge/bin/python -c \"from research.edge import supply as S; print({k: len(v) for k, v in S.kcs_table().items()})\"",
+   "6. The committed research/edge/results/supply_validation.json was built with A11 code on the backfilled cache. If supply.py changes during integration, rebuild it after step 3 with PYTHONPATH=src:. /home/user/.venv-edge/bin/python -m research.edge.supply --validate --origin 2026-12-11, then run python -m research.edge.tests_supply.",
+   "7. olefile 0.47 is already installed in /home/user/.venv-edge. There is no edge requirements file to update.",
+   "8. Run the suites: research.edge.tests_a11_supply_pressure, tests_kcs_attach, tests_kcs_refresh_patch, tests_supply_tsmc_odm, tests_ornn_drift_prospective, tests_presstail, tests_supply, tests_pressure, tests_a10_integration, tests_a10_models.",
+   "9. The integrator appends the draft points (A11_draft_part2.txt) to PREREG_P.md. After the 2027-01..06 months resolve, run the Ornn rule's read with python -m research.edge.ornn_drift_prospective --score."
+  ],
+  "today_effect": "Prospective from the first run after the merge; logged runs are unchanged. Numbers are from the offline replay of the 2026-12-11 pm inputs. Korea (data path) is the only change to model values. Semis Dec-2026: point unchanged at 71,960. The 90% interval goes from 60,871-91,067 to 63,118-87,883. P(>62,977) goes from 0.916 to 0.952, P(>=70,000) from 0.699 to 0.715 and P(YoY>+264.9%) from 0.438 to 0.369. The rows now carry undercovered_cov90=0.73. Total: point unchanged at 135,440. The 90% interval goes from 107,697-180,536 to 109,584-178,389 and P(YoY>+100.2%) from 0.505 to 0.513. The parser fix has no effect. New flags only: TSMC Dec odm_shift=+0.0051 (P(Dec>Nov) 0.985 and P(YoY>Nov's) 0.998 under the shift, model 0.98/0.98), and drift_q on the 8 Ornn GPU-month distributions (e.g. H100 Dec q50 DF 3.01 / DL 2.95 / D0 2.96). Pressure: selloff_state:on(2026-12-10) on all spy and c9 rows. S2 on the SPY Dec-low ladder for rungs 650..700 is 0.151/0.211/0.304/0.426/0.593/0.754, against the B1 bridge's 0.073/0.142/0.250/0.402/0.597/0.820. R2 in `other` of the 2y touch rows: 5.06 at h1/h5/h21 is 0.005/0.048/0.273 (rw63 0.003/0.049/0.325) and 5.00 by 12-31 is 0.263 (rw63 0.307). No production pressure value changes.",
+  "open_issues": [
+   "The KCS backfill must run in production's data/raw at merge time, from the scratchpad folder .../improve/T1a-korea/fetch/kcs/files. A scratchpad cleanup would remove it, so copy it to durable storage if the merge is delayed. Until the backfill runs, Korea rows use the 16-error pool, and the committed validation file's korea section describes the extended cache.",
+   "The full-pipeline pressure replay could not use the logged pm markets snapshot (copying it is not allowed). R2 on the 5.06 by-12-31 rung is reproduced only by T4's own check on the logged rows.",
+   "Total exports still rest on 10-11 errors: T1a did not fetch the monthly preliminary releases for 2022-09..2025-04, so KW and R were nearly untested.",
+   "The repository has no edge-venv requirements file. olefile is documented in SUPPLY.md only.",
+   "A10's test files (tests_a10_integration.py, tests_a10_models.py) carry small A11 edits: the engine pins and the R2 exclusion. Watch for conflicts if the other builder edits them.",
+   "The verifiers' verdicts on T1a, T1b and T4 are pending. Any refuted item can be dropped independently: kcs_attach and the backfill; the parser fix (_kcs_period_total_older); tsmc_odm_challenger_flags; ornn_d0_paths/ornn_drift_q; and the s2_inputs/r2_inputs/tail_challengers hooks in pressure."
+  ]
+ },
+ "gov-events": {
+  "key": "gov-events",
+  "clone": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/a11/gov-events/repo",
+  "branch": "a11-gov-events",
+  "commit": "264e4b3548d80f102ae2abdf0f2040d3fd7011db",
+  "base_commit": "38869dcbf7b5347e8bbc31473cf643bf7028510c",
+  "patch": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/a11/gov-events.patch",
+  "items": [
+   {
+    "id": "T0-earlystop",
+    "status": "done",
+    "notes": "Added research/edge/earlystop.py, based on T0's reference with the A11_earlystop.md text taking precedence (see discrepancies). It covers: ordinary days by the section-10 selloff test (VIX >= 1.25 x the mean of the 50 prior closes; Cboe, FRED only where Cboe has no date); unit choice (drops: D_pm else D_am; exits: the first run of each ISO week whose ordinary session holds >= 20 eligible rows); a unit counts only when every eligible row is resolved or void at the cutoff; the Newey-West t; c(n,L) by fixed-b Monte Carlo (200,000 draws, rng [20261211,n,L]; exits q 0.97725, drops q 0.995 per E5); no read below 2(L+1) units; reads on or after 2027-06-10 and 2027-12-10, then the rule lapses; recorded reads stand. The information-only statistics are also computed: plain t <= -2, moving-block bootstrap t, and owner and other columns against the market.\nWiring:\n- One call in scoreedge.main: summ['earlystop'] = earlystop.scorer_block(...). An error falls back to block_on_error plus the warning earlystop_error.\n- Section-10 promotion is wrapped in earlystop.unless_retired. A retired section is reported as excluded_A11 and never promoted.\n- A retirement is persisted atomically in outputs/edge/scores/earlystop_state.json (section, read, read date, data_through, statistics, recorded_ny, first_run_affected). Once recorded, the state file is authoritative.\n- live.write_run: retired_for_run(now) blanks model and gap for that section's rows from the next run, flags them retired_A11, and adds earlystop_retired_sections to the manifest.\nOn today's real logged runs (2026-12-10_am and 2026-12-11_pm; network blocked; complete_through pinned to 2026-12-10) both sections are in state waiting with 0 units, the scorer resolves 0 rows, and no state file is written. 2026-12-10 is a selloff day (VIX 26.23, 1.308 x its 50-day mean). 2026-12-11 waits for its VIX close. Both runs hold both sections (112 and 116 eligible).\nRecorded in research/edge/results/a11/earlystop_today.json.",
+    "files": [
+     "research/edge/earlystop.py",
+     "research/edge/tests_earlystop.py",
+     "research/edge/scoreedge.py",
+     "research/edge/live.py",
+     "research/edge/results/a11/earlystop_today.json"
+    ]
+   },
+   {
+    "id": "T2-C3b",
+    "status": "done",
+    "notes": "edge-events-1.6 is prospective from the first run after the merge (2026-12-14 06:35 ET). It adds to events.py: idio_sds (T2's code verbatim: two-factor SPY+SMH rolling-252 residual sds, sdi63 with the 252-session betas), idio_frames, idio_stale_of, add_idio, fit_scale_c3b, apply_scale_c3b, and scale_now for c3b/c1/p0.\nfit_move: C3b is production, with C1's pooled OLS on idiosyncratic sds and (g1,g2) clipped to [0,1]. C1 is fitted as the challenger. P0 is gone.\nmove_rows:\n- When either idio sd is missing or <= 0, it uses the total-sd fallback with the same g1,g2 (never mixed) and the note idio_fallback.\n- If SPY's or SMH's last bar is before t_b, the base session is left out and the flag idio_stale:<factor>:<date> is set.\n- other = C1 (other_name 'C1'), with the same seed and non-event machinery. It is bit-identical to A10's model.\nManifest: reaction_scale_c3b (g's, fit_reactions, fit_idio_fallback, idio_stale, event names on the fallback) and reaction_scale_c1_challenger. MODEL_VERSION and scorex docstring updated.\nEV-M2 fix: added window_logdensity_rb (Rao-Blackwellised window density, exact given the non-event draws), mixture_grid and window_rb_parts. validate() and evalscale_c1 use them, the latter with common random numbers across scales. The ls and PIT come from the same call; forecast rows are unaffected.\nFits on the 2026-12-11_pm inputs: C1 (0.5970, 0.2957); C3b (0.5459, 0.3266); 46 of 2,548 fit reactions fall back.\nDocs: EVENTS.md (header, section 3 items 2 and 4, a C3b evidence and caveats paragraph in section 6, new section 12 'Changes in 1.6') and README.md (events and scores parts only).",
+    "files": [
+     "research/edge/events.py",
+     "research/edge/evalscale_c1.py",
+     "research/edge/scorex.py",
+     "research/edge/tests_a11_events.py",
+     "research/edge/tests_a10_models.py",
+     "research/edge/tests_a10_integration.py",
+     "research/edge/results/a11/events_replay_1211pm.json",
+     "research/edge/EVENTS.md",
+     "research/edge/README.md"
+    ]
+   },
+   {
+    "id": "replay-2026-12-11_pm",
+    "status": "done",
+    "notes": "Offline events replay (no network). It used the run's own bars daily_20261211_pm.parquet, the logged manifest's 117 events (116 reports plus the TGTX prelim), chain expiries and r_f 0.0426. The market side was not rebuilt.\nA10 at the final base 38869dc (loaded from git) versus A11; re-run after the rebase, with results identical to the run against 04aaa93 except a10_commit.\nIdentical columns over 1,638 rows: asof_ny, exit_day, flags, gap, horizon_sessions, maps_to, market, market_method, model_engine, origin, section, unit. other(A11) == model(A10) on every scored move row. E_absR_nonevent_part and nonevent_vol_ann model values are identical.\nModel values differ only on the scale-driven rows: R_q*, E_absR, straddle_move, E_abs_event_day, event_sd_log, event_share_of_logvar.\nNo event is on the fallback; idio_stale is None.\nE|R| and 5-95% range, A10 C1 -> A11 C3b:\n- ORCL 0.1389 (-0.2372..+0.3470) -> 0.1350 (-0.2315..+0.3310)\n- JBL 0.1103 (-0.2015..+0.2577) -> 0.0980 (-0.1813..+0.2238)\n- MU 0.1618 (-0.2781..+0.3930) -> 0.1381 (-0.2466..+0.3245)\nThese equal T2's numbers to 4 decimals, so there is no difference to explain. All 117 events are in the JSON.",
+    "files": [
+     "research/edge/results/a11/events_replay_1211pm.json"
+    ]
+   },
+   {
+    "id": "draft-part1",
+    "status": "done",
+    "notes": "Plain-text amendment draft in PREREG_P.md's terse numbered A-section style. (a) Early-stop points 1-9 from A11_earlystop.md, adjusted for every resolved discrepancy. (b) C3b points 1-5 (model, rule and evidence with every required number and caveat, challenger, EV-M2 validation fix, checks with replay numbers). PREREG_P.md was not edited.",
+    "files": [
+     "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/a11/gov-events/A11_draft_part1.txt"
+    ]
+   },
+   {
+    "id": "rebase",
+    "status": "done",
+    "notes": "The a10 branch was rewritten (04aaa93 is not an ancestor of the new head). Rebased with git rebase --onto 38869dc 04aaa93 and there were no conflicts.\nA10's new edits survive: events.py event_sd_log note ('a normal approximation'); tests_a10_models' note assertion; and every line A10 added to EVENTS.md and README.md (checked mechanically, 0 missing).\nPRE_A11 in tests_a11_events.py is set to 38869dc. All suites were re-run after the rebase. Re-fetched before returning: 38869dc is still the A10 head and HEAD sits on it."
+   }
+  ],
+  "tests_run": [
+   "After the rebase onto 38869dc (nice -n 19, single-threaded BLAS), all exit 0:\n- research.edge.tests_earlystop: 22 passed (53 s)\n- research.edge.tests_a11_events: 6 ok\n- research.edge.tests_a10_models: ok\n- research.edge.tests_a10_integration: 7 passed\n- research.edge.tests_events: ok\n- research.edge.tests_scorex: ok\n- research.edge.tests_a10_live: 10 passed\n- research.edge.tests_edge: ok",
+   "Fails-before check: a detached worktree at A10 38869dc with only the new test files and earlystop.py copied in.\n- tests_a11_events: 0 of 6 pass (no idio_sds, add_idio, idio_stale_of or mixture_grid; KeyError 'c1').\n- tests_earlystop: 20 of 22 pass. The two call-site tests fail: test_scoreedge_main_block_and_section10 (KeyError 'earlystop') and test_write_run_blanks_retired_section (KeyError 'earlystop_retired_sections').\n- Without earlystop.py every early-stop test fails at import.\nThe worktree was removed afterwards.",
+   "Offline events replay of 2026-12-11_pm, A10 38869dc versus A11 (scratch replay_events_1211pm.py): identity holds and the T2 numbers match. Written to results/a11/events_replay_1211pm.json.",
+   "Early stop on today's logged runs (scratch replay_earlystop_today.py; network blocked; complete_through pinned to 2026-12-10): 0 scorer rows, 0 resolved, both sections waiting with 0 units. Per-run VIX status checked with scratch check_today_vix.py.",
+   "Critical values match the text: c(40,11; q 0.97725) = 2.9464; c(115,5; q 0.995) = 2.8238; c(230,5; q 0.995) = 2.696.",
+   "apply_retirement(t, []) leaves the logged runs unchanged: 2026-12-10_am (3,838 rows) and 2026-12-11_pm (3,845 rows). retired_for_run returns [] when there is no state file."
+  ],
+  "identity_checks": [
+   "write_run with no state file is byte-identical to A10's write_run (asof_ny excluded) (test_write_run_blanks_retired_section)",
+   "scoreedge.main: summary.json minus the 'earlystop' block equals A10's, and the scored rows are identical (test_scoreedge_main_block_and_section10)",
+   "selloff_flags equals scoreedge.selloff_days exactly (test_selloff_flags_equal_scoreedge)",
+   "C1 challenger objects equal A10's production fit (zown, zpool, zpool_grid, scale) on a synthetic panel (test_fit_move_c3b_and_c1_identity)",
+   "move_rows: other(A11) equals A10's model bit for bit; market, market_method, flags and exit_day equal A10's; E_absR_nonevent_part and nonevent_vol_ann equal A10's (test_move_rows_c3b_other_is_a10_model)",
+   "Real-data replay of 2026-12-11_pm, 1,638 rows, against final base 38869dc: 12 non-scale columns identical on every row; other(A11) == model(A10) on every scored move row; non-event components identical",
+   "With no return panel every reaction falls back and C3b equals C1 (tests_a10_models test_c1_fit_and_application)",
+   "Retiring no sections leaves the real logged run files unchanged (3,838 and 3,845 rows)"
+  ],
+  "discrepancies": [
+   "D1 calendar. The text says 'completed sessions'; the reference used every bar date. Resolution: completed sessions are scoreedge.panel_sessions (NYSE sessions with an official bar), as A10's scorer uses.",
+   "D2 exit-row resolution date. The reference used the days-th calendar session. Resolution, per the text: the days-th official bar of that name after the origin, so a read counts only rows resolved by data_through.",
+   "D3 recorded reads. The reference keep_first_reads stopped after a recorded read 1. Text: a made read stands as recorded and a non-retiring read 1 leads on to read 2. Resolution: section_status takes the recorded reads, never re-decides, reports recomputed_differs, and goes on to read 2.",
+   "D4 exits' 'eligible rows'. The text is ambiguous between rows and names. Resolved by RULE.md and A10's eligible_counts: names with numeric model and market for target, stop and time, one row per name.",
+   "D5 void. A10 uses a bar-based void_cause; the text says not resolved once 5 completed sessions follow exit_day. Resolution: the text. The two coincide in normal operation.",
+   "D6 x3 rows. The reference resolved them on the first session after the origin. Resolution: they resolve on their exit_day, which is A10's x3 exit_day rule.",
+   "D7 persistence. The text says the read is 'committed'. Resolution: written to earlystop_state.json and to summary.json's 'earlystop' block. The git commit itself is operational, outside the code.",
+   "D8 reporting. Added the state field (waiting / read_due / read / retired / lapsed) and headline fields, which the task requires and the text does not list.",
+   "D9 drops. The text says a retired section leaves section 10, but A10's code has no drop promotion test. Resolution: for drops it means blanking plus no P sizing. Exits' promotion becomes excluded_A11.",
+   "D10 scope of blanking. Only the tidy run file (the record) is blanked. The wide diagnostic exits file keeps its columns, which are information.",
+   "D11 'from the next run'. Implemented as every run starting after the scorer's recorded_ny; first_run_affected = next_run_id(recorded_ny), the next scheduled 06:35 or 14:53 slot.",
+   "D12 read timing. The text says 'the first scorer run on or after the date'. Resolution: the read is made only once completed sessions reach data_through (2027-06-09 / 2027-12-09); until then the state is read_due. This avoids reading on incomplete data.",
+   "D13 authority. Once a retirement is recorded in the state file, it is authoritative over any recomputation, so a made read stands.",
+   "D14 time zones. A tz-aware run time is converted to New York local before the comparison with recorded_ny.",
+   "D15 selloff test. earlystop.selloff_flags reproduces scoreedge.selloff_days exactly (tested), so early-stop data and section-10 data never share a run."
+  ],
+  "draft_paths": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/a11/gov-events/A11_draft_part1.txt"
+  ],
+  "merge_steps": [
+   "Apply the patch (or cherry-pick 264e4b3) on A10 38869dc. If A10 moves again, rebase and set PRE_A11 in research/edge/tests_a11_events.py to the new A10 commit (it is the base for the identity loader).",
+   "Append part 1 of the draft (A11_draft_part1.txt) to PREREG_P.md's A11 section.",
+   "README.md: this builder edited only the events and scores parts and the flag rows retired_A11 and idio_stale. Merge with the supply/pressure builder's edits.",
+   "Drop whatever the verifiers refute. T0 and T2 are separable: T0 = earlystop.py + tests_earlystop.py + the scoreedge and live.py hooks; T2 = the events.py, evalscale_c1.py, scorex.py and tests changes + EVENTS.md section 12.",
+   "Re-run tests_earlystop, tests_a11_events, tests_a10_models, tests_a10_integration, tests_events, tests_a10_live, tests_edge and tests_scorex after integration."
+  ],
+  "today_effect": "The early stop has no effect today. Both sections are in state waiting with 0 units. 2026-12-10 is a selloff day, so it never enters. The 2026-12-11 runs wait for that day's VIX close. Nothing can be read before 2027-06-10, and no state file exists, so no run is blanked. C3b takes effect from the first run after the merge (2026-12-14 06:35 ET). On the 2026-12-11_pm inputs it lowers near-dated reaction-day E|R|: ORCL 13.89% -> 13.50%, JBL 11.03% -> 9.80%, MU 16.18% -> 13.81%. Logged runs are unchanged.",
+  "open_issues": [
+   "Disclosure: an earlier dry scorer run in this clone used the live clock (past 16:30 ET). It treated the 14:53 pre-close pressure snapshots as complete and resolved 5 pressure rows from 2026-12-10_am, all with exit_day 2026-12-11: ust30y_tyx close_gt_5.481 and shock_rule, vix_vix3m close_ge_1.10, spy close_le_701.18, c9 fires. I saw only run, section, key, event and exit_day, never y or the scores, and deleted the output. Every later run pins complete_through to 2026-12-10 and shows 0 resolved rows. Nothing in A11 was chosen after it. This also points to a possible A10 scorer issue: pressure rows can resolve from pre-close snapshots when the scorer runs after the close without that day's closing bars. The integrator or verifiers should check it.",
+   "validate() and evalscale_c1.py were not re-run after the EV-M2 fix (too costly on shared cores). Only the synthetic test of window_logdensity_rb and the window_rb_parts check ran. The A10 result files written before the fix are not regenerated.",
+   "validate()'s walk-forward still uses the P0 scale for the window machinery (A10's design). The fix only changes how windows are scored.",
+   "The replay did not rebuild the market side from the 2026-12-11_pm chains. The synthetic test shows the market columns are unchanged, and the scale does not enter them.",
+   "The fallback count 46 of 2,548 is over all fit reactions through FIT_END. T2's 46 of 2,043 is its evaluation set. The two are not the same denominator.",
+   "The 'committed' step for a made early-stop read (git commit of earlystop_state.json and summary.json) is operational and must go into the scorer routine's prompt.",
+   "PREREG_P.md was not edited. The integrator appends A11 from the draft."
+  ]
+ }
+}

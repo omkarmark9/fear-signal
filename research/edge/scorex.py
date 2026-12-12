@@ -21,6 +21,9 @@ Outcomes
 * A row logged after its outcome was published (asof_ny > published_ny) is void. Rows flagged no_score, rows without
   a model value and rows whose outcome is not in the log are not scored.
 
+Every scored record carries resolved_on (Amendment A11): the New York date that resolved it, the exit_day of an
+events.move row (its closing bar) and the New York date of published_ny for a row resolved from the outcome log.
+
 Scores (one record per scored row)
 * binary rows: log score (natural log, probabilities floored at 1e-4) and Brier score, model and market;
 * quantile rows: pinball loss at the row's level, model and market;
@@ -28,7 +31,9 @@ Scores (one record per scored row)
 * coverage per (run, key) of the central 50% and 90% intervals, model and market (market only where both bounds exist).
 * the `other` column (a challenger logged beside the model, e.g. the events reaction-scale challenger; Amendment A10):
   scored like the model wherever it holds a number, informational only; a file without the column, or with no number
-  in it, scores exactly as before (no `other` fields appear).
+  in it, scores exactly as before (no `other` fields appear). The events move rows' challenger is P0 (other_name
+  P0_scale_1.4) in runs of edge-events-1.5 and C1 (other_name C1, A10's production scale) from edge-events-1.6
+  (Amendment A11); the summary's model-minus-other pools whichever challenger a row carries, so read it per engine.
 
 Summary (outputs/edge/scores/summary_events_supply.json): per part and score kind, rows, outcomes and clusters, mean
 scores, and model minus market (positive = model better) with a t statistic over independent clusters (model minus
@@ -177,6 +182,15 @@ def is_void(logged: pd.Timestamp, published: pd.Timestamp) -> bool:
     return pd.notna(logged) and pd.notna(published) and logged > published
 
 
+def ny_date(t) -> str:
+    """resolved_on of a row resolved from the outcome log (A11 D-T0(a)): the New York date of its publication time
+    (blank when the log has none). Rows resolved from closes carry their exit_day."""
+    if t is None or pd.isna(t):
+        return ""
+    t = pd.Timestamp(t)
+    return f"{(t.tz_convert('America/New_York') if t.tzinfo is not None else t):%Y-%m-%d}"
+
+
 def no_score(flags) -> bool:
     return "no_score" in str(flags)
 
@@ -239,7 +253,8 @@ def score_file(fn: Path, by: dict, qty: dict, evt: dict) -> tuple[list, list]:
             published = ex + pd.Timedelta(hours=16)
             if is_void(logged, published):
                 continue
-            base.update(y=R, cluster=report_week(key, ex), published_ny=published, how="closes")
+            base.update(y=R, cluster=report_week(key, ex), published_ny=published, how="closes",
+                        resolved_on=f"{ex:%Y-%m-%d}")
             mq = EV_MOVE_Q.match(event)
             if mq:
                 tau = int(mq["lvl"]) / 100
@@ -266,7 +281,7 @@ def score_file(fn: Path, by: dict, qty: dict, evt: dict) -> tuple[list, list]:
             lm, bm = bin_scores(base["model"], y)
             lk, bk = bin_scores(base["market"], y)
             base.update(kind="binary", y=y, published_ny=pub, how=how, ls_model=lm, br_model=bm, ls_market=lk,
-                        br_market=bk)
+                        br_market=bk, resolved_on=ny_date(pub))
             if oth is not None:
                 base["ls_other"], base["br_other"] = bin_scores(oth, y)
         else:
@@ -277,7 +292,8 @@ def score_file(fn: Path, by: dict, qty: dict, evt: dict) -> tuple[list, list]:
             if is_void(logged, pub):
                 continue
             base.update(kind="quantile", level=tau, y=v, published_ny=pub, how="quantity",
-                        pl_model=pinball(base["model"], v, tau), pl_market=pinball(base["market"], v, tau))
+                        pl_model=pinball(base["model"], v, tau), pl_market=pinball(base["market"], v, tau),
+                        resolved_on=ny_date(pub))
             if oth is not None:
                 base["pl_other"] = pinball(oth, v, tau)
         base["cluster"] = (report_week(key, r.get("exit_day")) if part == "events"

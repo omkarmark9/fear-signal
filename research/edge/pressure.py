@@ -54,12 +54,15 @@ import pandas as pd
 from scipy.stats import norm
 
 from . import pressdata as pdx
+from . import presstail
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "outputs" / "edge" / "runs"
 PDIR = pdx.PDIR
 NY = "America/New_York"
-ENGINE = "pressure-1.2"      # A10: market quote rule, one venue per event, K1-lows challenger, credit exit_day
+ENGINE = "pressure-1.3"      # A11: R2 challenger in `other` of the 2y touch rows, selloff_state flags; no model or
+# market value changes (S2 is not logged: A11, D-T4)
+# (A10, pressure-1.2: market quote rule, one venue per event, K1-lows challenger, credit exit_day)
 FIT_END = pd.Timestamp("2026-11-27")
 HS = (1, 5, 21)
 N_PATHS = 200_000
@@ -196,7 +199,13 @@ def logit_interp(p_lo: float, p_hi: float, k_lo: float, k_hi: float, k: float) -
 
 def spx_panel(max_age_h: float = 6.0) -> pd.DataFrame:
     """S&P 500 constituents' daily closes (the breadth legs of the replica gauge): cached history plus the
-    last 15 days when stale."""
+    last 15 days when stale. attrs: captured_ny and counts_through of the file (A11: the scorer's gauge reads no date
+    after counts_through, since a pm run's refresh holds the session so far).
+
+    A11 (scorer fix): a refresh first drops the rows dated after the counts_through of the file it replaces (rows the
+    previous fetch took before their session's close) and then merges what it downloaded, so a ticker whose download
+    fails loses such a row (missing, never a pre-close value standing as a close). Every row dated on or before the
+    new file's counts_through is then a close. With every ticker downloaded the panel is the same as before."""
     import io
     import requests
     import yfinance as yf
@@ -205,6 +214,7 @@ def spx_panel(max_age_h: float = 6.0) -> pd.DataFrame:
     if d is None:
         raise FileNotFoundError("spx_panel.parquet missing: run `python -m research.edge.pressure --init-spx`")
     if pdx._stale(fn, max_age_h):
+        ct_old = pdx.counts_through(fn)       # A11 (scorer fix): the last session closed when the file was written
         syms = sorted(d["ticker"].unique())
         s0 = (pd.Timestamp.now(tz=NY).normalize() - pd.Timedelta(days=15)).tz_localize(None)
         frames = []
@@ -224,9 +234,13 @@ def spx_panel(max_age_h: float = 6.0) -> pd.DataFrame:
             new["date"] = pd.to_datetime(new["date"]).dt.tz_localize(None).dt.normalize()
             ko = d.set_index(["ticker", "date"]).index
             kn = new.set_index(["ticker", "date"]).index
-            d = pd.concat([d[~ko.isin(kn)], new], ignore_index=True)
+            keep = ~ko.isin(kn)
+            if ct_old is not None:            # A11 (scorer fix): no pre-close row survives a later write
+                keep &= (pd.to_datetime(d["date"]).dt.normalize() <= pd.Timestamp(ct_old)).to_numpy()
+            d = pd.concat([d[keep], new], ignore_index=True)
             d.to_parquet(fn, index=False)
     d["date"] = pd.to_datetime(d["date"])
+    d.attrs.update(pdx.capture_attrs(fn))     # A11 (scorer fix): when the panel was fetched; values unchanged
     return d
 
 
@@ -774,6 +788,52 @@ def _row(base: dict, key: str, event: str, h, model, market=np.nan, other=np.nan
                 market_method=method, flags=flags, detail=detail)
 
 
+def r2_inputs(y2: pd.Series, sig2: float, lag2: int, man: dict) -> dict | None:
+    """A11 (T4 R2): inputs of the rw63 standardized-path bootstrap for the 2y touch rows: every session from 1990-04
+    whose 22-session path ends on or before FIT_END (FRED DGS2 spliced with the Treasury par CSV), scaled by the
+    run's own 63-session RMS sig2 from its own anchor y2[-1] and lag. None (and a manifest flag) on failure."""
+    try:
+        d2l = (pdx.par_series("2 Yr", start="1990-01-01").dropna().diff() * 100).dropna()
+        return {"pool": presstail.rate_path_pool(d2l[d2l.index <= FIT_END], FIT_END), "y0": float(y2.iloc[-1]),
+                "sigma_bp": float(sig2), "lag": int(lag2)}
+    except Exception as ex:
+        man["flags"].append(f"r2_error:{type(ex).__name__}:{str(ex)[:80]}")
+        return None
+
+
+def selloff_inputs(vix_hist: pd.Series, vix_t0, t0: pd.Timestamp, man: dict) -> dict | None:
+    """A11 (T4): the VIX selloff state at t0 for the selloff_state flags of the spy and c9 rows (a pm run counts its
+    live VIX; the official closes Yahoo-filled as the VIX/VIX3M part reads them), on NYSE sessions only, as section
+    10's series (scoreedge.vix_closes) is: the Cboe file's non-session dates (e.g. 2026-11-26) never enter the prior-50
+    mean (A11 fixes after verification, V-CODE-3). S2's SPY path pool is not built: S2 is not logged (A11, D-T4).
+    None (and a manifest flag) on failure."""
+    try:
+        from . import livedata
+        if vix_hist is None or len(vix_hist) == 0:
+            raise ValueError("no VIX history")
+        v = pd.Series(vix_hist, dtype=float).dropna()
+        v.index = pd.DatetimeIndex(v.index).normalize()
+        v = v[np.asarray(livedata._livecal().is_session(v.index), bool)]
+        st = presstail.selloff_state(v, v.index.union(pd.DatetimeIndex([t0])), t0, vix_t0)
+        man["selloff_state"] = st
+        return {"state": st}
+    except Exception as ex:
+        man["flags"].append(f"selloff_state_error:{type(ex).__name__}:{str(ex)[:80]}")
+        return None
+
+
+def tail_challengers(rows: list, rates: dict | None, spy: dict | None, man: dict) -> list:
+    """A11 (T4): presstail.apply_challengers on copies of the row dicts; the copies replace the rows only when it
+    succeeds, so a failure leaves every row as A10 wrote it and a manifest flag (a challenger never blocks the run)."""
+    new = [dict(r) for r in rows]
+    try:
+        man["tail_challengers"] = presstail.apply_challengers(new, rates, spy)
+    except Exception as ex:
+        man["flags"].append(f"tail_challengers_error:{type(ex).__name__}:{str(ex)[:80]}")
+        return rows
+    return new
+
+
 def anchor_window(anchor: pd.Timestamp, t0: pd.Timestamp, H: int) -> tuple[pd.DatetimeIndex, int]:
     """Sessions simulated from an anchor (last observed value) and the index of the first session of the
     forecast window (the session after the run's origin t0)."""
@@ -789,7 +849,8 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
     man = {"engine": ENGINE, "fit_end": f"{FIT_END:%Y-%m-%d}", "lines": LINES, "flags": [], "inputs": {}}
     base = {"run": run_id, "origin": f"{t0:%Y-%m-%d}", "asof_ny": f"{now:%Y-%m-%d %H:%M}",
             "model_version": f"{ENGINE}|rates,oas=rw63fhs|vixratio=ar1garch_fhs(other=kernel)|spy:P=K1(other=B1),Q=rnfhs|"
-                             f"spy_ladder:P=B1_bridge(other=K1_lows)|credit=judgment+copula|market=A6(mid,spread<=0.10,"
+                             f"spy_ladder:P=B1_bridge(other=K1_lows)|ust2y_touch_ge:other=rw63_pathboot(R2)|credit=judgment+copula|"
+                             f"market=A6(mid,spread<=0.10,"
                              f"pm_liq>=500,no_last,no_interp,one_venue)"}
     rows = []
     Hm = max(HS)
@@ -857,6 +918,7 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
                                  method="polymarket_logit_interp", S0=float(y2.iloc[-1]), end=end_mkt,
                                  flags=";".join(x for x in (fl2, "pm_blank:interpolated", f"pm_interp={pm:.4g}") if x),
                                  detail=f"interpolated between {float(lo.K.iloc[0]):.2f} and {float(hi.K.iloc[0]):.2f}; {rr2}"))
+    tail_rates = r2_inputs(y2, sig2, lag2, man)       # A11 (T4): R2 challenger pool through FIT_END
 
     # ---------------- 30-year (^TYX line and rolling rule; par rows for the markets)
     y = pdx.yahoo()
@@ -924,12 +986,14 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
             s_.loc[dday] = float(ys.loc[dday])
     x = np.log(v / v3).dropna()
     x = x[x.index <= t0]
+    vix_hist, vix_t0 = v[v.index <= t0].copy(), None     # A11 (T4): the selloff state's VIX (official, Yahoo-filled)
     if run == "pm":
         try:
             from . import livedata
             ib = livedata.intraday_bar(["^VIX", "^VIX3M"]).set_index("ticker")
             if {"^VIX", "^VIX3M"} <= set(ib.index) and pd.Timestamp(ib.loc["^VIX", "date"]) == t0:
                 x.loc[t0] = math.log(ib.loc["^VIX", "close"] / ib.loc["^VIX3M", "close"])
+                vix_t0 = float(ib.loc["^VIX", "close"])
                 man["flags"].append("vix_intraday_anchor")
         except Exception:
             pass
@@ -1091,6 +1155,9 @@ def compute(t0: pd.Timestamp, run: str, run_id: str, now: pd.Timestamp, n_paths:
         if n_mk and isinstance(mk.get("pm_spy_dec"), list):
             rows += spy_ladder_rows(base, sp, poly_ladder(mk["pm_spy_dec"], "down"), fut, end_mkt, S0)
     rows = dedup_venues(rows)     # A10: one market per event (an event quoted on both venues keeps one row)
+    # A11 (T4): R2 and the selloff_state flags on the rows as written; no model, market or A10 `other` value changes
+    tail_spy = selloff_inputs(vix_hist, vix_t0, t0, man) if sp is not None else None
+    rows = tail_challengers(rows, tail_rates, tail_spy, man)
     df = pd.DataFrame(rows)
     for k in ("c4_on_paths",):
         man["inputs"].pop(k, None)

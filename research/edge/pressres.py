@@ -83,7 +83,11 @@ def complete_through(now: pd.Timestamp | None = None) -> pd.Timestamp:
 
 
 class Series:
-    """Lazily loaded official series, cut at the last completed session."""
+    """Lazily loaded official series, cut at the last completed session. Amendment A11 (scorer fix, every logged
+    run): a cached file's row counts as a session's close only when the file was fetched after that session's close
+    (pressdata.counts_through: the Cboe VIX and VIX3M files and the S&P 500 panel of the gauge, which a pm run
+    refreshes at 14:53 and a scorer run before the cache ages out would otherwise read; the Yahoo history has had the
+    same guard since A9, and the Treasury and FRED files publish official values only)."""
 
     def __init__(self, cutoff: pd.Timestamp):
         self.cut = cutoff
@@ -106,7 +110,8 @@ class Series:
 
     def vix_ratio(self):
         def f():
-            v, v3 = pdx.cboe("VIX"), pdx.cboe("VIX3M")
+            # A11 (scorer fix): a Cboe row fetched before its session's close is not that session's close
+            v, v3 = pdx.capture_cut(pdx.cboe("VIX")), pdx.capture_cut(pdx.cboe("VIX3M"))
             filled = []
             for s_, t in ((v, "^VIX"), (v3, "^VIX3M")):
                 ys = pdx.ywide(pdx.yahoo(), "close")[t].dropna()
@@ -121,7 +126,10 @@ class Series:
     def gauge(self):
         def f():
             from .pressure import gauge_replica, spx_panel
-            return gauge_replica(pdx.yahoo(), spx_panel())["FG"].dropna()
+            spx = spx_panel()
+            ct = spx.attrs.get("counts_through")        # A11 (scorer fix): the panel's sessions closed when fetched
+            G = gauge_replica(pdx.yahoo(), spx)["FG"].dropna()
+            return G[G.index <= pd.Timestamp(ct)] if ct is not None else G
         return self._get("gauge", f)
 
 
@@ -343,9 +351,11 @@ def score_pressure(t: pd.DataFrame, S: Series, void: list | None = None) -> list
             continue
         y, d, fl = res
         end, derived = window_end(r)
+        # A11 (D-T0(a)): the session date that resolved the row: its first hit (y = 1), else its window's end
         rec = {"run": r["run"], "origin": pd.Timestamp(r["origin"]), "key": r["key"], "section": "pressure",
                "event": r["event"], "h": r["horizon_sessions"], "y": y, "first_hit": d,
                "exit_day": f"{end:%Y-%m-%d}" if derived else r["exit_day"],
+               "resolved_on": d if (y == 1 and d) else f"{end:%Y-%m-%d}",
                "flags_resolution": fl, "market_method": r.get("market_method", "")}
         for col in ("model", "market", "other"):
             v = float(r[col]) if col in r and pd.notna(r[col]) else math.nan
