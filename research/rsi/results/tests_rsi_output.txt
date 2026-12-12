@@ -2,7 +2,7 @@ PASS test_bootstrap_null_interval_covers_zero (0.2s)
 PASS test_bootstrap_p_and_t_definitions (0.0s)
 PASS test_bootstrap_recomputes_baseline_in_each_resample (0.0s)
 PASS test_cross_section_breadth_and_x10 (0.0s)
-PASS test_eligibility_and_data_facts_real_data (1.5s)
+PASS test_eligibility_and_data_facts_real_data (1.7s)
 PASS test_ema_matches_pandas_ewm (0.0s)
 PASS test_exit_link_tie_is_stop (0.0s)
 PASS test_holm_known_examples (0.0s)
@@ -27,6 +27,6 @@ PASS test_trade_trailing_includes_confirmation_at_target_close (0.0s)
 PASS test_trade_trailing_never_lowers_the_stop (0.0s)
 PASS test_trade_trailing_onto_newly_confirmed_swing_lows_only (0.0s)
     truncation: 90 (name, t) pairs, 552 entry decisions, 361 live-trade paths
-PASS test_truncation_invariance_real_data (72.1s)
+PASS test_truncation_invariance_real_data (79.6s)
 
 29 passed, 0 failed, 29 total

@@ -1,0 +1,42 @@
+PASS template entry (builder)  [{'entered': True, 'e': 9, 'm': np.float64(18.0), 'a1': 1, 't2': 5, 'H1': np.float64(20.0), 'L2': np.float64(18.5), 'resets': 1, 'last': 9, 'status': 'entered'}]
+PASS template entry (verifier)
+PASS close == H1 is not an entry  [censored]
+PASS close > H1 but < EMA50: no entry
+PASS equal low: no reset and not a higher low  [{'entered': False, 'e': -1, 'm': np.float64(18.0), 'a1': 1, 't2': -1, 'H1': nan, 'L2': nan, 'resets': 1, 'last': 9, 'status': 'censored'}]
+PASS reset after a higher low (builder)  [{'entered': True, 'e': 16, 'm': np.float64(17.8), 'a1': 9, 't2': 13, 'H1': np.float64(19.4), 'L2': np.float64(18.1), 'resets': 2, 'last': 16, 'status': 'entered'}]
+PASS reset after a higher low (verifier)
+PASS new low and close > H1 in one session: reset, no entry
+PASS entry window, first allowed close at s+60  [builder 60 verifier 60 status entered]
+PASS entry window, first allowed close at s+61  [builder None verifier None status no_entry_60]
+PASS gap down through the stop: fill at the open (builder)  [[(10, np.float64(18.0), 1.0, 'stop')] r=-1.316588 exp=[(10, 18.0, 1.0, 'stop')] r=-1.316588]
+PASS gap down through the stop: fill at the open (verifier)  [[(10, np.float64(18.0), 1.0, 'stop')] r=-1.316588]
+PASS intraday stop: fill at the stop (builder)  [[(10, 18.5, 1.0, 'stop')] r=-1.022765 exp=[(10, 18.5, 1.0, 'stop')] r=-1.022765]
+PASS intraday stop: fill at the stop (verifier)  [[(10, 18.5, 1.0, 'stop')] r=-1.022765]
+PASS low == stop is not a stop; data end mark without exit cost (builder)  [[(11, np.float64(18.8), 1.0, 'data_end')] r=-0.835412 exp=[(11, 18.8, 1.0, 'data_end')] r=-0.835412]
+PASS low == stop is not a stop; data end mark without exit cost (verifier)  [[(11, np.float64(18.8), 1.0, 'data_end')] r=-0.835412]
+PASS gap up through the target: half at the open, rest stopped later (builder)  [[(10, np.float64(24.0), 0.5, 'target'), (11, 18.5, 0.5, 'trail_stop')] r=0.593265 exp=[(10, 24.0, 0.5, 'target'), (11, 18.5, 0.5, 'trail_stop')] r=0.593265]
+PASS gap up through the target: half at the open, rest stopped later (verifier)  [[(10, np.float64(24.0), 0.5, 'target'), (11, 18.5, 0.5, 'trail_stop')] r=0.593265]
+PASS high == target (exact float): half at the target (builder)  [[(10, 23.6, 0.5, 'target'), (11, 18.5, 0.5, 'trail_stop')] r=0.475735 exp=[(10, 23.6, 0.5, 'target'), (11, 18.5, 0.5, 'trail_stop')] r=0.475735]
+PASS high == target (exact float): half at the target (verifier)  [[(10, 23.6, 0.5, 'target'), (11, 18.5, 0.5, 'trail_stop')] r=0.475735]
+PASS stop and target in one session: whole position at the stop (builder)  [[(10, 18.5, 1.0, 'stop')] r=-1.022765 exp=[(10, 18.5, 1.0, 'stop')] r=-1.022765]
+PASS stop and target in one session: whole position at the stop (verifier)  [[(10, 18.5, 1.0, 'stop')] r=-1.022765]
+PASS gap above the target then below the stop in one session: stop first (literal) (builder)  [[(10, 18.5, 1.0, 'stop')] r=-1.022765 exp=[(10, 18.5, 1.0, 'stop')] r=-1.022765]
+PASS gap above the target then below the stop in one session: stop first (literal) (verifier)  [[(10, 18.5, 1.0, 'stop')] r=-1.022765]
+PASS trail onto a swing low confirmed after the target (builder)  [[(12, 23.6, 0.5, 'target'), (19, np.float64(21.0), 0.5, 'trail_stop')] r=1.210294 exp=[(12, 23.6, 0.5, 'target'), (19, 21.0, 0.5, 'trail_stop')] r=1.210294]
+PASS trail onto a swing low confirmed after the target (verifier)  [[(12, 23.6, 0.5, 'target'), (19, np.float64(21.0), 0.5, 'trail_stop')] r=1.210294]
+PASS no trail when the candidate pivot is broken before confirmation (builder)  [[(12, 23.6, 0.5, 'target'), (19, np.float64(20.8), 0.5, 'data_end')] r=1.157647 exp=[(12, 23.6, 0.5, 'target'), (19, 20.8, 0.5, 'data_end')] r=1.157647]
+PASS no trail when the candidate pivot is broken before confirmation (verifier)  [[(12, 23.6, 0.5, 'target'), (19, np.float64(20.8), 0.5, 'data_end')] r=1.157647]
+PASS a pivot confirmed before the target is not a trail level (builder)  [[(17, 23.6, 0.5, 'target'), (18, np.float64(19.7), 0.5, 'data_end')] r=0.834118 exp=[(17, 23.6, 0.5, 'target'), (18, 19.7, 0.5, 'data_end')] r=0.834118]
+PASS a pivot confirmed before the target is not a trail level (verifier)  [[(17, 23.6, 0.5, 'target'), (18, np.float64(19.7), 0.5, 'data_end')] r=0.834118]
+PASS trail stop gapped through: fill at the open (builder)  [[(12, 23.6, 0.5, 'target'), (19, np.float64(20.0), 0.5, 'trail_stop')] r=0.916471 exp=[(12, 23.6, 0.5, 'target'), (19, 20.0, 0.5, 'trail_stop')] r=0.916471]
+PASS trail stop gapped through: fill at the open (verifier)  [[(12, 23.6, 0.5, 'target'), (19, np.float64(20.0), 0.5, 'trail_stop')] r=0.916471]
+PASS trail rises onto each newly confirmed higher swing low (21.0 then 21.01)  [[(18, 15, np.float64(21.0)), (24, 21, np.float64(21.01))]]
+PASS max hold: time exit at e+250 (builder)  [[(259, np.float64(20.1), 1.0, 'time')]]
+PASS max hold: time exit at e+250 (verifier)
+PASS stop on the last held session e+250 is taken  [[(259, 18.5, 1.0, 'stop')]]
+PASS stop at e+251 is never reached (time exit first)  [[(259, np.float64(20.1), 1.0, 'time')]]
+PASS target, then the remaining half at the e+250 close  [[(10, 23.6, 0.5, 'target'), (259, np.float64(23.1), 0.5, 'time')]]
+PASS entry on the last session: marked at that close
+PASS randomized differential: 3000 paths, 15000 entry searches, 13702 exit paths  [differences 0]
+
+0 failures

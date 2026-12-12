@@ -109,8 +109,12 @@ AMBIGUITIES = [
     "X10 are universe quantities and are only shown for context.",
     "S5 search: m starts at the low of the signal session s (running minimum 'since s' includes s). Only sessions "
     "after s can reset it (strictly lower low). The first confirmed higher low after the current a1 fixes t2, H1 "
-    "and L2 until a reset; a later higher low does not replace it (its H1 would only be higher, so the first "
-    "close above the first H1 is the first entry under either reading).",
+    "and L2 until a reset; a later higher low does not replace it (the literal reading: RULE.md restarts the "
+    "search only on a new low). The other reading (latest higher low) is not equivalent: a later higher low "
+    "raises H1, which can block the close that cleared the first H1, and moves L2. The independent verification "
+    "found 37 of the 1180 signals change entry session under it (14 lose the entry, 23 enter later, none earlier) "
+    "and 232 more keep the entry session with a different L2; S5 diff_r is then -0.1332 (95% interval -0.2705 to "
+    "-0.0123, p 0.0328), the same conclusion.",
     "S5 window: entry allowed at sessions s+1..s+60. Signals whose 60-session window is cut by the data end "
     "without an entry are counted separately as censored (no trade).",
     "S5 exits: the stop is active from the session after entry. Within a session the stop is checked before the "

@@ -1,0 +1,93 @@
+
+=== NVDA signal 2022-04-27 (session 331); builder exit: stop
+  RSI14 2022-04-26 = 30.7932 (>= 30), 2022-04-27 = 29.7393 (< 30)
+  bottom m = 15.478537 on 2022-05-12; higher low 15.665465 on 2022-05-20 (lows before [np.float64(17.5338), np.float64(16.7682), np.float64(16.6389)], after [np.float64(16.0871), np.float64(15.6903), np.float64(15.9091)]) confirmed 2022-05-25; H1 = max high 2022-05-13..2022-05-19 = 18.266598
+  bottom m = 13.978081 on 2022-07-05; higher low 14.385839 on 2022-07-13 (lows before [np.float64(15.3048), np.float64(14.9557), np.float64(14.7956)], after [np.float64(14.6474), np.float64(15.3605), np.float64(15.9144)]) confirmed 2022-07-18; H1 = max high 2022-07-06..2022-07-12 = 15.949234
+  earlier closes (date, close, EMA50) from t2+3: [('2022-07-18', np.float64(16.0129), np.float64(17.1065)), ('2022-07-19', np.float64(16.899), np.float64(17.0983))] -> none above H1 15.9492 and EMA50
+  ENTRY 2022-07-20 close 17.709543 > H1 15.949234 and > EMA50 17.122295; stop L2 14.385839; R 3.323705; target 24.356952
+  builder: entry 2022-07-20 17.709543, L2 14.385839, target 24.356952
+  2022-09-01: low 13.197378 < stop 14.385839; open 14.131238 -> exit 1.0 at 14.131238 (gapped)
+  R-multiple = (14.117107 - 17.709543 x 1.001) / 3.323705 = -1.0861813551   builder -1.0861813551   MATCH
+  % return = -0.2036494857   builder -0.2036494857   MATCH
+
+=== KEYS signal 2022-02-23 (session 287); builder exit: stop
+  RSI14 2022-02-22 = 32.8653 (>= 30), 2022-02-23 = 28.8567 (< 30)
+  bottom m = 143.679993 on 2022-03-14; higher low 155.070007 on 2022-03-23 (lows before [np.float64(156.145), np.float64(158.185), np.float64(158.65)], after [np.float64(156.81), np.float64(156.84), np.float64(158.81)]) confirmed 2022-03-28; H1 = max high 2022-03-15..2022-03-22 = 162.750000
+  earlier closes (date, close, EMA50) from t2+3: [('2022-03-28', np.float64(160.04), np.float64(163.3533))] -> none above H1 162.7500 and EMA50
+  ENTRY 2022-03-29 close 165.070007 > H1 162.750000 and > EMA50 163.420663; stop L2 155.070007; R 10.000000; target 185.070007
+  builder: entry 2022-03-29 165.070007, L2 155.070007, target 185.070007
+  2022-04-05: low 154.259995 < stop 155.070007; open 159.449997 -> exit 1.0 at 155.070007
+  R-multiple = (154.914937 - 165.070007 x 1.001) / 10.000000 = -1.0320140015   builder -1.0320140015   MATCH
+  % return = -0.0624573195   builder -0.0624573195   MATCH
+
+=== MKSI signal 2025-04-03 (session 1067); builder exit: target+trail_stop
+  RSI14 2025-04-02 = 37.1660 (>= 30), 2025-04-03 = 23.1604 (< 30)
+  bottom m = 54.283139 on 2025-04-04; higher low 58.252421 on 2025-04-21 (lows before [np.float64(65.6961), np.float64(59.9946), np.float64(61.6278)], after [np.float64(60.3806), np.float64(66.6661), np.float64(68.4478)]) confirmed 2025-04-24; H1 = max high 2025-04-07..2025-04-17 = 74.535393
+  earlier closes (date, close, EMA50) from t2+3: [('2025-05-06', np.float64(71.9321), np.float64(78.0383)), ('2025-05-07', np.float64(73.5455), np.float64(77.8621)), ('2025-05-08', np.float64(76.5052), np.float64(77.8089))] -> none above H1 74.5354 and EMA50
+  ENTRY 2025-05-09 close 79.237160 > H1 74.535393 and > EMA50 77.864883; stop L2 58.252421; R 20.984739; target 121.206638
+  builder: entry 2025-05-09 79.237160, L2 58.252421, target 121.206638
+  2025-09-17: high 121.451937 >= target 121.206638; open 117.672723 -> half at 121.206638
+  2025-09-30: swing low 2025-09-25 (118.965613) confirmed -> trail stop 118.965613
+  2025-10-15: swing low 2025-10-10 (120.248550) confirmed -> trail stop 120.248550
+  2025-10-27: swing low 2025-10-22 (130.004876) confirmed -> trail stop 130.004876
+  2025-11-07: swing low 2025-11-04 (136.200815) confirmed -> trail stop 136.200815
+  2025-11-21: low 134.002898 < stop 136.200815; open 137.483751 -> exit 0.5 at 136.200815
+  R-multiple = (128.575023 - 79.237160 x 1.001) / 20.984739 = 2.3473547089   builder 2.3473547089   MATCH
+  % return = 0.6210396309   builder 0.6210396309   MATCH
+
+=== SITM signal 2022-09-01 (session 419); builder exit: time
+  RSI14 2022-08-31 = 31.2523 (>= 30), 2022-09-01 = 28.7037 (< 30)
+  bottom m = 25.823334 on 2022-09-26; higher low 26.179333 on 2022-09-30 (lows before [np.float64(26.1933), np.float64(26.5133), np.float64(26.67)], after [np.float64(26.5133), np.float64(28.515), np.float64(28.8867)]) confirmed 2022-10-05; H1 = max high 2022-09-27..2022-09-29 = 28.866667
+  bottom m = 24.366667 on 2022-10-14; higher low 24.900000 on 2022-10-24 (lows before [np.float64(24.96), np.float64(25.2433), np.float64(25.0)], after [np.float64(26.3), np.float64(27.76), np.float64(29.1783)]) confirmed 2022-10-27; H1 = max high 2022-10-17..2022-10-21 = 26.930000
+  earlier closes (date, close, EMA50) from t2+3: [('2022-11-07', np.float64(30.9533), np.float64(31.6274)), ('2022-11-08', np.float64(31.2067), np.float64(31.6109)), ('2022-11-09', np.float64(29.5767), np.float64(31.5311))] -> none above H1 26.9300 and EMA50
+  ENTRY 2022-11-10 close 35.023335 > H1 26.930000 and > EMA50 31.668093; stop L2 24.900000; R 10.123335; target 55.270004
+  builder: entry 2022-11-10 35.023335, L2 24.900000, target 55.270004
+  time exit 2023-11-09 close 35.576668 (x 1.0)
+  R-multiple = (35.541091 - 35.023335 x 1.001) / 10.123335 = 0.0476852031   builder 0.0476852031   MATCH
+  % return = 0.0137694208   builder 0.0137694208   MATCH
+
+=== PWR signal 2026-10-22 (session 1457); builder exit: data_end
+  RSI14 2026-10-21 = 36.8307 (>= 30), 2026-10-22 = 29.0831 (< 30)
+  bottom m = 502.040009 on 2026-11-05; higher low 539.650024 on 2026-11-25 (lows before [np.float64(548.59), np.float64(589.36), np.float64(573.15)], after [np.float64(569.2), np.float64(588.3), np.float64(608.26)]) confirmed 2026-12-01; H1 = max high 2026-11-06..2026-11-24 = 620.700012
+  earlier closes (date, close, EMA50) from t2+3: [] -> none above H1 620.7000 and EMA50
+  ENTRY 2026-12-01 close 652.429993 > H1 620.700012 and > EMA50 611.135631; stop L2 539.650024; R 112.779968; target 877.989929
+  builder: entry 2026-12-01 652.429993, L2 539.650024, target 877.989929
+  data end 2026-12-09: marked at close 640.309998 (x 1.0), no exit cost
+  R-multiple = (640.309998 - 652.429993 x 1.001) / 112.779968 = -0.1132508309   builder -0.1132508309   MATCH
+  % return = -0.0195571411   builder -0.0195571411   MATCH
+
+=== MOD signal 2026-11-02 (session 1464); builder exit: target+data_end
+  RSI14 2026-10-30 = 30.9234 (>= 30), 2026-11-02 = 28.4556 (< 30)
+  bottom m = 87.839996 on 2026-11-05; higher low 121.620003 on 2026-11-20 (lows before [np.float64(126.11), np.float64(123.76), np.float64(134.41)], after [np.float64(135.25), np.float64(130.61), np.float64(122.71)]) confirmed 2026-11-25; H1 = max high 2026-11-06..2026-11-19 = 146.500000
+  earlier closes (date, close, EMA50) from t2+3: [('2026-11-30', np.float64(143.16), np.float64(146.3114)), ('2026-12-01', np.float64(145.34), np.float64(146.2733)), ('2026-12-02', np.float64(143.07), np.float64(146.1477))] -> none above H1 146.5000 and EMA50
+  ENTRY 2026-12-03 close 148.009995 > H1 146.500000 and > EMA50 146.220700; stop L2 121.620003; R 26.389992; target 200.789978
+  builder: entry 2026-12-03 148.009995, L2 121.620003, target 200.789978
+  2026-12-07: high 209.509995 >= target 200.789978; open 207.759995 -> half at 207.759995
+  2026-12-09: swing low 2026-12-04 (137.380005) confirmed -> trail stop 137.380005
+  data end 2026-12-09: marked at close 251.000000 (x 0.5), no exit cost
+  R-multiple = (229.276117 - 148.009995 x 1.001) / 26.389992 = 3.0738210717   builder 3.0738210717   MATCH
+  % return = 0.5475108350   builder 0.5475108350   MATCH
+
+=== GFS signal 2025-04-04 (session 861); builder exit: target+time
+  RSI14 2025-04-03 = 33.9886 (>= 30), 2025-04-04 = 27.5466 (< 30)
+  bottom m = 29.652765 on 2025-04-08; higher low 30.569142 on 2025-04-16 (lows before [np.float64(32.0981), np.float64(32.9995), np.float64(32.9995)], after [np.float64(31.1369), np.float64(30.609), np.float64(31.0722)]) confirmed 2025-04-22; H1 = max high 2025-04-09..2025-04-15 = 36.376183
+  earlier closes (date, close, EMA50) from t2+3: [('2025-05-07', np.float64(35.151), np.float64(36.0164)), ('2025-05-08', np.float64(35.7985), np.float64(36.0078)), ('2025-05-09', np.float64(36.2367), np.float64(36.0168))] -> none above H1 36.3762 and EMA50
+  ENTRY 2025-05-12 close 38.866337 > H1 36.376183 and > EMA50 36.128537; stop L2 30.569142; R 8.297195; target 55.460727
+  builder: entry 2025-05-12 38.866337, L2 30.569142, target 55.460727
+  2026-04-20: high 59.833441 >= target 55.460727; open 58.209859 -> half at 58.209859
+  2026-04-20: swing low 2026-04-15 (47.183454) confirmed -> trail stop 47.183454
+  2026-05-01: swing low 2026-04-28 (57.701868) confirmed -> trail stop 57.701868
+  time exit 2026-05-11 close 74.694687 (x 0.5)
+  R-multiple = (66.385821 - 38.866337 x 1.001) / 8.297195 = 3.3120370363   builder 3.3120370363   MATCH
+  % return = 0.7063481337   builder 0.7063481337   MATCH
+
+=== INTC signal 2024-08-02 (session 900); builder exit: stop
+  RSI14 2024-08-01 = 33.2784 (>= 30), 2024-08-02 = 17.6225 (< 30)
+  bottom m = 18.840000 on 2024-08-08; higher low 19.510000 on 2024-08-28 (lows before [np.float64(20.26), np.float64(19.95), np.float64(19.84)], after [np.float64(19.75), np.float64(21.0), np.float64(19.99)]) confirmed 2024-09-03; H1 = max high 2024-08-09..2024-08-27 = 21.860001
+  bottom m = 18.510000 on 2024-09-10; higher low 20.350000 on 2024-09-20 (lows before [np.float64(21.24), np.float64(20.72), np.float64(21.03)], after [np.float64(22.03), np.float64(22.29), np.float64(22.73)]) confirmed 2024-09-25; H1 = max high 2024-09-11..2024-09-19 = 22.580000
+  earlier closes (date, close, EMA50) from t2+3: [] -> none above H1 22.5800 and EMA50
+  ENTRY 2024-09-25 close 23.540001 > H1 22.580000 and > EMA50 23.177076; stop L2 20.350000; R 3.190001; target 29.920002
+  builder: entry 2024-09-25 23.540001, L2 20.350000, target 29.920002
+  2024-12-10: low 19.959999 < stop 20.350000; open 20.830000 -> exit 1.0 at 20.350000
+  R-multiple = (20.329650 - 23.540001 x 1.001) / 3.190001 = -1.0137586188   builder -1.0137586188   MATCH
+  % return = -0.1372412808   builder -0.1372412808   MATCH

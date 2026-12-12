@@ -4,7 +4,7 @@
   "spec_sha256": "c06f07bb7d9f954a8b18fdf011968a0744bc8a776c030485cc65d94931fdfa2f",
   "data_file": "daily_2021_20261210.parquet",
   "data_sha256": "2abe07584ecc1bd44e64e05de0456c3840d18cbc41328db36041c3e04e5ce4f9",
-  "code_sha256": "d5331eecc442c7ba920317eaf8f54f99da67562c0712ec21a36b51cb7b65a8bd",
+  "code_sha256": "9ba4701e6174cda28a072f242f715e668007ba9488dc95f8c32e2d4443fd54e4",
   "n_universe": 134,
   "n_universe_loaded": 134,
   "refs": [
@@ -179,7 +179,7 @@
    "trades_s5.csv",
    "s8_reference_signals.csv"
   ],
-  "runtime_s": 4.3608198165893555
+  "runtime_s": 6.066753625869751
  },
  "ambiguities": [
   "Eligibility: 'every indicator below is defined at t' is read to include the beta of section 5 (daily returns over sessions t-251..t need 252 prior sessions). With >= 250 prior sessions alone the first eligible day of a full-history name would be 2021-12-30; with beta it is 2022-01-03, the date RULE.md states, and the per-year list (2022-2026) then covers every eligible day. Effect: 2 sessions per name (size of the other reading: exploratory_scope_checks.eligibility_without_beta_window).",
@@ -197,7 +197,7 @@
   "S3 'variants of section 4' = the four listed secondary variants (O30all, O30 on RSI7, O30 on RSI21, O20), each against all eligible name-days; P40 is S2.",
   "S7 compares target/stop/time shares; differences in shares carry a month-bootstrap interval (descriptive).",
   "S8: SMH, SPY, QQQ use the same indicators, regime and eligibility (with their own sessions); breadth and X10 are universe quantities and are only shown for context.",
-  "S5 search: m starts at the low of the signal session s (running minimum 'since s' includes s). Only sessions after s can reset it (strictly lower low). The first confirmed higher low after the current a1 fixes t2, H1 and L2 until a reset; a later higher low does not replace it (its H1 would only be higher, so the first close above the first H1 is the first entry under either reading).",
+  "S5 search: m starts at the low of the signal session s (running minimum 'since s' includes s). Only sessions after s can reset it (strictly lower low). The first confirmed higher low after the current a1 fixes t2, H1 and L2 until a reset; a later higher low does not replace it (the literal reading: RULE.md restarts the search only on a new low). The other reading (latest higher low) is not equivalent: a later higher low raises H1, which can block the close that cleared the first H1, and moves L2. The independent verification found 37 of the 1180 signals change entry session under it (14 lose the entry, 23 enter later, none earlier) and 232 more keep the entry session with a different L2; S5 diff_r is then -0.1332 (95% interval -0.2705 to -0.0123, p 0.0328), the same conclusion.",
   "S5 window: entry allowed at sessions s+1..s+60. Signals whose 60-session window is cut by the data end without an entry are counted separately as censored (no trade).",
   "S5 exits: the stop is active from the session after entry. Within a session the stop is checked before the target (both touched: the whole position stops). After the target, swing lows confirmed at the close of the target session or later are 'newly confirmed'; the new stop applies from the next session. Stop and trail exits fill at min(open, stop); the target at max(open, target).",
   "S5 costs: 10 bps on every fill (entry x 1.001, exits x 0.999). A position still open at the data end is marked at the last close without an exit cost (a mark is not a fill) and flagged; the 250-session time exit is a fill at that close. R-multiple = net P&L per unit / (entry - L2); % return = net proceeds / (entry x 1.001) - 1.",

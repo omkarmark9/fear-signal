@@ -1,0 +1,84 @@
+81 (name, t) pairs
+HIMX   2023-05-12 i=  593 O30 day              trunc:ok perturb:ok entries=5 live_trades=2
+MDB    2026-03-03 i= 1295 O30 day              trunc:ok perturb:ok entries=17 live_trades=10
+UCTT   2023-09-20 i=  682 O30 day              trunc:ok perturb:ok entries=4 live_trades=2
+INOD   2022-09-14 i=  427 O30 day              trunc:ok perturb:ok entries=5 live_trades=3
+VECO   2024-08-07 i=  903 O30 day              trunc:ok perturb:ok entries=5 live_trades=4
+ACMR   2022-09-26 i=  435 O30 day              trunc:ok perturb:ok entries=6 live_trades=4
+SMR    2024-01-16 i=  471 O30 day              trunc:ok perturb:ok entries=8 live_trades=5
+BABA   2026-10-23 i= 1458 O30 day              trunc:ok perturb:ok entries=16 live_trades=10
+HIMX   2026-11-05 i= 1467 O30 day              trunc:ok perturb:ok entries=12 live_trades=8
+INTC   2022-09-20 i=  431 O30 day              trunc:ok perturb:ok entries=5 live_trades=3
+NTAP   2022-12-16 i=  493 O30 day              trunc:ok perturb:ok entries=3 live_trades=2
+FLEX   2022-01-26 i=  268 O30 day              trunc:ok perturb:ok entries=2 live_trades=1
+S      2025-02-19 i=  913 regime change        trunc:ok perturb:ok entries=6 live_trades=3
+TSLA   2023-08-21 i=  661 regime change        trunc:ok perturb:ok entries=7 live_trades=3
+MRVL   2023-02-03 i=  525 regime change        trunc:ok perturb:ok entries=1 live_trades=0
+AAOI   2023-05-30 i=  604 regime change        trunc:ok perturb:ok entries=8 live_trades=4
+ENTG   2026-10-23 i= 1458 regime change        trunc:ok perturb:ok entries=6 live_trades=5
+SMR    2026-09-08 i= 1134 regime change        trunc:ok perturb:ok entries=11 live_trades=6
+AMBA   2022-11-11 i=  469 regime change        trunc:ok perturb:ok entries=6 live_trades=4
+CEG    2026-09-15 i= 1167 regime change        trunc:ok perturb:ok entries=6 live_trades=5
+ORCL   2024-01-08 i=  757 regime change        trunc:ok perturb:ok entries=4 live_trades=3
+PATH   2023-01-25 i=  444 regime change        trunc:ok perturb:ok entries=7 live_trades=4
+TLN    2024-07-25 i=  287 P40 day              trunc:ok perturb:ok entries=1 live_trades=1
+CRDO   2024-01-05 i=  487 P40 day              trunc:ok perturb:ok entries=5 live_trades=2
+SIMO   2026-10-14 i= 1451 P40 day              trunc:ok perturb:ok entries=10 live_trades=6
+AVGO   2022-04-26 i=  330 P40 day              trunc:ok perturb:ok entries=1 live_trades=1
+VECO   2026-02-03 i= 1276 market-wide day      trunc:ok perturb:ok entries=10 live_trades=6
+NVMI   2025-03-03 i= 1044 market-wide day      trunc:ok perturb:ok entries=5 live_trades=4
+POWL   2022-09-02 i=  420 market-wide day      trunc:ok perturb:ok entries=5 live_trades=4
+ICHR   2022-01-27 i=  269 market-wide day      trunc:ok perturb:ok entries=1 live_trades=1
+ONTO   2022-01-03 i=  252 first eligible day   trunc:ok perturb:ok entries=0 live_trades=0
+MU     2022-01-03 i=  252 first eligible day   trunc:ok perturb:ok entries=1 live_trades=1
+NOW    2022-01-03 i=  252 first eligible day   trunc:ok perturb:ok entries=1 live_trades=1
+PWR    2026-11-03 i= 1465 random eligible      trunc:ok perturb:ok entries=7 live_trades=6
+PATH   2026-02-12 i= 1209 random eligible      trunc:ok perturb:ok entries=14 live_trades=7
+MOD    2023-08-07 i=  651 random eligible      trunc:ok perturb:ok entries=5 live_trades=1
+PLAB   2026-10-22 i= 1457 random eligible      trunc:ok perturb:ok entries=12 live_trades=11
+SIMO   2024-11-12 i=  971 random eligible      trunc:ok perturb:ok entries=9 live_trades=5
+DOCN   2025-01-22 i=  962 random eligible      trunc:ok perturb:ok entries=10 live_trades=7
+AMKR   2022-03-09 i=  297 random eligible      trunc:ok perturb:ok entries=2 live_trades=2
+PLAB   2026-07-08 i= 1382 random eligible      trunc:ok perturb:ok entries=12 live_trades=10
+NVDA   2026-10-05 i= 1444 random eligible      trunc:ok perturb:ok entries=5 live_trades=5
+NTAP   2022-05-27 i=  353 random eligible      trunc:ok perturb:ok entries=1 live_trades=1
+HPE    2026-07-17 i= 1389 S-check flip         trunc:ok perturb:ok entries=11 live_trades=11
+NOW    2025-04-28 i= 1083 S-check flip         trunc:ok perturb:ok entries=7 live_trades=7
+AMBA   2022-09-19 i=  430 S-check flip         trunc:ok perturb:ok entries=4 live_trades=1
+FIX    2022-03-31 i=  313 S-check flip         trunc:ok perturb:ok entries=1 live_trades=1
+PLTR   2022-06-01 i=  355 S-check flip         trunc:ok perturb:ok entries=6 live_trades=4
+BABA   2022-11-15 i=  471 entry day            trunc:ok perturb:ok entries=8 live_trades=4
+BABA   2022-11-14 i=  470 day before entry     trunc:ok perturb:ok entries=8 live_trades=2
+CRNC   2026-04-16 i= 1326 entry day            trunc:ok perturb:ok entries=21 live_trades=10
+CRNC   2026-04-15 i= 1325 day before entry     trunc:ok perturb:ok entries=21 live_trades=6
+INOD   2022-10-20 i=  453 entry day            trunc:ok perturb:ok entries=5 live_trades=5
+INOD   2022-10-19 i=  452 day before entry     trunc:ok perturb:ok entries=5 live_trades=3
+ZS     2026-05-07 i= 1341 entry day            trunc:ok perturb:ok entries=15 live_trades=8
+ZS     2026-05-06 i= 1340 day before entry     trunc:ok perturb:ok entries=15 live_trades=6
+NOW    2026-03-06 i= 1298 entry day            trunc:ok perturb:ok entries=12 live_trades=11
+NOW    2026-03-05 i= 1297 day before entry     trunc:ok perturb:ok entries=12 live_trades=8
+AI     2024-09-26 i=  938 entry day            trunc:ok perturb:ok entries=12 live_trades=8
+AI     2024-09-25 i=  937 day before entry     trunc:ok perturb:ok entries=12 live_trades=6
+SDGR   2023-11-15 i=  722 entry day            trunc:ok perturb:ok entries=11 live_trades=8
+SDGR   2023-11-14 i=  721 day before entry     trunc:ok perturb:ok entries=11 live_trades=6
+SNOW   2023-01-26 i=  519 entry day            trunc:ok perturb:ok entries=6 live_trades=5
+SNOW   2023-01-25 i=  518 day before entry     trunc:ok perturb:ok entries=6 live_trades=4
+FORM   2025-11-12 i= 1221 trail-update day     trunc:ok perturb:ok entries=8 live_trades=6
+GTLB   2023-06-08 i=  414 trail-update day     trunc:ok perturb:ok entries=6 live_trades=4
+AMZN   2025-11-12 i= 1221 trail-update day     trunc:ok perturb:ok entries=8 live_trades=7
+FIX    2025-05-28 i= 1104 trail-update day     trunc:ok perturb:ok entries=5 live_trades=5
+NOW    2023-05-30 i=  604 trail-update day     trunc:ok perturb:ok entries=4 live_trades=4
+BE     2024-05-22 i=  851 target day           trunc:ok perturb:ok entries=11 live_trades=10
+ORCL   2025-06-12 i= 1115 target day           trunc:ok perturb:ok entries=6 live_trades=5
+MKSI   2023-02-01 i=  523 target day           trunc:ok perturb:ok entries=6 live_trades=5
+CRNC   2024-11-21 i=  978 target day           trunc:ok perturb:ok entries=15 live_trades=5
+NVDA   2023-02-21 i=  536 stop-exit day        trunc:ok perturb:ok entries=4 live_trades=4
+HPE    2026-02-19 i= 1287 stop-exit day        trunc:ok perturb:ok entries=11 live_trades=11
+NTAP   2026-08-31 i= 1420 stop-exit day        trunc:ok perturb:ok entries=8 live_trades=8
+SMTC   2023-10-19 i=  703 stop-exit day        trunc:ok perturb:ok entries=7 live_trades=4
+CAMT   2026-11-24 i= 1480 last eligible day    trunc:ok perturb:ok entries=6 live_trades=4
+CAMT   2026-12-09 i= 1490 last session         trunc:ok perturb:ok entries=6 live_trades=4
+S      2026-11-24 i= 1357 last eligible day    trunc:ok perturb:ok entries=8 live_trades=5
+S      2026-12-09 i= 1367 last session         trunc:ok perturb:ok entries=8 live_trades=5
+
+pairs 81, failures 0, entry decisions checked 1206, live-trade paths 786, 171s

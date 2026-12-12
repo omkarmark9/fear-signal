@@ -1,0 +1,5 @@
+mismatch counts vs builder trades_s5.csv over 1180 signals: {"status": 0, "entry": 0, "state": 0, "fills": 0, "r": 0, "pct": 0, "hold": 0, "flags": 0}
+trades: 794 | status counts builder: {'entered': 794, 'no_entry_60': 254, 'censored': 132}
+max |matched_mean_r mine - builder|: 0.0
+max |matched_mean_pct mine - builder|: 0.0
+my S5 summary: {"n_trades": 794, "win_rate": 0.4596977329974811, "mean_r": 0.47368824821710437, "median_r": -1.00677001570047, "mean_pct_return": 0.07578889152226943, "mean_holding_sessions": 54.86272040302267, "share_target_hit": 0.4521410579345088, "share_gapped_stop": 0.16876574307304787, "mean_dist_from_bottom": 0.2994505345299777, "n_open_at_data_end": 14, "matched_mean_r": 0.6176680237423144, "matched_mean_pct_return": 0.09733843898525345}

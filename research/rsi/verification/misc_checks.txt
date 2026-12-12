@@ -1,0 +1,4 @@
+O30 rows: 1180 max abs diff vs builder: {'beta': 0.0, 'X10_beta': 0.0, 'X10_SMH': 0.0, 'MAE10': 0.0} D10 mismatches: 0
+exit-link T == S ties among eligible days: 2 counted as stop: 2
+O30 on index 250/251: [('PATH', '2022-04-18', 250, 29.450728454046, np.float64(-1.0), np.float64(0.0))]
+names whose first eligible day (index 252) is after 2022-01-03: 29
