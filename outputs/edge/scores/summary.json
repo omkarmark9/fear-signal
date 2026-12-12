@@ -1,10 +1,340 @@
 {
  "as_of": "2026-12-10",
  "n_run_files": 2,
- "n_resolved": 0,
+ "n_resolved": 7,
+ "react_inside_window": {
+  "rule": "an exit forecast whose window (origin, exit_day] holds the reaction session of a report the confirmed calendar records (Robinhood snapshots, verified or reported; never prices); scored as logged, shown with and without in the promotion tracker",
+  "n": 0,
+  "rows": []
+ },
+ "pressure:c9:fires:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.45305841379853545,
+   "other": -0.4792478254706536
+  },
+  "brier": {
+   "model": 0.132728333761,
+   "other": 0.14497132400100002
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:spy:close_le_701.18:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.4666811547818066,
+   "other": -0.49387018311657715
+  },
+  "brier": {
+   "model": 0.13906932639999997,
+   "other": 0.15189726759999997
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:ust2y_par:c4_on:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.0003450595261914574
+  },
+  "brier": {
+   "model": 1.1902499999999998e-07
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:ust2y_par:touch_ge_5.06:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.0003450595261914574
+  },
+  "brier": {
+   "model": 1.1902499999999998e-07
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:ust30y_tyx:close_gt_5.481:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.0014510522673146947
+  },
+  "brier": {
+   "model": 2.1024999999999998e-06
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:ust30y_tyx:shock_rule:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.0014510522673146947
+  },
+  "brier": {
+   "model": 2.1024999999999998e-06
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:vix_vix3m:close_ge_1.10:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.027705271092222237,
+   "other": -0.027434816497108962
+  },
+  "brier": {
+   "model": 0.0007466556249999999,
+   "other": 0.00073234643161
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "vix_source": {
+  "primary": "cboe_VIX (pressdata.cboe)",
+  "fill": "fred_VIXCLS (pressdata.fred)",
+  "cutoff": "2026-12-11",
+  "cboe_VIX": {
+   "last": "2026-12-11"
+  },
+  "fred_VIXCLS": {
+   "last": "2026-12-10"
+  },
+  "non_session_dates_dropped": 29,
+  "fred_filled": {
+   "n": 1,
+   "last": [
+    "1999-12-31"
+   ]
+  },
+  "used_through": "2026-12-11",
+  "n_sessions": 9308,
+  "stale": false
+ },
+ "earlystop": {
+  "rule": "A11: retire a section iff mean(d_u) < 0 and Newey-West t <= -c(n, L) at a read, c at the 97.725% (exits) or 99.5% (drops, E5) quantile; reads use data through 2027-06-09 and (if not retired) 2027-12-09; ordinary days only; it never adopts, promotes or sizes",
+  "vix_last": "2026-12-11",
+  "now": "2026-12-11",
+  "exit": {
+   "state": "waiting",
+   "read_dates": [
+    "2027-06-10",
+    "2027-12-10"
+   ],
+   "data_through_by_read": [
+    "2027-06-09",
+    "2027-12-09"
+   ],
+   "basis": "no read made: counts only (A11 point 5)",
+   "n_units": 0,
+   "n_units_pending": 1,
+   "n_units_all_void": 0,
+   "n_void_rows": 0,
+   "lag": null,
+   "q": 0.97725,
+   "min_units": null,
+   "n_units_chosen": 1,
+   "retired": false,
+   "retired_at": null,
+   "reads": [],
+   "progress": {
+    "data_through": "2026-12-10",
+    "n_units": 0,
+    "n_units_pending": 1,
+    "n_units_all_void": 0,
+    "n_void_rows": 0,
+    "q": 0.97725,
+    "lag": null,
+    "min_units": null,
+    "note": "counts only: this block shows no statistic before a read is made (A11 point 5; A10's all-days comparison stays in summary.json)"
+   },
+   "lapsed": false
+  },
+  "drop": {
+   "state": "waiting",
+   "read_dates": [
+    "2027-06-10",
+    "2027-12-10"
+   ],
+   "data_through_by_read": [
+    "2027-06-09",
+    "2027-12-09"
+   ],
+   "basis": "no read made: counts only (A11 point 5)",
+   "n_units": 0,
+   "n_units_pending": 1,
+   "n_units_all_void": 0,
+   "n_void_rows": 0,
+   "lag": 5,
+   "q": 0.995,
+   "min_units": 12,
+   "n_units_chosen": 1,
+   "retired": false,
+   "retired_at": null,
+   "reads": [],
+   "progress": {
+    "data_through": "2026-12-10",
+    "n_units": 0,
+    "n_units_pending": 1,
+    "n_units_all_void": 0,
+    "n_void_rows": 0,
+    "q": 0.995,
+    "lag": 5,
+    "min_units": 12,
+    "note": "counts only: this block shows no statistic before a read is made (A11 point 5; A10's all-days comparison stays in summary.json)"
+   },
+   "lapsed": false
+  }
+ },
+ "eligible_forecasts": {
+  "2026-12-10_am:exit": 112,
+  "2026-12-10_am:pressure": 54,
+  "2026-12-11_pm:exit": 116,
+  "2026-12-11_pm:pressure": 54
+ },
  "promotion": {
+  "episodes": [],
+  "pending": [
+   {
+    "episode": "2026-12-10",
+    "source": "next_morning_am",
+    "run": "2026-12-10_am",
+    "n_eligible": 112,
+    "n_resolved": 0,
+    "n_void": 0
+   }
+  ],
+  "no_forecast": [],
   "n_resolved": 0,
+  "rule": ">= 12 episodes, mean > 0, t >= 2.0, and t >= 2 without the most influential episode",
+  "promoted": false,
+  "without_react_inside": {
+   "n_episodes": 0,
+   "n_names_marked": 0
+  }
+ },
+ "promotion_pressure_informational": {
+  "episodes": [],
+  "pending": [
+   {
+    "episode": "2026-12-10",
+    "source": "next_morning_am",
+    "run": "2026-12-10_am",
+    "n_eligible": 54,
+    "n_resolved": 0,
+    "n_void": 0
+   }
+  ],
+  "no_forecast": [],
+  "n_resolved": 0,
+  "rule": ">= 12 episodes, mean > 0, t >= 2.0, and t >= 2 without the most influential episode",
   "promoted": false
+ },
+ "pressure_market_clean": {
+  "rule": "A10 quote rule re-applied to the logged book (two-sided, spread <= 0.10, no interpolated value, one venue per event); liquidity unknown before A10; logged rows are scored as logged",
+  "runs": {
+   "2026-12-10_am": {
+    "n_with_market": 54,
+    "n_clean": 33,
+    "n_blank_by_reason": {
+     "interpolated": 1,
+     "one_sided": 11,
+     "wide_book": 6
+    },
+    "n_duplicate_venue_dropped": 3,
+    "n_unchecked_no_book": 1,
+    "n_liquidity_unknown": 18,
+    "n_rate_ladder_rows": 47,
+    "mean_gap_all": 0.06567487962962962,
+    "mean_gap_clean": 0.03741351515151514
+   },
+   "2026-12-11_pm": {
+    "n_with_market": 54,
+    "n_clean": 34,
+    "n_blank_by_reason": {
+     "interpolated": 1,
+     "one_sided": 12,
+     "wide_book": 4
+    },
+    "n_duplicate_venue_dropped": 3,
+    "n_unchecked_no_book": 1,
+    "n_liquidity_unknown": 18,
+    "n_rate_ladder_rows": 47,
+    "mean_gap_all": 0.08098282592592593,
+    "mean_gap_clean": 0.06023682058823529
+   }
+  },
+  "promotion_informational": {
+   "episodes": [],
+   "pending": [
+    {
+     "episode": "2026-12-10",
+     "source": "next_morning_am",
+     "run": "2026-12-10_am",
+     "n_eligible": 33,
+     "n_resolved": 0,
+     "n_void": 0
+    }
+   ],
+   "no_forecast": [],
+   "n_resolved": 0,
+   "rule": ">= 12 episodes, mean > 0, t >= 2.0, and t >= 2 without the most influential episode",
+   "promoted": false
+  }
+ },
+ "void": {
+  "rule": "bar-resolved rows: no official bar on the resolving day once 5 completed sessions follow it, or none on the origin once 5 follow the origin; pressure event-log rows: an event published before the row was logged (rows logged from A10 on by pressure-1.2 or later)",
+  "n": 0,
+  "rows": []
+ },
+ "warnings": [],
+ "call_rows_informational": {
+  "module": "research.edge.callres",
+  "scored_for_promotion": false,
+  "n_call_rows": 36,
+  "archive_dir": "/home/user/fear-signal/data/raw/edge/chains",
+  "asof": "2026-12-10",
+  "n_forecasts": 4,
+  "by_status": {
+   "void_pre_A10": 4
+  },
+  "n_resolved_rows": 0,
+  "rows_file": "rows_call_informational.csv"
  },
  "events_supply": {
   "n_scored": 0

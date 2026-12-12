@@ -1,0 +1,8 @@
+run,origin,key,section,event,h,y,first_hit,exit_day,resolved_on,flags_resolution,market_method,model,ls_model,br_model,market,ls_market,br_market,other,ls_other,br_other,react_inside_window
+2026-12-10_am,2026-12-10,ust2y_par,pressure,touch_ge_5.06,1,0,,2026-12-11,2026-12-11,,none,0.000345,-0.00034506,1.19025e-07,,,,,,,
+2026-12-10_am,2026-12-10,ust2y_par,pressure,c4_on,1,0,,2026-12-11,2026-12-11,,none,0.000345,-0.00034506,1.19025e-07,,,,,,,
+2026-12-10_am,2026-12-10,ust30y_tyx,pressure,close_gt_5.481,1,0,,2026-12-11,2026-12-11,,none,0.00145,-0.00145105,2.1025e-06,,,,,,,
+2026-12-10_am,2026-12-10,ust30y_tyx,pressure,shock_rule,1,0,,2026-12-11,2026-12-11,,none,0.00145,-0.00145105,2.1025e-06,,,,,,,
+2026-12-10_am,2026-12-10,vix_vix3m,pressure,close_ge_1.10,1,0,,2026-12-11,2026-12-11,,none,0.027325,-0.0277053,0.000746656,,,,0.0270619,-0.0274348,0.000732346,
+2026-12-10_am,2026-12-10,spy,pressure,close_le_701.18,1,0,,2026-12-11,2026-12-11,,none,0.37292,-0.466681,0.139069,,,,0.38974,-0.49387,0.151897,
+2026-12-10_am,2026-12-10,c9,pressure,fires,1,0,,2026-12-11,2026-12-11,resolved_by_replica,none,0.364319,-0.453058,0.132728,,,,0.380751,-0.479248,0.144971,
