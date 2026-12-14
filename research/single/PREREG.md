@@ -329,3 +329,5 @@ A report dated on a non-session counts at the first session after it. Symbols ab
 Robinhood fallback of Amendment 2. The volume rule's accuracy is measured on the reports whose timing is known from
 rules 1 and 2, and reported beside the results. Every use of earnings dates in the tier-1 scripts (the P8 earnings
 flag, P1's earnings-in-window split, P5 and P6) uses these reaction sessions.
+
+Correction to the header of Amendment 5: it was committed at 22:57 UTC (commit cb10f9b), not about 23:08 UTC.
