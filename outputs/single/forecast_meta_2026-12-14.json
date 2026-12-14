@@ -1,0 +1,39 @@
+{
+ "model_version": "ant-p1.0",
+ "made_at_utc": "2026-12-14T23:38:29Z",
+ "data_asof": "2026-12-14 16:00 ET close (S0 123.21)",
+ "P": {
+  "dynamics": "GJR-t daily variance, Kou gap jumps, overnight/intraday split, Brownian-bridge high/low",
+  "fit": "IPO panel (primary+secondary tiers) 2022-01-03..2026-11-27, 77 names",
+  "level": "per-path seasoned vol drawn from the panel regression of realized vol in sessions 18-60: median 0.762, true-vol sd 0.209",
+  "state": "Yang-Zhang 10-session range vol 1.031 (state ratio 1.832; close-to-close GJR ratio 0.858 reported)",
+  "drift": "6% a year expected return plus event overlays ov1-2027-02-24 (total log shift to 2027-03-19 -0.0455)",
+  "paths": 40000
+ },
+ "Q": {
+  "terminal": "SVI smile on the Dec 14 close option chain, Breeden-Litzenberger probability",
+  "paths": "Q-base paths (model dynamics, carry drift) tilted to reprice the Dec 14 close chain, with martingale and fair-exit constraints",
+  "qbase_vol_multiplier": 0.8935645588935154,
+  "weights": {
+   "n_options_forwards": 322,
+   "n_martingale": 50,
+   "n_exit": 10,
+   "success": false,
+   "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+   "ess": 0.18042511469513695,
+   "max_abs_miss_eps": {
+    "opt": 0.5833689560083014,
+    "fwd": 0.5667198730342891,
+    "mart": 4.090609619055913,
+    "exit": 1.1390984095944745
+   },
+   "share_within_eps": {
+    "opt": 1.0,
+    "fwd": 1.0,
+    "mart": 0.64,
+    "exit": 0.7
+   }
+  }
+ },
+ "earnings_assumption": "first report after the close of 2027-02-23 (tentative; date not announced), reaction session 2027-02-24"
+}
