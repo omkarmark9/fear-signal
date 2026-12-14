@@ -1,0 +1,20 @@
+{
+ "target_session": "2026-12-07",
+ "outcome": "calm_within_5",
+ "source": "robinhood",
+ "target_bars": {
+  "bars": "robinhood",
+  "robinhood_final_through": "2026-12-11"
+ },
+ "scored_at_utc": "2026-12-14T11:16:18Z",
+ "realized": true,
+ "p": 0.72,
+ "brier": 0.07840000000000001,
+ "window": [
+  "2026-12-07",
+  "2026-12-08",
+  "2026-12-09",
+  "2026-12-10",
+  "2026-12-11"
+ ]
+}
