@@ -331,3 +331,22 @@ rules 1 and 2, and reported beside the results. Every use of earnings dates in t
 flag, P1's earnings-in-window split, P5 and P6) uses these reaction sessions.
 
 Correction to the header of Amendment 5: it was committed at 22:57 UTC (commit cb10f9b), not about 23:08 UTC.
+
+## Amendment 6 (2026-12-14, written at the time of the commit that adds it; tier-2 plan for moves of 10% or more)
+
+The tier-1 results for P8 and P9 are known (P8 pooled: no reversal; its pre-registered down-move companion shows a
+rebound). Because that companion was seen, everything below is tier 2 under section 3 and can be at most
+*promising*. Nothing in this list has been computed yet.
+
+1. Event types: non-earnings down moves and non-earnings up moves (P8 sample), earnings down and up moves (P9 sample).
+2. Windows: [1, b] for b in {1, 3, 5, 10, 20}, entry at the day-0 close (the move is a close-to-close return, so
+   the signal is known only at the close; the next-open entry is reported beside it as the conservative fill).
+3. Filters, one at a time and none: calm or volatile (VIX at day 0 below 20, or 20 and above); market-wide or
+   single-name (QQQ's day-0 return at or below -2%, or above); liquidity (the name's 20-session average dollar
+   volume to day -1 in the top fifth of all events of its type, or at least $1B a day, the ANT-like bucket);
+   size (|day-0 return| from 10% to 15%, or above 15%).
+4. For every cell: leave-one-year-out means (2022, ..., 2026), episode t (Amendment 1, item 5), and across the whole
+   grid Romano-Wolf StepM, the deflated Sharpe ratio with the grid's number of trials, and the probability of
+   backtest overfitting from combinatorially symmetric cross-validation on calendar months.
+5. The tradable versions use the backtest fills of section 4 (5 bp a side for stocks, the measured all-in costs for
+   2x funds) and report calm and volatile results separately.
