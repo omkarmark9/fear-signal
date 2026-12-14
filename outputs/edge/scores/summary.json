@@ -1,11 +1,40 @@
 {
- "as_of": "2026-12-10",
- "n_run_files": 2,
- "n_resolved": 7,
+ "as_of": "2026-12-11",
+ "n_run_files": 3,
+ "n_resolved": 145,
  "react_inside_window": {
   "rule": "an exit forecast whose window (origin, exit_day] holds the reaction session of a report the confirmed calendar records (Robinhood snapshots, verified or reported; never prices); scored as logged, shown with and without in the promotion tracker",
   "n": 0,
   "rows": []
+ },
+ "drop:x3_next_session": {
+  "n": 135,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.02996765065568905,
+   "market": -0.0288786651500321,
+   "other": -0.03886259623750187
+  },
+  "brier": {
+   "model": 0.001279000148148148,
+   "market": 0.001084871574340526,
+   "other": 0.001538765395522388
+  },
+  "model_minus_market_logscore": {
+   "n": 112,
+   "n_origins": 1,
+   "mean": -0.0010099121467192136,
+   "se": NaN,
+   "t": NaN
+  },
+  "model_minus_market_brier_neg": {
+   "n": 112,
+   "n_origins": 1,
+   "mean": -0.00017347538994518834,
+   "se": NaN,
+   "t": NaN
+  },
+  "label": "Q approximate (section 9)"
  },
  "pressure:c9:fires:h1": {
   "n": 1,
@@ -17,6 +46,54 @@
   "brier": {
    "model": 0.132728333761,
    "other": 0.14497132400100002
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:credit:ev1_coreweave_loan:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.0020020026706730793
+  },
+  "brier": {
+   "model": 4e-06
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:credit:ev2_oracle_two_junk:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.0010005003335835344
+  },
+  "brier": {
+   "model": 1e-06
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:credit:ev4_new_gate:h1": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.015113637810048184
+  },
+  "brier": {
+   "model": 0.000225
   },
   "model_minus_market_logscore": {
    "n": 0
@@ -149,7 +226,7 @@
  "earlystop": {
   "rule": "A11: retire a section iff mean(d_u) < 0 and Newey-West t <= -c(n, L) at a read, c at the 97.725% (exits) or 99.5% (drops, E5) quantile; reads use data through 2027-06-09 and (if not retired) 2027-12-09; ordinary days only; it never adopts, promotes or sizes",
   "vix_last": "2026-12-11",
-  "now": "2026-12-11",
+  "now": "2026-12-14",
   "exit": {
    "state": "waiting",
    "read_dates": [
@@ -173,7 +250,7 @@
    "retired_at": null,
    "reads": [],
    "progress": {
-    "data_through": "2026-12-10",
+    "data_through": "2026-12-11",
     "n_units": 0,
     "n_units_pending": 1,
     "n_units_all_void": 0,
@@ -208,7 +285,7 @@
    "retired_at": null,
    "reads": [],
    "progress": {
-    "data_through": "2026-12-10",
+    "data_through": "2026-12-11",
     "n_units": 0,
     "n_units_pending": 1,
     "n_units_all_void": 0,
@@ -224,6 +301,8 @@
  "eligible_forecasts": {
   "2026-12-10_am:exit": 112,
   "2026-12-10_am:pressure": 54,
+  "2026-12-11_am:exit": 108,
+  "2026-12-11_am:pressure": 34,
   "2026-12-11_pm:exit": 116,
   "2026-12-11_pm:pressure": 54
  },
@@ -283,6 +362,17 @@
     "mean_gap_all": 0.06567487962962962,
     "mean_gap_clean": 0.03741351515151514
    },
+   "2026-12-11_am": {
+    "n_with_market": 34,
+    "n_clean": 34,
+    "n_blank_by_reason": {},
+    "n_duplicate_venue_dropped": 0,
+    "n_unchecked_no_book": 0,
+    "n_liquidity_unknown": 0,
+    "n_rate_ladder_rows": 23,
+    "mean_gap_all": 0.05042732352941176,
+    "mean_gap_clean": 0.05042732352941177
+   },
    "2026-12-11_pm": {
     "n_with_market": 54,
     "n_clean": 34,
@@ -326,11 +416,12 @@
  "call_rows_informational": {
   "module": "research.edge.callres",
   "scored_for_promotion": false,
-  "n_call_rows": 36,
+  "n_call_rows": 54,
   "archive_dir": "/home/user/fear-signal/data/raw/edge/chains",
-  "asof": "2026-12-10",
-  "n_forecasts": 4,
+  "asof": "2026-12-11",
+  "n_forecasts": 6,
   "by_status": {
+   "pending": 2,
    "void_pre_A10": 4
   },
   "n_resolved_rows": 0,

@@ -1,0 +1,4018 @@
+{
+ "run": "2026-12-11_am.events",
+ "origin": "2026-12-11",
+ "run_kind": "am",
+ "base_session": "2026-12-11",
+ "origin_convention": "origin_is_base_session",
+ "window_end": "2027-02-19",
+ "asof_ny": "2026-12-14 06:59",
+ "engine": "edge-events-1.6",
+ "model_version": "events-1.6|move=mix(k0=60,z=r/sdi252^g1(sdi63/sdi252)^g2,idio=SPY+SMH)+boot(gjr,comp)|other=C1(z=r/sd252^g1(sd63/sd252)^g2)|Q=SVI(lee1.9,bfly-pen,in-quotes,live-2sided,close-basis)|beat=BB-EB(rh-centred)|mu=t(lnG/C)+gm-reg+2part,realtime-widened|tgtx=2part",
+ "fit_end": "2026-11-27",
+ "code": {
+  "git_head": "5ee72d41bcdfc398c1236e07a3b21edc918ca0dd",
+  "edge_dirty": false,
+  "edge_py_sha256": "d15710c32075214c0c4fb6f36b9c892df1cd10b4ec8d5aa323c71d548d582789"
+ },
+ "inputs": {
+  "bars": "data/raw/edge/yahoo_live/daily_20261211_am.parquet",
+  "bars_is_origin_file": true,
+  "bars_last_close_by_date": {
+   "2026-12-11": 117
+  },
+  "stale_event_names": {},
+  "calendar": {
+   "nasdaq_file": "nasdaq_20261214T115414Z_from20261116.csv",
+   "robinhood_files": 10,
+   "robinhood_window": [
+    "2026-12-11",
+    "2026-12-25"
+   ]
+  },
+  "cache_dir": "data/raw/edge/events/2026-12-11_am",
+  "cache": {
+   "max_age_h": 8.0,
+   "reused": [
+    "polymarket.json",
+    "consensus.json",
+    "kalshi.json",
+    "whisper.json"
+   ],
+   "expired_refetched": [],
+   "owner": "/home/user/fear-signal/outputs/edge/runs/2026-12-11_am.events.csv",
+   "owner_changed": false,
+   "base_session_changed": false,
+   "refresh": false
+  },
+  "chains_archive": "2026-12-11_close",
+  "r_f_DTB3": 0.0426,
+  "rh_eps_estimates_latest_snapshot": {
+   "ORCL": 1.82,
+   "JBL": 3.95,
+   "MU": 38.2
+  },
+  "fetched": {
+   "polymarket": "2026-12-14T11:54:17Z",
+   "consensus": "2026-12-14T11:54:25Z",
+   "kalshi": "2026-12-14T11:54:48Z",
+   "whisper": "2026-12-14T11:54:51Z"
+  }
+ },
+ "samples": {
+  "reaction_events_fit": 2564,
+  "pool_events": 2548,
+  "beta_vol_elasticity": 0.2840486285019405,
+  "reaction_scale_c3b": {
+   "kind": "c3b",
+   "g1": 0.545920773326546,
+   "g2": 0.3266257958948051,
+   "fit_reactions": 2548,
+   "fit_idio_fallback": 46,
+   "factors": [
+    "SPY",
+    "SMH"
+   ],
+   "idio_stale": null,
+   "event_names_idio_fallback": []
+  },
+  "reaction_scale_c1_challenger": {
+   "kind": "c1",
+   "g1": 0.5970085602122992,
+   "g2": 0.29568570141156547
+  },
+  "gjr_persistence": 0.9851230876767916,
+  "untimed_reports_dropped": 0,
+  "eb": {
+   "kappa": 3.043311856490986,
+   "tau2": 0.281107699516664,
+   "k0": 7.2687865184918525,
+   "Q": 480.84795091216387,
+   "names": 134,
+   "Lbar": -0.4073394644816758
+  },
+  "weights_per_event_name": {
+   "ORCL": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "JBL": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "MU": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "AEHR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "APLD": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "TGTX": {
+    "n": 16,
+    "w": 0.21052631578947367,
+    "ess": 76,
+    "w_dl": null
+   },
+   "TSM": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "STX": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "APH": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ASML": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "CLS": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "GEV": {
+    "n": 10,
+    "w": 0.14285714285714285,
+    "ess": 70,
+    "w_dl": 0.579079484785555
+   },
+   "GLW": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "IBM": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "LRCX": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "META": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "MSFT": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "NOW": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "TSLA": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "INTC": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "MBLY": {
+    "n": 16,
+    "w": 0.21052631578947367,
+    "ess": 76,
+    "w_dl": 0.6876164335980606
+   },
+   "NVT": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "AMKR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "DT": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "FN": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ICHR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "PLTR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "RMBS": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "TER": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ALAB": {
+    "n": 10,
+    "w": 0.14285714285714285,
+    "ess": 70,
+    "w_dl": 0.579079484785555
+   },
+   "AMD": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "DDOG": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ENTG": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ETN": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "LITE": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "LSCC": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "NET": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "POWL": {
+    "n": 21,
+    "w": 0.25925925925925924,
+    "ess": 81,
+    "w_dl": 0.7428688170347525
+   },
+   "SIMO": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "SMCI": {
+    "n": 23,
+    "w": 0.27710843373493976,
+    "ess": 83,
+    "w_dl": 0.7598586744119659
+   },
+   "UPST": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "APP": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ARM": {
+    "n": 12,
+    "w": 0.16666666666666666,
+    "ess": 72,
+    "w_dl": 0.6227688489092892
+   },
+   "AUR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "COHR": {
+    "n": 21,
+    "w": 0.25925925925925924,
+    "ess": 81,
+    "w_dl": 0.7428688170347525
+   },
+   "CRNC": {
+    "n": 19,
+    "w": 0.24050632911392406,
+    "ess": 79,
+    "w_dl": 0.7232918805223452
+   },
+   "CSCO": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "EQIX": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "FLEX": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "FORM": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "GFS": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "GOOGL": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "KLIC": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "MOD": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "QCOM": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "SITM": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "SYM": {
+    "n": 17,
+    "w": 0.22077922077922077,
+    "ess": 77,
+    "w_dl": 0.7004882583250166
+   },
+   "TSEM": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "VRT": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "AAPL": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "AMAT": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "AMZN": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ANET": {
+    "n": 23,
+    "w": 0.27710843373493976,
+    "ess": 83,
+    "w_dl": 0.7598586744119659
+   },
+   "ASX": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "BE": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "DLR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "HIMX": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "KLAC": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "MPWR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "MTSI": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "NBIS": {
+    "n": 8,
+    "w": 0.11764705882352941,
+    "ess": 68,
+    "w_dl": 0.5239447149458335
+   },
+   "NVMI": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "PDFS": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "SNDK": {
+    "n": 7,
+    "w": 0.1044776119402985,
+    "ess": 67,
+    "w_dl": 0.4905813112368205
+   },
+   "WDC": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "CDNS": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "CEVA": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "MKSI": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "PANW": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "CAMT": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "FIX": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ONTO": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "PWR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "KEYS": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "UCTT": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "CEG": {
+    "n": 18,
+    "w": 0.23076923076923078,
+    "ess": 78,
+    "w_dl": 0.7123412905810689
+   },
+   "DOCN": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "NRG": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "NVTS": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "TEM": {
+    "n": 9,
+    "w": 0.13043478260869565,
+    "ess": 69,
+    "w_dl": 0.5532065953272044
+   },
+   "WDAY": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "AI": {
+    "n": 21,
+    "w": 0.25925925925925924,
+    "ess": 81,
+    "w_dl": 0.7428688170347525
+   },
+   "CRM": {
+    "n": 19,
+    "w": 0.24050632911392406,
+    "ess": 79,
+    "w_dl": 0.7232918805223452
+   },
+   "NVDA": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "PLAB": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "RXRX": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "SDGR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "SNOW": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "SNPS": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "STRL": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "VECO": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "AAOI": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ACMR": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "AMBA": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "BIDU": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "CRWV": {
+    "n": 6,
+    "w": 0.09090909090909091,
+    "ess": 66,
+    "w_dl": 0.45218905222705835
+   },
+   "DELL": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "EME": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ESTC": {
+    "n": 21,
+    "w": 0.25925925925925924,
+    "ess": 81,
+    "w_dl": 0.7428688170347525
+   },
+   "INOD": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "INTU": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "NTAP": {
+    "n": 19,
+    "w": 0.24050632911392406,
+    "ess": 79,
+    "w_dl": 0.7232918805223452
+   },
+   "SMR": {
+    "n": 18,
+    "w": 0.23076923076923078,
+    "ess": 78,
+    "w_dl": 0.7123412905810689
+   },
+   "SOUN": {
+    "n": 18,
+    "w": 0.23076923076923078,
+    "ess": 78,
+    "w_dl": 0.7123412905810689
+   },
+   "TLN": {
+    "n": 10,
+    "w": 0.14285714285714285,
+    "ess": 70,
+    "w_dl": 0.579079484785555
+   },
+   "VST": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   },
+   "ZS": {
+    "n": 20,
+    "w": 0.25,
+    "ess": 80,
+    "w_dl": 0.7334393111493007
+   }
+  },
+  "k0_live": 60,
+  "eps_history_reports_fit": 2474,
+  "eps_bb_alpha_beta": [
+   3.4625743165904783,
+   0.7194937487588517
+  ],
+  "eps_beat_rate_universe": 0.8346806790622474,
+  "rev_prior": [
+   7.837855157047934,
+   2.162144842952066
+  ],
+  "guide_inflation": {
+   "lr": {
+    "infl": 1.25,
+    "n_realtime": 7,
+    "cov90_unwidened": 0.714,
+    "cov90_widened": 0.857
+   },
+   "rev2p": {
+    "infl": 1.25,
+    "n_realtime": 11,
+    "cov90_unwidened": 0.818,
+    "cov90_widened": 0.909
+   },
+   "gm": {
+    "infl": 1.5,
+    "n_realtime": 10,
+    "cov90_unwidened": 0.7,
+    "cov90_widened": 0.9
+   }
+  },
+  "nonevent_pool_days": 154469
+ },
+ "events": [
+  {
+   "key": "ORCL:2026-12-14",
+   "kind": "earnings",
+   "report": "2026-12-14",
+   "timing": "pm",
+   "source": "robinhood",
+   "flags": "",
+   "reaction": "2026-12-15",
+   "expiry": "2026-12-18",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 89,
+    "iv_rmse": 0.0378,
+    "z_rms": 0.88,
+    "g_min": 0.3039,
+    "wing_slope_max": 0.07,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0032,
+    "Q_above_highest_strike": 0.0002,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "JBL:2026-12-16",
+   "kind": "earnings",
+   "report": "2026-12-16",
+   "timing": "am",
+   "source": "robinhood",
+   "flags": "",
+   "reaction": "2026-12-16",
+   "expiry": "2026-12-18",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 33,
+    "iv_rmse": 0.0318,
+    "z_rms": 0.59,
+    "g_min": -0.0004,
+    "wing_slope_max": 1.235,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0001,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "MU:2026-12-17",
+   "kind": "earnings",
+   "report": "2026-12-17",
+   "timing": "pm",
+   "source": "robinhood",
+   "flags": "",
+   "reaction": "2026-12-18",
+   "expiry": "2026-12-18",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 208,
+    "iv_rmse": 0.0136,
+    "z_rms": 0.791,
+    "g_min": 0.0981,
+    "wing_slope_max": 0.616,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "AEHR:2026-12-31",
+   "kind": "earnings",
+   "report": "2026-12-31",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-01-08",
+   "expiry": "2027-01-08",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 34,
+    "iv_rmse": 0.0702,
+    "z_rms": 0.171,
+    "g_min": 0.7095,
+    "wing_slope_max": 0.09,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1258,
+    "Q_above_highest_strike": 0.0498,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "APLD:2027-01-06",
+   "kind": "earnings",
+   "report": "2027-01-06",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-07",
+   "expiry": "2027-01-08",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 22,
+    "iv_rmse": 0.0722,
+    "z_rms": 0.341,
+    "g_min": 0.1353,
+    "wing_slope_max": 0.288,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1719,
+    "Q_above_highest_strike": 0.0036,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "TGTX:2027-01-12",
+   "kind": "prelim",
+   "report": "2027-01-12",
+   "timing": "pm",
+   "source": "tgtx_jpm_pattern",
+   "flags": "date_estimated;jpm_week_pattern",
+   "reaction": "2027-01-13",
+   "expiry": "2027-01-15",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 8,
+    "iv_rmse": 0.0755,
+    "z_rms": 0.27,
+    "g_min": 0.1164,
+    "wing_slope_max": 0.219,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0493,
+    "Q_above_highest_strike": 0.1067,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:95"
+    ]
+   }
+  },
+  {
+   "key": "TSM:2027-01-21",
+   "kind": "earnings",
+   "report": "2027-01-21",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-22",
+   "expiry": "2027-01-22",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 55,
+    "iv_rmse": 0.0052,
+    "z_rms": 0.204,
+    "g_min": 0.4677,
+    "wing_slope_max": 0.248,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0235,
+    "Q_above_highest_strike": 0.0029,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "STX:2027-01-26",
+   "kind": "earnings",
+   "report": "2027-01-26",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-27",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 10,
+    "iv_rmse": 0.007,
+    "z_rms": 0.065,
+    "g_min": 0.9849,
+    "wing_slope_max": 0.014,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.4202,
+    "Q_above_highest_strike": 0.2616,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,25,75,95"
+    ]
+   }
+  },
+  {
+   "key": "APH:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 4,
+    "iv_rmse": 0.0072,
+    "z_rms": 0.137,
+    "g_min": 0.8328,
+    "wing_slope_max": 0.042,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2522,
+    "Q_above_highest_strike": 0.1345,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "smile_poor",
+     "chain_not_two_sided:puts2_calls2_fwd_rate",
+     "q_outside_quotes:05,25,95"
+    ]
+   }
+  },
+  {
+   "key": "ASML:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 5,
+    "iv_rmse": 0.0004,
+    "z_rms": 0.01,
+    "g_min": 1.1057,
+    "wing_slope_max": 1.756,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.3382,
+    "Q_above_highest_strike": 0.3991,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts3_calls2_fwd_rate",
+     "rn_cdf_rearranged",
+     "rn_tail_mass",
+     "q_outside_quotes:05,25,75,95"
+    ]
+   }
+  },
+  {
+   "key": "CLS:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 8,
+    "iv_rmse": 0.0018,
+    "z_rms": 0.012,
+    "g_min": 0.8731,
+    "wing_slope_max": 0.202,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2151,
+    "Q_above_highest_strike": 0.1534,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts3_calls5_fwd_rate",
+     "q_outside_quotes:05,95"
+    ]
+   }
+  },
+  {
+   "key": "GEV:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 13,
+    "iv_rmse": 0.0027,
+    "z_rms": 0.077,
+    "g_min": 0.9815,
+    "wing_slope_max": 0.031,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.4779,
+    "Q_above_highest_strike": 0.2038,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,25,95"
+    ]
+   }
+  },
+  {
+   "key": "GLW:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 11,
+    "iv_rmse": 0.0194,
+    "z_rms": 0.148,
+    "g_min": 0.8594,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2464,
+    "Q_above_highest_strike": 0.0,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts3_calls6_fwd_rate",
+     "rn_cdf_rearranged",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "IBM:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 14,
+    "iv_rmse": 0.0078,
+    "z_rms": 0.101,
+    "g_min": 0.7729,
+    "wing_slope_max": 0.108,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1313,
+    "Q_above_highest_strike": 0.0579,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,95"
+    ]
+   }
+  },
+  {
+   "key": "LRCX:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 16,
+    "iv_rmse": 0.0073,
+    "z_rms": 0.127,
+    "g_min": 0.7995,
+    "wing_slope_max": 0.061,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1669,
+    "Q_above_highest_strike": 0.059,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts7_calls6_fwd_rate",
+     "q_outside_quotes:05,95"
+    ]
+   }
+  },
+  {
+   "key": "META:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 13,
+    "iv_rmse": 0.006,
+    "z_rms": 0.148,
+    "g_min": 0.9092,
+    "wing_slope_max": 1.819,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1528,
+    "Q_above_highest_strike": 0.3938,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "rn_tail_mass",
+     "q_outside_quotes:05,75,95",
+     "straddle_strike_far:-0.038"
+    ]
+   }
+  },
+  {
+   "key": "MSFT:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 27,
+    "iv_rmse": 0.0033,
+    "z_rms": 0.157,
+    "g_min": 0.8296,
+    "wing_slope_max": 0.079,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1988,
+    "Q_above_highest_strike": 0.0824,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,95"
+    ]
+   }
+  },
+  {
+   "key": "NOW:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 11,
+    "iv_rmse": 0.0283,
+    "z_rms": 0.245,
+    "g_min": 0.8188,
+    "wing_slope_max": 0.062,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.4412,
+    "Q_above_highest_strike": 0.1099,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,25,95"
+    ]
+   }
+  },
+  {
+   "key": "TSLA:2027-01-27",
+   "kind": "earnings",
+   "report": "2027-01-27",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-28",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 29,
+    "iv_rmse": 0.0169,
+    "z_rms": 0.359,
+    "g_min": 0.7655,
+    "wing_slope_max": 0.054,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1594,
+    "Q_above_highest_strike": 0.127,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,95"
+    ]
+   }
+  },
+  {
+   "key": "INTC:2027-01-28",
+   "kind": "earnings",
+   "report": "2027-01-28",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-29",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 15,
+    "iv_rmse": 0.0159,
+    "z_rms": 0.24,
+    "g_min": 0.8187,
+    "wing_slope_max": 0.071,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2386,
+    "Q_above_highest_strike": 0.1672,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,95"
+    ]
+   }
+  },
+  {
+   "key": "MBLY:2027-01-28",
+   "kind": "earnings",
+   "report": "2027-01-28",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-01-29",
+   "expiry": "2027-01-29",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": "build_expiry_none:near_money_bid_share=0.00",
+   "smile": null
+  },
+  {
+   "key": "NVT:2027-01-29",
+   "kind": "earnings",
+   "report": "2027-01-29",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-08",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 21,
+    "iv_rmse": 0.0641,
+    "z_rms": 0.294,
+    "g_min": 0.8864,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0,
+    "Q_above_highest_strike": 0.0257,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "rn_tail_mass"
+    ]
+   }
+  },
+  {
+   "key": "AMKR:2027-02-01",
+   "kind": "earnings",
+   "report": "2027-02-01",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-09",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 37,
+    "iv_rmse": 0.0238,
+    "z_rms": 0.234,
+    "g_min": 0.7205,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0795,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "DT:2027-02-01",
+   "kind": "earnings",
+   "report": "2027-02-01",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-09",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 10,
+    "iv_rmse": 0.0271,
+    "z_rms": 0.163,
+    "g_min": -0.0,
+    "wing_slope_max": 0.662,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1872,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "FN:2027-02-01",
+   "kind": "earnings",
+   "report": "2027-02-01",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-02",
+   "expiry": "2027-04-16",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 54,
+    "iv_rmse": 0.0393,
+    "z_rms": 0.233,
+    "g_min": 0.7346,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0992,
+    "Q_above_highest_strike": 0.0021,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "ICHR:2027-02-01",
+   "kind": "earnings",
+   "report": "2027-02-01",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-09",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 11,
+    "iv_rmse": 0.0574,
+    "z_rms": 0.252,
+    "g_min": 0.6852,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1545,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "PLTR:2027-02-01",
+   "kind": "earnings",
+   "report": "2027-02-01",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-02",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 47,
+    "iv_rmse": 0.0154,
+    "z_rms": 0.564,
+    "g_min": 0.302,
+    "wing_slope_max": 0.221,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0066,
+    "Q_above_highest_strike": 0.0008,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "RMBS:2027-02-01",
+   "kind": "earnings",
+   "report": "2027-02-01",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-02",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 22,
+    "iv_rmse": 0.042,
+    "z_rms": 0.189,
+    "g_min": 0.6164,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0776,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "TER:2027-02-01",
+   "kind": "earnings",
+   "report": "2027-02-01",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-02",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 46,
+    "iv_rmse": 0.0186,
+    "z_rms": 0.187,
+    "g_min": 0.6731,
+    "wing_slope_max": 0.999,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0757,
+    "Q_above_highest_strike": 0.0108,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "ALAB:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-10",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 60,
+    "iv_rmse": 0.0175,
+    "z_rms": 0.191,
+    "g_min": 0.7761,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1276,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "AMD:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-03",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 115,
+    "iv_rmse": 0.0042,
+    "z_rms": 0.27,
+    "g_min": 0.2922,
+    "wing_slope_max": 0.258,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0039,
+    "Q_above_highest_strike": 0.0002,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "DDOG:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-10",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 39,
+    "iv_rmse": 0.0379,
+    "z_rms": 0.228,
+    "g_min": 0.6951,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0562,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "ENTG:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-10",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 31,
+    "iv_rmse": 0.0337,
+    "z_rms": 0.237,
+    "g_min": 0.4533,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0334,
+    "Q_above_highest_strike": 0.0178,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "ETN:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-03",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 31,
+    "iv_rmse": 0.0169,
+    "z_rms": 0.199,
+    "g_min": 0.5939,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0352,
+    "Q_above_highest_strike": 0.0062,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged"
+    ]
+   }
+  },
+  {
+   "key": "LITE:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-03",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 79,
+    "iv_rmse": 0.0174,
+    "z_rms": 0.215,
+    "g_min": 0.497,
+    "wing_slope_max": 1.244,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0287,
+    "Q_above_highest_strike": 0.0069,
+    "valid": true,
+    "flags": [
+     "rn_tail_mass"
+    ]
+   }
+  },
+  {
+   "key": "LSCC:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-10",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 24,
+    "iv_rmse": 0.0119,
+    "z_rms": 0.089,
+    "g_min": 0.7638,
+    "wing_slope_max": 0.072,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0866,
+    "Q_above_highest_strike": 0.1602,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,95"
+    ]
+   }
+  },
+  {
+   "key": "NET:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-10",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 51,
+    "iv_rmse": 0.0108,
+    "z_rms": 0.146,
+    "g_min": 0.4726,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0178,
+    "Q_above_highest_strike": 0.018,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "rn_tail_mass"
+    ]
+   }
+  },
+  {
+   "key": "POWL:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-03",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 40,
+    "iv_rmse": 0.0499,
+    "z_rms": 0.284,
+    "g_min": -0.0,
+    "wing_slope_max": 1.235,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0414,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "SIMO:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-03",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 40,
+    "iv_rmse": 0.0316,
+    "z_rms": 0.169,
+    "g_min": 0.5564,
+    "wing_slope_max": 0.379,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0812,
+    "Q_above_highest_strike": 0.0167,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "SMCI:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-03",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 42,
+    "iv_rmse": 0.0176,
+    "z_rms": 0.41,
+    "g_min": 0.1396,
+    "wing_slope_max": 0.552,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1,
+    "Q_above_highest_strike": 0.0004,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "UPST:2027-02-02",
+   "kind": "earnings",
+   "report": "2027-02-02",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-10",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 10,
+    "iv_rmse": 0.0745,
+    "z_rms": 0.487,
+    "g_min": 0.548,
+    "wing_slope_max": 0.754,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1626,
+    "Q_above_highest_strike": 0.008,
+    "valid": true,
+    "flags": [
+     "rn_tail_mass",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "APP:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-11",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 62,
+    "iv_rmse": 0.0236,
+    "z_rms": 0.268,
+    "g_min": 0.5717,
+    "wing_slope_max": 0.771,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0214,
+    "Q_above_highest_strike": 0.0097,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "ARM:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 39,
+    "iv_rmse": 0.0094,
+    "z_rms": 0.238,
+    "g_min": 0.5684,
+    "wing_slope_max": 0.247,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0531,
+    "Q_above_highest_strike": 0.0021,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "AUR:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-11",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 4,
+    "iv_rmse": 0.0337,
+    "z_rms": 0.102,
+    "g_min": 0.6273,
+    "wing_slope_max": 0.148,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.3427,
+    "Q_above_highest_strike": 0.0505,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "smile_poor",
+     "chain_not_two_sided:puts1_calls3_fwd_rate",
+     "q_outside_quotes:05,25,95"
+    ]
+   }
+  },
+  {
+   "key": "COHR:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 42,
+    "iv_rmse": 0.0186,
+    "z_rms": 0.21,
+    "g_min": 0.4624,
+    "wing_slope_max": 0.829,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.025,
+    "Q_above_highest_strike": 0.0899,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:95"
+    ]
+   }
+  },
+  {
+   "key": "CRNC:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 7,
+    "iv_rmse": 0.2308,
+    "z_rms": 0.794,
+    "g_min": -0.003,
+    "wing_slope_max": 0.783,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0799,
+    "Q_above_highest_strike": 0.0051,
+    "valid": false,
+    "flags": [
+     "smile_poor",
+     "svi_butterfly",
+     "rn_tail_mass",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "CSCO:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-11",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 15,
+    "iv_rmse": 0.0158,
+    "z_rms": 0.287,
+    "g_min": 0.8737,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0,
+    "Q_above_highest_strike": 0.0845,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "rn_tail_mass",
+     "q_outside_quotes:95"
+    ]
+   }
+  },
+  {
+   "key": "EQIX:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-11",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 34,
+    "iv_rmse": 0.0045,
+    "z_rms": 0.137,
+    "g_min": 0.1822,
+    "wing_slope_max": 0.317,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0091,
+    "Q_above_highest_strike": 0.0815,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:95"
+    ]
+   }
+  },
+  {
+   "key": "FLEX:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 16,
+    "iv_rmse": 0.0748,
+    "z_rms": 0.363,
+    "g_min": 0.642,
+    "wing_slope_max": 0.252,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1009,
+    "Q_above_highest_strike": 0.0371,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "FORM:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-04-16",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 29,
+    "iv_rmse": 0.0215,
+    "z_rms": 0.144,
+    "g_min": 0.7001,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1068,
+    "Q_above_highest_strike": 0.0101,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "GFS:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-11",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 8,
+    "iv_rmse": 0.0214,
+    "z_rms": 0.192,
+    "g_min": 0.6744,
+    "wing_slope_max": 0.064,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1138,
+    "Q_above_highest_strike": 0.031,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "GOOGL:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 73,
+    "iv_rmse": 0.0045,
+    "z_rms": 0.38,
+    "g_min": 0.1213,
+    "wing_slope_max": 0.149,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0024,
+    "Q_above_highest_strike": 0.0005,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "KLIC:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-04-16",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 9,
+    "iv_rmse": 0.013,
+    "z_rms": 0.11,
+    "g_min": -0.0,
+    "wing_slope_max": 0.422,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2884,
+    "Q_above_highest_strike": 0.0093,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts3_calls5_fwd_rate",
+     "q_outside_quotes:05,25",
+     "straddle_strike_far:+0.123"
+    ]
+   }
+  },
+  {
+   "key": "MOD:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 7,
+    "iv_rmse": 0.0198,
+    "z_rms": 2.278,
+    "g_min": -0.0099,
+    "wing_slope_max": 0.141,
+    "neg_mass_in_quotes": 0.0004,
+    "Q_below_lowest_strike": 0.0115,
+    "Q_above_highest_strike": 0.0013,
+    "valid": false,
+    "flags": [
+     "smile_poor",
+     "svi_butterfly",
+     "chain_quotes_zeroed:0.36",
+     "rn_tail_mass",
+     "straddle_strike_far:+0.074"
+    ]
+   }
+  },
+  {
+   "key": "QCOM:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 26,
+    "iv_rmse": 0.0106,
+    "z_rms": 0.22,
+    "g_min": 0.706,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0443,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged"
+    ]
+   }
+  },
+  {
+   "key": "SITM:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 72,
+    "iv_rmse": 1.2065,
+    "z_rms": 3.02,
+    "g_min": -0.0169,
+    "wing_slope_max": 1.034,
+    "neg_mass_in_quotes": 0.0009,
+    "Q_below_lowest_strike": 0.0624,
+    "Q_above_highest_strike": 0.0019,
+    "valid": false,
+    "flags": [
+     "smile_poor",
+     "svi_butterfly",
+     "rn_tail_mass",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "SYM:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-04",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 14,
+    "iv_rmse": 0.0151,
+    "z_rms": 0.122,
+    "g_min": 0.7944,
+    "wing_slope_max": 1.687,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1035,
+    "Q_above_highest_strike": 0.0277,
+    "valid": true,
+    "flags": [
+     "rn_tail_mass",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "TSEM:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-11",
+   "expiry": "2027-04-16",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 37,
+    "iv_rmse": 0.0183,
+    "z_rms": 0.193,
+    "g_min": 0.6774,
+    "wing_slope_max": 0.262,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1314,
+    "Q_above_highest_strike": 0.0196,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "VRT:2027-02-03",
+   "kind": "earnings",
+   "report": "2027-02-03",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-11",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 33,
+    "iv_rmse": 0.0147,
+    "z_rms": 0.173,
+    "g_min": 0.6693,
+    "wing_slope_max": 0.868,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0641,
+    "Q_above_highest_strike": 0.0174,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "AAPL:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 55,
+    "iv_rmse": 0.0021,
+    "z_rms": 0.312,
+    "g_min": 0.232,
+    "wing_slope_max": 1.138,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0008,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "AMAT:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-12",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 64,
+    "iv_rmse": 0.0324,
+    "z_rms": 0.359,
+    "g_min": 0.1423,
+    "wing_slope_max": 0.315,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0372,
+    "Q_above_highest_strike": 0.0001,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "AMZN:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 52,
+    "iv_rmse": 0.0024,
+    "z_rms": 0.177,
+    "g_min": 0.2642,
+    "wing_slope_max": 0.29,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0053,
+    "Q_above_highest_strike": 0.0029,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "ANET:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-12",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 38,
+    "iv_rmse": 0.0075,
+    "z_rms": 0.183,
+    "g_min": 0.4987,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0117,
+    "Q_above_highest_strike": 0.0339,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "ASX:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 17,
+    "iv_rmse": 0.0232,
+    "z_rms": 0.207,
+    "g_min": 0.433,
+    "wing_slope_max": 1.112,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0425,
+    "Q_above_highest_strike": 0.0325,
+    "valid": true,
+    "flags": [
+     "rn_tail_mass"
+    ]
+   }
+  },
+  {
+   "key": "BE:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 51,
+    "iv_rmse": 0.0104,
+    "z_rms": 0.268,
+    "g_min": 0.4821,
+    "wing_slope_max": 0.671,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0478,
+    "Q_above_highest_strike": 0.0019,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "DLR:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 18,
+    "iv_rmse": 0.0095,
+    "z_rms": 0.142,
+    "g_min": 0.7356,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0266,
+    "Q_above_highest_strike": 0.1029,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "rn_tail_mass",
+     "q_outside_quotes:95"
+    ]
+   }
+  },
+  {
+   "key": "HIMX:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-12",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 4,
+    "iv_rmse": 0.0,
+    "z_rms": 0.0,
+    "g_min": 0.5606,
+    "wing_slope_max": 0.629,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.079,
+    "Q_above_highest_strike": 0.2235,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "smile_poor",
+     "chain_not_two_sided:puts2_calls2_fwd_rate",
+     "rn_tail_mass",
+     "q_outside_quotes:05,95",
+     "straddle_strike_far:+0.078"
+    ]
+   }
+  },
+  {
+   "key": "KLAC:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 27,
+    "iv_rmse": 0.0086,
+    "z_rms": 0.116,
+    "g_min": 0.6618,
+    "wing_slope_max": 0.103,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0858,
+    "Q_above_highest_strike": 0.0304,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "MPWR:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 96,
+    "iv_rmse": 0.1415,
+    "z_rms": 2.703,
+    "g_min": 0.2784,
+    "wing_slope_max": 0.234,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0121,
+    "Q_above_highest_strike": 0.0192,
+    "valid": false,
+    "flags": [
+     "smile_poor"
+    ]
+   }
+  },
+  {
+   "key": "MTSI:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 37,
+    "iv_rmse": 0.0937,
+    "z_rms": 1.012,
+    "g_min": -0.0062,
+    "wing_slope_max": 0.371,
+    "neg_mass_in_quotes": 0.0001,
+    "Q_below_lowest_strike": 0.1269,
+    "Q_above_highest_strike": 0.0034,
+    "valid": true,
+    "flags": [
+     "svi_butterfly",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "NBIS:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-12",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 46,
+    "iv_rmse": 0.0342,
+    "z_rms": 0.439,
+    "g_min": 0.4655,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0467,
+    "Q_above_highest_strike": 0.0012,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "NVMI:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-12",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 33,
+    "iv_rmse": 0.061,
+    "z_rms": 0.785,
+    "g_min": -0.0062,
+    "wing_slope_max": 0.415,
+    "neg_mass_in_quotes": 0.0001,
+    "Q_below_lowest_strike": 0.0743,
+    "Q_above_highest_strike": 0.0032,
+    "valid": true,
+    "flags": [
+     "svi_butterfly",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "PDFS:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-12",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": "build_expiry_none:near_money_bid_share=1.00",
+   "smile": null
+  },
+  {
+   "key": "SNDK:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 183,
+    "iv_rmse": 0.0144,
+    "z_rms": 0.891,
+    "g_min": -0.0585,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0529,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "svi_butterfly",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "WDC:2027-02-04",
+   "kind": "earnings",
+   "report": "2027-02-04",
+   "timing": null,
+   "source": "nasdaq",
+   "flags": "date_unconfirmed;timing_unknown",
+   "reaction": "2027-02-05",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 59,
+    "iv_rmse": 0.0274,
+    "z_rms": 0.289,
+    "g_min": 0.6039,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0445,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "CDNS:2027-02-09",
+   "kind": "earnings",
+   "report": "2027-02-09",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-17",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 50,
+    "iv_rmse": 0.0277,
+    "z_rms": 0.358,
+    "g_min": -0.0016,
+    "wing_slope_max": 0.247,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0353,
+    "Q_above_highest_strike": 0.006,
+    "valid": true,
+    "flags": [
+     "svi_butterfly"
+    ]
+   }
+  },
+  {
+   "key": "CEVA:2027-02-09",
+   "kind": "earnings",
+   "report": "2027-02-09",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-17",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 8,
+    "iv_rmse": 0.0447,
+    "z_rms": 0.199,
+    "g_min": 0.4868,
+    "wing_slope_max": 0.714,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2161,
+    "Q_above_highest_strike": 0.0094,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts4_calls2_fwd_rate",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "MKSI:2027-02-09",
+   "kind": "earnings",
+   "report": "2027-02-09",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-17",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 24,
+    "iv_rmse": 0.104,
+    "z_rms": 3.944,
+    "g_min": -0.0449,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0001,
+    "Q_below_lowest_strike": 0.0958,
+    "Q_above_highest_strike": 0.0,
+    "valid": false,
+    "flags": [
+     "smile_poor",
+     "svi_butterfly",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "PANW:2027-02-09",
+   "kind": "earnings",
+   "report": "2027-02-09",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-17",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 53,
+    "iv_rmse": 0.0165,
+    "z_rms": 0.249,
+    "g_min": 0.2195,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0014,
+    "Q_above_highest_strike": 0.0299,
+    "valid": true,
+    "flags": [
+     "rn_tail_mass"
+    ]
+   }
+  },
+  {
+   "key": "CAMT:2027-02-10",
+   "kind": "earnings",
+   "report": "2027-02-10",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-18",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 19,
+    "iv_rmse": 0.0944,
+    "z_rms": 0.665,
+    "g_min": 0.8033,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.152,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "FIX:2027-02-11",
+   "kind": "earnings",
+   "report": "2027-02-11",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-19",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 64,
+    "iv_rmse": 0.0295,
+    "z_rms": 0.352,
+    "g_min": 0.4486,
+    "wing_slope_max": 0.093,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0453,
+    "Q_above_highest_strike": 0.0029,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "ONTO:2027-02-11",
+   "kind": "earnings",
+   "report": "2027-02-11",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-19",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 33,
+    "iv_rmse": 0.0369,
+    "z_rms": 0.823,
+    "g_min": -0.0001,
+    "wing_slope_max": 0.691,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1441,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "PWR:2027-02-11",
+   "kind": "earnings",
+   "report": "2027-02-11",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-19",
+   "expiry": "2027-02-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 45,
+    "iv_rmse": 0.0177,
+    "z_rms": 0.246,
+    "g_min": 0.6599,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0188,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged"
+    ]
+   }
+  },
+  {
+   "key": "KEYS:2027-02-15",
+   "kind": "earnings",
+   "report": "2027-02-15",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-23",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 4,
+    "iv_rmse": 0.0016,
+    "z_rms": 0.04,
+    "g_min": 0.8401,
+    "wing_slope_max": 0.055,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2247,
+    "Q_above_highest_strike": 0.6396,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "smile_poor",
+     "chain_not_two_sided:puts4_calls0_fwd_rate",
+     "q_outside_quotes:05,50,75,95",
+     "atm_outside_quotes"
+    ]
+   }
+  },
+  {
+   "key": "UCTT:2027-02-15",
+   "kind": "earnings",
+   "report": "2027-02-15",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-23",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 10,
+    "iv_rmse": 0.0982,
+    "z_rms": 0.382,
+    "g_min": -0.0,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2917,
+    "Q_above_highest_strike": 0.0,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts3_calls4_fwd_rate",
+     "rn_cdf_rearranged",
+     "q_outside_quotes:05,25"
+    ]
+   }
+  },
+  {
+   "key": "CEG:2027-02-16",
+   "kind": "earnings",
+   "report": "2027-02-16",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-24",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 29,
+    "iv_rmse": 0.0174,
+    "z_rms": 0.16,
+    "g_min": 0.6772,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0406,
+    "Q_above_highest_strike": 0.0098,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged"
+    ]
+   }
+  },
+  {
+   "key": "DOCN:2027-02-16",
+   "kind": "earnings",
+   "report": "2027-02-16",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-24",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 26,
+    "iv_rmse": 0.0149,
+    "z_rms": 0.136,
+    "g_min": 0.7429,
+    "wing_slope_max": 0.104,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1103,
+    "Q_above_highest_strike": 0.0247,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "NRG:2027-02-16",
+   "kind": "earnings",
+   "report": "2027-02-16",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-24",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 23,
+    "iv_rmse": 0.0267,
+    "z_rms": 0.223,
+    "g_min": 0.0537,
+    "wing_slope_max": 0.33,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0462,
+    "Q_above_highest_strike": 0.0014,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "NVTS:2027-02-16",
+   "kind": "earnings",
+   "report": "2027-02-16",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-24",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 22,
+    "iv_rmse": 0.0419,
+    "z_rms": 0.308,
+    "g_min": 0.9272,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0926,
+    "Q_above_highest_strike": 0.0,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts3_calls4_fwd_rate",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "TEM:2027-02-16",
+   "kind": "earnings",
+   "report": "2027-02-16",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-24",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 20,
+    "iv_rmse": 0.0151,
+    "z_rms": 0.162,
+    "g_min": 0.7299,
+    "wing_slope_max": 0.228,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0576,
+    "Q_above_highest_strike": 0.0189,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "WDAY:2027-02-16",
+   "kind": "earnings",
+   "report": "2027-02-16",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-24",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 23,
+    "iv_rmse": 0.0088,
+    "z_rms": 0.132,
+    "g_min": 0.7589,
+    "wing_slope_max": 0.056,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1082,
+    "Q_above_highest_strike": 0.0316,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "AI:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 8,
+    "iv_rmse": 0.1085,
+    "z_rms": 0.626,
+    "g_min": -0.0007,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.5825,
+    "Q_above_highest_strike": 0.0,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "smile_poor",
+     "chain_not_two_sided:puts1_calls1_fwd_rate",
+     "q_outside_quotes:05,25,50",
+     "atm_outside_quotes"
+    ]
+   }
+  },
+  {
+   "key": "CRM:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 33,
+    "iv_rmse": 0.0137,
+    "z_rms": 0.31,
+    "g_min": 0.5783,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0475,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "NVDA:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 90,
+    "iv_rmse": 0.0072,
+    "z_rms": 0.877,
+    "g_min": 0.1565,
+    "wing_slope_max": 0.335,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0015,
+    "Q_above_highest_strike": 0.0002,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "PLAB:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 8,
+    "iv_rmse": 0.0263,
+    "z_rms": 0.214,
+    "g_min": -0.0018,
+    "wing_slope_max": 0.263,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.107,
+    "Q_above_highest_strike": 0.0064,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "svi_butterfly",
+     "chain_not_two_sided:puts2_calls3_fwd_rate",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "RXRX:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 6,
+    "iv_rmse": 0.0927,
+    "z_rms": 0.227,
+    "g_min": -0.0,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.5684,
+    "Q_above_highest_strike": 0.0,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts0_calls5_fwd_rate",
+     "rn_cdf_rearranged",
+     "q_outside_quotes:05,25,50",
+     "atm_outside_quotes"
+    ]
+   }
+  },
+  {
+   "key": "SDGR:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 8,
+    "iv_rmse": 0.0402,
+    "z_rms": 0.159,
+    "g_min": 0.5197,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0,
+    "Q_above_highest_strike": 0.0466,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts3_calls3_fwd_rate",
+     "rn_cdf_rearranged",
+     "rn_tail_mass"
+    ]
+   }
+  },
+  {
+   "key": "SNOW:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 47,
+    "iv_rmse": 0.0187,
+    "z_rms": 0.267,
+    "g_min": 0.5857,
+    "wing_slope_max": 0.107,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0173,
+    "Q_above_highest_strike": 0.0133,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "SNPS:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 39,
+    "iv_rmse": 0.015,
+    "z_rms": 0.155,
+    "g_min": 0.1149,
+    "wing_slope_max": 0.283,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0563,
+    "Q_above_highest_strike": 0.0028,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "STRL:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 57,
+    "iv_rmse": 0.0423,
+    "z_rms": 0.679,
+    "g_min": -0.0108,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0838,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "svi_butterfly",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "VECO:2027-02-17",
+   "kind": "earnings",
+   "report": "2027-02-17",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-25",
+   "expiry": "2027-04-16",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 8,
+    "iv_rmse": 0.1303,
+    "z_rms": 0.518,
+    "g_min": 0.9755,
+    "wing_slope_max": 0.054,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.4985,
+    "Q_above_highest_strike": 0.17,
+    "valid": false,
+    "flags": [
+     "smile_poor",
+     "chain_not_two_sided:puts1_calls7",
+     "q_outside_quotes:05,25,95"
+    ]
+   }
+  },
+  {
+   "key": "AAOI:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 30,
+    "iv_rmse": 0.0423,
+    "z_rms": 0.444,
+    "g_min": 0.5521,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2083,
+    "Q_above_highest_strike": 0.0012,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts5_calls6_fwd_rate",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "ACMR:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-05-21",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 25,
+    "iv_rmse": 0.0242,
+    "z_rms": 0.189,
+    "g_min": 0.0916,
+    "wing_slope_max": 0.453,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.2672,
+    "Q_above_highest_strike": 0.0052,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,25"
+    ]
+   }
+  },
+  {
+   "key": "AMBA:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-05-21",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 15,
+    "iv_rmse": 0.0322,
+    "z_rms": 0.209,
+    "g_min": 0.8941,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.3316,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05,25"
+    ]
+   }
+  },
+  {
+   "key": "BIDU:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 21,
+    "iv_rmse": 0.024,
+    "z_rms": 0.391,
+    "g_min": -0.0013,
+    "wing_slope_max": 0.295,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0554,
+    "Q_above_highest_strike": 0.0005,
+    "valid": true,
+    "flags": [
+     "svi_butterfly",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "CRWV:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 42,
+    "iv_rmse": 0.0198,
+    "z_rms": 0.45,
+    "g_min": 0.1783,
+    "wing_slope_max": 0.967,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0235,
+    "Q_above_highest_strike": 0.0004,
+    "valid": true,
+    "flags": [
+     "rn_tail_mass"
+    ]
+   }
+  },
+  {
+   "key": "DELL:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 74,
+    "iv_rmse": 0.0106,
+    "z_rms": 0.233,
+    "g_min": 0.4684,
+    "wing_slope_max": 0.279,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0187,
+    "Q_above_highest_strike": 0.0026,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "EME:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-04-16",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 39,
+    "iv_rmse": 0.0137,
+    "z_rms": 0.262,
+    "g_min": 0.3622,
+    "wing_slope_max": 0.13,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0453,
+    "Q_above_highest_strike": 0.0098,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "ESTC:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-05-21",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 12,
+    "iv_rmse": 0.006,
+    "z_rms": 0.044,
+    "g_min": 0.7407,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1191,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": [
+     "rn_cdf_rearranged",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "INOD:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-05-21",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 14,
+    "iv_rmse": 0.0261,
+    "z_rms": 0.223,
+    "g_min": 0.9832,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.1141,
+    "Q_above_highest_strike": 0.0234,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts3_calls5_fwd_rate",
+     "rn_cdf_rearranged",
+     "rn_tail_mass",
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "INTU:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 31,
+    "iv_rmse": 0.0159,
+    "z_rms": 0.224,
+    "g_min": 0.1634,
+    "wing_slope_max": 0.481,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0407,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "NTAP:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 31,
+    "iv_rmse": 0.0318,
+    "z_rms": 0.33,
+    "g_min": 0.3677,
+    "wing_slope_max": 1.055,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0336,
+    "Q_above_highest_strike": 0.0248,
+    "valid": true,
+    "flags": [
+     "rn_tail_mass"
+    ]
+   }
+  },
+  {
+   "key": "SMR:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 6,
+    "iv_rmse": 0.0684,
+    "z_rms": 0.417,
+    "g_min": -0.0007,
+    "wing_slope_max": 0.508,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.3876,
+    "Q_above_highest_strike": 0.0047,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts1_calls3_fwd_rate",
+     "q_outside_quotes:05,25"
+    ]
+   }
+  },
+  {
+   "key": "SOUN:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-04-16",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 11,
+    "iv_rmse": 0.0224,
+    "z_rms": 0.286,
+    "g_min": 0.3274,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.4017,
+    "Q_above_highest_strike": 0.0,
+    "valid": false,
+    "flags": [
+     "forward_from_rate",
+     "chain_not_two_sided:puts1_calls1_fwd_rate",
+     "q_outside_quotes:05,25",
+     "straddle_strike_far:-0.228"
+    ]
+   }
+  },
+  {
+   "key": "TLN:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 31,
+    "iv_rmse": 0.0237,
+    "z_rms": 0.268,
+    "g_min": 0.4991,
+    "wing_slope_max": 0.62,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0962,
+    "Q_above_highest_strike": 0.015,
+    "valid": true,
+    "flags": [
+     "q_outside_quotes:05"
+    ]
+   }
+  },
+  {
+   "key": "VST:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 31,
+    "iv_rmse": 0.0287,
+    "z_rms": 0.253,
+    "g_min": 0.5683,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0291,
+    "Q_above_highest_strike": 0.0,
+    "valid": true,
+    "flags": []
+   }
+  },
+  {
+   "key": "ZS:2027-02-18",
+   "kind": "earnings",
+   "report": "2027-02-18",
+   "timing": null,
+   "source": "estimated",
+   "flags": "date_estimated;w_uses_likely_date+7d;timing_unknown",
+   "reaction": "2027-02-26",
+   "expiry": "2027-03-19",
+   "chain_source": "archive:2026-12-11_close",
+   "chain_error": null,
+   "smile": {
+    "n": 43,
+    "iv_rmse": 0.0078,
+    "z_rms": 0.1,
+    "g_min": 0.508,
+    "wing_slope_max": 1.9,
+    "neg_mass_in_quotes": 0.0,
+    "Q_below_lowest_strike": 0.0326,
+    "Q_above_highest_strike": 0.0324,
+    "valid": true,
+    "flags": [
+     "rn_tail_mass"
+    ]
+   }
+  }
+ ],
+ "other_events": [
+  {
+   "key": "TSM:2027-01-08",
+   "note": "TSMC December-2026 monthly revenue (6-K); last year's pattern -> Jan 8-11, UNVERIFIED",
+   "flags": "date_estimated;not_modelled"
+  }
+ ],
+ "tracked_not_modelled": [
+  "Samsung Electronics Q4-26 preliminary guidance ~2027-01-07/08 (inferred from 2026-01-08; not a universe name)",
+  "CES 2027 2027-01-06..09 (NVIDIA keynote not confirmed)",
+  "45th J.P. Morgan Healthcare Conference 2027-01-11..14 (TGTX prelim; dates from third-party listings)"
+ ],
+ "mu": {
+  "c1": 62.06927138,
+  "c2": 67.49224919,
+  "p_c1": 0.8421721964998146,
+  "p_g1": 0.9375,
+  "p_rev": 0.849265,
+  "p_gm": 0.778755,
+  "p_both": 0.74033,
+  "p_dec18_buy": null,
+  "p_whisper": null,
+  "guide_inflation": {
+   "lr": 1.25,
+   "rev2p": 1.25,
+   "gm": 1.5
+  },
+  "lr_mean": 0.09312906165479753,
+  "lr_sd": 0.12958159526415036,
+  "reg": {
+   "beta": [
+    0.018347614648469252,
+    -0.8651277471060544
+   ],
+   "s": 0.07202552783153625,
+   "dof": 12,
+   "infl": 1.5
+  },
+  "G2_q": {
+   "0.05": 54.20468631651221,
+   "0.25": 65.73853780973613,
+   "0.5": 74.03363569321937,
+   "0.75": 83.45691171833305,
+   "0.95": 101.06023850740289
+  },
+  "GM2_q": {
+   "0.05": 83.1945325362257,
+   "0.25": 86.3876013630301,
+   "0.5": 88.06986952550454,
+   "0.75": 89.54149048261519,
+   "0.95": 91.50380098242917
+  },
+  "A1_q": {
+   "0.05": 61.20795885649739,
+   "0.25": 62.66077957110416,
+   "0.5": 64.5901797092611,
+   "0.75": 67.69675075028006,
+   "0.95": 81.34034956962239
+  },
+  "eps_line": {
+   "line": 39.37,
+   "p": 0.7614851942458319,
+   "mid": 0.925,
+   "market_flags": []
+  }
+ },
+ "tgtx": {
+  "mid": 262.4,
+  "p": 0.82994087433422,
+  "p_gt_265.0": 0.8313203498403543,
+  "p_topline_by_prelim": 0.2641509433962264,
+  "q": {
+   "0.05": 256.87026265972327,
+   "0.25": 269.7336619317339,
+   "0.5": 273.6268593236985,
+   "0.75": 278.25133936735807,
+   "0.95": 284.8944461674415
+  },
+  "beats": [
+   0.0780437044745057,
+   0.05241935483870974,
+   0.038933333333333486,
+   0.03499999999999992
+  ]
+ },
+ "sources": {
+  "mu": [
+   "Micron FQ4-26 8-K ex99.1 2026-09-30 (sec.gov/Archives/edgar/data/723125/000072312526000018)",
+   "MU 8-K ex99.1 FQ3-23..FQ4-26 (SEC EDGAR CIK 723125)",
+   "guide vs consensus: 2024-03-20: LSEG via Reuters; 2024-06-26: consensus not captured; Bloomberg 'fails to meet lofty expectations' -> set in line; 2024-12-18: LSEG $8.98-8.99B (SiliconANGLE, Investing.com); 2025-03-20: LSEG via CNBC; 2025-06-25: LSEG via Reuters; 2025-09-23: LSEG via Reuters; 2025-12-17: LSEG via Reuters; 2026-03-18: LSEG via regardsofwallstreet tracker (Invezz $23.7B); 2026-06-24: LSEG via Bloomberg / Reuters; 2026-09-30: LSEG via regardsofwallstreet tracker (InvestorsHub $56.77B)"
+  ],
+  "tgtx": [
+   "TGTX Q3-26 8-K ex99.1 2026-11-09 (FY26 BRIUMVI U.S. ~$915-920M; 9M $655.1M)",
+   "Nov-24 FY guide $300-305M -> implied Q4 $93.6-98.6M; Jan-25 prelim/10-K $103.6M",
+   "Nov-25 FY guide ~$585M -> implied Q4 ~$173.6M; 2026-02-26 PR $182.7M",
+   "Q1-26 target ~$185-190M (Jan-26, wording UNVERIFIED); 2026-05-06 PR $194.8M",
+   "Q2-26 target ~$220M (2026-05-06 PR); 2026-08-03 PR $227.7M"
+  ],
+  "base_rates": "FactSet Earnings Insight 2026-11-06 (revenue beat 1-yr avg 77%, EPS 82%)",
+  "markets": {
+   "kalshi": "https://api.elections.kalshi.com/trade-api/v2",
+   "polymarket": "https://gamma-api.polymarket.com",
+   "whisper": "earningswhispers.com/epsdetails/<T>",
+   "consensus": "Yahoo quoteSummary earningsTrend via yfinance",
+   "chains": "Yahoo via yfinance"
+  },
+  "knowledge": "scratchpad knowledge/facts_events.md (2026-12-11)"
+ },
+ "fetch": {
+  "yahoo_calls": 0,
+  "yahoo_retries": 0,
+  "yahoo_chain_calls": 0,
+  "yahoo_session": "yfinance default",
+  "yahoo_stopped": null,
+  "chain_deadline": "none",
+  "chains_skipped_budget": 0
+ },
+ "timings": {
+  "calendar_s": 0.4,
+  "fit_s": 1.2,
+  "markets_consensus_s": 0.0,
+  "chains_s": 53.4,
+  "rows_s": 2.7,
+  "total_s": 57.7
+ },
+ "rows": 2148
+}
