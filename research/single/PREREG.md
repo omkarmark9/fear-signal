@@ -297,3 +297,16 @@ table is still being built. No return around any index event has been computed.
    announcement, which this study has not collected. It is reported only if that data is gathered from
    filings before the index results are read; otherwise it is listed as not done.
 5. **Deletions** (the mirrored companion) use the same day rules, with every reason code kept.
+
+## Amendment 4 (2026-12-14, about 22:45 UTC, before any index-event return was computed)
+
+Two gaps in Amendment 3, found when the Nasdaq-100 change table arrived. No return around any index event
+has been computed.
+
+1. **Spin-off entries in the Nasdaq-100 table.** That table codes them in its `type` column
+   (`spin_off_add`) instead of a reason code. They are excluded under Amendment 3, item 1, exactly like the
+   S&P table's `spin_off` code.
+2. **Announcements with no recorded time.** Every S&P row has a time. In the Nasdaq-100 table, every
+   release with a recorded time (15 dates) came out at 20:00 ET, and several undated-time releases carry
+   next-day UTC or UK datelines. A Nasdaq-100 release with no recorded time is therefore treated as coming
+   after the close: day a is the next session.
