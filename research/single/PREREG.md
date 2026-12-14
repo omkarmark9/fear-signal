@@ -200,3 +200,30 @@ independent episodes with |t| >= 2.
   - Daily bars cannot show intraday order.
   - Index-addition clusters (the December Nasdaq-100 review adds several names on one date) make the
     Nasdaq-100 episode count small.
+
+## Amendment 1 (2026-12-14, about 22:15 UTC, before any event-window return was computed)
+
+Prompted by the structure of the event tables (not by any outcome). The tables now exist: 80 IPOs, 163 lock-up
+releases (162 with a verified date), and index-change and fund tables in progress. Price data for the IPO panel is
+downloaded, but no return around any event has been computed.
+
+1. **Earnings-linked releases.** About 46 releases are tied to an earnings report (typically the second trading day
+   after it), so their [-5, +1] window contains the earnings reaction.
+   - P1's primary sample is the releases whose [-5, +1] window contains no earnings reaction day of the same name.
+   - Earnings-linked releases are reported separately, as a companion statistic.
+2. **Conditional releases** (price-triggered or other conditional early releases) enter only when the release is
+   verified to have happened.
+3. **ANT is never in any test sample.**
+4. **Day 0 of a release** is the first session in which the released shares may be sold:
+   - a release at or before the open on date D gives day 0 = D, or the next session if D is not a session;
+   - a release "after the close" or "at the end of" D gives day 0 = the next session.
+
+   When the text is ambiguous, the release is taken to be before the open on D and the row is flagged.
+5. **Episodes are formed without chaining.** In date order, an episode starts at the first unassigned event, and
+   every event whose day 0 is within 5 sessions after that start joins it. The next unassigned event starts a new
+   episode.
+6. **P8 and P9 exclude each IPO's first 5 sessions**, where the listing mechanics (the opening pop and stabilization)
+   are not the effect being tested.
+7. **The IPO tiers** are as built in the table: primary = base proceeds of $1B or more; secondary = $0.5-1B.
+   - P1, P5, P6 and P11 use the primary tier.
+   - The primary plus secondary tiers form the robustness panel.
