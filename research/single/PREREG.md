@@ -227,3 +227,49 @@ downloaded, but no return around any event has been computed.
 7. **The IPO tiers** are as built in the table: primary = base proceeds of $1B or more; secondary = $0.5-1B.
    - P1, P5, P6 and P11 use the primary tier.
    - The primary plus secondary tiers form the robustness panel.
+
+## Amendment 2 (2026-12-14, about 22:25 UTC, before any event-window return was computed)
+
+Exact samples and computations for P7-P11, written before any of them was computed.
+
+1. **P7 (fear trigger).**
+   - Names: the project's 134-name AI universe (`fearsignal.universe.tickers()`).
+   - Span: 2022-01-03 to 2026-12-11.
+   - Trigger day: a VIX close of 30 or more, or a VIX/VIX3M close ratio of 1.10 or more.
+   - Cluster start: a trigger day with no trigger day in the 10 sessions before it.
+   - For each cluster start t: each name's raw simple return from the close of t to the close of
+     t + 10, minus that name's mean 10-session return over all sessions of the span.
+   - The cluster's value is the equal-weighted mean over names with complete data. One cluster is one
+     episode.
+2. **P8 and P9 (moves of 10% or more).**
+   - Names: the union of every analog panel, deduplicated, with ANT excluded:
+     - the IPO primary and secondary tiers;
+     - every underlying of a US single-stock 2x fund in the fund table;
+     - the 134 AI names;
+     - every Nasdaq-100 or S&P 500 addition or deletion in the index tables.
+   - Span: 2022-01-03 to 2026-12-11.
+   - A move is an absolute close-to-close raw return of at least 10% on day 0.
+   - Earnings dates come from the Nasdaq earnings calendar (one request per weekday, 2021-12 to 2027-03),
+     with the repository's Robinhood earnings files as a fallback. The reaction session of a report
+     after the close is the next session; otherwise it is the report's own session.
+   - "An earnings report on day -1 or 0" means a reaction session on day -1 or day 0.
+   - Signed CAR = sign(day-0 return) x CAR, with AR against QQQ.
+   - Episodes follow Amendment 1, item 5, applied across all names of the type.
+3. **P10 (overnight minus intraday).**
+   - Names: the IPO primary tier; primary plus secondary is the robustness panel.
+   - For each name in its sessions 2-60, the daily value is ln(open_t / close_{t-1}) - ln(close_t / open_t).
+     The open is adjusted by the same factor as the close (adj_close / close).
+   - The calendar-time series is the equal-weighted mean over the names active that session, on sessions
+     with at least one name.
+   - The test is the Newey-West t (10 lags) of the series mean, one-sided, predicted positive.
+4. **P11 (long-run IPO return).**
+   - Names: the IPO primary tier.
+   - Each name is held from the close of session 20 to the close of session 120.
+   - The portfolio's daily equal-weighted return over active names is regressed on QQQ's daily return.
+   - The test is on the intercept (alpha), with a Newey-West t (10 lags), one-sided, predicted negative.
+   - BHAR[20, 120] per name is reported beside it.
+5. **Holm.** The 11 one-sided p-values (predicted direction) enter Holm. Each test's own primary
+   p-value is:
+   - P1-P6, P8 and P9: the episode t (Student t, episodes - 1 df);
+   - P7: the cluster t;
+   - P10 and P11: the Newey-West t (normal).
