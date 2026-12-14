@@ -1,0 +1,202 @@
+# Single-stock event study: pre-registration (ANT and its 2x funds)
+
+Written 2026-12-14, before any panel price data was downloaded or any event-window return was computed.
+Nothing below may change after the first panel result is computed, except by a dated amendment
+appended at the end that states what changed and why.
+
+## 0. Question and decision rule
+
+**Question.** Is there a positive-expectancy rule for trading one stock, Anthropic (ANT), with its
+2x long fund (ANUU), its 2x inverse fund (ANDD) and its listed options (long calls and puts, covered
+calls, cash-secured puts; no spreads, no short sales), around its scheduled events through 2027-02-28?
+For any view, which vehicle and size maximize expected log growth?
+
+**Evidence.** ANT has 17 sessions of history, so every effect is estimated on 2022-01-03 to
+2026-12-11 analog panels: US IPOs with proceeds of $1B or more ($0.5-1B as a robustness panel); Nasdaq-100
+and S&P 500 additions and deletions; US single-stock 2x fund pairs; the project's 134-name AI universe.
+ANT's own returns are used only for its current volatility state, never to choose a rule.
+
+**Labels** (from the brief, made exact):
+- *tested*: at least 12 independent episodes **and** a Holm-adjusted one-sided p-value of at most
+  0.0228 (the one-sided equivalent of |t| = 2) for the effect in the direction the literature predicts.
+- *promising*: the point estimate has the predicted sign but the rule misses either bar.
+- *failed*: everything else. Failed ideas go into the failure log with their numbers.
+- Also reported for every primary test, not used for the label: the Bonferroni and Benjamini-Hochberg
+  adjusted p-values, the Harvey-Liu-Zhu (2016) strict bar (t >= 3), and the t-statistic that the best
+  of the same number of pure-noise tests would reach on average.
+  - That expected maximum is E[max of N |z|]; for N = 30 it is about 2.05. The Bonferroni bars are
+    3.14 for 30 tests and 3.94 for 601.
+  - These quantify how much a lone t of about 2 can be trusted.
+- A backtest never creates a live rule. A *tested* rule only produces dated, single-outcome forecasts
+  that are logged before the outcome (`outputs/single/forecasts.csv`) and scored against
+  option-implied odds with the log score. Sizes in the playbook are informational until that live
+  record exists.
+
+## 1. Conventions
+
+- Sessions: NYSE sessions, taken from SPY's daily bars. Returns: close-to-close simple returns from
+  dividend-adjusted closes (Yahoo daily bars).
+- **Day 0** is the first session whose close reflects the event's forced flow or information.
+  A lock-up release at or before the open: that session. An index change effective before Monday's open:
+  day 0 is the prior session (the "inclusion close"), and day *a* is the first session after the
+  announcement (the announcement session itself when it came before the close). An earnings report
+  after the close: the next session.
+- **Abnormal return** AR = r_i - beta_i x r_QQQ. beta_i is estimated on the name's sessions outside
+  [-10, +10] of any of its events, shrunk to the panel median with weight n/(n + 60). Market-adjusted
+  (beta = 1) and SMH-benchmarked versions are robustness checks. Trades are always evaluated on raw
+  vehicle returns.
+- **Episodes.** Events of the same type whose day 0 falls within 5 sessions of each other form one
+  episode (equal-weighted). Inference is at the episode level: the episode t-statistic is primary; the
+  BMP test with the Kolari-Pynnonen adjustment, a wild cluster bootstrap (calendar months) and the sign
+  test are secondary.
+- **Regimes, at the entry close only:** calm if VIX < 20, volatile if VIX >= 20. Secondary: selloff
+  day (VIX >= 1.25 x the mean of the prior 50 closes), broad selloff (SPY 5-session return <= -3%),
+  sector-only selloff (SMH 5-session <= -5% while SPY 5-session > -2%).
+
+## 2. Primary tests (tier 1, windows fixed by the literature, no tuning)
+
+All are run once on the full 2022-2026 panel. Holm across the 11 tests below.
+
+| ID | Event and window | Predicted sign | Source of the prediction |
+|---|---|---|---|
+| P1 | Lock-up release, CAR[-5, +1] | negative | Field & Hanka (2001); Ofek & Richardson (2000); Brav & Gompers (2003) |
+| P2 | Nasdaq-100 addition, CAR[a, 0] (announcement to inclusion close) | positive | index-inclusion literature; Greenwood & Sammon (2022) on its decline |
+| P3 | S&P 500 addition, CAR[a, 0] | positive | same |
+| P4 | Index addition (both indexes pooled), CAR[+1, +10] after the inclusion close | negative (reversal) | Harris & Gurel (1986); Lynch & Mendenhall (1997) |
+| P5 | Research initiation (first trade + 25 calendar days), CAR[-5, 0] | positive | Bradley, Jordan & Ritter (2003) |
+| P6 | First earnings report after the IPO, CAR[-5, -1] | positive | Frazzini & Lamont (2007); Barber et al. (2013) |
+| P7 | Fear trigger (VIX >= 30 or VIX/VIX3M >= 1.10; first day of a cluster, clusters >= 10 sessions apart), 10-session raw return of the 134 AI names minus their unconditional 10-session mean | positive | Nagel (2012) |
+| P8 | Days with a move of 10% or more and no earnings report on day -1 or 0: signed CAR[+1, +5] (positive = continuation) | negative (reversal) | Chan (2003); Savor (2012) |
+| P9 | Same, with an earnings report on day -1 or 0: signed CAR[+2, +20] | positive (drift) | Bernard & Thomas (1989); Chan (2003) |
+| P10 | IPO names, sessions 2-60: overnight (close-to-open) minus intraday (open-to-close) return, calendar-time portfolio | positive | Berkman, Koch, Tuttle & Zhang (2012); Lou, Polk & Skouras (2019) |
+| P11 | IPO names: buy-and-hold abnormal return from session 20 to session 120, calendar-time alpha | negative | Ritter (1991); Loughran & Ritter (1995) |
+
+Two-sided companion statistics are reported but not tested: lock-up CAR[+2, +10]; initiation
+CAR[+1, +10]; first-earnings day-0 |AR| relative to the name's median |AR|; deletions mirrored.
+
+The fear trigger replaces the brief's "fear gauge under 10": the CNN index cannot be fetched in this
+environment, and no other copy of it will be used. Event dates are taken from filings or two agreeing
+sources ("verified"); events with only an assumed date (prospectus date + 180 days) are a robustness
+panel, not the primary one.
+
+**Dose-response** (reported with the tier-1 results, not part of the Holm family): lock-up CAR on
+g(shares released / shares already tradable) and index CAR on g(estimated index demand / 20-day
+average dollar volume), with g in {identity, square root}; episode-clustered standard errors. ANT's
+predicted effect is the fitted value at ANT's dose with a prediction interval. Doses outside the
+panel's range are reported as extrapolations.
+
+## 3. Exploratory search (tier 2)
+
+Windows a in {-10, -5, -3, -1} and b in {0, +1, +3, +5, +10, +20} per event type; regime filters
+(calm or volatile); dose filters (top third). Each candidate is scored by leave-one-year-out
+cross-validation (2022, ..., 2026). Across the whole grid the study also applies:
+- Romano-Wolf StepM (the repo's `multitest.stepm`);
+- the deflated Sharpe ratio of Bailey & Lopez de Prado (2014), with the effective number of trials;
+- the probability of backtest overfitting from combinatorially symmetric cross-validation (Bailey et al.
+  2017).
+
+A tier-2 rule can be at most *promising*, because it was selected.
+
+## 4. From effects to trades
+
+Every primary test maps to a trade, with fills as in the brief:
+- Entries at the close (half the spread paid).
+- A GTC limit sell fills at the limit when the day's high reaches it, or at the open when the open gaps
+  above it.
+- Stops trigger on the close and exit at that close, so gaps through a stop are realized.
+- Costs: half-spreads on both sides; fund expense and financing inside the fund's NAV.
+
+Bearish views can only use the 2x inverse fund or long puts. For a holder of the stock, "step aside"
+(sell, then re-buy at the window's end) is also a trade.
+
+Reported per strategy: trades, episodes, mean, median, % lost, worst trade, episode t, out-of-sample
+result (leave-one-year-out), total dollars per $10,000 of position, the Kelly fraction under estimation
+error, and capacity (position over 20-day average dollar volume, and over fund assets). Also reported:
+- the Sharpe ratio with its Lo (2002) standard error, sqrt((1 + SR^2/2)/n);
+- expected log growth at full, half and quarter Kelly;
+- the same strategy with a plain time exit at the same average holding period.
+
+The time-exit comparison is an optional-stopping check. If the price is a martingale, no exit rule
+changes the expected value. Exits can only reshape the distribution, which changes log growth and the
+size Kelly allows. A strategy whose expected value comes mostly from its exits, rather than its entry
+signal, is flagged.
+
+**The final test, calm and volatile markets:** every strategy's statistics are reported separately
+for calm and volatile entries, with the difference and its t-statistic. A rule is called
+*regime-consistent* only if both subsets have the predicted sign. The decision itself uses the pooled
+test, because the split halves the power.
+
+## 5. Vehicle and size (exact mathematics, not a hypothesis test)
+
+- A daily-reset fund with leverage L follows N_T/N_0 = (S_T/S_0)^L x exp(-L(L-1)/2 x realized
+  variance - costs), exactly up to a computed remainder. So a 2x fund is a direction bet plus a short
+  realized-variance position (L(L-1)/2 = 1 for +2x and 3 for -2x), and a long option is a direction bet
+  plus a long variance position bought at implied variance.
+- For each view, the vehicle chosen maximizes E_P[ln(1 + f R)] at its own growth-optimal f, where:
+  - P is the panel-calibrated path model: GJR-GARCH with Student-t shocks, Kou jumps, an
+    overnight/intraday split, IPO-age volatility decay, and event-day overlays taken from the tier-1
+    posteriors.
+  - R uses live ANT, ANUU and ANDD quotes and ANT option quotes, including spreads.
+  - Parameter uncertainty enters through posterior draws.
+- Size is capped at a quarter of the Kelly fraction and at the account's per-name cap (private
+  configuration, never in this repository).
+- Exits scaled with leverage (target +20% x L, stop -25% x L, measured on the fund) are compared with
+  fixed exits (+20% / -15%) by the same simulation.
+- **One accounting for every vehicle.** Each position is a delta exposure plus a realized-variance
+  exposure at an implicit strike:
+  - +2x fund: short variance, notional 1, strike 0, paying the full realized variance as drag.
+  - -2x fund: short variance, notional 3, strike 0.
+  - Long call or put: long variance, bought at the implied variance.
+  - Covered call or cash-secured put: short variance, sold at the implied variance.
+  - Stock: no variance exposure in price, but sigma^2/2 drag in log growth.
+
+  The vehicle choice is therefore driven by the P-forecast of realized variance against these
+  strikes. Some checks follow directly:
+  - When implied variance exceeds the variance forecast, a covered call is a better way to be short
+    variance than a +2x fund, which is short variance without collecting anything.
+  - Over 30 sessions at ANT's realized volatility since listing (101.7% close-to-close over 16
+    returns), the drag is about 12% for ANUU and about 37% for ANDD.
+- **Square-root impact (Kyle 1985; Toth et al. 2011).** The predicted price effect of a forced flow is
+  Y x sigma_daily x sqrt(Q/V), where Q is the flow in shares, V is daily volume and Y is about 0.5-1.
+  This prediction is set beside the panel's fitted dose-response for ANT's index demand and each
+  lock-up release.
+- **Admissible sources of edge (Grossman-Stiglitz 1980).** The study looks for edge only where someone
+  is forced or paid to trade:
+  - index funds at the inclusion close;
+  - holders newly free to sell;
+  - tax timing: holders with gains have a reason to defer sales from December to January;
+  - option dealers' hedging;
+  - fund rebalancers.
+
+  Tax timing is recorded as a mechanism in the player map. It is not tested, because the panel has
+  too few December-versus-January release pairs.
+- **LETF rebalancing pressure** is rejected by arithmetic before any test. Per 1% move in ANT, the 2x
+  funds must trade about 2 x $40M x 1% + 6 x $41M x 1% = $3.3M, against roughly $19B of daily ANT volume
+  (about 0.02%).
+
+## 6. ANT forecasts and live grading
+
+For each tier-1 effect that applies to an ANT date before 2027-02-28, a dated single-outcome forecast
+is written before the outcome. Each forecast gives:
+- the probability that ANT's close on the window's last day is below a reference level known at
+  forecast time;
+- the matching option-implied probability, from the digital implied by the ANT smile;
+- the model version.
+
+Forecasts are scored with the log score and the Brier score against the option-implied odds. No
+rule sizes a trade until it beats those odds under the standing promotion rule: at least 12
+independent episodes with |t| >= 2.
+
+## 7. Integrity
+
+- No window, threshold, benchmark or sample change after the first panel result, except by a dated
+  amendment.
+- ANT's own history is never used to choose a rule.
+- Every reported number comes from code, and an independent checker re-derives every number in the
+  report from the raw data with its own code.
+- Known limits:
+  - Yahoo lacks most delisted names, so deletions and failed IPOs are under-represented
+    (survivorship).
+  - Daily bars cannot show intraday order.
+  - Index-addition clusters (the December Nasdaq-100 review adds several names on one date) make the
+    Nasdaq-100 episode count small.
