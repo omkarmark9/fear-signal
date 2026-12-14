@@ -310,3 +310,22 @@ has been computed.
    release with a recorded time (15 dates) came out at 20:00 ET, and several undated-time releases carry
    next-day UTC or UK datelines. A Nasdaq-100 release with no recorded time is therefore treated as coming
    after the close: day a is the next session.
+
+## Amendment 5 (2026-12-14, about 23:08 UTC, before any earnings-window return was computed)
+
+The Nasdaq earnings calendar arrived with its timing field empty ("time-not-supplied") on 85,031 of its 85,492 rows
+(99.5%); 234 rows say pre-market and 227 after-hours. Under the rule in Amendment 2, item 2, every unlabelled report
+would count as before the open, which puts the reaction of every after-the-close reporter one session early. The first
+run of the earnings scripts stopped while loading the file, so no earnings-window return had been computed when this
+was written. The reaction session of a report is now set by the first rule that applies:
+
+1. Nasdaq's timing when it is supplied: pre-market gives the report's own session, after-hours the next session.
+2. Otherwise Robinhood's timing for the same symbol with a report date within one calendar day (the repository's
+   two earnings files): "pm" gives the next session, "am" the report's own session.
+3. Otherwise the volume rule: whichever of the report's own session and the next session has the higher share volume
+   (a tie or a missing bar gives the own session). Only volume is used, never returns.
+
+A report dated on a non-session counts at the first session after it. Symbols absent from the Nasdaq file keep the
+Robinhood fallback of Amendment 2. The volume rule's accuracy is measured on the reports whose timing is known from
+rules 1 and 2, and reported beside the results. Every use of earnings dates in the tier-1 scripts (the P8 earnings
+flag, P1's earnings-in-window split, P5 and P6) uses these reaction sessions.
