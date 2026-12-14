@@ -273,3 +273,27 @@ Exact samples and computations for P7-P11, written before any of them was comput
    - P1-P6, P8 and P9: the episode t (Student t, episodes - 1 df);
    - P7: the cluster t;
    - P10 and P11: the Newey-West t (normal).
+
+## Amendment 3 (2026-12-14, about 22:30 UTC, before any index-event return was computed)
+
+Exact samples and day counts for the index tests P2-P4. The S&P 500 change table exists; the Nasdaq-100
+table is still being built. No return around any index event has been computed.
+
+1. **Additions that carry forced index buying.**
+   - Excluded: spin-offs, share-class reclassifications, and any other entry where index funds receive the
+     shares instead of buying them (the table's reason codes `spin_off`, `share_class_reclassification` and
+     `parent_of_spin_off_or_other`).
+   - Kept: every market-cap addition and every replacement (for an acquired company or a failed bank),
+     including moves up from the S&P MidCap 400 or SmallCap 600.
+2. **Days.**
+   - Day 0 is the last session before the effective date (all changes take effect before the open).
+   - Day a is the announcement session when the release came before 16:00 ET, else the next session.
+   - An addition whose day a falls after day 0 (a notice published after the change took effect) is
+     dropped.
+   - CAR[a, 0] uses each event's own a.
+3. **P4** pools the Nasdaq-100 and S&P 500 additions kept under item 1. Episodes are formed across both
+   indexes (Amendment 1, item 5).
+4. **Dose for index events.** The dose-response needs each name's shares outstanding at the
+   announcement, which this study has not collected. It is reported only if that data is gathered from
+   filings before the index results are read; otherwise it is listed as not done.
+5. **Deletions** (the mirrored companion) use the same day rules, with every reason code kept.
