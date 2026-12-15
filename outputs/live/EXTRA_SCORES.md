@@ -11,10 +11,10 @@ Built by `research/live/extra_scores.py` from the write-once files in `outputs/l
 | 2026-12-03 | uneasy (0.048, 0.46) | 0.83, yes, 0.029 | 47%, 35%-91%, yes |
 | 2026-12-04 | uneasy (0.102, 0.28) | 0.88, yes, 0.014 | 57%, 34%-88%, yes |
 | 2026-12-07 | uneasy (0.026, 0.57) | 0.72, yes, 0.078 | 46%, 36%-93%, yes |
-| 2026-12-08 | uneasy (0.024, 0.59) |  |  |
+| 2026-12-08 | uneasy (0.024, 0.59) | 0.68, yes, 0.102 | 40%, 36%-94%, yes |
 | 2026-12-09 | calm (0.059, 0.53) |  |  |
 | 2026-12-10 | uneasy (0.165, 0.15) |  |  |
 | 2026-12-11 | calm (0.038, 0.62) |  |  |
-| 2026-12-14 |  |  |  |
+| 2026-12-14 | calm (0.006, 0.85) |  |  |
 
-Sessions with a band outcome: 11; mean RPS 0.058. Calm-within-5 outcomes: 7, mean Brier 0.141. Volatility outcomes: 7, inside the 80% range 100%.
+Sessions with a band outcome: 12; mean RPS 0.053. Calm-within-5 outcomes: 8, mean Brier 0.136. Volatility outcomes: 8, inside the 80% range 100%.

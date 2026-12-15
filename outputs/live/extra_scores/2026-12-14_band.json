@@ -1,0 +1,13 @@
+{
+ "target_session": "2026-12-14",
+ "outcome": "band",
+ "source": "robinhood",
+ "target_bars": {
+  "bars": "robinhood",
+  "robinhood_final_through": "2026-12-14"
+ },
+ "scored_at_utc": "2026-12-15T11:15:46Z",
+ "realized": "calm",
+ "rps": 0.005806451612903231,
+ "p_realized_band": 0.8516129032258064
+}
