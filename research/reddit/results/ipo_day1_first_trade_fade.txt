@@ -1,0 +1,111 @@
+T2 ipo_day1_first_trade_fade (pre-registered, work_as/PREREG.md section 4). Research only.
+AR = (session-1 close / session-1 open - 1) - (QQQ close / QQQ open - 1), same session; predicted mean AR < 0.
+Ran as registered: True.
+
+MAIN (primary tier, $1B+ base proceeds):
+  events 30, episodes 26, episode mean +4.02%, median +1.17%, t 1.55, one-sided p 0.9333, sign-test p 0.9157, wild bootstrap p 0.9486 (G=21); share in claimed direction: events 0.433, episodes 0.385; event mean +3.18%, event median +0.73%
+  Regime: calm (VIX<20) 25 ep mean +4.11% t 1.53; volatile 1 ep mean +1.70% t n/a
+  Verdict before Holm: failed (wrong sign)
+
+ROBUSTNESS (do not change the label; sign reversals flagged):
+  R1 primary: raw first-trade-to-close return (no QQQ adjustment): events 30, episodes 26, episode mean +3.81%, median +1.58%, t 1.52, one-sided p 0.9293, sign-test p 0.8463, wild bootstrap p 0.9418 (G=21); share in claimed direction: events 0.433, episodes 0.385; event mean +3.05%, event median +0.75%
+     Regime: calm (VIX<20) 25 ep mean +3.84% t 1.47; volatile 1 ep mean +3.00% t n/a
+  R2 primary + secondary ($500M+): AR: events 71, episodes 41, episode mean +1.56%, median +0.62%, t 1.10, one-sided p 0.8610, sign-test p 0.8256, wild bootstrap p 0.8738 (G=31); share in claimed direction: events 0.549, episodes 0.439; event mean +0.37%, event median -0.74%
+     Regime: calm (VIX<20) 36 ep mean +1.28% t 0.81; volatile 5 ep mean +3.55% t 1.56; calm-minus-volatile -2.28%, Welch t -0.82
+  R3 primary, bar-quality screen passed: AR: events 26, episodes 23, episode mean +4.41%, median +1.70%, t 1.52, one-sided p 0.9285, sign-test p 0.8950, wild bootstrap p 0.9423 (G=18); share in claimed direction: events 0.423, episodes 0.391; event mean +3.67%, event median +1.26%
+     Regime: calm (VIX<20) 22 ep mean +4.54% t 1.49; volatile 1 ep mean +1.70% t n/a
+  R2 excluded for no first-trade bar: ['CRBG', 'KVUE', 'KLAR', 'INIO', 'SLRN', 'IBTA', 'MWH']
+  R3 dropped by bar screen: {'VG': ['flag_zero_volume'], 'SAIL': ['flag_open_eq_offer'], 'BETA': ['flag_open_eq_offer'], 'BXDC': ['flag_open_eq_offer']}
+
+DESCRIPTIVE ONLY:
+  Offer -> first close (primary, open/offer in [0.5, 3]): n 30, mean +29.09%, median +10.75%, closing below offer 7/30 (0.233); mean first-trade pop (open/offer-1) +24.92%, median +9.48%; excluded by split check []
+  Offer -> first close (primary_plus_secondary, open/offer in [0.5, 3]): n 71, mean +23.34%, median +13.50%, closing below offer 17/71 (0.239); mean first-trade pop (open/offer-1) +22.94%, median +14.09%; excluded by split check []
+  AR by base proceeds: >= $2B {'n_events': 7, 'n_episodes': 7, 'mean': 0.034317174188319144, 'median': -0.0031252555227903045, 't': 0.8747104876982137, 'p_one': 0.7923159526905663} | < $2B {'n_events': 23, 'n_episodes': 22, 'mean': 0.032640530672344986, 'median': 0.011666576268576034, 't': 1.116381179739145, 'p_one': 0.8615647816570069}; event Welch t (>= minus <) 0.07; >= $2B names ['ARM', 'LINE', 'MDLN', 'MAIR', 'CBRS', 'SPCX', 'SKHY']
+  Offer -> first close by proceeds: >= $2B {'n': 7, 'mean': 0.2676411916960232, 'median': 0.1922221996166087, 't_event': 3.274546208962369} | < $2B {'n': 23, 'mean': 0.29803160770344894, 'median': 0.05882352941176472, 't_event': 2.3052029223610115}
+
+ANT (subject, excluded): first trade 2026-11-19 source ipo offer 83.0 open 111.50 close 97.17 raw -12.85% QQQ -3.88% AR -8.97% offer->close +17.07% VIX prev 24.56 (volatile); share of primary events with lower AR 0.100
+
+WORST (most against: highest AR): FIG 2025-07-31 +37.54%; BSP 2026-07-01 +31.20%; CRCL 2025-06-05 +21.64%
+BEST (most for: lowest AR): BLSH 2025-08-13 -28.52%; QNT 2026-06-04 -11.90%; CBRS 2026-05-14 -11.85%
+Episode-level worst/best: +37.54% / -28.52%
+
+PER-EVENT TABLE, primary sample (screen flags: O open==offer, H open outside high-low, V zero volume):
+tkr   tier first_trade  base$B   offer    open1    high1     low1   close1  vol1(M) open/off      raw     QQQ       AR  off>cls VIXprev   regime  ep  screen  src
+TPG   prim 2022-01-13     1.00   29.50    33.00    34.99    32.54    34.00    14.93    1.119   +3.03%  -2.86%   +5.89%  +15.25%   17.62     calm   0    pass  ipo
+ARM   prim 2023-09-14     4.87   51.00    56.10    66.28    55.54    63.59   130.53    1.100  +13.35%  +0.34%  +13.01%  +24.69%   13.48     calm   1    pass  ipo
+BIRK  prim 2023-10-11     1.48   46.00    41.00    42.51    40.04    40.20    15.73    0.891   -1.95%  +0.35%   -2.30%  -12.61%   17.03     calm   2    pass  ipo
+KSPI  prim 2024-01-19     1.04   92.00    92.50    95.97    90.74    95.97     3.41    1.005   +3.75%  +1.44%   +2.32%   +4.32%   14.13     calm   3    pass  ipo
+AS    prim 2024-02-01     1.36   13.00    13.40    13.80    13.10    13.40    18.66    1.031   +0.00%  +0.74%   -0.74%   +3.08%   14.35     calm   4    pass  ipo
+VIK   prim 2024-05-01     1.54   24.00    26.15    26.86    25.71    26.10    35.02    1.090   -0.19%  -0.39%   +0.19%   +8.75%   15.65     calm   5    pass  ipo
+LINE  prim 2024-07-25     4.44   78.00    82.00    82.20    80.15    80.78    14.24    1.051   -1.49%  -1.18%   -0.31%   +3.56%   18.04     calm   6    pass  ipo
+SARO  prim 2024-10-02     1.44   24.00    31.00    33.01    30.76    32.75    27.29    1.292   +5.65%  +0.33%   +5.31%  +36.46%   19.26     calm   7    pass  ipo
+VG    prim 2025-01-24     1.75   25.00    24.00    24.00    24.00    24.00     0.00    0.960   +0.00%  -0.64%   +0.64%   -4.00%   15.02     calm   8  drop:V  ipo
+SAIL  prim 2025-02-13     1.38   23.00    23.00    23.25    20.77    22.00    43.60    1.000   -4.35%  +1.12%   -5.46%   -4.35%   15.89     calm   9  drop:O  ipo
+CRWV  prim 2025-03-28     1.50   40.00    39.00    41.94    37.46    40.00    41.09    0.975   +2.56%  -2.27%   +4.83%   +0.00%   18.69     calm  10    pass  ipo
+CRCL  prim 2025-06-05     1.05   31.00    69.00   103.75    64.00    83.23    47.19    2.226  +20.62%  -1.02%  +21.64% +168.48%   17.61     calm  11    pass  ipo
+NIQ   prim 2025-07-23     1.05   21.00    20.25    20.39    18.99    19.01    21.97    0.964   -6.12%  +0.26%   -6.38%   -9.48%   16.50     calm  12    pass  ipo
+FIG   prim 2025-07-31     1.22   33.00    85.00   124.63    84.11   115.50    64.41    2.576  +35.88%  -1.66%  +37.54% +250.00%   15.48     calm  13    pass  ipo
+BLSH  prim 2025-08-13     1.11   37.00    95.69   118.00    68.00    68.00    58.21    2.586  -28.94%  -0.42%  -28.52%  +83.78%   14.73     calm  14    pass  ipo
+BETA  prim 2025-11-04     1.01   34.00    34.00    38.33    30.85    36.00    15.60    1.000   +5.88%  -0.65%   +6.53%   +5.88%   17.17     calm  15  drop:O  ipo
+MDLN  prim 2025-12-17     6.26   29.00    35.00    41.25    34.89    41.00    78.93    1.207  +17.14%  -2.06%  +19.21%  +41.38%   16.48     calm  16    pass  ipo
+FPS   prim 2026-02-05     1.51   27.00    26.00    29.70    25.95    29.00    31.56    0.963  +11.54%  -0.53%  +12.07%   +7.41%   18.64     calm  17    pass  ipo
+ARXS  prim 2026-04-16     1.13   28.00    38.00    39.05    35.25    38.75    19.26    1.357   +1.97%  +0.20%   +1.78%  +38.39%   18.17     calm  18    pass  ipo
+MAIR  prim 2026-04-16     2.23   27.00    32.00    32.50    31.00    31.75    36.83    1.185   -0.78%  +0.20%   -0.98%  +17.59%   18.17     calm  18    pass  ipo
+XE    prim 2026-04-24     1.02   23.00    30.11    31.33    26.90    29.20    44.39    1.309   -3.02%  +0.82%   -3.84%  +26.96%   19.31     calm  19    pass  ipo
+FRVO  prim 2026-05-13     1.89   27.00    36.00    38.41    36.00    36.54    35.16    1.333   +1.50%  +0.67%   +0.83%  +35.33%   17.99     calm  20    pass  ipo
+BXDC  prim 2026-05-14     1.75   20.00    20.00    20.00    19.60    19.81    10.21    1.000   -0.95%  +0.72%   -1.67%   -0.95%   17.87     calm  20  drop:O  ipo
+CBRS  prim 2026-05-14     5.55  185.00   350.00   386.34   300.00   311.07    33.50    1.892  -11.12%  +0.72%  -11.85%  +68.15%   17.87     calm  20    pass  ipo
+QNT   prim 2026-06-04     1.68   60.00    68.00    71.35    59.89    60.38    29.61    1.133  -11.21%  +0.70%  -11.90%   +0.63%   16.06     calm  21    pass  ipo
+SPCX  prim 2026-06-12    75.00  135.00   150.00   176.52   149.34   160.95   519.23    1.111   +7.30%  +0.52%   +6.78%  +19.22%   19.44     calm  22    pass  ipo
+BSP   prim 2026-07-01     1.68   29.00    31.00    43.98    30.70    40.50    17.37    1.069  +30.65%  -0.55%  +31.20%  +39.66%   16.45     calm  23    pass  ipo
+SKHY  prim 2026-07-10    26.51  149.00   170.00   177.00   166.19   168.01   107.67    1.141   -1.17%  +0.67%   -1.84%  +12.76%   15.84     calm  24    pass  ipo
+CSQR  prim 2026-07-16     1.05   21.00    20.90    20.90    20.02    20.67    11.31    0.995   -1.10%  -0.85%   -0.25%   -1.57%   15.67     calm  24    pass  ipo
+JMKE  prim 2026-07-30     1.00   23.00    21.00    22.88    20.63    21.63    36.09    0.913   +3.00%  +1.30%   +1.70%   -5.96%   20.66 volatile  25    pass  ipo
+
+Per-episode values (main): 2022-01-13 n=1 +5.89%; 2023-09-14 n=1 +13.01%; 2023-10-11 n=1 -2.30%; 2024-01-19 n=1 +2.32%; 2024-02-01 n=1 -0.74%; 2024-05-01 n=1 +0.19%; 2024-07-25 n=1 -0.31%; 2024-10-02 n=1 +5.31%; 2025-01-24 n=1 +0.64%; 2025-02-13 n=1 -5.46%; 2025-03-28 n=1 +4.83%; 2025-06-05 n=1 +21.64%; 2025-07-23 n=1 -6.38%; 2025-07-31 n=1 +37.54%; 2025-08-13 n=1 -28.52%; 2025-11-04 n=1 +6.53%; 2025-12-17 n=1 +19.21%; 2026-02-05 n=1 +12.07%; 2026-04-16 n=2 +0.40%; 2026-04-24 n=1 -3.84%; 2026-05-13 n=3 -4.23%; 2026-06-04 n=1 -11.90%; 2026-06-12 n=1 +6.78%; 2026-07-01 n=1 +31.20%; 2026-07-10 n=2 -1.04%; 2026-07-30 n=1 +1.70%
+
+PER-EVENT TABLE, secondary tier (R2 only):
+tkr   tier first_trade  base$B   offer    open1    high1     low1   close1  vol1(M) open/off      raw     QQQ       AR  off>cls VIXprev   regime  ep  screen  src
+BLCO  seco 2022-05-06     0.63   18.00    18.50    20.20    18.40    20.00    15.23    1.028   +8.11%  -0.55%   +8.65%  +11.11%   31.20 volatile   -    pass  ipo
+MBLY  seco 2022-10-26     0.86   21.00    26.71    29.86    26.03    28.97    28.66    1.272   +8.46%  -0.19%   +8.65%  +37.95%   28.46 volatile   -    pass  ipo
+NXT   seco 2023-02-09     0.64   24.00    30.31    30.84    28.51    30.46    16.33    1.263   +0.49%  -2.32%   +2.81%  +26.92%   19.63     calm   -    pass  ipo
+CART  seco 2023-09-19     0.66   30.00    42.00    42.95    33.67    33.70    39.50    1.400  -19.76%  +0.15%  -19.91%  +12.33%   14.00     calm   -    pass  ipo
+KVYO  seco 2023-09-20     0.58   30.00    36.75    39.47    30.26    32.76    17.08    1.225  -10.86%  -1.73%   -9.13%   +9.20%   14.11     calm   -    pass  ipo
+BTSG  seco 2024-01-26     0.69   13.00    12.00    12.14    10.99    11.00    24.88    0.923   -8.33%  -0.15%   -8.18%  -15.38%   13.45     calm   -    pass  ipo
+AHR   seco 2024-02-07     0.67   12.00    12.85    13.26    12.63    13.22    12.73    1.071   +2.88%  +0.37%   +2.51%  +10.17%   13.06     calm   -    pass  ipo
+TBBB  seco 2024-02-09     0.59   17.50    19.50    21.00    19.05    19.05    15.49    1.114   -2.31%  +0.72%   -3.02%   +8.86%   12.79     calm   -    pass  ipo
+ALAB  seco 2024-03-20     0.71   36.00    52.56    63.50    50.61    62.03    16.84    1.460  +18.02%  +0.91%  +17.11%  +72.31%   13.82     calm   -    pass  ipo
+RDDT  seco 2024-03-21     0.75   34.00    47.00    57.80    45.05    50.44    48.71    1.382   +7.32%  -0.67%   +7.99%  +48.35%   13.04     calm   -    pass  ipo
+ULS   seco 2024-04-12     0.95   28.00    34.23    34.97    33.15    34.94    14.95    1.222   +2.07%  -0.64%   +2.72%  +24.79%   14.91     calm   -    pass  ipo
+RBRK  seco 2024-04-25     0.75   32.00    38.60    40.00    35.94    37.00    18.58    1.206   -4.15%  +1.24%   -5.39%  +15.62%   15.97     calm   -    pass  ipo
+WAY   seco 2024-06-07     0.97   21.50    21.00    21.50    20.50    20.70    15.75    0.977   -1.43%  -0.01%   -1.42%   -3.72%   12.58     calm   -    pass  ipo
+CON   seco 2024-07-25     0.53   23.50    22.00    23.00    21.98    22.48     5.48    0.936   +2.18%  -1.18%   +3.36%   -4.34%   18.04     calm   -    pass  ipo
+KLC   seco 2024-10-09     0.58   24.00    27.00    27.70    25.72    26.13     9.41    1.125   -3.22%  +0.85%   -4.07%   +8.87%   21.42 volatile   -    pass  ipo
+TTAN  seco 2024-12-12     0.62   71.00   101.00   105.00   100.05   101.00     5.14    1.423   +0.00%  -0.22%   +0.22%  +42.25%   13.58     calm   -    pass  ipo
+SFD   seco 2025-01-28     0.52   20.00    21.05    21.20    19.10    19.75    12.17    1.052   -6.18%  +1.28%   -7.45%   -1.25%   17.90     calm   -    pass  ipo
+KRMN  seco 2025-02-13     0.51   22.00    30.00    30.99    28.02    30.05    13.00    1.364   +0.17%  +1.12%   -0.95%  +36.59%   15.89     calm   -    pass  ipo
+SMA   seco 2025-04-02     0.81   30.00    32.48    33.92    32.12    32.75    10.04    1.083   +0.83%  +2.15%   -1.32%   +9.17%   21.77 volatile   -    pass  ipo
+ETOR  seco 2025-05-14     0.62   52.00    69.69    74.28    65.06    67.00    13.07    1.340   -3.86%  +0.37%   -4.23%  +28.85%   18.22     calm   -    pass  ipo
+CHYM  seco 2025-06-12     0.86   27.00    43.00    44.94    36.19    37.11    36.15    1.593  -13.70%  +0.48%  -14.18%  +37.44%   17.26     calm   -    pass  ipo
+ARX   seco 2025-07-24     0.72   21.00    28.50    29.45    25.94    26.50    22.49    1.357   -7.02%  -0.02%   -7.00%  +26.19%   15.37     calm   -    pass  ipo
+FLY   seco 2025-08-07     0.87   45.00    70.00    73.80    60.03    60.35    30.56    1.556  -13.79%  -0.43%  -13.36%  +34.11%   16.77     calm   -    pass  ipo
+FIGR  seco 2025-09-11     0.79   25.00    36.00    38.05    30.13    31.11    39.45    1.440  -13.58%  +0.14%  -13.73%  +24.44%   15.35     calm   -    pass  ipo
+LGN   seco 2025-09-12     0.73   28.00    27.00    31.41    26.96    30.50     9.81    0.964  +12.96%  +0.28%  +12.69%   +8.93%   14.71     calm   -    pass  ipo
+STUB  seco 2025-09-17     0.80   23.50    27.89    27.89    22.00    22.00    40.14    1.187  -21.12%  -0.19%  -20.93%   -6.38%   16.36     calm   -    pass  ipo
+WBI   seco 2025-09-17     0.63   20.00    25.00    25.02    22.45    22.83    11.63    1.250   -8.68%  -0.19%   -8.49%  +14.15%   16.36     calm   -    pass  ipo
+NTSK  seco 2025-09-18     0.91   19.00    23.00    24.40    21.88    22.49    33.91    1.211   -2.22%  +0.07%   -2.29%  +18.37%   15.72     calm   -    pass  ipo
+FRMI  seco 2025-10-01     0.68   21.00    25.13    33.46    24.50    32.53    41.15    1.197  +29.45%  +1.02%  +28.43%  +54.90%   16.28     calm   -    pass  ipo
+ALH   seco 2025-10-09     0.83   22.00    24.50    25.24    23.50    24.82    14.70    1.114   +1.31%  -0.13%   +1.43%  +12.82%   16.30     calm   -    pass  ipo
+NAVN  seco 2025-10-30     0.92   25.00    22.00    22.75    19.74    20.00    17.74    0.880   -9.09%  -0.97%   -8.12%  -20.00%   16.92     calm   -    pass  ipo
+EQPT  seco 2026-01-23     0.75   24.50    28.50    33.00    28.00    32.56    17.41    1.163  +14.25%  +0.48%  +13.76%  +32.90%   15.64     calm   -    pass  ipo
+YSS   seco 2026-01-29     0.63   34.00    38.10    38.47    32.64    33.61    15.96    1.121  -11.78%  -0.51%  -11.28%   -1.15%   16.35     calm   -    pass  ipo
+MMED  seco 2026-03-06     0.56   20.00    19.05    20.48    18.25    18.49     8.82    0.952   -2.94%  -0.09%   -2.85%   -7.55%   23.75 volatile   -    pass  ipo
+PAYP  seco 2026-03-12     0.88   16.00    19.00    19.29    17.00    18.16    12.34    1.188   -4.42%  -0.91%   -3.51%  +13.50%   24.23 volatile   -    pass  ipo
+JAN   seco 2026-03-20     0.84   20.00    23.50    23.96    23.00    23.60    15.89    1.175   +0.43%  -1.52%   +1.95%  +18.00%   24.06 volatile   -    pass  ipo
+KLRA  seco 2026-04-17     0.62   16.00    26.00    27.50    23.70    26.00     8.11    1.625   +0.00%  +0.50%   -0.50%  +62.50%   17.94     calm   -    pass  ipo
+AADX  seco 2026-06-03     0.65   20.00    20.75    20.95    18.58    19.01    18.04    1.038   -8.39%  -0.41%   -7.97%   -4.95%   15.77     calm   -    pass  ipo
+EROC  seco 2026-06-10     0.60   21.50    20.10    20.70    17.89    18.75    18.07    0.935   -6.72%  -1.14%   -5.58%  -12.79%   19.87     calm   -    pass  ipo
+PBLS  seco 2026-06-10     0.67   20.00    33.35    34.02    26.61    31.60     5.50    1.667   -5.25%  -1.14%   -4.11%  +58.00%   19.87     calm   -    pass  ipo
+DPC   seco 2026-06-25     0.92   33.00    44.00    47.11    42.90    46.88    18.65    1.333   +6.55%  -1.31%   +7.86%  +42.06%   18.63     calm   -    pass  ipo
+
+Notes: QQQ bars from source 'core', ^VIX from 'core'; calendar = SPY sessions in core (2021-10-01 to 2026-12-14, 1306 sessions).

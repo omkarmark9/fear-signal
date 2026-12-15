@@ -1,0 +1,100 @@
+T1 ndx_add_first_month: Nasdaq-100 additions vs QQQ, buy close day -1, sell close day +20 (days 0..+20)
+Hypothesis: mean abnormal return < 0. Research only; computed by scripts/test_ndx_add_first_month.py
+Sample checks: {'sample_csv_matches_prereg_list': True, 'change_list_rederivation_matches': True, 'n_registered': 42}; price sources {'ndx_letf': 31, 'spx': 7, 'ipo': 4}; mechanical drops: none
+Data quality (not part of the test): {'adj_vs_close_return_gaps_over_2pp': [], 'max_abs_gap_stock': 0.01758917442872332, 'corr_qqq_spy_window_returns': 0.8808660174721383}
+Columns: stock/QQQ = buy-and-hold return close day -1 to close day +20 (adj_close); AR = stock - QQQ; AR(d0) = robustness 3 entry at close day 0; VIX-2 = ^VIX close day -2; SPY = SPY return same window
+
+ # ticker type                   day0       entry(-1)  exit(+20)  src         stock      QQQ       AR   AR(d0)      SPY  VIX-2 regime   ep5 ep21 ipo
+ 1 ODFL   replacement            2022-01-24 2022-01-21 2022-02-22 ndx_letf   -3.44%   -3.87%   +0.43%   -2.96%   -1.92%  25.59 volatile   0    0 
+ 2 AZN    replacement            2022-02-22 2022-02-18 2022-03-22 ndx_letf   +8.11%   +4.65%   +3.45%   +0.70%   +3.86%  28.11 volatile   1    0 
+ 3 ENPH   replacement            2022-11-21 2022-11-18 2022-12-20 spx        -3.16%   -5.14%   +1.97%   +2.20%   -3.47%  23.93 volatile   2    1 
+ 4 BKR    annual_reconstitution  2022-12-19 2022-12-16 2023-01-19 ndx_letf   +7.47%   +0.57%   +6.90%   +5.89%   +1.40%  22.83 volatile   3    1 
+ 5 CSGP   annual_reconstitution  2022-12-19 2022-12-16 2023-01-19 spx        -1.74%   +0.57%   -2.31%   -2.70%   +1.40%  22.83 volatile   3    1 
+ 6 FANG   annual_reconstitution  2022-12-19 2022-12-16 2023-01-19 ndx_letf   +9.02%   +0.57%   +8.45%   +7.62%   +1.40%  22.83 volatile   3    1 
+ 7 GFS    annual_reconstitution  2022-12-19 2022-12-16 2023-01-19 ndx_letf   -7.46%   +0.57%   -8.03%   -6.34%   +1.40%  22.83 volatile   3    1 Y
+ 8 RIVN   annual_reconstitution  2022-12-19 2022-12-16 2023-01-19 ndx_letf  -29.76%   +0.57%  -30.33%  -30.33%   +1.40%  22.83 volatile   3    1 Y
+ 9 GEHC   replacement            2023-06-07 2023-06-06 2023-07-07 spx        -3.99%   +3.35%   -7.35%   -6.21%   +2.84%  14.73 calm       4    2 
+10 ON     replacement            2023-06-20 2023-06-16 2023-07-19 spx       +13.04%   +4.96%   +8.09%   +8.91%   +3.58%  14.50 calm       5    2 
+11 TTD    replacement            2023-07-17 2023-07-14 2023-08-14 spx       -14.48%   -2.30%  -12.18%  -13.81%   -0.26%  13.61 calm       6    3 
+12 CCEP   annual_reconstitution  2023-12-18 2023-12-15 2024-01-18 ndx_letf   +3.03%   +2.14%   +0.89%   +0.80%   +1.53%  12.48 calm       7    4 
+13 CDW    annual_reconstitution  2023-12-18 2023-12-15 2024-01-18 ndx_letf   +0.81%   +2.14%   -1.34%   -0.91%   +1.53%  12.48 calm       7    4 
+14 DASH   annual_reconstitution  2023-12-18 2023-12-15 2024-01-18 spx        +3.34%   +2.14%   +1.19%   +0.69%   +1.53%  12.48 calm       7    4 Y
+15 MDB    annual_reconstitution  2023-12-18 2023-12-15 2024-01-18 ndx_letf   -6.66%   +2.14%   -8.81%   -6.49%   +1.53%  12.48 calm       7    4 
+16 ROP    annual_reconstitution  2023-12-18 2023-12-15 2024-01-18 ndx_letf   +0.22%   +2.14%   -1.93%   -1.55%   +1.53%  12.48 calm       7    4 
+17 TTWO   annual_update          2023-12-18 2023-12-15 2024-01-18 ndx_letf   -0.21%   +2.14%   -2.36%   -0.69%   +1.53%  12.48 calm       7    4 
+18 LIN    replacement            2024-03-18 2024-03-15 2024-04-16 ndx_letf   -4.79%   -0.52%   -4.28%   -2.90%   -1.24%  14.40 calm       8    5 
+19 ARM    replacement            2024-06-24 2024-06-21 2024-07-23 ipo        +7.11%   +0.25%   +6.86%  +12.25%   +1.70%  13.28 calm       9    6 Y
+20 SMCI   replacement            2024-07-22 2024-07-19 2024-08-19 ndx_letf  -21.73%   +1.27%  -23.00%  -20.47%   +1.93%  15.93 calm      10    6 
+21 APP    replacement            2024-11-18 2024-11-15 2024-12-17 ndx_letf  +16.08%   +7.90%   +8.18%   +6.23%   +3.17%  14.31 calm      11    7 
+22 AXON   annual_reconstitution  2024-12-23 2024-12-20 2025-01-24 spx        -3.38%   +2.28%   -5.66%   -3.51%   +2.85%  24.09 volatile  12    8 
+23 MSTR   annual_reconstitution  2024-12-23 2024-12-20 2025-01-24 ndx_letf   -2.89%   +2.28%   -5.17%   +5.16%   +2.85%  24.09 volatile  12    8 
+24 PLTR   annual_reconstitution  2024-12-23 2024-12-20 2025-01-24 ndx_letf   -1.95%   +2.28%   -4.23%   -3.41%   +2.85%  24.09 volatile  12    8 
+25 SHOP   replacement            2025-05-19 2025-05-16 2025-06-17 ndx_letf   -3.81%   +1.45%   -5.26%   -3.71%   +0.56%  17.83 calm      13    9 
+26 TRI    replacement            2025-07-28 2025-07-25 2025-08-25 ndx_letf  -12.86%   +0.70%  -13.56%  -12.08%   +0.84%  15.39 calm      14   10 
+27 ALNY   annual_reconstitution  2025-12-22 2025-12-19 2026-01-22 ndx_letf   -7.55%   +0.73%   -8.28%   -9.50%   +1.23%  16.87 calm      15   11 
+28 FER    annual_reconstitution  2025-12-22 2025-12-19 2026-01-22 ndx_letf   +1.54%   +0.73%   +0.81%   +3.63%   +1.23%  16.87 calm      15   11 
+29 INSM   annual_reconstitution  2025-12-22 2025-12-19 2026-01-22 ndx_letf   -8.26%   +0.73%   -9.00%   -9.00%   +1.23%  16.87 calm      15   11 
+30 MPWR   annual_reconstitution  2025-12-22 2025-12-19 2026-01-22 ndx_letf  +15.09%   +0.73%  +14.36%  +13.86%   +1.23%  16.87 calm      15   11 
+31 STX    annual_reconstitution  2025-12-22 2025-12-19 2026-01-22 ndx_letf  +17.24%   +0.73%  +16.50%  +22.58%   +1.23%  16.87 calm      15   11 
+32 WDC    annual_reconstitution  2025-12-22 2025-12-19 2026-01-22 ndx_letf  +34.35%   +0.73%  +33.62%  +37.39%   +1.23%  16.87 calm      15   11 
+33 WMT    replacement            2026-01-20 2026-01-16 2026-02-18 ndx_letf   +5.78%   -2.49%   +8.27%   +7.04%   -0.78%  15.84 calm      16   11 
+34 SNDK   replacement            2026-04-20 2026-04-17 2026-05-18 ndx_letf  +44.74%   +8.79%  +35.95%  +36.86%   +4.01%  17.94 calm      17   12 
+35 LITE   replacement            2026-05-18 2026-05-15 2026-06-16 ndx_letf   -9.82%   +2.95%  -12.77%   -4.48%   +1.51%  17.26 calm      18   12 
+36 ALAB   quarterly_rebalance    2026-06-22 2026-06-18 2026-07-21 ipo       -23.32%   -4.17%  -19.16%  -23.34%   +0.21%  18.44 calm      19   13 Y
+37 CRWV   quarterly_rebalance    2026-06-22 2026-06-18 2026-07-21 ipo       -32.53%   -4.17%  -28.36%  -24.57%   +0.21%  18.44 calm      19   13 Y
+38 NBIS   quarterly_rebalance    2026-06-22 2026-06-18 2026-07-21 ndx_letf  -24.34%   -4.17%  -20.17%  -19.59%   +0.21%  18.44 calm      19   13 
+39 RKLB   quarterly_rebalance    2026-06-22 2026-06-18 2026-07-21 ndx_letf  -35.55%   -4.17%  -31.38%  -27.15%   +0.21%  18.44 calm      19   13 
+40 TER    quarterly_rebalance    2026-06-22 2026-06-18 2026-07-21 ndx_letf  -14.59%   -4.17%  -10.42%  -14.23%   +0.21%  18.44 calm      19   13 
+41 SPCX   fast_entry             2026-07-07 2026-07-06 2026-08-04 ipo       -21.87%   +0.14%  -22.02%  -18.18%   +2.67%  16.15 calm      20   13 Y
+42 MRNA   replacement            2026-10-09 2026-10-08 2026-11-06 ndx_letf  +29.03%  -12.24%  +41.27%  +25.64%   -4.99%  15.08 calm      21   14 
+
+Episodes (5-session, non-chaining; value = mean AR of its names):
+  2022-01-24  n=1  +0.43%
+  2022-02-22  n=1  +3.45%
+  2022-11-21  n=1  +1.97%
+  2022-12-19  n=5  -5.06%
+  2023-06-07  n=1  -7.35%
+  2023-06-20  n=1  +8.09%
+  2023-07-17  n=1  -12.18%
+  2023-12-18  n=6  -2.06%
+  2024-03-18  n=1  -4.28%
+  2024-06-24  n=1  +6.86%
+  2024-07-22  n=1  -23.00%
+  2024-11-18  n=1  +8.18%
+  2024-12-23  n=3  -5.02%
+  2025-05-19  n=1  -5.26%
+  2025-07-28  n=1  -13.56%
+  2025-12-22  n=6  +8.00%
+  2026-01-20  n=1  +8.27%
+  2026-04-20  n=1  +35.95%
+  2026-05-18  n=1  -12.77%
+  2026-06-22  n=5  -21.90%
+  2026-07-07  n=1  -22.02%
+  2026-10-09  n=1  +41.27%
+
+MAIN: events 42, episodes 22; episode mean -0.54%, median -3.17%; t -0.158 (df 21); one-sided p (mean<0) 0.4378
+  share of episodes negative 0.545; share against 0.455; sign test p 0.4159; wild cluster bootstrap p 0.4357 (G=21)
+  event-level mean -2.38%, median -3.29%, share of names with AR<0 0.595
+  calm (VIX day -2 < 20): {'n': 17, 'mean': -0.004560302612688625, 't': -0.10238602317972086}; volatile: {'n': 5, 'mean': -0.008453806295249739, 't': -0.4752228134127842}; calm-volatile diff +0.39% Welch t 0.081; regime consistent True
+
+r1_episodes_21: events 42, episodes 15, mean -0.32%, median -3.89%, t -0.086, p one-sided 0.4662; flags {'mean': -0.003229924856352525, 'sign_reversal_vs_main': False, 'against_predicted_sign': False}
+r2_drop_two_best_episodes: events 40, episodes 20, mean +1.65%, median -0.81%, t 0.486, p one-sided 0.6836; flags {'mean': 0.01651910175801056, 'sign_reversal_vs_main': True, 'against_predicted_sign': True}
+r3_day0_entry_plus_spinoffs: events 46, episodes 25, mean -0.94%, median -1.36%, t -0.343, p one-sided 0.3673; flags {'mean': -0.009365320316990893, 'sign_reversal_vs_main': False, 'against_predicted_sign': False}
+r3a_day0_entry_registered_names_only: events 42, episodes 22, mean -0.18%, median -2.13%, t -0.062, p one-sided 0.4758; flags {'mean': -0.0018365793169666952, 'sign_reversal_vs_main': False, 'against_predicted_sign': False}
+  R2 dropped episodes: [{'day0': '2024-07-22', 'names': ['SMCI'], 'mean_ar': -0.23001302572998228}, {'day0': '2026-07-07', 'names': ['SPCX'], 'mean_ar': -0.22016318532218426}]
+  R2 raw-return sign: {'n_names': 42, 'n_negative_raw': 25, 'n_positive_raw': 17, 'share_negative_raw': 0.5952380952380952, 'sign_test_p_one_sided_share_gt_half': 0.13997811926446957, 'mean_raw_return': -0.02004521309900927, 'median_raw_return': -0.03027668262543254}
+  R3 spin-off rows: [{'ticker': 'CEG', 'eff_date': '2022-02-02', 'i0': 85, 'entry': '2022-02-02', 'exit': '2022-03-03', 'source': 'ndx_letf', 'first_bar_in_source': '2022-01-19', 'entry_offset_sessions': 0, 'ret_d0': -0.06276978619254725, 'qqq_ret_d0': -0.07118254850095851, 'ar_d0': 0.008412762308411259}, {'ticker': 'SOLS', 'eff_date': '2025-10-30', 'i0': 1024, 'entry': '2025-10-30', 'exit': '2025-11-28', 'source': 'spx', 'first_bar_in_source': '2025-10-20', 'entry_offset_sessions': 0, 'ret_d0': -0.021748038882831167, 'qqq_ret_d0': -0.010861929335358678, 'ar_d0': -0.010886109547472489}, {'ticker': 'VSNT', 'eff_date': '2026-01-05', 'i0': 1068, 'entry': '2026-01-05', 'exit': '2026-02-03', 'source': 'ndx_letf', 'first_bar_in_source': '2025-12-15', 'entry_offset_sessions': 0, 'ret_d0': -0.2378605075951602, 'qqq_ret_d0': -0.00237860676988233, 'ar_d0': -0.23548190082527787}, {'ticker': 'HONA', 'eff_date': '2026-06-29', 'i0': 1188, 'entry': '2026-06-29', 'exit': '2026-07-28', 'source': 'spx', 'first_bar_in_source': '2026-06-15', 'entry_offset_sessions': 0, 'ret_d0': -0.019483179916596982, 'qqq_ret_d0': -0.06710585404850133, 'ar_d0': 0.04762267413190435}]
+
+Descriptive, IPO-listed adds: mean AR -14.26%, median -19.16%, share AR<0 0.714; non-IPO mean -0.01%
+  GFS   2022-12-19  AR -8.03%  raw -7.46%
+  RIVN  2022-12-19  AR -30.33%  raw -29.76%
+  DASH  2023-12-18  AR +1.19%  raw +3.34%
+  ARM   2024-06-24  AR +6.86%  raw +7.11%
+  ALAB  2026-06-22  AR -19.16%  raw -23.32%
+  CRWV  2026-06-22  AR -28.36%  raw -32.53%
+  SPCX  2026-07-07  AR -22.02%  raw -21.87%
+Last 10 adds in sample: {'names': ['WMT', 'SNDK', 'LITE', 'ALAB', 'CRWV', 'NBIS', 'RKLB', 'TER', 'SPCX', 'MRNA'], 'n_negative_raw': 7, 'n_negative_ar': 7, 'note': 'last 10 adds in this sample by day 0 (ties by ticker); raw = stock return close -1 to close +20'}
+Best events for the hypothesis (most negative AR): [{'ticker': 'RKLB', 'eff_date': '2026-06-22', 'ar': -0.31378180673674805, 'ret': -0.35546434051232056}, {'ticker': 'RIVN', 'eff_date': '2022-12-19', 'ar': -0.3032813296061574, 'ret': -0.29759785216249046}, {'ticker': 'CRWV', 'eff_date': '2026-06-22', 'ar': -0.2836247668598374, 'ret': -0.3253073006354099}]
+Worst events for the hypothesis (most positive AR): [{'ticker': 'MRNA', 'eff_date': '2026-10-09', 'ar': 0.41267280828467445, 'ret': 0.290304580920844}, {'ticker': 'SNDK', 'eff_date': '2026-04-20', 'ar': 0.35947240354099663, 'ret': 0.44736644686702665}, {'ticker': 'WDC', 'eff_date': '2025-12-22', 'ar': 0.3362410384067236, 'ret': 0.34354968276713294}]
+
+VERDICT BEFORE HOLM: failed (sign matches but |t| < 1)

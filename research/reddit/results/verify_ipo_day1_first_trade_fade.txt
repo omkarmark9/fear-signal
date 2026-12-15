@@ -1,0 +1,122 @@
+=== Verification of T2 ipo_day1_first_trade_fade (independent code) ===
+Calendar: SPY sessions 2021-10-01..2026-12-14 (1306); QQQ and ^VIX from core.parquet
+
+Primary tier rows in window 2022-01-13..2026-07-30: 34; ANT tier = ['subject']
+  excluded CRBG (2022-09-15): no_ftd_bar; source ipo; first bar 2022-09-16 00:00:00; still_listed Y
+  excluded KVUE (2023-05-04): no_ftd_bar; source ipo; first bar 2026-10-30 00:00:00; still_listed N
+  excluded KLAR (2025-09-10): no_ftd_bar; source ipo; first bar 2025-09-11 00:00:00; still_listed Y
+  excluded INIO (2026-06-04): no_ftd_bar; source ipo; first bar 2026-06-08 00:00:00; still_listed Y
+Sample: 30 IPOs: TPG, ARM, BIRK, KSPI, AS, VIK, LINE, SARO, VG, SAIL, CRWV, CRCL, NIQ, FIG, BLSH, BETA, MDLN, FPS, ARXS, MAIR, XE, FRVO, BXDC, CBRS, QNT, SPCX, BSP, SKHY, CSQR, JMKE
+Registered sample file match: names True, i0 True, source True
+Sources used: {'ipo': 30}
+Pre-listing bars in sample names: 0; duplicate dates: 0; first bar == first_trade_date for all: True
+first_trade_date is the next session after pricing_date for all sample names: True; exceptions: []
+  cross-source day-1 bar CRWV: used ipo O=39.0000 C=40.0000; core:O=39.0000,C=40.0000
+
+--- Headline (AR vs QQQ same session) ---
+events 30, episodes 26, mean +4.02%, median +1.17%, t 1.55, one-sided p(mean<0) 0.9333
+event mean +3.18%, event median +0.73%, share of IPOs with AR<0 43.3%, share of episodes with AR<0 38.5%
+share of IPOs closing below first trade (raw<0): 43.3%
+sign test (episodes in claimed direction 10 vs 16): one-sided p 0.916; own wild cluster bootstrap by month: G 21, one-sided p 0.950
+calm: {'n_episodes': 25, 'n_events': 29, 'mean': 0.041126283364072674, 't': 1.5259825385149333}; volatile: {'n_episodes': 1, 'n_events': 1, 'mean': 0.016973138796169573}; calm-volatile: not computable (needs >= 2 episodes per group)
+Episodes:
+  2022-01-13 n=1 TPG                AR   +5.89%  VIX(prev) 17.62
+  2023-09-14 n=1 ARM                AR  +13.01%  VIX(prev) 13.48
+  2023-10-11 n=1 BIRK               AR   -2.30%  VIX(prev) 17.03
+  2024-01-19 n=1 KSPI               AR   +2.32%  VIX(prev) 14.13
+  2024-02-01 n=1 AS                 AR   -0.74%  VIX(prev) 14.35
+  2024-05-01 n=1 VIK                AR   +0.19%  VIX(prev) 15.65
+  2024-07-25 n=1 LINE               AR   -0.31%  VIX(prev) 18.04
+  2024-10-02 n=1 SARO               AR   +5.31%  VIX(prev) 19.26
+  2025-01-24 n=1 VG                 AR   +0.64%  VIX(prev) 15.02
+  2025-02-13 n=1 SAIL               AR   -5.46%  VIX(prev) 15.89
+  2025-03-28 n=1 CRWV               AR   +4.83%  VIX(prev) 18.69
+  2025-06-05 n=1 CRCL               AR  +21.64%  VIX(prev) 17.61
+  2025-07-23 n=1 NIQ                AR   -6.38%  VIX(prev) 16.50
+  2025-07-31 n=1 FIG                AR  +37.54%  VIX(prev) 15.48
+  2025-08-13 n=1 BLSH               AR  -28.52%  VIX(prev) 14.73
+  2025-11-04 n=1 BETA               AR   +6.53%  VIX(prev) 17.17
+  2025-12-17 n=1 MDLN               AR  +19.21%  VIX(prev) 16.48
+  2026-02-05 n=1 FPS                AR  +12.07%  VIX(prev) 18.64
+  2026-04-16 n=2 ARXS+MAIR          AR   +0.40%  VIX(prev) 18.17
+  2026-04-24 n=1 XE                 AR   -3.84%  VIX(prev) 19.31
+  2026-05-13 n=3 FRVO+BXDC+CBRS     AR   -4.23%  VIX(prev) 17.99
+  2026-06-04 n=1 QNT                AR  -11.90%  VIX(prev) 16.06
+  2026-06-12 n=1 SPCX               AR   +6.78%  VIX(prev) 19.44
+  2026-07-01 n=1 BSP                AR  +31.20%  VIX(prev) 16.45
+  2026-07-10 n=2 SKHY+CSQR          AR   -1.04%  VIX(prev) 15.84
+  2026-07-30 n=1 JMKE               AR   +1.70%  VIX(prev) 20.66
+
+Per-event table:
+tkr   ftd        src    offer     open     high      low    close         vol    raw%   qqq%     AR%   vixp  off->C% bar
+TPG   2022-01-13 ipo    29.50    33.00    34.99    32.54    34.00    14928500   +3.03  -2.86   +5.89  17.62   +15.25 
+ARM   2023-09-14 ipo    51.00    56.10    66.28    55.54    63.59   130534500  +13.35  +0.34  +13.01  13.48   +24.69 
+BIRK  2023-10-11 ipo    46.00    41.00    42.51    40.04    40.20    15725600   -1.95  +0.35   -2.30  17.03   -12.61 
+KSPI  2024-01-19 ipo    92.00    92.50    95.97    90.74    95.97     3410500   +3.75  +1.44   +2.32  14.13    +4.32 
+AS    2024-02-01 ipo    13.00    13.40    13.80    13.10    13.40    18656400   +0.00  +0.74   -0.74  14.35    +3.08 
+VIK   2024-05-01 ipo    24.00    26.15    26.86    25.71    26.10    35017400   -0.19  -0.39   +0.19  15.65    +8.75 
+LINE  2024-07-25 ipo    78.00    82.00    82.20    80.15    80.78    14243000   -1.49  -1.18   -0.31  18.04    +3.56 
+SARO  2024-10-02 ipo    24.00    31.00    33.01    30.76    32.75    27287300   +5.65  +0.33   +5.31  19.26   +36.46 
+VG    2025-01-24 ipo    25.00    24.00    24.00    24.00    24.00           0   +0.00  -0.64   +0.64  15.02    -4.00 volume==0
+SAIL  2025-02-13 ipo    23.00    23.00    23.25    20.77    22.00    43599000   -4.35  +1.12   -5.46  15.89    -4.35 open==offer
+CRWV  2025-03-28 ipo    40.00    39.00    41.94    37.46    40.00    41091100   +2.56  -2.27   +4.83  18.69    +0.00 
+CRCL  2025-06-05 ipo    31.00    69.00   103.75    64.00    83.23    47192000  +20.62  -1.02  +21.64  17.61  +168.48 
+NIQ   2025-07-23 ipo    21.00    20.25    20.39    18.99    19.01    21974900   -6.12  +0.26   -6.38  16.50    -9.48 
+FIG   2025-07-31 ipo    33.00    85.00   124.63    84.11   115.50    64409000  +35.88  -1.66  +37.54  15.48  +250.00 
+BLSH  2025-08-13 ipo    37.00    95.69   118.00    68.00    68.00    58207600  -28.94  -0.42  -28.52  14.73   +83.78 
+BETA  2025-11-04 ipo    34.00    34.00    38.33    30.85    36.00    15604600   +5.88  -0.65   +6.53  17.17    +5.88 open==offer
+MDLN  2025-12-17 ipo    29.00    35.00    41.25    34.89    41.00    78930900  +17.14  -2.06  +19.21  16.48   +41.38 
+FPS   2026-02-05 ipo    27.00    26.00    29.70    25.95    29.00    31560700  +11.54  -0.53  +12.07  18.64    +7.41 
+ARXS  2026-04-16 ipo    28.00    38.00    39.05    35.25    38.75    19256400   +1.97  +0.20   +1.78  18.17   +38.39 
+MAIR  2026-04-16 ipo    27.00    32.00    32.50    31.00    31.75    36831100   -0.78  +0.20   -0.98  18.17   +17.59 
+XE    2026-04-24 ipo    23.00    30.11    31.33    26.90    29.20    44389400   -3.02  +0.82   -3.84  19.31   +26.96 
+FRVO  2026-05-13 ipo    27.00    36.00    38.41    36.00    36.54    35164300   +1.50  +0.67   +0.83  17.99   +35.33 
+BXDC  2026-05-14 ipo    20.00    20.00    20.00    19.60    19.81    10206300   -0.95  +0.72   -1.67  17.87    -0.95 open==offer
+CBRS  2026-05-14 ipo   185.00   350.00   386.34   300.00   311.07    33497900  -11.12  +0.72  -11.85  17.87   +68.15 
+QNT   2026-06-04 ipo    60.00    68.00    71.35    59.89    60.38    29612000  -11.21  +0.70  -11.90  16.06    +0.63 
+SPCX  2026-06-12 ipo   135.00   150.00   176.52   149.34   160.95   519234800   +7.30  +0.52   +6.78  19.44   +19.22 
+BSP   2026-07-01 ipo    29.00    31.00    43.98    30.70    40.50    17370300  +30.65  -0.55  +31.20  16.45   +39.66 
+SKHY  2026-07-10 ipo   149.00   170.00   177.00   166.19   168.01   107674700   -1.17  +0.67   -1.84  15.84   +12.76 
+CSQR  2026-07-16 ipo    21.00    20.90    20.90    20.02    20.67    11308600   -1.10  -0.85   -0.25  15.67    -1.57 
+JMKE  2026-07-30 ipo    23.00    21.00    22.88    20.63    21.63    36089100   +3.00  +1.30   +1.70  20.66    -5.96 
+
+--- Influence ---
+drop 2 most positive episodes: N 24, mean +1.49%, t 0.72, p(mean<0) 0.761; dropped FIG, BSP
+drop 2 most negative episodes: N 24, mean +6.04%, t 2.61, p(mean<0) 0.992; dropped BLSH, QNT
+drop most positive episode: N 25, mean +2.68%, t 1.16, p(mean<0) 0.871; dropped FIG
+jackknife over episodes: t ranges 1.16 (without FIG) to 2.28 (without BLSH)
+drop top 1 most positive episodes: mean +2.68%, t 1.16, p(mean<0) 0.871
+drop top 2 most positive episodes: mean +1.49%, t 0.72, p(mean<0) 0.761
+drop top 3 most positive episodes: mean +0.61%, t 0.32, p(mean<0) 0.622
+drop top 4 most positive episodes: mean -0.23%, t -0.13, p(mean<0) 0.451
+drop top 5 most positive episodes: mean -0.86%, t -0.48, p(mean<0) 0.320
+without KSPI and SKHY (already listed abroad; unregistered): events 28, episodes 25, mean +4.12%, median +0.64%, t 1.53, one-sided p(mean<0) 0.9304
+10% trimmed episode mean +3.46%; 10/90 winsorized mean +4.02% (t 2.37)
+Episode extremes: max +37.54% (FIG), min -28.52% (BLSH)
+Event-level (no clustering): mean +3.18%, t 1.38
+
+--- Robustness (registered) ---
+(1) raw first-trade-to-close: events 30, episodes 26, mean +3.81%, median +1.58%, t 1.52, one-sided p(mean<0) 0.9293
+(2) secondary-tier exclusions: [('SLRN', 'no_source', 'NaT'), ('IBTA', 'no_ftd_bar', '2024-04-19'), ('MWH', 'no_ftd_bar', '2026-02-12'), ('ACCV', 'no_ftd_bar', '2026-10-06')]
+    secondary rows with a bar outside the primary window: []
+    names with bars dated before first_trade_date: [('ETOR', 1, '2025-05-13')]
+(2) primary+secondary: events 71, episodes 41, mean +1.56%, median +0.62%, t 1.10, one-sided p(mean<0) 0.8610; event median -0.74%, share raw<0 50.7%, share AR<0 54.9%
+    regime: calm {'n_episodes': 36, 'n_events': 65, 'mean': 0.012793406273651753, 't': 0.8079561065596699}; volatile {'n_episodes': 5, 'n_events': 6, 'mean': 0.03554895653601362, 't': 1.5638786172409276}; calm-volatile {'diff': -0.022755550262361868, 'welch_t': -0.821422155770309}
+(3) bar screen drops [('VG', 'volume==0'), ('SAIL', 'open==offer'), ('BETA', 'open==offer'), ('BXDC', 'open==offer')]: events 26, episodes 23, mean +4.41%, median +1.70%, t 1.52, one-sided p(mean<0) 0.9285
+
+--- Descriptive ---
+primary: split-check failures []; offer->first close mean +29.09%, median +10.75%, 7 of 30 closed below offer
+primary+secondary: split-check failures []; offer->first close mean +23.34%, median +13.50%, 17 of 71 closed below offer
+$2B+ : events 7, episodes 7, mean +3.43%, median -0.31%, t 0.87, one-sided p(mean<0) 0.7923 [ARM, LINE, MDLN, MAIR, CBRS, SPCX, SKHY]
+<$2B : events 23, episodes 22, mean +3.26%, median +1.17%, t 1.12, one-sided p(mean<0) 0.8616
+event-level Welch t (>=2B minus <2B): 0.07; event means +3.43% vs +3.10%
+
+--- ANT (subject, reported separately) ---
+source ipo (also core); O 111.50 C 97.17; raw -12.85%; QQQ -3.88%; AR -8.97%; offer->close +17.07%; VIX prev 24.56; primary IPOs with lower AR: 3 of 30
+
+QQQ same-session open-to-close on sample days: mean -0.13%, sd 1.08%
+
+Data-gap bound: excluded primary names ['CRBG', 'KVUE', 'KLAR', 'INIO'] would form 3 new episodes (INIO joins QNT's day). With AR = 0 for all four: events 34, episodes 29, mean +3.81%, median +0.40%, t 1.66, one-sided p(mean<0) 0.9463. Common AR needed for episode mean <= 0: -31.75%; for p(mean<0) <= 0.05: none down to -100%
+
+--- Cross-check with common.episode_test (shared helper) ---
+events 30, episodes 26, mean +4.02%, median +1.17%, t 1.55, p 0.9333, sign p 0.916, wcb G 21 p 0.949; calm {'n': 25, 'mean': 0.041126283364072674, 't': 1.5259825385149333}; volatile {'n': 1, 'mean': 0.016973138796169573}

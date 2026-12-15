@@ -1,0 +1,142 @@
+calendar: 1306 SPY sessions 2021-10-01 .. 2026-12-14; QQQ bars 1306; VIX bars 1309
+
+PRIMARY drops before returns: [('CRBG', '2022-09-15', 'no valid bar on first_trade_date (first bar 2022-09-16)'), ('KVUE', '2023-05-04', 'no valid bar on first_trade_date (first bar 2026-10-30)'), ('KLAR', '2025-09-10', 'no valid bar on first_trade_date (first bar 2025-09-11)'), ('INIO', '2026-06-04', 'no valid bar on first_trade_date (first bar 2026-06-08)')]
+primary events with bars: 30 missing at s21: [] missing at s61: []
+
+MAIN s1->s21 close, k=5: events 30, episodes 26, mean +1.077%, median -4.122%, t +0.164, p(mean<0) 0.5645, episodes<0 62%, events<0 18, sign p 0.163, event mean +0.187%
+    calm n 25 mean +1.270% t +0.186 | volatile n 1 mean -3.738% t +nan | Welch not computable (a group has fewer than 2 episodes)
+    volatile episodes: [('2026-07-30', 'JMKE', 20.66, -3.74)]
+
+Events (session-1 close -> session-21 close):
+  TPG   2022-01-13 exit 2022-02-11 ep  0 VIXprev  17.62 IPO    -8.85% QQQ   -8.10% AR    -0.75% raw-close    -8.85% proceeds $1.00B
+  ARM   2023-09-14 exit 2023-10-12 ep  1 VIXprev  13.48 IPO   -18.46% QQQ   -1.80% AR   -16.66% raw-close   -18.46% proceeds $4.87B
+  BIRK  2023-10-11 exit 2023-11-08 ep  2 VIXprev  17.03 IPO    +5.00% QQQ   +0.46% AR    +4.54% raw-close    +5.00% proceeds $1.48B
+  KSPI  2024-01-19 exit 2024-02-16 ep  3 VIXprev  14.13 IPO    -0.44% QQQ   +2.23% AR    -2.67% raw-close    -0.44% proceeds $1.04B
+  AS    2024-02-01 exit 2024-03-01 ep  4 VIXprev  14.35 IPO   +31.79% QQQ   +5.62% AR   +26.17% raw-close   +31.79% proceeds $1.36B
+  VIK   2024-05-01 exit 2024-05-30 ep  5 VIXprev  15.65 IPO   +17.16% QQQ   +7.12% AR   +10.04% raw-close   +17.16% proceeds $1.54B
+  LINE  2024-07-25 exit 2024-08-22 ep  6 VIXprev  18.04 IPO    +4.51% QQQ   +3.62% AR    +0.89% raw-close    +4.51% proceeds $4.44B
+  SARO  2024-10-02 exit 2024-10-30 ep  7 VIXprev  19.26 IPO   -10.26% QQQ   +2.99% AR   -13.25% raw-close   -10.26% proceeds $1.44B
+  VG    2025-01-24 exit 2025-02-24 ep  8 VIXprev  15.02 IPO   -36.75% QQQ   -1.84% AR   -34.91% raw-close   -36.75% proceeds $1.75B
+  SAIL  2025-02-13 exit 2025-03-14 ep  9 VIXprev  15.89 IPO   -15.00% QQQ  -10.49% AR    -4.51% raw-close   -15.00% proceeds $1.38B
+  CRWV  2025-03-28 exit 2025-04-28 ep 10 VIXprev  18.69 IPO    +5.05% QQQ   +0.74% AR    +4.31% raw-close    +5.05% proceeds $1.50B
+  CRCL  2025-06-05 exit 2025-07-07 ep 11 VIXprev  17.61 IPO  +149.26% QQQ   +5.31% AR  +143.95% raw-close  +149.26% proceeds $1.05B
+  NIQ   2025-07-23 exit 2025-08-20 ep 12 VIXprev  16.50 IPO    -9.10% QQQ   +0.37% AR    -9.47% raw-close    -9.10% proceeds $1.05B
+  FIG   2025-07-31 exit 2025-08-28 ep 13 VIXprev  15.48 IPO   -38.30% QQQ   +2.14% AR   -40.44% raw-close   -38.30% proceeds $1.22B
+  BLSH  2025-08-13 exit 2025-09-11 ep 14 VIXprev  14.73 IPO   -20.60% QQQ   +0.64% AR   -21.25% raw-close   -20.60% proceeds $1.11B
+  BETA  2025-11-04 exit 2025-12-03 ep 15 VIXprev  17.17 IPO   -18.06% QQQ   +0.69% AR   -18.75% raw-close   -18.06% proceeds $1.01B
+  MDLN  2025-12-17 exit 2026-01-16 ep 16 VIXprev  16.48 IPO    +7.61% QQQ   +3.61% AR    +4.00% raw-close    +7.61% proceeds $6.26B
+  FPS   2026-02-05 exit 2026-03-06 ep 17 VIXprev  18.64 IPO    +9.14% QQQ   +0.46% AR    +8.68% raw-close    +9.14% proceeds $1.51B
+  ARXS  2026-04-16 exit 2026-05-14 ep 18 VIXprev  18.17 IPO    -6.84% QQQ  +12.38% AR   -19.22% raw-close    -6.84% proceeds $1.13B
+  MAIR  2026-04-16 exit 2026-05-14 ep 18 VIXprev  18.17 IPO   +33.89% QQQ  +12.38% AR   +21.51% raw-close   +33.89% proceeds $2.23B
+  XE    2026-04-24 exit 2026-05-22 ep 19 VIXprev  19.31 IPO    -3.01% QQQ   +8.08% AR   -11.10% raw-close    -3.01% proceeds $1.02B
+  FRVO  2026-05-13 exit 2026-06-11 ep 20 VIXprev  17.99 IPO    -5.20% QQQ   +0.34% AR    -5.54% raw-close    -5.20% proceeds $1.89B
+  BXDC  2026-05-14 exit 2026-06-12 ep 20 VIXprev  17.87 IPO    +9.89% QQQ   +0.22% AR    +9.68% raw-close    +9.89% proceeds $1.75B
+  CBRS  2026-05-14 exit 2026-06-12 ep 20 VIXprev  17.87 IPO   -31.21% QQQ   +0.22% AR   -31.42% raw-close   -31.21% proceeds $5.55B
+  QNT   2026-06-04 exit 2026-07-06 ep 21 VIXprev  16.06 IPO   +37.74% QQQ   -2.29% AR   +40.04% raw-close   +37.74% proceeds $1.68B
+  SPCX  2026-06-12 exit 2026-07-14 ep 22 VIXprev  19.44 IPO   -15.45% QQQ   -0.12% AR   -15.33% raw-close   -15.45% proceeds $75.00B
+  BSP   2026-07-01 exit 2026-07-30 ep 23 VIXprev  16.45 IPO   -14.22% QQQ   -5.74% AR    -8.48% raw-close   -14.22% proceeds $1.68B
+  SKHY  2026-07-10 exit 2026-08-07 ep 24 VIXprev  15.84 IPO   -17.92% QQQ   -0.34% AR   -17.57% raw-close   -17.92% proceeds $26.51B
+  CSQR  2026-07-16 exit 2026-08-13 ep 24 VIXprev  15.67 IPO   +10.55% QQQ   +3.70% AR    +6.85% raw-close   +10.55% proceeds $1.05B
+  JMKE  2026-07-30 exit 2026-08-27 ep 25 VIXprev  20.66 IPO    +1.76% QQQ   +5.49% AR    -3.74% raw-close    +1.76% proceeds $1.00B
+
+Episodes:
+   0 2022-01-13 n 1 [TPG] VIX 17.62 v -0.75%
+   1 2023-09-14 n 1 [ARM] VIX 13.48 v -16.66%
+   2 2023-10-11 n 1 [BIRK] VIX 17.03 v +4.54%
+   3 2024-01-19 n 1 [KSPI] VIX 14.13 v -2.67%
+   4 2024-02-01 n 1 [AS] VIX 14.35 v +26.17%
+   5 2024-05-01 n 1 [VIK] VIX 15.65 v +10.04%
+   6 2024-07-25 n 1 [LINE] VIX 18.04 v +0.89%
+   7 2024-10-02 n 1 [SARO] VIX 19.26 v -13.25%
+   8 2025-01-24 n 1 [VG] VIX 15.02 v -34.91%
+   9 2025-02-13 n 1 [SAIL] VIX 15.89 v -4.51%
+  10 2025-03-28 n 1 [CRWV] VIX 18.69 v +4.31%
+  11 2025-06-05 n 1 [CRCL] VIX 17.61 v +143.95%
+  12 2025-07-23 n 1 [NIQ] VIX 16.50 v -9.47%
+  13 2025-07-31 n 1 [FIG] VIX 15.48 v -40.44%
+  14 2025-08-13 n 1 [BLSH] VIX 14.73 v -21.25%
+  15 2025-11-04 n 1 [BETA] VIX 17.17 v -18.75%
+  16 2025-12-17 n 1 [MDLN] VIX 16.48 v +4.00%
+  17 2026-02-05 n 1 [FPS] VIX 18.64 v +8.68%
+  18 2026-04-16 n 2 [ARXS,MAIR] VIX 18.17 v +1.14%
+  19 2026-04-24 n 1 [XE] VIX 19.31 v -11.10%
+  20 2026-05-13 n 3 [FRVO,BXDC,CBRS] VIX 17.99 v -9.09%
+  21 2026-06-04 n 1 [QNT] VIX 16.06 v +40.04%
+  22 2026-06-12 n 1 [SPCX] VIX 19.44 v -15.33%
+  23 2026-07-01 n 1 [BSP] VIX 16.45 v -8.48%
+  24 2026-07-10 n 2 [SKHY,CSQR] VIX 15.84 v -5.36%
+  25 2026-07-30 n 1 [JMKE] VIX 20.66 v -3.74%
+
+Multi-event episodes (VIX of each member on its own previous session):
+  2026-04-16 [('ARXS', '2026-04-16', 18.17), ('MAIR', '2026-04-16', 18.17)]
+  2026-05-13 [('FRVO', '2026-05-13', 17.99), ('BXDC', '2026-05-14', 17.87), ('CBRS', '2026-05-14', 17.87)]
+  2026-07-10 [('SKHY', '2026-07-10', 15.84), ('CSQR', '2026-07-16', 15.67)]
+
+R1 60-session horizon s1->s61: events 30, episodes 26, mean -0.834%, median -8.439%, t -0.067, p(mean<0) 0.4735, episodes<0 65%, events<0 19, sign p 0.084, event mean -2.241%
+    calm n 25 mean +0.160% t +0.012 | volatile n 1 mean -25.673% t +nan | Welch not computable (a group has fewer than 2 episodes)
+    volatile episodes: [('2026-07-30', 'JMKE', 20.66, -25.67)]
+
+PRIMARY+SECONDARY drops before returns: [('CRBG', '2022-09-15', 'no valid bar on first_trade_date (first bar 2022-09-16)'), ('KVUE', '2023-05-04', 'no valid bar on first_trade_date (first bar 2026-10-30)'), ('KLAR', '2025-09-10', 'no valid bar on first_trade_date (first bar 2025-09-11)'), ('INIO', '2026-06-04', 'no valid bar on first_trade_date (first bar 2026-06-08)'), ('SLRN', '2023-05-05', 'no valid bar on first_trade_date (first bar None)'), ('IBTA', '2024-04-18', 'no valid bar on first_trade_date (first bar 2024-04-19)'), ('MWH', '2026-02-11', 'no valid bar on first_trade_date (first bar 2026-02-12)'), ('ACCV', '2026-09-30', 'first trade outside registered window')]
+missing at s21: []
+R2a add secondary tier: events 71, episodes 41, mean -2.556%, median -3.738%, t -1.129, p(mean<0) 0.1329, episodes<0 59%, events<0 41, sign p 0.174, event mean -1.955%
+    calm n 36 mean -1.831% t -0.723 | volatile n 5 mean -7.772% t -2.668 | Welch {'diff_pct': np.float64(5.9413279002557), 't': 1.5392573698030265}
+    volatile episodes: [('2022-05-06', 'BLCO', 31.2, -18.54), ('2022-10-26', 'MBLY', 28.46, -2.74), ('2026-03-06', 'MMED,PAYP', 23.75, -9.23), ('2026-03-20', 'JAN', 24.06, -4.61), ('2026-07-30', 'JMKE', 20.66, -3.74)]
+
+R2b drop 2026 IPOs: events 17, episodes 17, mean +1.838%, median -2.667%, t +0.189, p(mean<0) 0.5738, episodes<0 59%, events<0 10, sign p 0.315, event mean +1.838%
+    calm n 17 mean +1.838% t +0.189 | volatile n 0 mean +nan% t +nan | Welch not computable (a group has fewer than 2 episodes)
+
+R3a 20-session non-chaining episodes: events 30, episodes 16, mean +5.998%, median +0.069%, t +0.625, p(mean<0) 0.7293, episodes<0 50%, events<0 18, sign p 0.598, event mean +0.187%
+    calm n 16 mean +5.998% t +0.625 | volatile n 0 mean +nan% t +nan | Welch not computable (a group has fewer than 2 episodes)
+  k=20 episodes:
+   2022-01-13 idx 72-72 n 1 [TPG] v -0.75%
+   2023-09-14 idx 490-509 n 2 [ARM,BIRK] v -6.06%
+   2024-01-19 idx 577-586 n 2 [KSPI,AS] v +11.75%
+   2024-05-01 idx 648-648 n 1 [VIK] v +10.04%
+   2024-07-25 idx 706-706 n 1 [LINE] v +0.89%
+   2024-10-02 idx 754-754 n 1 [SARO] v -13.25%
+   2025-01-24 idx 831-845 n 2 [VG,SAIL] v -19.71%
+   2025-03-28 idx 875-875 n 1 [CRWV] v +4.31%
+   2025-06-05 idx 922-922 n 1 [CRCL] v +143.95%
+   2025-07-23 idx 954-969 n 3 [NIQ,FIG,BLSH] v -23.72%
+   2025-11-04 idx 1027-1027 n 1 [BETA] v -18.75%
+   2025-12-17 idx 1057-1057 n 1 [MDLN] v +4.00%
+   2026-02-05 idx 1090-1090 n 1 [FPS] v +8.68%
+   2026-04-16 idx 1138-1158 n 6 [ARXS,MAIR,XE,FRVO,BXDC,CBRS] v -6.02%
+   2026-06-04 idx 1172-1190 n 3 [QNT,SPCX,BSP] v +5.41%
+   2026-07-10 idx 1196-1210 n 3 [SKHY,CSQR,JMKE] v -4.82%
+  adjacent k=20 episode pairs whose member windows overlap (pair, sessions of overlap): [('2026-04-16', '2026-06-04', 6), ('2026-06-04', '2026-07-10', 14)]
+
+R3b (main k=5): dropped [['FIG', -40.439283130268954], ['VG', -34.90719088396923]]; 24 episodes, mean +4.306%, t +0.643, p 0.7368
+
+R3b (k=20): dropped [['NIQ,FIG,BLSH', -23.719282023881906], ['VG,SAIL', -19.706345473146637]]; 14 episodes, mean +9.956%, t +0.942, p 0.8183
+
+Influence: leave-one-episode-out on main (largest moves):
+  drop CRCL         (v +143.95%) -> mean -4.64% t -1.38
+  drop QNT          (v  +40.04%) -> mean -0.48% t -0.07
+  drop AS           (v  +26.17%) -> mean +0.07% t +0.01
+  drop BLSH         (v  -21.25%) -> mean +1.97% t +0.29
+  drop VG           (v  -34.91%) -> mean +2.52% t +0.38
+  drop FIG          (v  -40.44%) -> mean +2.74% t +0.41
+Post hoc (not registered): drop two highest episodes ['CRCL', 'QNT'] -> n 24, mean -6.50%, t -2.23, p 0.0179
+Wilcoxon signed-rank one-sided (episodes, mean<0): p 0.1086
+Raw adj price s1->s21: mean +1.79%, median -4.11%, below first close 17 of 30; raw close-only (unadjusted) mean +1.79%
+>= $2B base: n 7 mean -7.80% event t -1.17; < $2B: n 23 mean +2.62%; Welch t -1.05
+
+Data integrity: first bar in panel vs first_trade_date, and bars before it:
+  events whose first panel bar is not the first_trade_date: []
+  events with missing bars inside sessions 1..21: []
+  max |adj-return - raw-close-return| over events: 1.840001930819568e-07
+  CRCL close 83.2300033569336 on 2025-06-05, 207.4600067138672 on 2025-07-07, max close in window 263.45001220703125
+  KVUE as a 27th episode would need AR <= -28.0% for mean < 0
+  KVUE break-even for t -1.0: not reachable even at AR -99%
+  KVUE break-even for t -1.7: not reachable even at AR -99%
+  not registered: CRBG entry 2022-09-16 (first bar) exit 2022-10-13 AR +6.10%
+  not registered: KLAR entry 2025-09-11 (first bar) exit 2025-10-08 AR -6.28%
+  not registered: INIO entry 2026-06-08 (first bar) exit 2026-07-06 AR +6.21%
+Not registered: main + CRBG/KLAR/INIO from first available close: events 33, episodes 28, mean +0.390%, median -4.122%, t +0.065, p(mean<0) 0.5258, episodes<0 61%, events<0 19, sign p 0.172, event mean +0.353%
+    calm n 26 mean +0.329% t +0.051 | volatile n 2 mean +1.183% t +0.240 | Welch {'diff_pct': np.float64(-0.8538749857122209), 't': -0.10532541147113472}
+    volatile episodes: [('2022-09-15', 'CRBG', 26.16, 6.1), ('2026-07-30', 'JMKE', 20.66, -3.74)]
+ANT reference: first bar 2026-11-19, last 2026-12-14 (session 17); AR from first close +28.85% (raw +26.80%)
+common.episode_test main: events 30 episodes 26 mean +1.077% t +0.164 p 0.5645 sign p 0.163 wcb p 0.536 (G 21) calm {'n': 25, 'mean': 0.012698091593892402, 't': 0.18597273826217325} volatile {'n': 1, 'mean': -0.03738024562178088} diff None
+common.episode_test secondary: events 71 episodes 41 mean -2.556% t -1.129 p 0.1329 sign p 0.174 wcb p 0.136 (G 31) calm {'n': 36, 'mean': -0.01831009615230668, 't': -0.7230013882807607} volatile {'n': 5, 'mean': -0.07772337515486367, 't': -2.668252597300155} diff {'diff': 0.059413279002556996, 't': 1.5392573698030265}
+common.episode_test k20: events 30 episodes 16 mean +5.998% t +0.625 p 0.7293 sign p 0.598 wcb p 0.570 (G 16) calm {'n': 16, 'mean': 0.05997560328251212, 't': 0.6250011200113071} volatile {'n': 0} diff None
