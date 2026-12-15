@@ -1,0 +1,419 @@
+{
+ "made_at_utc": "2026-12-15T00:24:51Z",
+ "purpose": "correction batch after the independent checker's part 2 (K1, K2)",
+ "data_asof": "2026-12-14 16:00 ET close (S0 123.21)",
+ "rows": [
+  {
+   "forecast_id": "ANT-20261215-terminal-080",
+   "supersedes": "ANT-20261214-terminal-010"
+  },
+  {
+   "forecast_id": "ANT-20261215-terminal-081",
+   "supersedes": "ANT-20261214-terminal-011"
+  },
+  {
+   "forecast_id": "ANT-20261215-terminal-082",
+   "supersedes": "ANT-20261214-terminal-012"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-083",
+   "supersedes": "ANT-20261214-exit-021"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-084",
+   "supersedes": "ANT-20261214-exit-024"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-085",
+   "supersedes": "ANT-20261214-exit-027"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-086",
+   "supersedes": "ANT-20261214-exit-030"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-087",
+   "supersedes": "ANT-20261214-exit-033"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-088",
+   "supersedes": "ANT-20261214-exit-036"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-089",
+   "supersedes": "ANT-20261214-exit-039"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-090",
+   "supersedes": "ANT-20261214-exit-042"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-091",
+   "supersedes": "ANT-20261214-exit-045"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-092",
+   "supersedes": "ANT-20261214-exit-048"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-093",
+   "supersedes": "ANT-20261214-exit-051"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-094",
+   "supersedes": "ANT-20261214-exit-054"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-095",
+   "supersedes": "ANT-20261214-exit-057"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-096",
+   "supersedes": "ANT-20261214-exit-060"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-097",
+   "supersedes": "ANT-20261214-exit-063"
+  },
+  {
+   "forecast_id": "ANT-20261215-exit-098",
+   "supersedes": "ANT-20261214-exit-066"
+  },
+  {
+   "forecast_id": "ANT-20261215-trigger-099",
+   "supersedes": "ANT-20261214-trigger-077"
+  },
+  {
+   "forecast_id": "ANT-20261215-conditional-100",
+   "supersedes": "ANT-20261214-conditional-079"
+  },
+  {
+   "forecast_id": "ANT-20261215-conditional-101",
+   "supersedes": ""
+  }
+ ],
+ "checks": {
+  "closed_form_vs_logged_monthlies_max_abs": 8.04712711827138e-07,
+  "jan29": {
+   "ANT-20261214-terminal-010": {
+    "logged_market": 0.20597,
+    "interpolated": 0.2137523840494285,
+    "weight_on_feb19": 0.40000000000000013
+   },
+   "ANT-20261214-terminal-011": {
+    "logged_market": 0.45178,
+    "interpolated": 0.48890340646527913,
+    "weight_on_feb19": 0.40000000000000013
+   },
+   "ANT-20261214-terminal-012": {
+    "logged_market": 0.291375,
+    "interpolated": 0.28339279878209356,
+    "weight_on_feb19": 0.40000000000000013
+   }
+  },
+  "dec31_kept_own_smile": {
+   "ANT-20261214-terminal-004": {
+    "logged_market_own_smile": 0.118966,
+    "interpolated_check": 0.12156597396714015
+   },
+   "ANT-20261214-terminal-005": {
+    "logged_market_own_smile": 0.497292,
+    "interpolated_check": 0.49505761589559966
+   },
+   "ANT-20261214-terminal-006": {
+    "logged_market_own_smile": 0.184104,
+    "interpolated_check": 0.18507022661772243
+   }
+  },
+  "exit_values": {
+   "ANT-20261214-exit-021": {
+    "logged_market": 0.000957,
+    "fair": 0.0011018360695904672,
+    "tilted_mart_err": -0.00015237083322094946
+   },
+   "ANT-20261214-exit-024": {
+    "logged_market": -0.005663,
+    "fair": -0.005772346196478706,
+    "tilted_mart_err": 9.80445648059991e-05
+   },
+   "ANT-20261214-exit-027": {
+    "logged_market": -0.001972,
+    "fair": -0.00251353397909293,
+    "tilted_mart_err": 0.0005489037028396648
+   },
+   "ANT-20261214-exit-030": {
+    "logged_market": -0.00732,
+    "fair": -0.007609888752765581,
+    "tilted_mart_err": 0.0001897266275503462
+   },
+   "ANT-20261214-exit-033": {
+    "logged_market": -0.003339,
+    "fair": -0.0036838292840393194,
+    "tilted_mart_err": 0.00033743215760617673
+   },
+   "ANT-20261214-exit-036": {
+    "logged_market": 0.003509,
+    "fair": 0.0017577997375688437,
+    "tilted_mart_err": 0.001820859230709182
+   },
+   "ANT-20261214-exit-039": {
+    "logged_market": -0.004496,
+    "fair": -0.007528201829935965,
+    "tilted_mart_err": 0.002563133398381545
+   },
+   "ANT-20261214-exit-042": {
+    "logged_market": -0.010478,
+    "fair": -0.009885246254807578,
+    "tilted_mart_err": -0.0013630764543819396
+   },
+   "ANT-20261214-exit-045": {
+    "logged_market": 0.001441,
+    "fair": 0.0013965312494221838,
+    "tilted_mart_err": 3.552208253743139e-05
+   },
+   "ANT-20261214-exit-048": {
+    "logged_market": -0.005911,
+    "fair": -0.006467970592257455,
+    "tilted_mart_err": 0.0005511914644389382
+   },
+   "ANT-20261214-exit-051": {
+    "logged_market": -0.001971,
+    "fair": -0.002532432499145587,
+    "tilted_mart_err": 0.000569549204801012
+   },
+   "ANT-20261214-exit-054": {
+    "logged_market": -0.00841,
+    "fair": -0.00841143459398741,
+    "tilted_mart_err": -0.00011841324045813728
+   },
+   "ANT-20261214-exit-057": {
+    "logged_market": -0.003356,
+    "fair": -0.003699916632046052,
+    "tilted_mart_err": 0.0003371345114269175
+   },
+   "ANT-20261214-exit-060": {
+    "logged_market": 0.00538,
+    "fair": 0.0024019046947922895,
+    "tilted_mart_err": 0.003073143141924417
+   },
+   "ANT-20261214-exit-063": {
+    "logged_market": -0.00185,
+    "fair": -0.00926325075761203,
+    "tilted_mart_err": 0.006785229816471006
+   },
+   "ANT-20261214-exit-066": {
+    "logged_market": -0.015475,
+    "fair": -0.012080582741531343,
+    "tilted_mart_err": -0.004566948112371905
+   }
+  },
+  "trigger": {
+   "logged_077_excl_feb24": 0.733625,
+   "reproduced_076": 0.5899,
+   "excl_feb25": 0.679625,
+   "excl_feb24_and_feb25": 0.67685,
+   "sd_log_return_feb24": 0.05037078292352147,
+   "sd_log_return_feb25": 0.12021583385573203,
+   "share_falls_10pct_feb24": 0.0204,
+   "share_falls_10pct_feb25": 0.1825,
+   "overlays_version": "ov1-2027-02-24"
+  },
+  "adv_incl_vs_trades_file_max_rel": 2.220446049250313e-16,
+  "conditional": {
+   "incl_day0_all": {
+    "n": 313,
+    "episodes": 90,
+    "names": 86,
+    "p_up": 0.5239616613418531,
+    "mean": 0.0277828728567809,
+    "median": 0.004838682438381703,
+    "net_mean": 0.026755603618543233,
+    "ep_t": 2.5381326470220933,
+    "q": [
+     -0.2047049936666614,
+     -0.06514239334777472,
+     0.004838682438381703,
+     0.10995425694610272,
+     0.3275443101366113
+    ],
+    "calm": [
+     230,
+     0.48695652173913045,
+     0.02033287370745931
+    ],
+    "volatile": [
+     83,
+     0.6265060240963856,
+     0.04842744881273227
+    ]
+   },
+   "incl_day0_young": {
+    "n": 34,
+    "episodes": 25,
+    "names": 12,
+    "p_up": 0.4411764705882353,
+    "mean": -0.03002001073458061,
+    "median": -0.03490253737366039,
+    "net_mean": -0.0309895059762252,
+    "ep_t": -1.1524442169788733,
+    "q": [
+     -0.20190627050002652,
+     -0.13252590656859195,
+     -0.03490253737366039,
+     0.06055178095375008,
+     0.15072964901717384
+    ],
+    "calm": [
+     25,
+     0.4,
+     -0.04309912455268553
+    ],
+    "volatile": [
+     9,
+     0.5555555555555556,
+     0.006310860982377505
+    ]
+   },
+   "prereg_all": {
+    "n": 299,
+    "episodes": 86,
+    "names": 79,
+    "p_up": 0.5217391304347826,
+    "mean": 0.027905038851865578,
+    "median": 0.004670337179330186,
+    "net_mean": 0.026877647508685307,
+    "ep_t": 2.6946244556650534,
+    "q": [
+     -0.20343843270841844,
+     -0.0659523354613652,
+     0.004670337179330186,
+     0.10897706099569693,
+     0.3261087050638234
+    ],
+    "calm": [
+     217,
+     0.4792626728110599,
+     0.020158068686251807
+    ],
+    "volatile": [
+     82,
+     0.6341463414634146,
+     0.04840616721696545
+    ]
+   },
+   "prereg_young": {
+    "n": 26,
+    "episodes": 19,
+    "names": 10,
+    "p_up": 0.46153846153846156,
+    "mean": -0.04037087400366838,
+    "median": -0.038592918424210254,
+    "net_mean": -0.04133002355488909,
+    "ep_t": -1.0332300418644251,
+    "q": [
+     -0.21308998047391045,
+     -0.16332029678009738,
+     -0.038592918424210254,
+     0.049190886397751765,
+     0.1491390137716916
+    ],
+    "calm": [
+     18,
+     0.3888888888888889,
+     -0.06507410483861967
+    ],
+    "volatile": [
+     8,
+     0.625,
+     0.015211395374972014
+    ]
+   },
+   "prereg_old": {
+    "n": 273,
+    "episodes": 83,
+    "names": 74,
+    "p_up": 0.5274725274725275,
+    "mean": 0.03440750674286882,
+    "median": 0.0052981011099872966,
+    "net_mean": 0.033373616181406676,
+    "ep_t": 2.892419844061272,
+    "q": [
+     -0.19699815010989288,
+     -0.06020065609546643,
+     0.0052981011099872966,
+     0.11069634307907683,
+     0.3307018655560586
+    ],
+    "calm": [
+     199,
+     0.48743718592964824,
+     0.027867511517647214
+    ],
+    "volatile": [
+     74,
+     0.6351351351351351,
+     0.05199479119988366
+    ]
+   },
+   "prereg_young_names": [
+    [
+     "ARM",
+     1,
+     0.0284
+    ],
+    [
+     "BMNR",
+     7,
+     0.0106
+    ],
+    [
+     "CBRS",
+     3,
+     -0.1125
+    ],
+    [
+     "CRCL",
+     4,
+     -0.1375
+    ],
+    [
+     "CRWV",
+     2,
+     0.0796
+    ],
+    [
+     "OKLO",
+     2,
+     -0.179
+    ],
+    [
+     "RDDT",
+     2,
+     0.0481
+    ],
+    [
+     "RIVN",
+     2,
+     -0.0302
+    ],
+    [
+     "SNDK",
+     2,
+     0.0889
+    ],
+    [
+     "TEM",
+     1,
+     -0.2792
+    ]
+   ],
+   "prereg_young_age_sources": {
+    "ipos.csv": 12,
+    "earliest bar": 8,
+    "universe._TRADE_START": 4,
+    "ndx_changes.csv": 2
+   }
+  }
+ },
+ "earnings_assumption": "first report after the close of 2027-02-24 (tentative; date not announced), reaction session 2027-02-25. This corrects forecast_meta_2026-12-14.json, which said 2027-02-23 and 2027-02-24 while the model paths (overlays ov1-2027-02-24) put the reaction at the 2027-02-25 open."
+}

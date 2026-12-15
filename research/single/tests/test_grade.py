@@ -33,9 +33,9 @@ def frow(fid, family, event, start, end, **kw):
     return r
 
 
-def run(rows, b, asof="2027-03-31", done=(), iv=None):
+def run(rows, b, asof="2027-03-31", done=(), snaps=None):
     fc = pd.DataFrame(rows, dtype=str)
-    return {g["forecast_id"]: g for g in G.grade(fc, b, "test", dt.date.fromisoformat(asof), set(done), iv_now=iv,
+    return {g["forecast_id"]: g for g in G.grade(fc, b, "test", dt.date.fromisoformat(asof), set(done), snapshots=snaps,
                                                now_utc="2026-12-15T00:00:00Z")}
 
 
@@ -131,12 +131,17 @@ def test_trigger_and_conditional_with_qqq_filter_and_void():
     b = pd.concat([bars(c), bars(qc, ticker="QQQ")])
     rows = [frow("tr", "trigger", "ANT has a close-to-close fall of 10% or more ...", "2026-12-15", "2027-02-19", model_prob=0.6),
             frow("cd", "conditional", "IF ANT first closes 10% or more below ... with QQQ above -2% that day ...", "2026-12-15", "2027-03-26", model_prob=0.52, model_value=0.027)]
-    g = run(rows, b, asof="2027-03-31", iv=0.8)
+    d0 = str(SESS[3].date())                                              # the qualifying trigger
+    pq = 0.5 * math.erfc(0.5 * 0.8 * math.sqrt(5 / 252) / math.sqrt(2))
+    g = run(rows, b, asof="2027-03-31", snaps={d0: pq})
     assert g["tr"]["outcome"] == "1" and g["tr"]["resolved_on"] == str(SESS[1].date())
     assert g["cd"]["outcome"] == "1"                                      # 79.2 -> 84 five sessions later
     assert float(g["cd"]["realized_value"]) == pytest.approx(84 / 79.2 - 1, abs=1e-6)
-    pq = 0.5 * math.erfc(0.5 * 0.8 * math.sqrt(5 / 252) / math.sqrt(2))
     assert float(g["cd"]["market_prob"]) == pytest.approx(pq, abs=1e-6)
+    assert "snapshot of " + d0 in g["cd"]["notes"]
+    # a snapshot from another day is not the trigger close: no market number
+    g0 = run(rows, b, asof="2027-03-31", snaps={str(SESS[1].date()): 0.4})
+    assert g0["cd"]["market_prob"] == "" and g0["cd"]["skill_brier"] == "" and "no market snapshot" in g0["cd"]["notes"]
     # waiting for the 5th session: not graded
     b2 = pd.concat([bars(c[:6]), bars(qc[:6], ticker="QQQ")])
     assert "cd" not in run(rows, b2, asof="2026-12-31")
@@ -150,13 +155,45 @@ def test_trigger_and_conditional_with_qqq_filter_and_void():
 
 
 def test_earnings_reaction_session_is_excluded_from_triggers():
-    d = SESS[SESS.get_loc(pd.Timestamp("2027-02-23")): SESS.get_loc(pd.Timestamp("2027-02-23")) + 3]
-    pre = SESS[: SESS.get_loc(pd.Timestamp("2027-02-23"))]
-    c = [100.0] * len(pre) + [100.0, 85.0, 86.0]
+    assert G.EARNINGS_REACTION == {"2027-02-25"}         # release assumed after the Feb 24 close, as the model paths
+    i = SESS.get_loc(pd.Timestamp("2027-02-24"))
+    d, pre = SESS[i: i + 3], SESS[:i]
+    rows = [frow("tr", "trigger", "...", "2026-12-15", "2027-02-26", model_prob=0.6)]
+    c = [100.0] * len(pre) + [100.0, 85.0, 86.0]          # the -15% day is 2027-02-25, the assumed reaction session
     b = pd.concat([bars(c, dates=pre.append(d)), bars([400.0] * len(c), ticker="QQQ", dates=pre.append(d))])
-    rows = [frow("tr", "trigger", "...", "2026-12-15", "2027-02-25", model_prob=0.6)]
-    g = run(rows, b, asof="2027-02-25")
-    assert g["tr"]["outcome"] == "0"                     # the -15% day is 2027-02-24, the assumed reaction session
+    assert run(rows, b, asof="2027-02-26")["tr"]["outcome"] == "0"
+    c2 = [100.0] * len(pre) + [85.0, 86.0, 87.0]          # a -15% day on 2027-02-24 is not the reaction: it counts
+    b2 = pd.concat([bars(c2, dates=pre.append(d)), bars([400.0] * len(c2), ticker="QQQ", dates=pre.append(d))])
+    g2 = run(rows, b2, asof="2027-02-26")
+    assert g2["tr"]["outcome"] == "1" and g2["tr"]["resolved_on"] == "2027-02-24"
+
+
+def test_market_snapshot_only_on_the_trigger_close():
+    c = [100, 89, 90, 79.2, 80, 81, 82, 83, 84, 85]
+    qc = [400, 388, 390, 386.1, 390, 391, 392, 393, 394, 395]
+    b = pd.concat([bars(c), bars(qc, ticker="QQQ")])
+    fc = pd.DataFrame([frow("cd", "conditional", "IF ...", "2026-12-15", "2027-03-29", model_prob=0.52)], dtype=str)
+    trig = SESS[3].date()
+    snap = G.take_snapshots(fc, b, trig, 0.8, set(), "test", now_utc="x")
+    assert len(snap) == 1 and snap[0]["date"] == str(trig)
+    assert float(snap[0]["market_prob"]) == pytest.approx(G.market_prob_5d(0.8), abs=1e-6)
+    assert G.take_snapshots(fc, b, trig, 0.8, {str(trig)}, "test") == []      # already recorded
+    assert G.take_snapshots(fc, b, SESS[4].date(), 0.8, set(), "test") == []  # a later day is not the trigger close
+    assert G.take_snapshots(fc, b, SESS[1].date(), 0.8, set(), "test") == []  # QQQ -3% that day: no trigger
+    assert G.take_snapshots(fc, b, trig, None, set(), "test") == []           # no IV given
+
+
+def test_superseded_rows_are_graded_and_named():
+    c = [101, 102, 103, 104, 120.0]
+    b = pd.concat([bars(c), qqq_flat(5)])
+    ev = "ANT closes at or above +20% (>= $120.00) on 2026-12-21"
+    rows = [frow("ANT-20261214-terminal-001", "terminal", ev, "2026-12-14", "2026-12-21", model_prob=0.3, market_prob=0.2),
+            frow("ANT-20261215-terminal-080", "terminal", ev, "2026-12-14", "2026-12-21", model_prob=0.3, market_prob=0.25,
+                 notes="supersedes ANT-20261214-terminal-001: same event")]
+    g = run(rows, b)
+    assert g["ANT-20261214-terminal-001"]["superseded_by"] == "ANT-20261215-terminal-080"
+    assert g["ANT-20261215-terminal-080"]["superseded_by"] == ""
+    assert float(g["ANT-20261215-terminal-080"]["market_prob"]) == pytest.approx(0.25)
 
 
 def test_done_rows_are_skipped_and_asof_cuts_bars():
@@ -183,3 +220,10 @@ def test_real_log_parses_every_row():
         assert "(>= $" in e or "(<= $" in e
     for _, r in fc.iterrows():
         assert G.s0_of(r) > 0
+    sup = G.superseded_map(fc)
+    assert set(sup) <= set(fc.forecast_id) and set(sup.values()) <= set(fc.forecast_id)
+    for old, new in sup.items():                    # a replacement keeps the family and, except triggers, the event
+        o, n = fc.set_index("forecast_id").loc[old], fc.set_index("forecast_id").loc[new]
+        assert o.family == n.family
+        if o.family in ("terminal", "exit"):
+            assert o.event == n.event and o.model_prob == n.model_prob and o.model_value == n.model_value

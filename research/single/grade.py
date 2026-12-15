@@ -16,8 +16,15 @@ research/single/PREREG.md and outputs/single/forecast_meta_2026-12-14.json):
                are given.
   trigger      any close-to-close fall of 10% or more (log return <= log 0.9) on a session that is not an earnings
                reaction, in the window; resolves early on the first one.
-  conditional  the first such fall with QQQ above -2% on that day; the outcome is the return from that close to
-               the close 5 sessions later. Void when no trigger occurs by the window's last trigger date.
+  conditional  the first such fall with QQQ's close-to-close price return above -2% on that day; the outcome is the
+               return from that close to the close 5 sessions later. Void when no trigger occurs by the window's last
+               trigger date. Its market number is fixed at the trigger close: the run on the trigger day, given --iv (ANT's
+               ATM implied vol, nearest expiry at least 5 sessions out), appends Phi(-0.5 x IV x sqrt(5/252)) to
+               outputs/single/market_snapshots.csv, and the grade 5 sessions later uses that snapshot; without one the
+               row has no market number.
+
+A row whose notes say "supersedes <id>" replaces that row. Both are graded; the superseded row's grade names its
+replacement (superseded_by) and is left out of the summaries.
 
 Scores: Brier and log loss (probabilities clipped to [0.001, 0.999]) for the model and, when the market has a
 number, the market; skill = market loss - model loss (positive = the model beat the market). Value rows (expected
@@ -45,6 +52,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 FORECASTS = ROOT / "outputs" / "single" / "forecasts.csv"
 GRADES = ROOT / "outputs" / "single" / "grades.csv"
+SNAPSHOTS = ROOT / "outputs" / "single" / "market_snapshots.csv"
 
 # Construction constants of the 2026-12-14 forecasts (ant-p1.0): financing rate, borrow, the 2x funds' measured
 # all-in annual costs (median fitted cost of 176 +2x and 23 -2x single-stock funds) and the half-spreads.
@@ -52,14 +60,19 @@ R_FIN = 0.039
 COST = {2.0: 0.11841679587459666, -2.0: 0.14923819809794864}
 HALF_SPREAD = {"stock": 0.0005, "ANUU": 0.0004, "ANDD": 0.0008}
 LEVER = {"stock": 1.0, "ANUU": 2.0, "ANDD": -2.0}
-# ANT's first report: the forecasts assumed the reaction session 2027-02-24. Update when the date is announced
-# (Amendment 5 rule); every grade row records the set it used.
-EARNINGS_REACTION = {"2027-02-24"}
+# ANT's first report: assumed after the close of 2027-02-24, so the reaction session is 2027-02-25, where the model
+# paths put it (outputs/single/forecast_meta_2026-12-15_corrections.json; the 2026-12-14 meta said 2027-02-24, which
+# rows 077 and 079 used and rows 099-101 correct). Update when the date is announced (Amendment 5 rule); every grade
+# row records the set it used.
+EARNINGS_REACTION = {"2027-02-25"}
+LAST_TRIGGER = pd.Timestamp("2027-03-19")
 CLIP = 1e-3
 GRADE_COLS = ["forecast_id", "graded_at_utc", "family", "underlying", "resolved_on", "outcome", "realized_value",
               "model_prob", "market_prob", "brier_model", "brier_market", "logloss_model", "logloss_market",
               "skill_brier", "skill_logloss", "model_value", "market_value", "sqerr_model", "sqerr_market",
-              "pit_bucket", "bars_source", "earnings_sessions_used", "notes"]
+              "pit_bucket", "bars_source", "earnings_sessions_used", "notes", "superseded_by"]
+SNAP_COLS = ["date", "underlying", "quantity", "value", "market_prob", "recorded_at_utc", "bars_source", "note"]
+SUPERSEDES_RE = re.compile(r"supersedes (ANT-\d{8}-[a-z]+-\d{3})")
 
 
 # ------------------------------------------------------------------ bars
@@ -251,17 +264,30 @@ def resolve_trigger(row, ant):
     return False, None, None, None, ""
 
 
-def resolve_conditional(row, ant, qqq, iv_now: float | None, asof: pd.Timestamp):
-    a = pd.Timestamp(row["window_start"])
-    last_trigger = pd.Timestamp("2027-03-19")
-    f = falls(ant[ant.index <= last_trigger], s0_of(row), a)
-    q0 = qqq["close"] / qqq["close"].shift(1) - 1.0
-    f = f[[d in q0.index and q0.loc[d] > -0.02 for d in f.index]]
-    if not len(f):
-        if asof >= last_trigger and last_trigger in ant.index:
-            return True, "void", None, last_trigger, "no qualifying trigger by 2027-03-19"
+def qqq_day_return(qqq: pd.DataFrame) -> pd.Series:
+    return qqq["close"] / qqq["close"].shift(1) - 1.0
+
+
+def conditional_trigger(row, ant, qqq):
+    """The first session in the window with a qualifying fall (not the earnings reaction) and QQQ above -2%."""
+    f = falls(ant[ant.index <= LAST_TRIGGER], s0_of(row), pd.Timestamp(row["window_start"]))
+    q0 = qqq_day_return(qqq)
+    f = f[[d in q0.index and np.isfinite(q0.loc[d]) and q0.loc[d] > -0.02 for d in f.index]]
+    return f.index[0] if len(f) else None
+
+
+def market_prob_5d(iv: float) -> float:
+    """Risk-neutral chance of a positive 5-session return at ATM implied vol iv (carry ignored)."""
+    return float(0.5 * math.erfc(0.5 * iv * math.sqrt(5 / 252) / math.sqrt(2)))
+
+
+def resolve_conditional(row, ant, qqq, asof: pd.Timestamp):
+    d0 = conditional_trigger(row, ant, qqq)
+    if d0 is None:
+        if asof >= LAST_TRIGGER and LAST_TRIGGER in ant.index:
+            return True, "void", None, LAST_TRIGGER, f"no qualifying trigger by {LAST_TRIGGER.date()}"
         return False, None, None, None, ""
-    d0 = f.index[0]
+    q0 = qqq_day_return(qqq)
     i = ant.index.get_loc(d0)
     if i + 5 >= len(ant):
         return False, None, None, None, f"triggered {d0.date()}; waiting for the 5th session"
@@ -270,12 +296,53 @@ def resolve_conditional(row, ant, qqq, iv_now: float | None, asof: pd.Timestamp)
     return True, int(r > 0), r, ant.index[i + 5], note
 
 
+# ------------------------------------------------------------------ supersession and market snapshots
+def superseded_map(forecasts: pd.DataFrame) -> dict[str, str]:
+    """old id -> the id of the row that supersedes it (the latest one when a row is superseded twice)."""
+    out = {}
+    for fid, note in zip(forecasts["forecast_id"], forecasts["notes"]):
+        for old in SUPERSEDES_RE.findall(str(note)):
+            if old != fid:
+                out[old] = fid
+    return out
+
+
+def take_snapshots(forecasts: pd.DataFrame, bars: pd.DataFrame, asof: dt.date, iv_now: float | None,
+                   existing: set[str], source: str, now_utc: str | None = None) -> list[dict]:
+    """Snapshot rows for conditional forecasts whose trigger is the as-of session (one per date)."""
+    if iv_now is None or not np.isfinite(iv_now) or iv_now <= 0:
+        return []
+    bars = final_sessions(bars, asof)
+    ant, qqq = series(bars, "ANT"), series(bars, "QQQ")
+    now_utc = now_utc or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    day = pd.Timestamp(asof)
+    out = []
+    for _, row in forecasts[(forecasts["family"] == "conditional") & (forecasts["underlying"] == "ANT")].iterrows():
+        d0 = conditional_trigger(row, ant[ant.index > asof_date(row)], qqq)
+        if d0 is None or d0 != day or str(day.date()) in existing or out:
+            continue
+        out.append({"date": str(day.date()), "underlying": "ANT", "quantity": "atm_iv_nearest_expiry_ge_5_sessions",
+                    "value": f"{iv_now:.6f}", "market_prob": f"{market_prob_5d(iv_now):.6f}", "recorded_at_utc": now_utc,
+                    "bars_source": source, "note": "trigger close of the drop-rebound conditional"})
+    return out
+
+
+def read_snapshots(path: Path) -> dict[str, float]:
+    if not path.exists():
+        return {}
+    s = pd.read_csv(path, dtype=str, keep_default_na=False)
+    s = s[s["underlying"] == "ANT"]
+    return {d: float(p) for d, p in zip(s["date"], s["market_prob"])}
+
+
 # ------------------------------------------------------------------ main
 def grade(forecasts: pd.DataFrame, bars: pd.DataFrame, source: str, asof: dt.date, done: set[str],
-          iv_now: float | None = None, now_utc: str | None = None) -> list[dict]:
+          snapshots: dict[str, float] | None = None, now_utc: str | None = None) -> list[dict]:
     bars = final_sessions(bars, asof)
     ant = series(bars, "ANT")
     qqq = series(bars, "QQQ")
+    sup = superseded_map(forecasts)
+    snapshots = snapshots or {}
     funds_actual = {t: series(bars, t) for t in ("ANUU", "ANDD") if (bars["ticker"] == t).any()}
     now_utc = now_utc or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     out = []
@@ -297,7 +364,7 @@ def grade(forecasts: pd.DataFrame, bars: pd.DataFrame, source: str, asof: dt.dat
         elif fam == "trigger":
             res = resolve_trigger(row, a_bars)
         elif fam == "conditional":
-            res = resolve_conditional(row, a_bars, qqq, iv_now, pd.Timestamp(asof))
+            res = resolve_conditional(row, a_bars, qqq, pd.Timestamp(asof))
         else:
             continue
         final, y, val, d, note = res
@@ -306,7 +373,8 @@ def grade(forecasts: pd.DataFrame, bars: pd.DataFrame, source: str, asof: dt.dat
         g = {k: "" for k in GRADE_COLS}
         g.update({"forecast_id": fid, "graded_at_utc": now_utc, "family": fam, "underlying": "ANT",
                   "resolved_on": str(pd.Timestamp(d).date()), "bars_source": source,
-                  "earnings_sessions_used": ";".join(sorted(EARNINGS_REACTION)), "notes": note})
+                  "earnings_sessions_used": ";".join(sorted(EARNINGS_REACTION)), "notes": note,
+                  "superseded_by": sup.get(fid, "")})
         if y == "void":
             g["outcome"] = "void"
             out.append(g)
@@ -314,9 +382,14 @@ def grade(forecasts: pd.DataFrame, bars: pd.DataFrame, source: str, asof: dt.dat
         if val is not None and np.isfinite(val):
             g["realized_value"] = f"{val:.6f}"
         pm, pq = fnum(row["model_prob"]), fnum(row["market_prob"])
-        if fam == "conditional" and not np.isfinite(pq) and iv_now is not None:
-            pq = float(0.5 * math.erfc(0.5 * iv_now * math.sqrt(5 / 252) / math.sqrt(2)))
-            g["notes"] += f"; market from ATM IV {iv_now:.3f} at grading"
+        if fam == "conditional" and not np.isfinite(pq):
+            d0 = conditional_trigger(row, a_bars, qqq)
+            key = str(d0.date()) if d0 is not None else ""
+            if key in snapshots:
+                pq = float(snapshots[key])
+                g["notes"] += f"; market from the trigger-close snapshot of {key}"
+            else:
+                g["notes"] += "; no market snapshot at the trigger close"
         if y is not None:
             g["outcome"] = str(int(y))
             if np.isfinite(pm):
@@ -350,7 +423,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--bars")
     ap.add_argument("--asof")
-    ap.add_argument("--iv", type=float, help="ANT ATM implied vol now (for a conditional row's market number)")
+    ap.add_argument("--iv", type=float, help="ANT ATM implied vol at this close, nearest expiry at least 5 sessions "
+                    "out; recorded only when this session is a conditional row's trigger")
+    ap.add_argument("--snapshots", default=str(SNAPSHOTS))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--forecasts", default=str(FORECASTS))
     ap.add_argument("--grades", default=str(GRADES))
@@ -360,7 +435,20 @@ def main(argv=None) -> int:
     gpath = Path(a.grades)
     done = set(pd.read_csv(gpath, dtype=str)["forecast_id"]) if gpath.exists() else set()
     bars, src = load_bars(a.bars)
-    rows = grade(fc, bars, src, asof, done, iv_now=a.iv)
+    spath = Path(a.snapshots)
+    snaps = read_snapshots(spath)
+    new_snaps = take_snapshots(fc, bars, asof, a.iv, set(snaps), src)
+    for x in new_snaps:
+        print(f"  market snapshot {x['date']}: ATM IV {x['value']} -> market {x['market_prob']}")
+        snaps[x["date"]] = float(x["market_prob"])
+    if new_snaps and not a.dry_run:
+        first = not spath.exists()
+        with open(spath, "a", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=SNAP_COLS)
+            if first:
+                w.writeheader()
+            w.writerows(new_snaps)
+    rows = grade(fc, bars, src, asof, done, snapshots=snaps)
     pending = len(fc) - len(done) - len(rows)
     print(f"as of {asof}: {len(rows)} newly graded, {len(done)} graded before, {pending} pending; bars {src}")
     for g in rows:
@@ -381,6 +469,8 @@ def main(argv=None) -> int:
 
 def summarize(g: pd.DataFrame) -> None:
     g = g[g["outcome"].isin(["0", "1"])]
+    if "superseded_by" in g.columns:
+        g = g[g["superseded_by"].fillna("") == ""]
     if g.empty:
         return
     for fam, x in g.groupby("family"):
