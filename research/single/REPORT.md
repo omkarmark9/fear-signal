@@ -1,0 +1,206 @@
+# ANT single-stock study: report
+
+Written 2026-12-15, before the open. Research only: nothing here places, changes or cancels an order, and no
+size in this file is a recommendation. The plan was fixed in advance in `PREREG.md` (sections 0-7 and
+Amendments 1-7); every number below comes from code run on downloaded data. The scripts are in
+`research/single/analysis/` and the checker's report is `CHECKER.md`. Failed ideas, with their numbers, are in
+`FAILURES.md`; the event calendar with a trade or no-trade per date is `CALENDAR.md`.
+
+Disclosure: this study was written by Claude, which Anthropic builds. It used no non-public information about
+Anthropic and treated ANT like any other stock.
+
+## Bottom line
+
+1. **No tested edge at ANT's scheduled events.** Lock-ups, the research start, the Nasdaq-100 entry, year-end and
+   the unlocks through Feb 2 have no rule that passed the pre-registered bar and applies to ANT. Every scheduled
+   date in the calendar is "no trade".
+2. **Two tier-1 effects passed, and neither applies to ANT.** The S&P 500 addition run-up (P3) happens almost
+   entirely in the overnight gap after the announcement, so it cannot be traded, and ANT is not eligible for the
+   S&P 500 until about Nov 2027. The overnight-minus-intraday premium of new listings (P10) disappears in large
+   IPOs; ANT is the largest in the panel.
+3. **One conditional rule is promising: buy a liquid stock at the close of a 10%+ single-name, non-earnings
+   drop and hold 5 sessions (R1).** Across all listing ages it averaged +2.8% (299 trades, 86 episodes, episode t
+   2.69), but in young listings like ANT it averaged -4.0% (26 trades, t -1.03). The base case for ANT is no trade;
+   the rule is logged as a dated forecast (rows 100 and 101) and is graded if it triggers.
+4. **The calm/volatile test.** The drop rebound is positive in both regimes in the pooled panel, but in volatile
+   markets most of it is market beta (hedged: +1.2%, t 1.09), and in calm markets the ANT-like cohort gives t 2.27
+   on 60 episodes. It is stronger in 2025-26 than in 2022-24 (antlike +4.8% vs +0.9%), which is the opposite of
+   what a stable effect looks like.
+5. **The real-world price model does not beat simple benchmarks out of sample** on 76 earlier IPOs, so its gaps
+   from option-implied odds are not an edge. Option prices are close to the model's volatility forecast (Jan-Mar
+   ATM IV 0.76-0.78 vs a seasoned-vol forecast of 0.76), so options add no edge either way.
+6. **Vehicle math.** For any directional view held more than a few sessions, ANT stock beats ANUU per unit of
+   risk: ANUU loses about 2.1% of log return over 5 sessions and 12% over 30 at ANT's current 102% volatility, and
+   ANDD three times that. Kelly with estimation error halves or zeroes every size the backtests suggest.
+
+## 1. Question, data, method
+
+- **Question** (PREREG section 0): a positive-expectancy rule for one stock and its 2x funds and listed options
+  around scheduled events through Feb 2027, and the growth-optimal vehicle and size for any view.
+- **Panels, 2022-01-03 to 2026-12-11:** 77 US IPOs with base proceeds of $1B or more (plus a $0.5-1B robustness
+  tier); Nasdaq-100 and S&P 500 additions and deletions with announcement and effective dates; 199 US
+  single-stock 2x funds (176 long, 23 inverse) with their underlyings; the project's 134-name AI universe.
+- **Event dates:** filings (S-1/424B4 lock-up terms, 8-K), index-provider notices and two agreeing sources;
+  dates with only an assumed day are a robustness panel. ANT's own facts are in `CALENDAR.md` with sources.
+- **Inference:** episode-level (events whose day 0 falls within 5 sessions form one episode, non-chaining);
+  Holm across the 11 pre-registered tier-1 tests; "tested" needs Holm p <= 0.0228 (one-sided, |t| = 2) and at
+  least 12 episodes. Tier 2 (the 10%+ move grid) can be at most "promising".
+- **Regimes:** calm if VIX < 20 at the entry close, volatile if 20 or more. Dec 14 was volatile (VIX 24.6;
+  QQQ 631.80 below its 200-day average of 686.23).
+- **Fills:** entries at the close; GTC sells fill at the limit, or at the open when the open gaps through;
+  stops trigger on a close; 5 bp a side for stocks and the measured all-in cost for 2x funds.
+
+## 2. Tier 1: the pre-registered tests
+
+Estimate = mean abnormal return per episode (P10: per day; P11: daily alpha, -28% a year; the median new listing
+lost 24% against QQQ from session 20 to 120). Holm over all 11.
+
+| ID | Event and window | Estimate | Episode t | Episodes | Holm p | Label | Checker |
+|---|---|---|---|---|---|---|---|
+| P1 | Lock-up release, CAR[-5,+1] (predicted negative) | +0.59% | 0.31 | 25 | 1.000 | failed | reproduced |
+| P2 | Nasdaq-100 add, announcement to inclusion close | +1.87% | 1.93 | 22 | 0.278 | promising | 94% of it is the announcement gap; days -3..0 give +0.28% (t 0.26) |
+| P3 | S&P 500 add, announcement to inclusion close | +4.47% | 4.81 | 42 | 0.0001 | **tested** | untradable: about 90% is the overnight gap; Holm 1.0 on the tradable window; ANT not eligible |
+| P4 | Index add, CAR[+1,+10] after inclusion (predicted negative) | -0.81% | -0.66 | 52 | 1.000 | promising | does not survive cleaning (rests on two names) |
+| P5 | Research initiation, CAR[-5,0] (predicted positive) | -2.42% | -1.28 | 26 | 1.000 | failed | reproduced |
+| P6 | First report after the IPO, CAR[-5,-1] | +1.74% | 1.95 | 27 | 0.278 | promising | survives, thin |
+| P7 | Fear trigger, AI basket 10-session excess return | +3.25% | 1.67 | 11 | 0.443 | promising | next-close entry +1.23% (t 0.40) |
+| P8 | Non-earnings 10%+ moves, signed CAR[+1,+5] (predicted reversal) | -0.01% | -0.03 | 206 | 1.000 | promising | flips sign under cleaning |
+| P9 | Earnings 10%+ moves, signed CAR[+2,+20] (predicted drift) | +0.37% | 0.60 | 166 | 1.000 | promising | does not survive |
+| P10 | New listings, sessions 2-60: overnight minus intraday | +0.41%/day | 3.41 | 33 | 0.003 | **tested** | borderline: t 2.82 without the beta step; about zero in large IPOs |
+| P11 | New listings, sessions 20-120, calendar-time alpha | -0.11%/day | -1.27 | 33 | 0.615 | promising | a 2026 effect |
+
+E[max |z|] of 11 pure-noise tests is 1.92; the two-sided Bonferroni bar is 2.84. Companions (not tested): after a
+lock-up release, CAR[+2,+10] -4.2% (t -1.70, 24 episodes); after a research start, CAR[+1,+10] +1.9% (t 0.71);
+the first report's day-0 move has median |AR| 5.9%. A lock-up dose-response fit (13 events, 9 episodes) has the
+wrong sign and includes one release that never triggered; it is not used.
+
+## 3. Strategies as trades (2022-26, non-chaining 5-session episodes)
+
+Time exits, entry at the close. Mean, median, losers and worst are per trade; t is the episode t.
+
+| Strategy | Trades | Episodes | Mean | Median | Lost | Worst | t | t calm | t volatile |
+|---|---|---|---|---|---|---|---|---|---|
+| S8 buy after a -10% non-earnings day, stock, 5 sessions (all names) | 3916 | 195 | +3.25% | +0.89% | 47% | -70% | 4.65 | 3.23 | 4.17 |
+| S8 same, 2x long | 3916 | 195 | +6.06% | -0.61% | 51% | -100% | 4.10 | 2.96 | 3.79 |
+| S6 first-report run-up, stock, d-6 to d-1 | 33 | 28 | +2.95% | +1.20% | 42% | -5.1% | 2.39 | 1.92 | 1.40 |
+| S6 same, 2x long, fixed exits | 33 | 28 | +6.50% | +6.21% | 36% | -15% | 3.05 | 2.28 | 2.17 |
+| S7 AI basket after a fear trigger, stock, 10 sessions | 1399 | 11 | +4.62% | +3.32% | 35% | -56% | 2.29 | - | 2.29 |
+| S3 S&P add, tradable window (day a close to d0) | 72 | 42 | +1.13% | +1.14% | 42% | -21% | 1.07 | 0.40 | 1.26 |
+| S5p after a research start, d0 to d+10 | 33 | 26 | +1.24% | -1.76% | 52% | -24% | 1.04 | 0.62 | 0.99 |
+| S2b Nasdaq-100 add, last 4 sessions | 42 | 22 | +1.33% | +1.39% | 43% | -12% | 0.60 | 0.51 | 0.33 |
+| S1 lock-up, 2x inverse, d-6 to d+1 | 35 | 25 | -2.10% | -4.63% | 63% | -65% | -0.56 | 0.40 | -1.91 |
+| S1r lock-up robustness panel, 2x inverse | 68 | 39 | -6.15% | -5.19% | 65% | -65% | -1.43 | -0.32 | -3.05 |
+| S9 follow +10% earnings days, d+1 to d+20 | 1278 | 150 | +1.12% | -0.68% | 52% | -71% | 0.81 | -0.41 | 1.36 |
+| S9 follow -10% earnings days with the inverse fund | 1080 | 146 | -5.79% | -7.55% | 61% | -100% | -0.71 | -0.35 | -0.53 |
+| S8 fade +10% non-earnings days with the inverse fund | 6366 | 201 | -1.58% | -1.87% | 53% | -100% | 1.01 | 0.58 | 0.23 |
+
+The S7 row has 11 episodes (all volatile by construction) and the S6 rows 28; both are below what a reliable
+estimate needs. The S8 all-names row includes penny and illiquid names, which inflate it by about 45%
+(checker K2-6e); its tradable, liquid version is R1 below. The t column is computed on episode means, which can
+differ in sign from the trade mean when a few large episodes dominate. Capacity: a $10,000 position is under 0.01%
+of the median event's average daily value traded for every strategy; the binding limit for the 2x funds is fund
+assets (ANUU $37.0M, ANDD $35.2M).
+
+## 4. The drop-rebound rule (R1) and the final calm/volatile test
+
+R1: a 10%+ close-to-close fall on a non-earnings session in a name whose 20-session average dollar volume to day
+-1 is at least $1B, with QQQ above -2% that day (a single-name drop); buy at the close, sell at the close 5
+sessions later.
+
+| Cut (stock, 5 sessions, gross) | Trades | Episodes | Mean | Median | Up | Episode t |
+|---|---|---|---|---|---|---|
+| All listing ages (pre-registered liquidity window) | 299 | 86 | +2.79% | +0.47% | 52.2% | 2.69 |
+| Seasoned listings (250+ sessions) | 273 | 83 | +3.44% | +0.53% | 52.7% | 2.89 |
+| **Young listings (< 250 sessions), ANT's class** | 26 | 19 | **-4.04%** | -3.86% | 46.2% | -1.03 |
+| Calm (VIX < 20) | 217 | - | +2.02% | - | 47.9% | - |
+| Volatile | 82 | - | +4.84% | - | 63.4% | - |
+
+From the final test (all ADV >= $1B drops, before the QQQ filter; `solution_test.txt`):
+
+- **Both regimes, ANT-like cohort** (liquid and 60-session vol of 60% or more): calm +1.89% (t 2.27, 60 episodes);
+  volatile +6.47% (t 2.16, 40 episodes). QQQ-hedged: +1.37% overall (t 2.46); volatile hedged +1.19% (t 1.09), so
+  in volatile markets the rebound is mostly the market's.
+- **Broad vs sector selloffs (all names):** broad selloff +7.2% (t 3.94); sector-only +5.0%; no selloff +1.7%.
+- **Single-name vs market-wide drops:** liquid single-name +2.68% (t 2.47, hedged t 2.18); ANT-like market-wide
+  +5.74% but t 1.31, and QQQ-hedged t -0.11: a market-wide drop's rebound is beta.
+- **Time:** ANT-like 2022-24 +0.86% (t 0.97) vs 2025-26 +4.80% (t 3.35); two episodes (2026-10-30 and
+  2026-11-20) give about half of the liquid returns.
+- **Fill:** buying at the next open instead of the close keeps +2.33% (t 2.84) of the ANT-like +4.12%; about 43%
+  of the liquid edge is the first overnight gap, so the rule needs a market-on-close order decided before 4 pm.
+- **Walk-forward sizing** (half Kelly from prior episodes only, shrunk by 1 - 1/t^2, capped at 25%, at least 12
+  prior episodes): ANT-like stock grows 1 to a median 1.75x over 2022-26 (5-95%: 1.36-2.25), median max
+  drawdown -12.6%. In-sample full Kelly is 1.5x the stake, which says the sample is short and clean, not that a
+  1.5x bet is safe.
+- **What can break it** (checker K2): survivorship (failed banks are missing; a collapse stress takes the liquid t
+  to 0.7-1.7); a hindsight universe (at-time names give t 2.97 instead of 5.04; liquid at-time t 2.69 survives);
+  and the young-listing split, which the checker found after the results were seen (post hoc, but it is ANT's
+  class).
+
+Tier 2 (360 cells of the 10%+ move grid, 60 months): Romano-Wolf StepM rejects 8 cells at 10%; the best cell
+(non-earnings down moves, no filter, days 1-5, long) has episode t 4.37 but a deflated Sharpe ratio of 0.22 (the
+chance it beats the best of 360 noise trials) and a probability of backtest overfitting of 0.29. Choosing the
+best cell on four years and testing on the fifth gives held-out means of -0.4% (2022), -4.0% (2023), +13.6%
+(2024), +2.7% (2025) and +1.2% (2026).
+
+## 5. ANT in real-world vs market odds
+
+- **The price model (ant-p1.0):** GJR-t daily variance, Kou jumps for gaps, separate overnight and intraday
+  parts, Brownian-bridge highs and lows; fitted on the IPO panel; ANT's seasoned volatility drawn from a panel
+  regression (median 0.762, 90% range 0.51-1.14); 6% a year drift plus event overlays. 40,000 paths to Mar 19.
+- **Out of sample on 76 earlier IPO forecasts (32 clusters):** 45-session CRPS 0.1759 vs a constant-vol
+  benchmark 0.1768 and an empirical benchmark 0.1755 (no better); mean PIT 0.44 (too optimistic); 90% bands
+  cover 86%. For a +20% target and a -15% stop over 45 sessions, the stop came first 51% of the time against
+  42% predicted, and the target 36% against 38%.
+- **Market odds:** SVI smiles fitted to the Dec 14 close chain give Breeden-Litzenberger probabilities; path
+  quantities come from martingale paths tilted to reprice the chain. ANT at $123.21: P(close >= $123.21 on Jan
+  29) is 0.405 for the model and 0.489 for the market; P(+20%) 0.178 vs 0.214; P(-15%) 0.359 vs 0.283. The model
+  is more bearish than the market at every horizon, and the out-of-sample test says it should not be trusted
+  to be.
+- **Exits to Jan 29, stock +20%/-15%:** target first 0.384 (model) vs 0.387 (market); stopped 0.484 vs 0.437;
+  expected return -0.93% vs the fair +0.11%. The market and the model agree on the target odds; the model's
+  extra stop-outs come from its bearish drift.
+
+## 6. Vehicle and size mathematics
+
+- **Daily-reset funds.** NAV_t = NAV_{t-1} (1 + L r_t + (1 - L) r_cash - c). The log return is L times the
+  stock's minus L(L-1)/2 times realized variance, so a +2x fund is short 1 unit of variance and a -2x fund short
+  3 units, with nothing collected for it. Measured all-in cost (fees, financing spread, tracking): median 11.8% a
+  year for +2x funds and 14.9% for -2x (199 funds; slope of actual on predicted drag 1.10 and 1.00).
+- **ANT now:** at 101.7% realized volatility (16 returns since listing), ANUU gives up about 2.1% of log return
+  over 5 sessions and 12% over 30; ANDD 6.2% and 37%. At the seasoned 76% forecast: 1.2% and 6.9% (ANUU), 3.5%
+  and 21% (ANDD).
+- **Growth-optimal exposure** for a view with excess return m and variance s^2 over the hold is f* = m / s^2;
+  with an estimated m, the expected-growth-maximizing fraction shrinks by about 1 - 1/t^2, and half of that is
+  used. A 2x fund reaches a given exposure with half the cash, but its variance drag and costs are paid on the
+  whole exposure, so it beats the stock only for holds of a few sessions and only when cash is the constraint.
+- **Options.** A long call or put buys variance at the implied level; a covered call or cash-secured put sells
+  it. ANT's Jan-Mar ATM implied vols (0.76-0.78) sit on the model's seasoned forecast (0.76), so neither side
+  has a variance edge; a directional edge is cheaper to carry in the stock. Quotes priced mainly off the model's
+  tail (under $0.25, or under 5% to finish in the money) are flagged and excluded.
+- **Leveraged-fund rebalancing at the close** is about $13.3M per 1% move in ANT across all ANT funds (0.069% of
+  daily volume): too small to trade against.
+- **Exits.** In a fair game no exit rule changes expected value (optional stopping); exits only reshape the
+  outcomes. Scaling the exits with leverage (+20% x L, -25% x L) changed the odds of the target and stop but not
+  the expected return, so every rule's edge must come from its entry.
+
+## 7. The forecast log
+
+`outputs/single/forecasts.csv` holds 102 rows (79 logged on Dec 14, 23 on Dec 15, all before the Dec 15 open):
+terminal odds on six dates, exits, event windows, realized volatility, the drop-rebound trigger and its outcome,
+and the first-earnings run-up. Each row carries the model's number, the market's and the model version. The
+Dec 15 rows supersede earlier ones where the checker found a fault: the Jan 29 market odds (the weekly quotes
+were too wide to read), the market's expected exit returns (now the optional-stopping fair value), the
+trigger's earnings session (Feb 25, where the paths put it) and the conditional's definitions; each names the row
+it replaces. `research/single/grade.py` grades each row once its outcome is final (Brier and log loss against
+the market; a scheduled run at 5:23 pm ET each session), and the conditional's market number is fixed by a
+snapshot at the trigger close. Nothing here sizes a trade until rows like these beat the market's odds over at
+least 12 independent selloff episodes with |t| >= 2.
+
+## 8. What would change the conclusion
+
+- A drop in ANT that meets R1 (rows 100-101 then resolve 5 sessions later): one outcome, so it informs but
+  cannot decide.
+- The first-report date: if announced, row 102's window is fixed or voided and the run-up (P6) gets its single
+  live test.
+- A larger young-listing sample: the young-vs-seasoned gap in R1 (-6.5 points, bootstrap p 0.004 on the logged
+  basis) is the single most decision-relevant number and rests on 26-34 trades in 10-12 names.

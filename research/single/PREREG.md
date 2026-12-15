@@ -350,3 +350,43 @@ rebound). Because that companion was seen, everything below is tier 2 under sect
    backtest overfitting from combinatorially symmetric cross-validation on calendar months.
 5. The tradable versions use the backtest fills of section 4 (5 bp a side for stocks, the measured all-in costs for
    2x funds) and report calm and volatile results separately.
+
+## Amendment 7 (2026-12-15, before the open; written after the results, so nothing here changes a label)
+
+This amendment records errata, departures found by the independent checker (`CHECKER.md`), and the changes made
+to the forecast log after the results were known. No tier-1 test, window or label is changed.
+
+1. **Erratum, section 0.** "E[max of N |z|] ... for N = 30 it is about 2.05" is wrong: the expected maximum of
+   30 noise |z| is 2.32 (2.04 is the expected maximum of 30 signed z). For the 11 tier-1 tests it is 1.92. The
+   Bonferroni bars (2.84 for 11 tests, 3.14 for 30, 3.94 for 601) were right and are unchanged.
+2. **Not run.** The BMP test with the Kolari-Pynnonen adjustment, listed as a secondary in section 1, was not run
+   for any event test. The sign test and the wild cluster bootstrap were run.
+3. **Volume-rule accuracy (Amendment 5).** On reports whose timing is known from rules 1 and 2, the volume rule
+   agrees 90.8% of the time on the 10%+ move sample (2,566 reports; the checker gets 90.8-90.9%) and 84.9% on the
+   IPO panel's reports (45 of 53). It had been written only to a log file.
+4. **P6 departures.** The study's first-report dates put 8-K timestamps ahead of the Amendment 5 rules and drop
+   reports within 20 days of the first trade; neither was registered. Under Amendment 5 exactly, P6 has 25
+   episodes, +2.03%, t 1.99 (study: 27, +1.74%, t 1.95); the label stays *promising*. The registered companion
+   (day-0 |AR| relative to the name's median |AR|) has median 2.88 and mean 3.82; the report's raw |AR0| (median
+   5.9%) is a description, not that companion.
+5. **ADV definition in the backtests.** The tier-2 trades file averaged dollar volume through day 0; Amendment 6
+   says through day -1. Under the registered rule the $1B bucket has 546 trades (mean +4.19%) instead of 564.
+   The logged drop-rebound forecast (row 100) uses the registered rule.
+6. **Listing age, found after the results.** The checker found that liquid young listings (< 250 sessions) show
+   no rebound. This split was not registered; because it is ANT's class, it is logged as its own forecast
+   (row 101) beside the registered one (row 100), and neither may size a trade.
+7. **Forecast log changes before the Dec 15 open** (each new row names the row it supersedes; old rows stay and
+   are graded too):
+   - rows 080-082 replace the Jan 29 market odds (010-012) with total variance interpolated between the Jan 15
+     and Feb 19 monthly smiles, because the Jan 29 weekly's quotes were too wide;
+   - rows 083-098 replace the market's expected return in all 16 exit value rows with the optional-stopping
+     fair value under the option-implied measure;
+   - row 099 replaces trigger row 077, excluding Feb 25, where the price paths put the earnings reaction;
+   - rows 100-101 replace conditional row 079 with an operational trigger (first qualifying session, unadjusted
+     closes, QQQ close-to-close above -2%, window end Mar 29 2027 because Mar 26 is Good Friday) and a market
+     number taken from a snapshot at the trigger close;
+   - row 102 adds the first-report run-up (P6, *promising*) as one dated forecast, void unless the reaction
+     session is Feb 25.
+8. **Earnings assumption.** Until a date is announced, ANT's first report is assumed after the close of
+   2027-02-24 with the reaction on 2027-02-25. The Dec 14 notes said Feb 23 and Feb 24, which disagreed with the
+   price paths.
