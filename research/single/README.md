@@ -28,7 +28,7 @@ edited).
 | `events.py` | Event studies: abnormal returns against QQQ with shrunk betas, non-chaining episodes (the unit of independence), episode t-tests, sign tests, wild cluster bootstrap, Holm / Bonferroni / Benjamini-Hochberg, StepM, calendar-time alpha, regime tags. Needs `statsmodels` for the calendar-time regression. |
 | `backtest.py` | Daily-fill backtester: entry at the signal close plus half the spread; a GTC target fills at the limit, or at the open when the open gaps through it; the stop triggers on the close, so a gap through it is realized; time exits; synthetic funds rebuilt from each entry; long calls and puts, covered calls and cash-secured puts. |
 | `tickets.py` | Draft tickets (text and JSON) from a decision. Long-only and options level 2: refuses short sales, sell-to-open legs, spreads and margin. Capital and caps come from a private config file passed as an argument; neither is copied into a ticket. |
-| `grade.py` | Grades the dated forecast log `outputs/single/forecasts.csv` as outcomes arrive and appends one row per forecast to `outputs/single/grades.csv`: Brier and log loss for the model and the market, skill = market loss minus model loss. A conditional forecast's market number comes from a snapshot taken at its trigger close (`outputs/single/market_snapshots.csv`, pass `--iv` with the at-the-money implied vol on that day); a superseded row is graded but left out of the summaries. Never edits the forecast log. |
+| `grade.py` | Grades the dated forecast log `outputs/single/forecasts.csv` as outcomes arrive and appends one row per forecast to `outputs/single/grades.csv`: Brier and log loss for the model and the market, skill = market loss minus model loss. A conditional forecast's market number comes from a snapshot taken at its trigger close (`outputs/single/market_snapshots.csv`, pass `--iv` with the at-the-money implied vol on that day); a superseded row is graded but left out of the summaries; a row whose window has the first report in the wrong place once the date is announced is void (PREREG Amendment 8). Never edits the forecast log. |
 
 ## Running
 
@@ -39,7 +39,7 @@ python -B research/single/tests/test_levmath.py                 # each module's 
 PYTHONPATH=. python -m pytest research/single/tests/test_grade.py
 ```
 
-Tests: levmath 16, paths 15, events 14, backtest 13, tickets 6, grade 13. `test_events.py` needs `statsmodels`. They use synthetic data with known
+Tests: levmath 16, paths 15, events 14, backtest 13, tickets 6, grade 15. `test_events.py` needs `statsmodels`. They use synthetic data with known
 answers; none downloads anything.
 
 ## The forecast log

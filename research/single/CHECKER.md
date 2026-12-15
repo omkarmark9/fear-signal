@@ -61,7 +61,7 @@ listing of ANT's size.
 | The conditional forecast's trigger, QQQ rule and window end were ambiguous; Mar 26 2027 is Good Friday | Row 078/079 could not be graded unambiguously | Rows 100-101 define the trigger (first qualifying session), QQQ close-to-close, unadjusted closes and a Mar 29 window end; the market number is a snapshot at the trigger close. |
 | Volatility rows 074-075 count the Dec 14 to Dec 15 return | Starting at the Dec 15 close instead moves row 074 from 0.468 to 0.452 | Kept as logged; the grader measures from the as-of close (Dec 14), as the model did. |
 | Thresholds printed rounded ($147.85) but computed unrounded ($147.852) | At most one path in 40,000 | Kept; noted. |
-| Fund exits need the entry value, the fill series and the half-spreads | Gradeability | The rows name the Dec 14 close (funds: Dec 14 NAV) as entry; the half-spreads are 5 bp (stock), 4 bp (ANUU) and 8 bp (ANDD). |
+| Fund exits need the entry value, the fill series and the half-spreads | Gradeability | The rows name the Dec 14 close (funds: Dec 14 NAV) as entry but state neither the half-spreads nor the fund basis. `grade.py` fixes both: fund exits are graded on a modeled daily-reset NAV from ANT's bars, with half-spreads of 5 bp (stock), 4 bp (ANUU) and 8 bp (ANDD) (PREREG Amendment 8). |
 | The weighted market paths are a martingale only at six dates, and the solver hit its iteration limit | Path quantities between those dates carry small drift errors (down to -0.26%) | Terminal odds use the closed-form smile; each exit row records its optional-stopping error in its notes. |
 | The forecast log changed during the check (row 079 was added) | Row counts | None needed. |
 
@@ -111,3 +111,37 @@ listing of ANT's size.
   held-out windows); the recipe was chosen with the whole panel and ANT in view; 76 IPOs in 35 month clusters give
   low power; and the choice of volatility estimator matters (Yang-Zhang is 46% above close-to-close over the same
   10 sessions, which moves the Dec 18 and Dec 31 forecasts most).
+
+## Part 3: the adversarial review
+
+A third pass tried to refute each conclusion of the report against the raw data and against the forecast log as
+committed at each step. It found 3 blockers, 13 majors and 14 minors. What happened to each:
+
+| Finding | What it found | Status |
+|---|---|---|
+| B1 | Rows 100-101 score the first qualifying drop, but their numbers pooled every drop; first drops show no rebound (48% up, mean about 0%) | Resolved: rows 103-104 use first drops (0.480 and 0.417) and supersede 100-101 (Amendment 8) |
+| B2 | Young listings, ANT's class, have the wrong sign; row 101's notes still say "promising" | Resolved: row 104 is labelled wrong sign; row 101 stays in the log, superseded |
+| B3 | Trigger row 077 counted the modeled earnings gap | Resolved earlier by row 099 |
+| M1 | The conditional rows' market number ignores skew (0.475 against 0.501 from the chain) | Disclosed (Amendment 8); about 0.0007 of expected Brier score |
+| M2 | A summary quoted "+4%" for the rule; that is the mean of all liquid drops, including market-wide ones | The documents use R1's +2.8% |
+| M3 | "Positive in calm and volatile markets" holds only for means; most calm trades lose | Fixed in the report (medians and shares by regime) |
+| M4 | The rebound sits in clustered theme selloffs; two episodes carry 58% of the summed returns; isolated drops +0.83% (t 0.74) | Added to the report and the failure log |
+| M5 | Market path quantities miss the chain by up to 0.26%, and Monte Carlo error is unreported | Disclosed in the report; the formula exit values (rows 083-098) are within about 0.1% |
+| M6 | Four brief exits missed optional stopping by 0.26-0.68% | Resolved by rows 083-098; residual up to 0.11% |
+| M7, M9 | The Jan 29 weekly quotes, and the conditional rows' ambiguous definitions | Resolved earlier (rows 080-082, 100-101) |
+| M8, m7 | No void rule if the first-report date differs from Feb 25 | Resolved: `grade.py` voids rows whose window has the report on the wrong side, with tests (Amendment 8) |
+| M10 | Hindsight universe: at-time names give t 2.97 instead of 5.04 | Disclosed in the report; the liquid at-time version keeps t 2.69 |
+| M11 | Penny and illiquid names inflate the all-names headline | In the failure log; the liquid rule is unaffected |
+| M12 | Failed banks are missing; a collapse stress takes the liquid t to 0.70-1.70 | Disclosed; could not be checked further |
+| M13 | Half or more of the model-market gap is untested event overlays; the lock-up dose fit has the wrong sign | Disclosed in the report; no overlay-free companion was logged |
+| m1 | R1 is a two-filter cell chosen after the grid; the tier-2 file annualizes a monthly Sharpe with sqrt(252) | Disclosed (Amendment 8) |
+| m2 | "P10 disappears in large IPOs" rests on 6 IPOs of $3bn or more; P6 was left out of "the one promising rule" | Fixed in the report |
+| m3 | This report said the rows name the half-spreads; only `grade.py` does | Fixed above (K1) |
+| m4, m5, m6 | Vol rows count the Dec 14-15 return; thresholds are printed rounded; the close source is not fixed per row | Fixed as grading rules (Amendment 8) |
+| m8, m11 | Commits during after-hours trading; VIX 24.0 instead of 24.50 | Disclosed (Amendment 8) |
+| m9, m10 | Volume through day 0; a stale row count | Resolved (row 100; the report says 104 rows) |
+| m12-m14 | Volatility-base and calendar-time details; three VIX-only holiday bars; method limits of the out-of-sample test | Disclosed here and in K3 |
+
+Conclusions that survive: no ANT-applicable rule is tested and every calendar date is no trade; the model is more
+bearish than the market and has no out-of-sample skill, so the gap is not an edge; every forecast row was
+committed before the Dec 15 open and reproduces from Dec 14 close data. The rule's support for ANT's case fails.

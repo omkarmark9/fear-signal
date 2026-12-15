@@ -5,12 +5,14 @@ come from the filings and notices linked in each row; rows marked `derived` foll
 from a lock-up formula, and rows marked `scenario` depend on a date the company has not announced. The study's
 base case for every scheduled date is **no trade** (see `REPORT.md`, bottom line).
 
-Two forecasts are logged in `outputs/single/forecasts.csv` and graded after each close by `grade.py`; they are
+Three of the forecasts in `outputs/single/forecasts.csv` bear on trades; `grade.py` grades them after each close. They are
 paper only:
 
-- **Rows 100 and 101 (any session Dec 15 to Mar 19):** if ANT falls 10% or more on a non-earnings session
-  while QQQ is above -2%, the chance it closes higher 5 sessions later. All listing ages: 0.52 (mean +2.8%);
-  young listings like ANT: 0.46 (mean -4.0%). The market's number is taken at the trigger close.
+- **Rows 103 and 104 (any session Dec 15 to Mar 19):** if ANT falls 10% or more on a non-earnings session
+  while QQQ is above -2%, the chance it closes higher 5 sessions later. ANT has never had such a drop, so the
+  rows use first drops only (none in the same name in the previous 65 sessions): 0.48 (mean -0.5%), and 0.42
+  (mean -5.0%) for young listings like ANT. They supersede rows 100 and 101 (all drops: 0.52 and 0.46), which
+  are still graded. The market's number is taken at the trigger close.
 - **Row 102 (Feb 17 to Feb 24 close):** the first-report run-up, model 0.58 against the market's 0.49; void if
   the reaction session is not Feb 25.
 

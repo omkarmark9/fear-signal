@@ -239,3 +239,38 @@ def test_window_void_when_the_reaction_session_moves(monkeypatch):
     monkeypatch.setattr(G, "EARNINGS_REACTION", {"2027-02-26"})
     g2 = run(rows, b)
     assert g2["w"]["outcome"] == "void" and g2["w"]["brier_model"] == ""
+
+
+def test_moved_report_voids_rows_that_priced_it_in_the_wrong_place(monkeypatch):
+    n = SESS.get_loc(pd.Timestamp("2027-03-19")) + 1
+    c = [100.0 + 0.01 * i for i in range(n)]               # no 10% falls, no +20%/-15% exits
+    b = pd.concat([bars(c), qqq_flat(n)])
+    t_pre = frow("tp", "terminal", "ANT closes at or above +20% (>= $120.00) on 2027-02-19", "2026-12-14", "2027-02-19",
+                 model_prob=0.3, market_prob=0.2)
+    t_post = frow("tq", "terminal", "ANT closes at or above +20% (>= $120.00) on 2027-03-19", "2026-12-14", "2027-03-19",
+                  model_prob=0.3, market_prob=0.2)
+    t_early = frow("te", "terminal", "ANT closes at or above +20% (>= $120.00) on 2027-01-15", "2026-12-14", "2027-01-15",
+                   model_prob=0.3, market_prob=0.2)
+    rows = [t_pre, t_post, t_early]
+    g = run(rows, b)                                       # the assumed reaction (Feb 25) holds: all graded
+    assert all(g[k]["outcome"] == "0" for k in ("tp", "tq", "te"))
+    monkeypatch.setattr(G, "EARNINGS_REACTION", {"2027-02-18"})
+    g2 = run(rows, b)
+    assert g2["tp"]["outcome"] == "void" and g2["tp"]["brier_model"] == ""   # report moved inside a pre-report window
+    assert g2["tq"]["outcome"] == "0"                      # both dates inside: graded
+    assert g2["te"]["outcome"] == "0"                      # neither date inside: graded
+    monkeypatch.setattr(G, "EARNINGS_REACTION", {"2027-03-04"})
+    g3 = run([t_pre], b)
+    assert g3["tp"]["outcome"] == "0"                      # report moved later: still outside, graded
+
+
+def test_moved_report_cut_at_resolution_date():
+    row = {"window_start": "2026-12-14", "window_end": "2027-02-24"}
+    G_old = G.EARNINGS_REACTION
+    try:
+        G.EARNINGS_REACTION = {"2027-02-18"}
+        assert G.reaction_assumption_broken(row)                          # unresolved to the window end: void
+        assert not G.reaction_assumption_broken(row, pd.Timestamp("2027-01-08"))   # resolved before both dates
+        assert G.reaction_assumption_broken(row, pd.Timestamp("2027-02-19"))       # resolved after the moved report
+    finally:
+        G.EARNINGS_REACTION = G_old

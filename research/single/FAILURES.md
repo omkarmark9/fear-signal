@@ -46,6 +46,10 @@ not tradable, or did not apply to ANT.
 | Cut | Trades / episodes | Mean | t | Note |
 |---|---|---|---|---|
 | Young listings (< 250 sessions), ANT's class | 26 / 19 | -4.04% (median -3.86%, 46% up) | -1.03 | Found by the checker after the results were seen (post hoc), but it is ANT's class. |
+| First drops (none in the same name in the previous 65 sessions), ANT's case | 123 / 54 | -0.47% (median -0.77%, 48% up) | 0.58 | Found by the adversarial review after the results (post hoc). The pooled rebound comes from repeat drops (176 / 64, +5.07%, t 3.07). Row 103 supersedes row 100. |
+| First drops in young listings | 12 / 10 | -4.95% (median -5.00%, 42% up) | -1.08 | Wrong sign. Row 104 supersedes row 101. |
+| Calm markets (VIX < 20) | 217 / 59 | +2.02% (median -0.85%, 48% up) | 1.76 | Only the mean is positive: most calm trades lose. Calm first drops: 88 trades, 44% up, -1.80%. |
+| Isolated drops (the only liquid 10%+ drop, at most 5 drops in the whole panel that day) | 68 / - | +0.83% (54% up) | 0.74 | The effect sits in clustered theme selloffs; two episodes (2025-01-10 and 2026-11-24) carry 58% of the summed returns. |
 | ANT-like, market-wide drops (QQQ at or below -2%) | - | +5.74% | 1.31 | QQQ-hedged t -0.11: the rebound is the market's beta. |
 | ANT-like, volatile markets, QQQ-hedged | - | +1.19% | 1.09 | Most of the volatile-market rebound is beta. |
 | ANT-like, 2022-24 | - | +0.86% | 0.97 | Against +4.80% (t 3.35) in 2025-26: not a stable effect. |

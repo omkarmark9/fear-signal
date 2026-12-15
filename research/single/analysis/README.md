@@ -22,5 +22,6 @@ import the reusable modules from `research/single` through `common.py`.
 | `p10_*.py`, `spx_tradable_check.py`, `index_profile.py`, `letf_check.py`, `vol_decay.py` | Diagnostics behind the report's caveats |
 | `ant_pmodel.py`, `ant_overlays.py`, `vol_forecast.py`, `pmodel_oos.py` | The real-world price model and its out-of-sample test |
 | `ant_q.py`, `ant_qweights.py`, `ant_exits.py`, `ant_vehicles.py` | Option-implied odds, exits and vehicles for ANT |
-| `make_forecasts.py`, `append_conditional_fix.py`, `corrections_1215.py`, `append_runup_1215.py` | The rows of `outputs/single/forecasts.csv` |
+| `make_forecasts.py`, `append_conditional_fix.py`, `corrections_1215.py`, `append_runup_1215.py`, `append_firsttrigger_1215.py` | The rows of `outputs/single/forecasts.csv` |
 | `graph_export.py` | The data behind the path map page |
+| `make_calendar.py` | `CALENDAR.md`, from the event table and the player cards |

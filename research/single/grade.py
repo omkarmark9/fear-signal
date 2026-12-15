@@ -25,6 +25,12 @@ research/single/PREREG.md and outputs/single/forecast_meta_2026-12-14.json):
                outputs/single/market_snapshots.csv, and the grade 5 sessions later uses that snapshot; without one the
                row has no market number.
 
+Terminal, vol, exit and trigger rows were computed with the earnings reaction on ASSUMED_REACTION (2027-02-25). If
+the announced reaction session (EARNINGS_REACTION) falls inside a row's window when the assumed one does not, or the
+other way round, the row is void: its model and market numbers priced the report in the wrong place (PREREG
+Amendment 8). The window is cut at the row's resolution date, so an exit or trigger that resolved before both
+dates is graded: its path never reached the report.
+
 A row whose notes say "supersedes <id>" replaces that row. Both are graded; the superseded row's grade names its
 replacement (superseded_by) and is left out of the summaries.
 
@@ -67,6 +73,8 @@ LEVER = {"stock": 1.0, "ANUU": 2.0, "ANDD": -2.0}
 # rows 077 and 079 used and rows 099-101 correct). Update when the date is announced (Amendment 5 rule); every grade
 # row records the set it used.
 EARNINGS_REACTION = {"2027-02-25"}
+ASSUMED_REACTION = "2027-02-25"
+ASSUMPTION_FAMILIES = ("terminal", "vol", "exit", "trigger")
 LAST_TRIGGER = pd.Timestamp("2027-03-19")
 CLIP = 1e-3
 GRADE_COLS = ["forecast_id", "graded_at_utc", "family", "underlying", "resolved_on", "outcome", "realized_value",
@@ -180,6 +188,17 @@ def first_exit(lv: pd.DataFrame, up: float, dn: float, end: pd.Timestamp):
 
 
 EXIT_RE = re.compile(r"^(stock|ANUU|ANDD)\b.*?\+(\d+)%/-(\d+)%[^:]*:\s*(target fills|stopped out|return at exit)")
+
+
+def reaction_assumption_broken(row, resolved_on=None) -> bool:
+    """True when the announced reaction session and the assumed one fall on different sides of the row's window,
+    cut at the resolution date."""
+    a, b = str(row["window_start"]), str(row["window_end"])
+    if resolved_on is not None:
+        b = min(b, str(pd.Timestamp(resolved_on).date()))
+    assumed_in = a <= ASSUMED_REACTION <= b
+    actual_in = any(a <= d <= b for d in EARNINGS_REACTION)
+    return assumed_in != actual_in
 
 
 # ------------------------------------------------------------------ resolvers: return (final, outcome, value, date, note)
@@ -376,6 +395,10 @@ def grade(forecasts: pd.DataFrame, bars: pd.DataFrame, source: str, asof: dt.dat
         final, y, val, d, note = res
         if not final:
             continue
+        if fam in ASSUMPTION_FAMILIES and y != "void" and reaction_assumption_broken(row, d):
+            y, val = "void", None
+            note = (f"void: the forecast assumed the earnings reaction on {ASSUMED_REACTION}; the announced reaction "
+                    f"session {';'.join(sorted(EARNINGS_REACTION))} falls on the other side of this row's window")
         g = {k: "" for k in GRADE_COLS}
         g.update({"forecast_id": fid, "graded_at_utc": now_utc, "family": fam, "underlying": "ANT",
                   "resolved_on": str(pd.Timestamp(d).date()), "bars_source": source,

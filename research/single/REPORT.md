@@ -2,7 +2,7 @@
 
 Written 2026-12-15, before the open. Research only: nothing here places, changes or cancels an order, and no
 size in this file is a recommendation. The plan was fixed in advance in `PREREG.md` (sections 0-7 and
-Amendments 1-7); every number below comes from code run on downloaded data. The scripts are in
+Amendments 1-8); every number below comes from code run on downloaded data. The scripts are in
 `research/single/analysis/` and the checker's report is `CHECKER.md`. Failed ideas, with their numbers, are in
 `FAILURES.md`; the event calendar with a trade or no-trade per date is `CALENDAR.md`.
 
@@ -16,16 +16,24 @@ Anthropic and treated ANT like any other stock.
    date in the calendar is "no trade".
 2. **Two tier-1 effects passed, and neither applies to ANT.** The S&P 500 addition run-up (P3) happens almost
    entirely in the overnight gap after the announcement, so it cannot be traded, and ANT is not eligible for the
-   S&P 500 until about Nov 2027. The overnight-minus-intraday premium of new listings (P10) disappears in large
-   IPOs; ANT is the largest in the panel.
-3. **One conditional rule is promising: buy a liquid stock at the close of a 10%+ single-name, non-earnings
-   drop and hold 5 sessions (R1).** Across all listing ages it averaged +2.8% (299 trades, 86 episodes, episode t
-   2.69), but in young listings like ANT it averaged -4.0% (26 trades, t -1.03). The base case for ANT is no trade;
-   the rule is logged as a dated forecast (rows 100 and 101) and is graded if it triggers.
-4. **The calm/volatile test.** The drop rebound is positive in both regimes in the pooled panel, but in volatile
-   markets most of it is market beta (hedged: +1.2%, t 1.09), and in calm markets the ANT-like cohort gives t 2.27
-   on 60 episodes. It is stronger in 2025-26 than in 2022-24 (antlike +4.8% vs +0.9%), which is the opposite of
-   what a stable effect looks like.
+   S&P 500 until about Nov 2027. The overnight-minus-intraday premium of new listings (P10) is not shown for IPOs
+   of ANT's size: the 6 listings of $3bn or more average -0.05% a day (t -0.29), and ANT is the largest in the
+   panel.
+3. **One conditional rule is promising in the panel and fails for ANT's case.** R1 buys a liquid stock at the
+   close of a 10%+ single-name, non-earnings drop and holds 5 sessions. Across all listing ages it averaged +2.8%
+   (299 trades, 86 episodes, episode t 2.69; median +0.47%, 52% up), but the rebound comes from repeat drops,
+   names that had already had such a drop in the previous 65 sessions (+5.1%, t 3.07). ANT has never fallen 10%
+   in a day, so its next qualifying drop would be a first drop, and first drops show no rebound: -0.5% (123
+   trades, 48% up, t 0.58), and -5.0% in young listings like ANT (12 trades, t -1.08). The first-drop split was
+   found after the results, and R1 itself was chosen after the tier-2 grid was seen (PREREG Amendment 8). The
+   base case for ANT is no trade; rows 103 and 104 log the rule as dated forecasts, graded if it triggers. The
+   first-report run-up (P6) is the other promising result (25 episodes, t 1.99), logged as row 102.
+4. **The calm/volatile test.** Only R1's mean is positive in both regimes. In calm markets most trades lose
+   (median -0.85%, 48% up; 217 trades, t 1.76); in volatile markets 63% are up (82 trades, t 1.64), and most of
+   that is market beta (hedged +1.2%, t 1.09). Neither regime is significant on its own, and the two do not
+   differ significantly (Welch t 0.49). First drops lose in calm markets (88 trades, 44% up, -1.8%). The effect
+   sits in clustered theme selloffs: two episodes carry 58% of the summed returns, an isolated drop averages
+   +0.8% (t 0.74), and it is stronger in 2025-26 than in 2022-24, which is not what a stable effect looks like.
 5. **The real-world price model does not beat simple benchmarks out of sample** on 76 earlier IPOs, so its gaps
    from option-implied odds are not an edge. Option prices are close to the model's volatility forecast (Jan-Mar
    ATM IV 0.76-0.78 vs a seasoned-vol forecast of 0.76), so options add no edge either way.
@@ -112,8 +120,25 @@ sessions later.
 | All listing ages (pre-registered liquidity window) | 299 | 86 | +2.79% | +0.47% | 52.2% | 2.69 |
 | Seasoned listings (250+ sessions) | 273 | 83 | +3.44% | +0.53% | 52.7% | 2.89 |
 | **Young listings (< 250 sessions), ANT's class** | 26 | 19 | **-4.04%** | -3.86% | 46.2% | -1.03 |
-| Calm (VIX < 20) | 217 | - | +2.02% | - | 47.9% | - |
-| Volatile | 82 | - | +4.84% | - | 63.4% | - |
+| Calm (VIX < 20) | 217 | 59 | +2.02% | -0.85% | 47.9% | 1.76 |
+| Volatile | 82 | 32 | +4.84% | +3.61% | 63.4% | 1.64 |
+| First drops (none in the same name in the previous 65 sessions), ANT's case | 123 | 54 | -0.47% | -0.77% | 48.0% | 0.58 |
+| Repeat drops | 176 | 64 | +5.07% | +0.72% | 55.1% | 3.07 |
+| **First drops in young listings** | 12 | 10 | **-4.95%** | -5.00% | 41.7% | -1.08 |
+
+- **First drops.** ANT's largest one-day fall since listing is -8.5% (2026-11-20, 17 sessions of history), so
+  its next qualifying drop would be a first drop. First drops show no rebound; they lose in calm markets (88
+  trades, 44% up, -1.80%) and gain in volatile ones (35 trades, 57% up, +2.89%). Weighting each drop by the
+  number of 65-session windows in which it is the first gives 49.0% up and +0.25% (young: 41.1%, -4.96%). This
+  split was found by the adversarial review after the results, so it is post hoc; rows 103 and 104 log it before
+  the Dec 15 open and supersede rows 100 and 101.
+- **Calm and volatile.** Only the means are positive in both regimes. With pooled episodes labelled by their
+  first drop: calm 55 episodes, t 2.24; volatile 31, t 1.48; Welch t of the difference 0.49.
+- **Concentration.** Only 32% of R1 trades were the only liquid 10%+ drop that day; those 95 averaged +2.15% (t
+  1.44). Isolated drops (the only liquid drop, and at most 5 drops in the whole panel that day) averaged +0.83%
+  (68 trades, t 0.74). The episodes starting 2025-01-10 and 2026-11-24 carry 37% and 21% of the summed
+  returns; without them the median is -0.15% and 49.5% of trades are up (t 2.36). Episode t by year: 2022
+  -0.13, 2023 +1.76, 2024 +0.74, 2025 +2.21, 2026 +1.66.
 
 From the final test (all ADV >= $1B drops, before the QQQ filter; `solution_test.txt`):
 
@@ -140,7 +165,8 @@ Tier 2 (360 cells of the 10%+ move grid, 60 months): Romano-Wolf StepM rejects 8
 (non-earnings down moves, no filter, days 1-5, long) has episode t 4.37 but a deflated Sharpe ratio of 0.22 (the
 chance it beats the best of 360 noise trials) and a probability of backtest overfitting of 0.29. Choosing the
 best cell on four years and testing on the fifth gives held-out means of -0.4% (2022), -4.0% (2023), +13.6%
-(2024), +2.7% (2025) and +1.2% (2026).
+(2024), +2.7% (2025) and +1.2% (2026). R1 itself combines two filters (at least $1B of daily volume, QQQ above
+-2%) chosen after the grid was seen; it is not a grid cell, so these corrections do not cover it.
 
 ## 5. ANT in real-world vs market odds
 
@@ -157,6 +183,10 @@ best cell on four years and testing on the fifth gives held-out means of -0.4% (
   is more bearish than the market at every horizon. The checker splits the gap at Jan 29 and Mar 19 into about
   50-60% event overlays (lock-up and index priors that were never tested out of sample), about 40% the market's
   heavier left tail and about 10% higher volatility; the out-of-sample test says none of it should be trusted.
+- **How exact the market numbers are.** The exit values in rows 083-098 use the optional-stopping formula and
+  are within about 0.1%. Other market path quantities are not: forwards between the fitted dates drift by up to
+  0.26%, the window rows 071, 072 and 102 sit 0.09-0.16% below the carry, and Monte Carlo error is 0.14-0.49% on
+  values and about 0.6 points on odds. Every logged model number includes the untested event overlays.
 - **Exits to Jan 29, stock +20%/-15%:** target first 0.384 (model) vs 0.387 (market); stopped 0.484 vs 0.437;
   expected return -0.93% vs the fair +0.11%. The market and the model agree on the target odds; the model's
   extra stop-outs come from its bearish drift.
@@ -186,22 +216,25 @@ best cell on four years and testing on the fifth gives held-out means of -0.4% (
 
 ## 7. The forecast log
 
-`outputs/single/forecasts.csv` holds 102 rows (79 logged on Dec 14, 23 on Dec 15, all before the Dec 15 open):
+`outputs/single/forecasts.csv` holds 104 rows (79 logged on Dec 14, 25 on Dec 15, all before the Dec 15 open):
 terminal odds on six dates, exits, event windows, realized volatility, the drop-rebound trigger and its outcome,
 and the first-earnings run-up. Each row carries the model's number, the market's and the model version. The
 Dec 15 rows supersede earlier ones where the checker found a fault: the Jan 29 market odds (the weekly quotes
 were too wide to read), the market's expected exit returns (now the optional-stopping fair value), the
-trigger's earnings session (Feb 25, where the paths put it) and the conditional's definitions; each names the row
-it replaces. `research/single/grade.py` grades each row once its outcome is final (Brier and log loss against
+trigger's earnings session (Feb 25, where the paths put it), the conditional's definitions, and (rows 103-104)
+the first-drop numbers; each names the row it replaces. If the announced first-report date falls on the other
+side of a row's window from Feb 25, the row is void (PREREG Amendment 8). `research/single/grade.py` grades each row once its outcome is final (Brier and log loss against
 the market; a scheduled run at 5:23 pm ET each session), and the conditional's market number is fixed by a
 snapshot at the trigger close. Nothing here sizes a trade until rows like these beat the market's odds over at
 least 12 independent selloff episodes with |t| >= 2.
 
 ## 8. What would change the conclusion
 
-- A drop in ANT that meets R1 (rows 100-101 then resolve 5 sessions later): one outcome, so it informs but
-  cannot decide.
+- A drop in ANT that meets R1 (rows 103-104, and the superseded 100-101, resolve 5 sessions later): one
+  outcome, so it informs but cannot decide.
 - The first-report date: if announced, row 102's window is fixed or voided and the run-up (P6) gets its single
   live test.
+- More first drops: the first-vs-repeat split (-0.5% vs +5.1%) decides whether R1 says anything about ANT,
+  and it rests on 123 first drops.
 - A larger young-listing sample: the young-vs-seasoned gap in R1 (-6.5 points, bootstrap p 0.004 on the logged
   basis) is the single most decision-relevant number and rests on 26-34 trades in 10-12 names.

@@ -390,3 +390,46 @@ to the forecast log after the results were known. No tier-1 test, window or labe
 8. **Earnings assumption.** Until a date is announced, ANT's first report is assumed after the close of
    2027-02-24 with the reaction on 2027-02-25. The Dec 14 notes said Feb 23 and Feb 24, which disagreed with the
    price paths.
+
+## Amendment 8 (2026-12-15 UTC, before the open; written after the results and the adversarial review)
+
+1. **First drops (rows 103-104).** The adversarial review found that the drop-rebound result comes from repeat
+   drops. A drop counts as a *first* drop when the same name had no qualifying drop in the previous 65 sessions.
+   ANT has never had one (its largest one-day fall is -8.5%, on 2026-11-20), so its next qualifying drop would be
+   a first drop. On the registered rule:
+
+   | Drops | Trades | Episodes | Share up | Median | Mean after costs | Episode t |
+   |---|---|---|---|---|---|---|
+   | All (row 100) | 299 | 86 | 0.522 | +0.47% | +2.69% | 2.69 |
+   | First drops | 123 | 54 | 0.480 | -0.77% | -0.57% | 0.58 |
+   | Repeat drops | 176 | 64 | 0.551 | +0.72% | +4.96% | 3.07 |
+   | First drops, young listings | 12 | 10 | 0.417 | -5.00% | -5.05% | -1.08 |
+
+   Rows 103 and 104 replace rows 100 and 101 with the first-drop numbers (0.480 and 0.417). The split was chosen
+   after the results, so it is post hoc; it is logged before the Dec 15 open. Weighting each drop by the number
+   of 65-session windows in which it is the first gives 0.490 and 0.411, in the rows' notes. The label for ANT's
+   case is *failed*: first drops show no rebound, and young first drops point the wrong way. No row sizes a trade.
+2. **A moved report voids the rows that priced it.** Terminal, vol, exit and trigger rows put the reaction on
+   2027-02-25. Once the date is announced, a row is void when the announced reaction session and the assumed one
+   fall on different sides of its window, cut at the row's resolution date. An exit or trigger that resolved
+   before both dates is graded, since its path never reached the report. `grade.py` applies this rule, with two
+   tests. Before this amendment only row 102 had a void clause.
+3. **The conditional rows' market number ignores skew.** Phi(-0.5 x IV x sqrt(5/252)) gave 0.475 on Dec 14
+   against 0.501 from the option chain without a model. The benchmark stays as registered. A gap of 2.6 points
+   moves the expected Brier score by about 0.0007, which is small next to the noise of a single row.
+4. **How R1 was chosen.** R1 (single-name drops of 10% or more with at least $1B daily volume, QQQ above -2%, not
+   an earnings session) combines two filters after the tier-2 grid was seen. It is not a grid cell, so StepM and
+   the deflated Sharpe ratio (0.224 for the grid's best liquid cell) do not cover it. The annualized Sharpe of
+   7.59 in `moves_tier2.json` multiplies a monthly Sharpe by sqrt(252) instead of sqrt(12); disregard it.
+5. **What the grader fixes.**
+   - The printed thresholds are the rule; they are rounded to the cent, which moves a probability by at most
+     0.0005.
+   - Vol rows run from the as-of close, so the Dec 14 to Dec 15 return counts, as in the model.
+   - Fund exits are graded on a modeled daily-reset NAV from ANT's bars, with the forecast's financing and
+     half-spreads (5 bp stock, 4 bp ANUU, 8 bp ANDD, in `grade.py`). The listed funds' own outcomes are noted
+     beside them.
+   - Each grade records its bars source: Robinhood, or Yahoo as the fallback.
+6. **Disclosures.** The forecast rows were committed between 18:38 and 19:31 ET on Dec 14, during after-hours
+   trading. Their inputs are the 16:00 close and the evening option snapshot; no after-hours price was used. The
+   P-model's volatility regression used a VIX of 24.0 where the data say 24.50, which changes median volatility
+   by +0.00026; no row was changed.
