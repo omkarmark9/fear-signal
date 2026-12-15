@@ -1,0 +1,145 @@
+{
+ "run": "2026-12-15_pm",
+ "origin": "2026-12-15",
+ "started_ny": "2026-12-15 14:53:53",
+ "deadline_ny": "15:50",
+ "parts_requested": [
+  "live",
+  "pressure",
+  "supply",
+  "events"
+ ],
+ "parts": {
+  "live": {
+   "rc": 0,
+   "seconds": 974.3,
+   "log": "data/raw/edge/runlogs/2026-12-15_pm_live.log",
+   "file": "2026-12-15_pm.exits.csv",
+   "sha256": "df7a8ce042b92c7b6f163f6384f40f7fb3ee02f391458fc209cd67a1e97b7909",
+   "included": true,
+   "chains_source": "yahoo_live",
+   "rows": 1619
+  },
+  "pressure": {
+   "rc": 0,
+   "seconds": 56.0,
+   "log": "data/raw/edge/runlogs/2026-12-15_pm_pressure.log",
+   "file": "2026-12-15_pm.pressure.csv",
+   "sha256": "e63e889f94c7982fce6df0053bcf6e08869db9df2f4bfc87915c4baf27249486",
+   "included": true,
+   "chains_source": "yahoo_live",
+   "rows": 89
+  },
+  "supply": {
+   "rc": 0,
+   "seconds": 78.0,
+   "log": "data/raw/edge/runlogs/2026-12-15_pm_supply.log",
+   "file": "2026-12-15_pm.supply.csv",
+   "sha256": "f9492706c0417953ae4b3ef3a49a3c02ecdb170ad849b0c259ab921d9734fa83",
+   "included": true,
+   "chains_source": "none",
+   "rows": 434,
+   "section_errors": {},
+   "validation_code_matches": true
+  },
+  "events": {
+   "rc": 0,
+   "seconds": 100.0,
+   "log": "data/raw/edge/runlogs/2026-12-15_pm_events.log",
+   "file": "2026-12-15_pm.events.csv",
+   "sha256": "c17dcd3a83c509168c54b7d62663dd67742900578911b938dab6e4ed52725934",
+   "included": true,
+   "chains_source": "archive:2026-12-15_pm (the live part's chains), else yahoo_live",
+   "rows": 2174
+  }
+ },
+ "chains_source": "yahoo_live",
+ "supply_origin": "2026-12-15",
+ "n_rows": 4316,
+ "rows_by_section": {
+  "events.move": 1666,
+  "exit": 1340,
+  "events.beat": 355,
+  "drop": 261,
+  "supply_gpu": 184,
+  "events.list": 120,
+  "pressure": 89,
+  "supply_mem": 81,
+  "supply_odm": 78,
+  "supply_capex": 47,
+  "supply_korea": 28,
+  "events.mu": 23,
+  "call": 18,
+  "supply_tsmc": 16,
+  "events.tgtx": 8,
+  "events.reg": 2
+ },
+ "csv_sha256": "324d6a4bf30f66abda6ad59e608422349d23b1864a31a89eb2a5b337dc0451e2",
+ "market_coverage": {
+  "exits_target": "116/134",
+  "events_straddle": "27/119",
+  "supply_rows_with_market": "123/434"
+ },
+ "market_coverage_detail": {
+  "supply_contract_rows_with_market": "123/125",
+  "pressure_contract_rows_with_market": "34/56",
+  "pressure_spy_c9_with_market": "6/6",
+  "exits_without_market_by_cause": {
+   "no_pre_event_expiry": 1,
+   "pre_event_quotes_unusable": 6,
+   "q_suppressed:few_quotes": 4,
+   "q_suppressed:smile_fit": 5,
+   "q_suppressed:smile_fit+iv_rmse": 1,
+   "q_suppressed:spot+iv_rmse": 1
+  }
+ },
+ "model_versions": {
+  "events": [
+   "events-1.6|move=mix(k0=60,z=r/sdi252^g1(sdi63/sdi252)^g2,idio=SPY+SMH)+boot(gjr,comp)|other=C1(z=r/sd252^g1(sd63/sd252)^g2)|Q=SVI(lee1.9,bfly-pen,in-quotes,live-2sided,close-basis)|beat=BB-EB(rh-centred)|mu=t(lnG/C)+gm-reg+2part,realtime-widened|tgtx=2part"
+  ],
+  "live": [
+   "edge-live-1.4|exit:P=B1(trail63,capm)|drop:P=K1(gjr,fit2026-11-27)|Q=rnfhs(gjr,kappa+lev,split,cv,gate)"
+  ],
+  "pressure": [
+   "pressure-1.3|rates,oas=rw63fhs|vixratio=ar1garch_fhs(other=kernel)|spy:P=K1(other=B1),Q=rnfhs|spy_ladder:P=B1_bridge(other=K1_lows)|ust2y_touch_ge:other=rw63_pathboot(R2)|credit=judgment+copula|market=A6(mid,spread<=0.10,pm_liq>=500,no_last,no_interp,one_venue)"
+  ],
+  "supply": [
+   "edge-supply-1.2+6e4d076fbd"
+  ]
+ },
+ "regime": {
+  "origin": "2026-12-15",
+  "rule": "VIX close >= 1.25 x the mean of the prior 50 session closes; first day of an episode when the previous selloff day is more than 5 sessions earlier (PREREG_P.md section 10)",
+  "vix_source": {
+   "primary": "cboe_VIX (pressdata.cboe)",
+   "fill": "fred_VIXCLS (pressdata.fred)",
+   "cutoff": "2026-12-14",
+   "cboe_VIX": {
+    "last": "2026-12-14"
+   },
+   "fred_VIXCLS": {
+    "last": "2026-12-11"
+   },
+   "non_session_dates_dropped": 29,
+   "fred_filled": {
+    "n": 1,
+    "last": [
+     "1999-12-31"
+    ]
+   },
+   "used_through": "2026-12-14",
+   "n_sessions": 9309,
+   "stale": false
+  },
+  "previous_selloff_day": "2026-12-10",
+  "status": "origin_vix_missing",
+  "last_vix_date": "2026-12-14",
+  "vix_prior50_mean": 20.5752,
+  "selloff_if_close_at_or_above": 25.718999999999998,
+  "episode_first_day_if_selloff": false,
+  "sessions_since_previous_selloff": 3
+ },
+ "warnings": [],
+ "warnings_detail": {},
+ "finished_ny": "2026-12-15 15:11:50"
+}
