@@ -1,0 +1,1 @@
+M06: names 131, full blocks 15, log growth/yr 0.0862 vs hold stock 0.1854 (excess -0.0992, block t -0.46, IR -0.41); vs T05 0.4534 (t 1.42); mean exposure 0.601; fund held 0.000 of sessions

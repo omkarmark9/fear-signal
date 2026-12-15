@@ -1,0 +1,905 @@
+underlying,fund_2x,window,pool,strategy,metric,value,source,note
+MU,MUU,info,,fund facts,aum_usd_2026-12-14,1580000000.0,letf_pairs.csv,
+MU,MUU,info,,fund facts,first_trade_date,2024-10-10,letf_pairs.csv,
+MU,MUU,info,,fund facts,expense_ratio_pct,1.01,letf_pairs.csv,
+MU,MUU,info,,fund facts,inverse_2x_funds,MUZ,letf_pairs.csv,
+NVDA,NVDL,info,,fund facts,aum_usd_2026-12-14,1600000000.0,letf_pairs.csv,
+NVDA,NVDL,info,,fund facts,first_trade_date,2022-12-13,letf_pairs.csv,
+NVDA,NVDL,info,,fund facts,expense_ratio_pct,1.64,letf_pairs.csv,
+NVDA,NVDL,info,,fund facts,inverse_2x_funds,NVD;NVDQ,letf_pairs.csv,
+TSM,TSMX,info,,fund facts,aum_usd_2026-12-14,366030000.0,letf_pairs.csv,
+TSM,TSMX,info,,fund facts,first_trade_date,2024-10-03,letf_pairs.csv,
+TSM,TSMX,info,,fund facts,expense_ratio_pct,0.99,letf_pairs.csv,
+TSM,TSMX,info,,fund facts,inverse_2x_funds,STSM,letf_pairs.csv,
+ALAB,LABX,info,,fund facts,aum_usd_2026-12-14,18540000.0,letf_pairs.csv,
+ALAB,LABX,info,,fund facts,first_trade_date,2025-08-11,letf_pairs.csv,
+ALAB,LABX,info,,fund facts,expense_ratio_pct,1.3,letf_pairs.csv,
+ALAB,LABX,info,,fund facts,inverse_2x_funds,none,letf_pairs.csv,
+CRDO,CRDU,info,,fund facts,aum_usd_2026-12-14,28860000.0,letf_pairs.csv,
+CRDO,CRDU,info,,fund facts,first_trade_date,2025-09-15,letf_pairs.csv,
+CRDO,CRDU,info,,fund facts,expense_ratio_pct,1.3,letf_pairs.csv,
+CRDO,CRDU,info,,fund facts,inverse_2x_funds,none,letf_pairs.csv,
+CBRS,CBRX,info,,fund facts,aum_usd_2026-12-14,11250000.0,letf_pairs.csv,
+CBRS,CBRX,info,,fund facts,first_trade_date,2026-05-28,letf_pairs.csv,
+CBRS,CBRX,info,,fund facts,expense_ratio_pct,1.49,letf_pairs.csv,
+CBRS,CBRX,info,,fund facts,inverse_2x_funds,CBRZ,letf_pairs.csv,
+ANT,ANUU,info,,fund facts,aum_usd_2026-12-14,40910000.0,letf_pairs.csv,
+ANT,ANUU,info,,fund facts,first_trade_date,2026-11-20,letf_pairs.csv,
+ANT,ANUU,info,,fund facts,expense_ratio_pct,0.75,letf_pairs.csv,
+ANT,ANUU,info,,fund facts,inverse_2x_funds,ANDD;ANS;ANTD;ANTQ;ANTY;ANTZ,letf_pairs.csv,
+MU,MUU,DEV,actual fund,daily-reset identity,sessions,178.0,results/identity_actual_funds_dev.csv,
+MU,MUU,DEV,actual fund,daily-reset identity,first,2024-10-11,results/identity_actual_funds_dev.csv,
+MU,MUU,DEV,actual fund,daily-reset identity,last,2025-06-30,results/identity_actual_funds_dev.csv,
+MU,MUU,DEV,actual fund,daily-reset identity,actual,-0.12978088927744044,results/identity_actual_funds_dev.csv,
+MU,MUU,DEV,actual fund,daily-reset identity,pred_syn_cost,-0.10345962640484617,results/identity_actual_funds_dev.csv,
+MU,MUU,DEV,actual fund,daily-reset identity,implied_carry,0.14432126287259428,results/identity_actual_funds_dev.csv,
+MU,MUU,DEV,actual fund,daily-reset identity,slope,1.9931086951548038,results/identity_actual_funds_dev.csv,
+MU,MUU,DEV,actual fund,daily-reset identity,resid_sd_bp,40.38264493025886,results/identity_actual_funds_dev.csv,
+MU,MUU,DEV,actual fund,daily-reset identity,underlying_vol,0.6463193891644495,results/identity_actual_funds_dev.csv,
+NVDA,NVDL,DEV,actual fund,daily-reset identity,sessions,360.0,results/identity_actual_funds_dev.csv,
+NVDA,NVDL,DEV,actual fund,daily-reset identity,first,2024-01-23,results/identity_actual_funds_dev.csv,
+NVDA,NVDL,DEV,actual fund,daily-reset identity,last,2025-06-30,results/identity_actual_funds_dev.csv,
+NVDA,NVDL,DEV,actual fund,daily-reset identity,actual,0.8957397453918038,results/identity_actual_funds_dev.csv,
+NVDA,NVDL,DEV,actual fund,daily-reset identity,pred_syn_cost,0.9264461107857754,results/identity_actual_funds_dev.csv,
+NVDA,NVDL,DEV,actual fund,daily-reset identity,implied_carry,0.14870636539397164,results/identity_actual_funds_dev.csv,
+NVDA,NVDL,DEV,actual fund,daily-reset identity,slope,1.9865811184603555,results/identity_actual_funds_dev.csv,
+NVDA,NVDL,DEV,actual fund,daily-reset identity,resid_sd_bp,20.80185981582356,results/identity_actual_funds_dev.csv,
+NVDA,NVDL,DEV,actual fund,daily-reset identity,underlying_vol,0.5652045588383343,results/identity_actual_funds_dev.csv,
+TSM,TSMX,DEV,actual fund,daily-reset identity,sessions,183.0,results/identity_actual_funds_dev.csv,
+TSM,TSMX,DEV,actual fund,daily-reset identity,first,2024-10-04,results/identity_actual_funds_dev.csv,
+TSM,TSMX,DEV,actual fund,daily-reset identity,last,2025-06-30,results/identity_actual_funds_dev.csv,
+TSM,TSMX,DEV,actual fund,daily-reset identity,actual,0.33519733669022866,results/identity_actual_funds_dev.csv,
+TSM,TSMX,DEV,actual fund,daily-reset identity,pred_syn_cost,0.34624205780721085,results/identity_actual_funds_dev.csv,
+TSM,TSMX,DEV,actual fund,daily-reset identity,implied_carry,0.12904472111698218,results/identity_actual_funds_dev.csv,
+TSM,TSMX,DEV,actual fund,daily-reset identity,slope,1.9874658750200718,results/identity_actual_funds_dev.csv,
+TSM,TSMX,DEV,actual fund,daily-reset identity,resid_sd_bp,23.615161426052083,results/identity_actual_funds_dev.csv,
+TSM,TSMX,DEV,actual fund,daily-reset identity,underlying_vol,0.4521443405593771,results/identity_actual_funds_dev.csv,
+ALAB,LABX,DEV,actual fund,daily-reset identity,sessions,0,results/identity_actual_funds_dev.csv,no DEV fund prices
+CRDO,CRDU,DEV,actual fund,daily-reset identity,sessions,0,results/identity_actual_funds_dev.csv,no DEV fund prices
+CBRS,CBRX,DEV,actual fund,daily-reset identity,sessions,0,results/identity_actual_funds_dev.csv,no DEV fund prices
+ANT,ANUU,DEV,actual fund,daily-reset identity,sessions,0,results/identity_actual_funds_dev.csv,no DEV fund prices
+MU,MUU,DEV,actual fund,drag regression (log fund - 2 log stock on squared log stock return),slope,-1.187,"checker/extra_check.py (checker part 1, CHK-3)",theory -1; SE 0.069
+NVDA,NVDL,DEV,actual fund,drag regression (log fund - 2 log stock on squared log stock return),slope,-1.073,"checker/extra_check.py (checker part 1, CHK-3)",theory -1; SE 0.034
+TSM,TSMX,DEV,actual fund,drag regression (log fund - 2 log stock on squared log stock return),slope,-0.847,"checker/extra_check.py (checker part 1, CHK-3)",theory -1; SE 0.084
+MU,MUU,DEV,T (from 2023-04-05),T01,blocks,26.0,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T01,S_annual,0.14889691841570973,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T01,B_annual,0.31074011563084347,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T01,excess_annual,-0.1618431972151338,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T01,t,-0.5846660956934243,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T01,ir,-0.3972023956779905,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T01,blocks,26.0,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T01,S_annual,0.23884240641006377,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T01,B_annual,0.7605819371700477,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T01,excess_annual,-0.5217395307599841,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T01,t,-2.054236018327374,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T01,ir,-1.3955785597588333,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T01,blocks,26.0,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T01,S_annual,0.16556861575941909,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T01,B_annual,0.3879636384592162,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T01,excess_annual,-0.2223950226997971,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T01,t,-1.2443013624008867,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T01,ir,-0.8453363137208135,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T01,blocks,2.0,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T01,S_annual,0.26424602128136493,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T01,B_annual,3.2489182692550114,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T01,excess_annual,-2.9846722479736467,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T01,t,-13.688369041184702,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T01,ir,-33.52951956181273,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T01,blocks,12.0,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T01,S_annual,0.11579534712551343,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T01,B_annual,0.7825900953769989,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T01,excess_annual,-0.6667947482514853,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T01,t,-0.6289395601227625,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T01,ir,-0.6289395601227625,results/dev/T01/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T02,blocks,26.0,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T02,S_annual,0.10315006358283971,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T02,B_annual,0.31074011563084347,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T02,excess_annual,-0.2075900520480038,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T02,t,-0.7198261636405622,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T02,ir,-0.489025580199971,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T02,blocks,26.0,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T02,S_annual,0.19879626196237377,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T02,B_annual,0.7605819371700477,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T02,excess_annual,-0.5617856752076741,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T02,t,-2.1006161722569483,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T02,ir,-1.4270876696395622,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T02,blocks,26.0,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T02,S_annual,0.14798602848951126,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T02,B_annual,0.3879636384592162,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T02,excess_annual,-0.239977609969705,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T02,t,-1.216028258819943,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T02,ir,-0.8261285221995972,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T02,blocks,2.0,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T02,S_annual,0.11762214960484363,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T02,B_annual,3.2489182692550114,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T02,excess_annual,-3.131296119650168,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T02,t,-14.93160431589235,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T02,ir,-36.57481161507534,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T02,blocks,12.0,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T02,S_annual,0.035775320749879914,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T02,B_annual,0.7825900953769989,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T02,excess_annual,-0.746814774627119,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T02,t,-0.7357786881215601,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T02,ir,-0.7357786881215601,results/dev/T02/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T03,blocks,26.0,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T03,S_annual,0.037450958490600185,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T03,B_annual,0.31074011563084347,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T03,excess_annual,-0.2732891571402434,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T03,t,-1.1013197009925377,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T03,ir,-0.7481994028109061,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T03,blocks,26.0,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T03,S_annual,0.7663255861206868,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T03,B_annual,0.7605819371700477,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T03,excess_annual,0.005743648950639113,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T03,t,0.021995941001071724,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T03,ir,0.014943299303947801,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T03,blocks,26.0,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T03,S_annual,0.24026513163202484,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T03,B_annual,0.3879636384592162,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T03,excess_annual,-0.14769850682719135,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T03,t,-0.8232117918323774,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T03,ir,-0.5592622836772936,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T03,blocks,2.0,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T03,S_annual,0.02166104570470241,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T03,B_annual,3.2489182692550114,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T03,excess_annual,-3.227257223550309,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T03,t,-14.582116253638002,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T03,ir,-35.71874419135814,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T03,blocks,12.0,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T03,S_annual,0.6373915839483271,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T03,B_annual,0.7825900953769989,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T03,excess_annual,-0.14519851142867168,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T03,t,-0.23803114227086256,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T03,ir,-0.23803114227086256,results/dev/T03/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T04,blocks,26.0,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T04,S_annual,0.40977897354575027,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T04,B_annual,0.31074011563084347,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T04,excess_annual,0.09903885791490671,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T04,t,0.4972374200243405,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T04,ir,0.33780630672652256,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T04,blocks,26.0,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T04,S_annual,0.9334472706973679,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T04,B_annual,0.7605819371700477,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T04,excess_annual,0.17286533352732017,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T04,t,0.699760594140069,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T04,ir,0.4753937100865065,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T04,blocks,26.0,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T04,S_annual,0.3140661448991719,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T04,B_annual,0.3879636384592162,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T04,excess_annual,-0.07389749356004428,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T04,t,-0.4751507655829817,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T04,ir,-0.3228013797754995,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T04,blocks,2.0,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T04,S_annual,2.5240728411944526,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T04,B_annual,3.2489182692550114,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T04,excess_annual,-0.7248454280605591,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T04,t,-5.886069627707665,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T04,ir,-14.417867178377525,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T04,blocks,12.0,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T04,S_annual,0.5769208740689298,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T04,B_annual,0.7825900953769989,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T04,excess_annual,-0.20566922130806897,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T04,t,-0.27067498193353734,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T04,ir,-0.27067498193353734,results/dev/T04/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T05,blocks,26.0,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T05,S_annual,0.10069833494252808,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T05,B_annual,0.31074011563084347,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T05,excess_annual,-0.21004178068831542,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T05,t,-0.6069428394493387,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T05,ir,-0.41233646288819814,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T05,blocks,26.0,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T05,S_annual,0.9840523530256389,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T05,B_annual,0.7605819371700477,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T05,excess_annual,0.22347041585559105,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T05,t,0.570881644650648,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T05,ir,0.38783770527157485,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T05,blocks,26.0,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T05,S_annual,0.3427031560194336,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T05,B_annual,0.3879636384592162,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T05,excess_annual,-0.04526048243978262,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T05,t,-0.16705464281852114,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T05,ir,-0.11349128130638393,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T05,blocks,2.0,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T05,S_annual,1.4952417303287593,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T05,B_annual,3.2489182692550114,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T05,excess_annual,-1.7536765389262523,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T05,t,-1.033413581246356,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T05,ir,-2.5313359673157794,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T05,blocks,12.0,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T05,S_annual,0.09636626357027878,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T05,B_annual,0.7825900953769989,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T05,excess_annual,-0.6862238318067201,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T05,t,-0.6682931948644036,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T05,ir,-0.6682931948644036,results/dev/T05/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T06,blocks,26.0,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T06,S_annual,0.26268325757040845,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T06,B_annual,0.31074011563084347,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T06,excess_annual,-0.04805685806043502,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T06,t,-0.1896598159933656,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T06,ir,-0.12884847236962668,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T06,blocks,26.0,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T06,S_annual,1.0762299771638304,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T06,B_annual,0.7605819371700477,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T06,excess_annual,0.3156480399937824,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T06,t,0.9086028780774229,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T06,ir,0.6172741032028488,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T06,blocks,26.0,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T06,S_annual,0.44293524395216843,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T06,B_annual,0.3879636384592162,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T06,excess_annual,0.05497160549295223,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T06,t,0.23638815522129272,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T06,ir,0.1605941275805266,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T06,blocks,2.0,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T06,S_annual,3.900765156428277,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T06,B_annual,3.2489182692550114,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T06,excess_annual,0.6518468871732648,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T06,t,1.0,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T06,ir,2.449489742783178,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T06,blocks,12.0,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T06,S_annual,0.3459036405316368,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T06,B_annual,0.7825900953769989,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T06,excess_annual,-0.4366864548453621,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T06,t,-0.4136551684361254,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T06,ir,-0.4136551684361254,results/dev/T06/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T07,blocks,26.0,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T07,S_annual,0.13951749299343286,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T07,B_annual,0.31074011563084347,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T07,excess_annual,-0.17122262263741062,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T07,t,-0.725780687243589,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T07,ir,-0.49307088239495844,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T07,blocks,26.0,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T07,S_annual,0.6656330030289977,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T07,B_annual,0.7605819371700477,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T07,excess_annual,-0.0949489341410501,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T07,t,-0.6787304458066006,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T07,ir,-0.4611065376969223,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T07,blocks,26.0,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T07,S_annual,0.2812651605198091,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T07,B_annual,0.3879636384592162,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T07,excess_annual,-0.10669847793940712,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T07,t,-0.7329267637009671,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T07,ir,-0.4979256853491168,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T07,blocks,2.0,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T07,S_annual,0.8373903381493022,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T07,B_annual,3.2489182692550114,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T07,excess_annual,-2.4115279311057094,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T07,t,-2.320733525267152,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T07,ir,-5.684612965874933,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T07,blocks,12.0,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T07,S_annual,0.5270482134094461,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T07,B_annual,0.7825900953769989,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T07,excess_annual,-0.25554188196755284,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T07,t,-0.7864850401003843,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T07,ir,-0.7864850401003842,results/dev/T07/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T08,blocks,26.0,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T08,S_annual,0.25911411379775756,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T08,B_annual,0.31074011563084347,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T08,excess_annual,-0.05162600183308587,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T08,t,-1.2201082279004267,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T08,ir,-0.8289003153735082,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T08,blocks,26.0,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T08,S_annual,0.7005720264432526,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T08,B_annual,0.7605819371700477,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T08,excess_annual,-0.06000991072679529,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T08,t,-1.819043489590071,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T08,ir,-1.2357967004238488,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T08,blocks,26.0,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T08,S_annual,0.31440553342303024,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T08,B_annual,0.3879636384592162,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T08,excess_annual,-0.07355810503618598,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T08,t,-3.210853192839495,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T08,ir,-2.1813451981572056,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T08,blocks,2.0,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T08,S_annual,3.302368624451856,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T08,B_annual,3.2489182692550114,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T08,excess_annual,0.053450355196844046,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T08,t,0.19969106635666098,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T08,ir,0.4891412187660761,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T08,blocks,12.0,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T08,S_annual,0.6879313364527864,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T08,B_annual,0.7825900953769989,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T08,excess_annual,-0.09465875892421252,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T08,t,-1.46142452458179,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T08,ir,-1.46142452458179,results/dev/T08/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T09,blocks,26.0,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T09,S_annual,0.19688891894432317,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T09,B_annual,0.31074011563084347,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T09,excess_annual,-0.11385119668652033,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T09,t,-0.6215101620777836,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,T (from 2023-04-05),T09,ir,-0.4222330098048959,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T09,blocks,26.0,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T09,S_annual,0.4210047745065485,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T09,B_annual,0.7605819371700477,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T09,excess_annual,-0.3395771626634994,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T09,t,-2.1036888649262213,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+NVDA,NVDL,DEV,T (from 2023-04-05),T09,ir,-1.4291751532450039,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T09,blocks,26.0,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T09,S_annual,0.21688652024832597,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T09,B_annual,0.3879636384592162,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T09,excess_annual,-0.17107711821089022,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T09,t,-1.2226076612194294,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+TSM,TSMX,DEV,T (from 2023-04-05),T09,ir,-0.8305983459407977,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T09,blocks,2.0,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T09,S_annual,1.8403590288474114,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T09,B_annual,3.2489182692550114,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T09,excess_annual,-1.4085592404076002,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T09,t,-7.308425465142706,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+ALAB,LABX,DEV,T (from 2023-04-05),T09,ir,-17.901913212762434,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T09,blocks,12.0,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T09,S_annual,0.5163036259234784,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T09,B_annual,0.7825900953769989,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T09,excess_annual,-0.2662864694535204,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T09,t,-0.47830779062980616,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+CRDO,CRDU,DEV,T (from 2023-04-05),T09,ir,-0.4783077906298062,results/dev/T09/per_name.csv,"S = strategy log growth/yr, B = hold-stock log growth/yr, excess = S - B"
+MU,MUU,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),annual_log_growth,-0.25999888620600936,engine.constant_paths,
+MU,MUU,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),share_sessions_fund_synthetic,0.4793650793650794,engine.constant_paths,
+MU,MUU,DEV,M (from 2024-03-07),hold stock,annual_log_growth,0.12351133631941566,engine.constant_paths,full blocks only (CHK-5)
+MU,MUU,DEV,M (from 2024-03-07),hold stock,blocks,15,engine.constant_paths,
+MU,MUU,DEV,M (from 2024-03-07),M01,blocks,15,results/dev/M01/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M01,annual_log_growth,0.014729799429285827,results/dev/M01/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M01,excess_annual,-0.10878153689012991,results/dev/M01/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M01,excess_t,-0.4357994450597215,results/dev/M01/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M01,ir,-0.3897908734840888,results/dev/M01/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M01,excess_vs_fund_annual,0.2747286856352953,results/dev/M01/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M01,max_drawdown_worst_run,-0.5824737762467693,results/dev/M01/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M01,turnover_per_year,30.002615509776525,results/dev/M01/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M01,share_sessions_fund_synthetic,0.06666666666666667,results/dev/M01/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+MU,MUU,DEV,M (from 2024-03-07),M02,blocks,15,results/dev/M02/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M02,annual_log_growth,0.24460420152581472,results/dev/M02/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M02,excess_annual,0.12109286520639909,results/dev/M02/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M02,excess_t,0.25315869990323,results/dev/M02/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M02,ir,0.22643202483163666,results/dev/M02/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M02,excess_vs_fund_annual,0.5046030877318242,results/dev/M02/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M02,max_drawdown_worst_run,-0.2622548866020672,results/dev/M02/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M02,turnover_per_year,28.425437990040553,results/dev/M02/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M02,share_sessions_fund_synthetic,0.06349206349206349,results/dev/M02/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+MU,MUU,DEV,M (from 2024-03-07),M03,blocks,15,results/dev/M03/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03,annual_log_growth,0.4464256876743173,results/dev/M03/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03,excess_annual,0.32291435135490165,results/dev/M03/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03,excess_t,0.6824936577706868,results/dev/M03/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03,ir,0.6104408851950932,results/dev/M03/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03,excess_vs_fund_annual,0.7064245738803271,results/dev/M03/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03,max_drawdown_worst_run,-0.6404443580493985,results/dev/M03/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03,turnover_per_year,10.948184280344929,results/dev/M03/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03,share_sessions_fund_synthetic,0.2,results/dev/M03/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+MU,MUU,DEV,M (from 2024-03-07),M04,blocks,15,results/dev/M04/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M04,annual_log_growth,-0.06581479174401074,results/dev/M04/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M04,excess_annual,-0.18932612806342639,results/dev/M04/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M04,excess_t,-0.5016615784908943,results/dev/M04/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M04,ir,-0.4486997564821944,results/dev/M04/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M04,excess_vs_fund_annual,0.19418409446199886,results/dev/M04/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M04,max_drawdown_worst_run,-0.31042165680373557,results/dev/M04/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M04,turnover_per_year,4.149114241921372,results/dev/M04/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M04,share_sessions_fund_synthetic,0.0,results/dev/M04/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+MU,MUU,DEV,M (from 2024-03-07),M05,blocks,15,results/dev/M05/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M05,annual_log_growth,0.019681770890832385,results/dev/M05/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M05,excess_annual,-0.10382956542858332,results/dev/M05/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M05,excess_t,-0.3316386204063644,results/dev/M05/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M05,ir,-0.2966265996771518,results/dev/M05/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M05,excess_vs_fund_annual,0.27968065709684187,results/dev/M05/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M05,max_drawdown_worst_run,-0.5265391826244734,results/dev/M05/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M05,turnover_per_year,26.903090475633764,results/dev/M05/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M05,share_sessions_fund_synthetic,0.06666666666666667,results/dev/M05/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+MU,MUU,DEV,M (from 2024-03-07),M06,blocks,15,results/dev/M06/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M06,annual_log_growth,0.004220823433869958,results/dev/M06/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M06,excess_annual,-0.1192905128855457,results/dev/M06/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M06,excess_t,-0.32008270488449586,results/dev/M06/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M06,ir,-0.2862906746174947,results/dev/M06/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M06,excess_vs_fund_annual,0.2642197096398795,results/dev/M06/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M06,max_drawdown_worst_run,-0.5396903185857755,results/dev/M06/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M06,turnover_per_year,4.0,results/dev/M06/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M06,share_sessions_fund_synthetic,0.0,results/dev/M06/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+MU,MUU,DEV,M (from 2024-03-07),M07,blocks,15,results/dev/M07/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M07,annual_log_growth,0.06273690648714797,results/dev/M07/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M07,excess_annual,-0.06077442983226773,results/dev/M07/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M07,excess_t,-0.12837859045137864,results/dev/M07/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M07,ir,-0.1148253020419552,results/dev/M07/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M07,excess_vs_fund_annual,0.32273579269315733,results/dev/M07/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M07,max_drawdown_worst_run,-0.12181403480825859,results/dev/M07/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M07,turnover_per_year,0.5119657540636031,results/dev/M07/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M07,share_sessions_fund_synthetic,0.0,results/dev/M07/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+MU,MUU,DEV,M (from 2024-03-07),M08,blocks,15,results/dev/M08/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M08,annual_log_growth,-0.4089762778658351,results/dev/M08/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M08,excess_annual,-0.5324876141852507,results/dev/M08/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M08,excess_t,-1.2364591623838495,results/dev/M08/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M08,ir,-1.1059226953970953,results/dev/M08/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M08,excess_vs_fund_annual,-0.14897739165982568,results/dev/M08/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M08,max_drawdown_worst_run,-0.724286262266022,results/dev/M08/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M08,turnover_per_year,35.2,results/dev/M08/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M08,share_sessions_fund_synthetic,0.20634920634920634,results/dev/M08/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+MU,MUU,DEV,M (from 2024-03-07),M09,blocks,15,results/dev/M09/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M09,annual_log_growth,-0.34409424125067806,results/dev/M09/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M09,excess_annual,-0.4676055775700937,results/dev/M09/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M09,excess_t,-0.8796765597360521,results/dev/M09/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M09,ir,-0.7868066343131866,results/dev/M09/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M09,excess_vs_fund_annual,-0.0840953550446686,results/dev/M09/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M09,max_drawdown_worst_run,-0.8172867371141295,results/dev/M09/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M09,turnover_per_year,20.0,results/dev/M09/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M09,share_sessions_fund_synthetic,0.2253968253968254,results/dev/M09/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+MU,MUU,DEV,M (from 2024-03-07),M03-X7dd25-K1,blocks,15,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03-X7dd25-K1,annual_log_growth,0.9150618144398992,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_annual,0.7915504781204836,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_t,1.8705752671870082,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03-X7dd25-K1,ir,1.6730933817839926,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_vs_fund_annual,1.1750607006459088,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03-X7dd25-K1,max_drawdown_worst_run,-0.34572517294077,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03-X7dd25-K1,turnover_per_year,11.936168627973785,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+MU,MUU,DEV,M (from 2024-03-07),M03-X7dd25-K1,share_sessions_fund_synthetic,0.2,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),annual_log_growth,0.2753475793437091,engine.constant_paths,
+NVDA,NVDL,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),share_sessions_fund_synthetic,0.0,engine.constant_paths,
+NVDA,NVDL,DEV,M (from 2024-03-07),hold stock,annual_log_growth,0.37985807571148456,engine.constant_paths,full blocks only (CHK-5)
+NVDA,NVDL,DEV,M (from 2024-03-07),hold stock,blocks,15,engine.constant_paths,
+NVDA,NVDL,DEV,M (from 2024-03-07),M01,blocks,15,results/dev/M01/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M01,annual_log_growth,0.07073586326742404,results/dev/M01/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M01,excess_annual,-0.3091222124440606,results/dev/M01/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M01,excess_t,-1.2787134329915135,results/dev/M01/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M01,ir,-1.1437160639644586,results/dev/M01/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M01,excess_vs_fund_annual,-0.20461171607628525,results/dev/M01/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M01,max_drawdown_worst_run,-0.48379223600225085,results/dev/M01/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M01,turnover_per_year,31.895085406413124,results/dev/M01/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M01,share_sessions_fund_synthetic,0.0,results/dev/M01/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),M02,blocks,15,results/dev/M02/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M02,annual_log_growth,0.5713774269087644,results/dev/M02/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M02,excess_annual,0.19151935119727959,results/dev/M02/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M02,excess_t,0.6424474332450699,results/dev/M02/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M02,ir,0.5746224530824938,results/dev/M02/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M02,excess_vs_fund_annual,0.29602984756505496,results/dev/M02/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M02,max_drawdown_worst_run,-0.3326506793767313,results/dev/M02/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M02,turnover_per_year,29.353765323807476,results/dev/M02/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M02,share_sessions_fund_synthetic,0.0,results/dev/M02/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),M03,blocks,15,results/dev/M03/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03,annual_log_growth,0.4928642501945545,results/dev/M03/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03,excess_annual,0.11300617448306965,results/dev/M03/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03,excess_t,0.4526268034866561,results/dev/M03/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03,ir,0.40484172041384076,results/dev/M03/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03,excess_vs_fund_annual,0.21751667085084503,results/dev/M03/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03,max_drawdown_worst_run,-0.493494107097162,results/dev/M03/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03,turnover_per_year,8.80350997836618,results/dev/M03/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03,share_sessions_fund_synthetic,0.0,results/dev/M03/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),M04,blocks,15,results/dev/M04/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M04,annual_log_growth,0.22730159664584557,results/dev/M04/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M04,excess_annual,-0.15255647906563913,results/dev/M04/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M04,excess_t,-0.8938903415042186,results/dev/M04/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M04,ir,-0.7995198272135737,results/dev/M04/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M04,excess_vs_fund_annual,-0.048045982697863754,results/dev/M04/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M04,max_drawdown_worst_run,-0.35833188877072697,results/dev/M04/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M04,turnover_per_year,12.729757092738499,results/dev/M04/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M04,share_sessions_fund_synthetic,0.0,results/dev/M04/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),M05,blocks,15,results/dev/M05/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M05,annual_log_growth,0.14925161993662378,results/dev/M05/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M05,excess_annual,-0.23060645577486083,results/dev/M05/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M05,excess_t,-0.7979760716842659,results/dev/M05/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M05,ir,-0.7137314962817054,results/dev/M05/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M05,excess_vs_fund_annual,-0.12609595940708546,results/dev/M05/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M05,max_drawdown_worst_run,-0.3989106559241792,results/dev/M05/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M05,turnover_per_year,29.243451968249644,results/dev/M05/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M05,share_sessions_fund_synthetic,0.0,results/dev/M05/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),M06,blocks,15,results/dev/M06/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M06,annual_log_growth,0.2713109370561477,results/dev/M06/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M06,excess_annual,-0.10854713865533686,results/dev/M06/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M06,excess_t,-0.41024743499866445,results/dev/M06/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M06,ir,-0.36693646090077603,results/dev/M06/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M06,excess_vs_fund_annual,-0.004036642287561554,results/dev/M06/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M06,max_drawdown_worst_run,-0.27046766719827764,results/dev/M06/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M06,turnover_per_year,2.4,results/dev/M06/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M06,share_sessions_fund_synthetic,0.0,results/dev/M06/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),M07,blocks,15,results/dev/M07/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M07,annual_log_growth,0.05243426359774767,results/dev/M07/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M07,excess_annual,-0.32742381211373695,results/dev/M07/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M07,excess_t,-0.8703629196739634,results/dev/M07/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M07,ir,-0.7784762613944683,results/dev/M07/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M07,excess_vs_fund_annual,-0.22291331574596152,results/dev/M07/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M07,max_drawdown_worst_run,-0.0841735895079675,results/dev/M07/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M07,turnover_per_year,0.4589919380980033,results/dev/M07/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M07,share_sessions_fund_synthetic,0.0,results/dev/M07/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),M08,blocks,15,results/dev/M08/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M08,annual_log_growth,0.4481372908998492,results/dev/M08/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M08,excess_annual,0.06827921518836465,results/dev/M08/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M08,excess_t,0.21248681085279233,results/dev/M08/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M08,ir,0.19005398135559348,results/dev/M08/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M08,excess_vs_fund_annual,0.17278971155613998,results/dev/M08/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M08,max_drawdown_worst_run,-0.4537364628057168,results/dev/M08/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M08,turnover_per_year,46.4,results/dev/M08/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M08,share_sessions_fund_synthetic,0.0,results/dev/M08/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),M09,blocks,15,results/dev/M09/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M09,annual_log_growth,-0.4031187260622381,results/dev/M09/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M09,excess_annual,-0.7829768017737226,results/dev/M09/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M09,excess_t,-1.749551558997257,results/dev/M09/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M09,ir,-1.5648464864234402,results/dev/M09/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M09,excess_vs_fund_annual,-0.6784663054059474,results/dev/M09/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M09,max_drawdown_worst_run,-0.7827670350806541,results/dev/M09/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M09,turnover_per_year,21.6,results/dev/M09/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M09,share_sessions_fund_synthetic,0.0,results/dev/M09/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+NVDA,NVDL,DEV,M (from 2024-03-07),M03-X7dd25-K1,blocks,15,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03-X7dd25-K1,annual_log_growth,0.7226453523133376,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_annual,0.34278727660185293,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_t,1.6506703243003296,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03-X7dd25-K1,ir,1.4764044214308638,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_vs_fund_annual,0.44729777296962825,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03-X7dd25-K1,max_drawdown_worst_run,-0.30551056876976124,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03-X7dd25-K1,turnover_per_year,10.155556601397663,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+NVDA,NVDL,DEV,M (from 2024-03-07),M03-X7dd25-K1,share_sessions_fund_synthetic,0.0,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),annual_log_growth,0.31733689176034896,engine.constant_paths,
+TSM,TSMX,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),share_sessions_fund_synthetic,0.4634920634920635,engine.constant_paths,
+TSM,TSMX,DEV,M (from 2024-03-07),hold stock,annual_log_growth,0.31789613015426227,engine.constant_paths,full blocks only (CHK-5)
+TSM,TSMX,DEV,M (from 2024-03-07),hold stock,blocks,15,engine.constant_paths,
+TSM,TSMX,DEV,M (from 2024-03-07),M01,blocks,15,results/dev/M01/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M01,annual_log_growth,-0.1477492060437839,results/dev/M01/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M01,excess_annual,-0.46564533619804593,results/dev/M01/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M01,excess_t,-2.16843210291787,results/dev/M01/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M01,ir,-1.939504634686871,results/dev/M01/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M01,excess_vs_fund_annual,-0.46508609780413274,results/dev/M01/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M01,max_drawdown_worst_run,-0.5383214532616474,results/dev/M01/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M01,turnover_per_year,37.50862688991394,results/dev/M01/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M01,share_sessions_fund_synthetic,0.09523809523809523,results/dev/M01/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),M02,blocks,15,results/dev/M02/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M02,annual_log_growth,0.41132245323202543,results/dev/M02/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M02,excess_annual,0.09342632307776318,results/dev/M02/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M02,excess_t,0.46702119650214285,results/dev/M02/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M02,ir,0.41771645692483134,results/dev/M02/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M02,excess_vs_fund_annual,0.09398556147167657,results/dev/M02/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M02,max_drawdown_worst_run,-0.2848168579543945,results/dev/M02/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M02,turnover_per_year,29.628229129051523,results/dev/M02/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M02,share_sessions_fund_synthetic,0.07936507936507936,results/dev/M02/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),M03,blocks,15,results/dev/M03/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03,annual_log_growth,0.37564559386369556,results/dev/M03/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03,excess_annual,0.057749463709433346,results/dev/M03/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03,excess_t,0.1562798616924496,results/dev/M03/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03,ir,0.13978095770343305,results/dev/M03/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03,excess_vs_fund_annual,0.05830870210334675,results/dev/M03/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03,max_drawdown_worst_run,-0.6013435673855201,results/dev/M03/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03,turnover_per_year,11.635251855380272,results/dev/M03/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03,share_sessions_fund_synthetic,0.19682539682539682,results/dev/M03/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),M04,blocks,15,results/dev/M04/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M04,annual_log_growth,0.13908680558055686,results/dev/M04/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M04,excess_annual,-0.17880932457370535,results/dev/M04/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M04,excess_t,-0.9132855580818586,results/dev/M04/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M04,ir,-0.8168674362959473,results/dev/M04/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M04,excess_vs_fund_annual,-0.17825008617979207,results/dev/M04/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M04,max_drawdown_worst_run,-0.2976116779934913,results/dev/M04/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M04,turnover_per_year,10.35670150810275,results/dev/M04/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M04,share_sessions_fund_synthetic,0.047619047619047616,results/dev/M04/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),M05,blocks,15,results/dev/M05/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M05,annual_log_growth,0.06660900894789296,results/dev/M05/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M05,excess_annual,-0.2512871212063693,results/dev/M05/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M05,excess_t,-1.0584281820279957,results/dev/M05/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M05,ir,-0.9466869457264477,results/dev/M05/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M05,excess_vs_fund_annual,-0.250727882812456,results/dev/M05/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M05,max_drawdown_worst_run,-0.47229440902670117,results/dev/M05/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M05,turnover_per_year,57.48744934802441,results/dev/M05/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M05,share_sessions_fund_synthetic,0.273015873015873,results/dev/M05/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),M06,blocks,15,results/dev/M06/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M06,annual_log_growth,0.24155436707583722,results/dev/M06/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M06,excess_annual,-0.07634176307842507,results/dev/M06/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M06,excess_t,-0.30852643740590435,results/dev/M06/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M06,ir,-0.2759544347581744,results/dev/M06/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M06,excess_vs_fund_annual,-0.07578252468451173,results/dev/M06/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M06,max_drawdown_worst_run,-0.22994398592600707,results/dev/M06/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M06,turnover_per_year,2.4,results/dev/M06/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M06,share_sessions_fund_synthetic,0.0,results/dev/M06/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),M07,blocks,15,results/dev/M07/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M07,annual_log_growth,0.08468006299695752,results/dev/M07/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M07,excess_annual,-0.23321606715730475,results/dev/M07/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M07,excess_t,-0.7166041694782166,results/dev/M07/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M07,ir,-0.6409502543652289,results/dev/M07/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M07,excess_vs_fund_annual,-0.23265682876339133,results/dev/M07/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M07,max_drawdown_worst_run,-0.092226694619014,results/dev/M07/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M07,turnover_per_year,1.0529014524436653,results/dev/M07/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M07,share_sessions_fund_synthetic,0.0,results/dev/M07/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),M08,blocks,15,results/dev/M08/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M08,annual_log_growth,-0.14269183112178052,results/dev/M08/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M08,excess_annual,-0.460587961276043,results/dev/M08/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M08,excess_t,-1.3024827236321517,results/dev/M08/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M08,ir,-1.1649759638242252,results/dev/M08/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M08,excess_vs_fund_annual,-0.4600287228821295,results/dev/M08/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M08,max_drawdown_worst_run,-0.679798249528307,results/dev/M08/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M08,turnover_per_year,56.0,results/dev/M08/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M08,share_sessions_fund_synthetic,0.1746031746031746,results/dev/M08/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),M09,blocks,15,results/dev/M09/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M09,annual_log_growth,-0.026626466011677022,results/dev/M09/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M09,excess_annual,-0.3445225961659393,results/dev/M09/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M09,excess_t,-1.071632011038123,results/dev/M09/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M09,ir,-0.9584968094184191,results/dev/M09/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M09,excess_vs_fund_annual,-0.34396335777202597,results/dev/M09/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M09,max_drawdown_worst_run,-0.6190604179951309,results/dev/M09/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M09,turnover_per_year,23.2,results/dev/M09/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M09,share_sessions_fund_synthetic,0.20634920634920634,results/dev/M09/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+TSM,TSMX,DEV,M (from 2024-03-07),M03-X7dd25-K1,blocks,15,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03-X7dd25-K1,annual_log_growth,0.7418798216818034,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_annual,0.4239836915275413,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_t,1.8385925616561285,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03-X7dd25-K1,ir,1.6444871803154306,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_vs_fund_annual,0.4245429299214546,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03-X7dd25-K1,max_drawdown_worst_run,-0.370985676073606,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03-X7dd25-K1,turnover_per_year,14.84238819586009,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+TSM,TSMX,DEV,M (from 2024-03-07),M03-X7dd25-K1,share_sessions_fund_synthetic,0.19682539682539682,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),annual_log_growth,5.8123862599097125,engine.constant_paths,
+ALAB,LABX,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),share_sessions_fund_synthetic,1.0,engine.constant_paths,
+ALAB,LABX,DEV,M (from 2024-03-07),hold stock,annual_log_growth,3.2489182692550114,engine.constant_paths,full blocks only (CHK-5)
+ALAB,LABX,DEV,M (from 2024-03-07),hold stock,blocks,2,engine.constant_paths,
+ALAB,LABX,DEV,M (from 2024-03-07),M01,blocks,2,results/dev/M01/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M01,annual_log_growth,1.313848616305729,results/dev/M01/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M01,excess_annual,-1.9350696529492823,results/dev/M01/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M01,excess_t,-2.940989150880831,results/dev/M01/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M01,ir,-7.203922758719203,results/dev/M01/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M01,excess_vs_fund_annual,-4.498537643603984,results/dev/M01/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M01,max_drawdown_worst_run,-0.13628861655843816,results/dev/M01/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M01,turnover_per_year,27.054973460664048,results/dev/M01/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M01,share_sessions_fund_synthetic,0.11904761904761904,results/dev/M01/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),M02,blocks,2,results/dev/M02/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M02,annual_log_growth,0.0,results/dev/M02/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M02,excess_annual,-3.2489182692550114,results/dev/M02/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M02,excess_t,-16.105056184534767,results/dev/M02/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M02,ir,-39.44916993096469,results/dev/M02/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M02,excess_vs_fund_annual,-5.8123862599097125,results/dev/M02/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M02,max_drawdown_worst_run,0.0,results/dev/M02/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M02,turnover_per_year,0.0,results/dev/M02/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M02,share_sessions_fund_synthetic,0.0,results/dev/M02/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),M03,blocks,2,results/dev/M03/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03,annual_log_growth,2.8981224544532127,results/dev/M03/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03,excess_annual,-0.35079581480179883,results/dev/M03/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03,excess_t,-1.4353728193404514,results/dev/M03/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03,ir,-3.515930998044207,results/dev/M03/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03,excess_vs_fund_annual,-2.9142638054565,results/dev/M03/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03,max_drawdown_worst_run,-0.12834156852414258,results/dev/M03/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03,turnover_per_year,6.175346689030695,results/dev/M03/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03,share_sessions_fund_synthetic,0.0,results/dev/M03/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),M04,blocks,2,results/dev/M04/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M04,annual_log_growth,0.7286657619894019,results/dev/M04/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M04,excess_annual,-2.5202525072656097,results/dev/M04/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M04,excess_t,-11.346798880606512,results/dev/M04/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M04,ir,-27.793867471469294,results/dev/M04/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M04,excess_vs_fund_annual,-5.083720497920311,results/dev/M04/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M04,max_drawdown_worst_run,-0.03297878380664887,results/dev/M04/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M04,turnover_per_year,4.04810543923907,results/dev/M04/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M04,share_sessions_fund_synthetic,0.0,results/dev/M04/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),M05,blocks,2,results/dev/M05/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M05,annual_log_growth,0.0525183564536303,results/dev/M05/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M05,excess_annual,-3.1963999128013816,results/dev/M05/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M05,excess_t,-1952.782474075182,results/dev/M05/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M05,ir,-4783.320640133916,results/dev/M05/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M05,excess_vs_fund_annual,-5.759867903456083,results/dev/M05/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M05,max_drawdown_worst_run,-0.14766681517248914,results/dev/M05/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M05,turnover_per_year,39.567820565174095,results/dev/M05/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M05,share_sessions_fund_synthetic,0.3333333333333333,results/dev/M05/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),M06,blocks,2,results/dev/M06/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M06,annual_log_growth,1.3794384102208217,results/dev/M06/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M06,excess_annual,-1.8694798590341897,results/dev/M06/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M06,excess_t,-3.2686134293626528,results/dev/M06/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M06,ir,-8.006435068347166,results/dev/M06/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M06,excess_vs_fund_annual,-4.432947849688891,results/dev/M06/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M06,max_drawdown_worst_run,-0.07002257296439518,results/dev/M06/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M06,turnover_per_year,18.0,results/dev/M06/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M06,share_sessions_fund_synthetic,0.0,results/dev/M06/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),M07,blocks,2,results/dev/M07/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M07,annual_log_growth,0.1641774373042611,results/dev/M07/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M07,excess_annual,-3.0847408319507506,results/dev/M07/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M07,excess_t,-14.513061725146269,results/dev/M07/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M07,ir,-35.549595832124915,results/dev/M07/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M07,excess_vs_fund_annual,-5.648208822605452,results/dev/M07/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M07,max_drawdown_worst_run,-0.00706583613148648,results/dev/M07/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M07,turnover_per_year,0.23152461012835474,results/dev/M07/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M07,share_sessions_fund_synthetic,0.0,results/dev/M07/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),M08,blocks,2,results/dev/M08/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M08,annual_log_growth,0.0,results/dev/M08/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M08,excess_annual,-3.2489182692550114,results/dev/M08/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M08,excess_t,-16.105056184534767,results/dev/M08/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M08,ir,-39.44916993096469,results/dev/M08/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M08,excess_vs_fund_annual,-5.8123862599097125,results/dev/M08/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M08,max_drawdown_worst_run,0.0,results/dev/M08/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M08,turnover_per_year,0.0,results/dev/M08/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M08,share_sessions_fund_synthetic,0.0,results/dev/M08/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),M09,blocks,2,results/dev/M09/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M09,annual_log_growth,1.7173870430344402,results/dev/M09/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M09,excess_annual,-1.531531226220571,results/dev/M09/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M09,excess_t,-0.6727924477252655,results/dev/M09/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M09,ir,-1.647998199725025,results/dev/M09/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M09,excess_vs_fund_annual,-4.094999216875273,results/dev/M09/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M09,max_drawdown_worst_run,-0.3000601237233109,results/dev/M09/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M09,turnover_per_year,30.0,results/dev/M09/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M09,share_sessions_fund_synthetic,0.40476190476190477,results/dev/M09/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+ALAB,LABX,DEV,M (from 2024-03-07),M03-X7dd25-K1,blocks,2,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03-X7dd25-K1,annual_log_growth,2.8981224544532127,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_annual,-0.35079581480179883,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_t,-1.4353728193404514,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03-X7dd25-K1,ir,-3.515930998044207,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_vs_fund_annual,-2.9142638054565,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03-X7dd25-K1,max_drawdown_worst_run,-0.12834156852414258,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03-X7dd25-K1,turnover_per_year,6.175346689030695,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+ALAB,LABX,DEV,M (from 2024-03-07),M03-X7dd25-K1,share_sessions_fund_synthetic,0.0,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),annual_log_growth,0.4306228513832724,engine.constant_paths,
+CRDO,CRDU,DEV,M (from 2024-03-07),hold +2x fund (primary; synthetic before launch),share_sessions_fund_synthetic,1.0,engine.constant_paths,
+CRDO,CRDU,DEV,M (from 2024-03-07),hold stock,annual_log_growth,0.7825900953769989,engine.constant_paths,full blocks only (CHK-5)
+CRDO,CRDU,DEV,M (from 2024-03-07),hold stock,blocks,12,engine.constant_paths,
+CRDO,CRDU,DEV,M (from 2024-03-07),M01,blocks,12,results/dev/M01/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M01,annual_log_growth,0.025067086225402907,results/dev/M01/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M01,excess_annual,-0.7575230091515959,results/dev/M01/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M01,excess_t,-0.986250068427856,results/dev/M01/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M01,ir,-0.986250068427856,results/dev/M01/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M01,excess_vs_fund_annual,-0.4055557651578693,results/dev/M01/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M01,max_drawdown_worst_run,-0.5035758954647997,results/dev/M01/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M01,turnover_per_year,17.321794318497247,results/dev/M01/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M01,share_sessions_fund_synthetic,0.0992063492063492,results/dev/M01/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),M02,blocks,12,results/dev/M02/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M02,annual_log_growth,0.9562160448339423,results/dev/M02/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M02,excess_annual,0.17362594945694335,results/dev/M02/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M02,excess_t,0.30384496575425596,results/dev/M02/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M02,ir,0.30384496575425596,results/dev/M02/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M02,excess_vs_fund_annual,0.52559319345067,results/dev/M02/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M02,max_drawdown_worst_run,-0.29363854115863763,results/dev/M02/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M02,turnover_per_year,24.467099002318385,results/dev/M02/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M02,share_sessions_fund_synthetic,0.18253968253968253,results/dev/M02/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),M03,blocks,12,results/dev/M03/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03,annual_log_growth,0.951452332319498,results/dev/M03/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03,excess_annual,0.16886223694249905,results/dev/M03/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03,excess_t,0.20661463000256794,results/dev/M03/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03,ir,0.20661463000256794,results/dev/M03/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03,excess_vs_fund_annual,0.5208294809362257,results/dev/M03/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03,max_drawdown_worst_run,-0.28798785359658374,results/dev/M03/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03,turnover_per_year,6.094141531424444,results/dev/M03/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03,share_sessions_fund_synthetic,0.08333333333333333,results/dev/M03/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),M04,blocks,12,results/dev/M04/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M04,annual_log_growth,0.5301771947640425,results/dev/M04/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M04,excess_annual,-0.25241290061295635,results/dev/M04/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M04,excess_t,-0.9675967410142117,results/dev/M04/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M04,ir,-0.9675967410142117,results/dev/M04/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M04,excess_vs_fund_annual,0.0995543433807704,results/dev/M04/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M04,max_drawdown_worst_run,-0.5482736988981847,results/dev/M04/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M04,turnover_per_year,4.203667550247207,results/dev/M04/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M04,share_sessions_fund_synthetic,0.0,results/dev/M04/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),M05,blocks,12,results/dev/M05/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M05,annual_log_growth,0.7791324803640716,results/dev/M05/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M05,excess_annual,-0.003457615012927323,results/dev/M05/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M05,excess_t,-0.003886665352560892,results/dev/M05/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M05,ir,-0.003886665352560892,results/dev/M05/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M05,excess_vs_fund_annual,0.3485096289807995,results/dev/M05/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M05,max_drawdown_worst_run,-0.35202085638537317,results/dev/M05/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M05,turnover_per_year,25.22143721946689,results/dev/M05/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M05,share_sessions_fund_synthetic,0.1111111111111111,results/dev/M05/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),M06,blocks,12,results/dev/M06/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M06,annual_log_growth,1.1686347910354526,results/dev/M06/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M06,excess_annual,0.3860446956584537,results/dev/M06/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M06,excess_t,0.47972539636822004,results/dev/M06/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M06,ir,0.47972539636822004,results/dev/M06/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M06,excess_vs_fund_annual,0.7380119396521803,results/dev/M06/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M06,max_drawdown_worst_run,-0.3497076201857183,results/dev/M06/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M06,turnover_per_year,5.0,results/dev/M06/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M06,share_sessions_fund_synthetic,0.0,results/dev/M06/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),M07,blocks,12,results/dev/M07/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M07,annual_log_growth,0.09722834643053485,results/dev/M07/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M07,excess_annual,-0.685361748946464,results/dev/M07/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M07,excess_t,-0.6514496836165082,results/dev/M07/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M07,ir,-0.6514496836165082,results/dev/M07/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M07,excess_vs_fund_annual,-0.33339450495273737,results/dev/M07/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M07,max_drawdown_worst_run,-0.05905181255397951,results/dev/M07/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M07,turnover_per_year,0.6060133904624327,results/dev/M07/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M07,share_sessions_fund_synthetic,0.0,results/dev/M07/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),M08,blocks,12,results/dev/M08/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M08,annual_log_growth,0.6856717913909939,results/dev/M08/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M08,excess_annual,-0.09691830398600512,results/dev/M08/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M08,excess_t,-0.1660433541494707,results/dev/M08/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M08,ir,-0.1660433541494707,results/dev/M08/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M08,excess_vs_fund_annual,0.2550489400077217,results/dev/M08/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M08,max_drawdown_worst_run,-0.7490471170167465,results/dev/M08/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M08,turnover_per_year,38.0,results/dev/M08/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M08,share_sessions_fund_synthetic,0.2777777777777778,results/dev/M08/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),M09,blocks,12,results/dev/M09/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M09,annual_log_growth,-0.4715526198240932,results/dev/M09/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M09,excess_annual,-1.254142715201092,results/dev/M09/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M09,excess_t,-0.9455916166080677,results/dev/M09/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M09,ir,-0.9455916166080677,results/dev/M09/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M09,excess_vs_fund_annual,-0.9021754712073651,results/dev/M09/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M09,max_drawdown_worst_run,-0.7033235943793186,results/dev/M09/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M09,turnover_per_year,21.0,results/dev/M09/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M09,share_sessions_fund_synthetic,0.25793650793650796,results/dev/M09/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CRDO,CRDU,DEV,M (from 2024-03-07),M03-X7dd25-K1,blocks,12,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03-X7dd25-K1,annual_log_growth,0.9018620213856149,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_annual,0.11927192600861586,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_t,0.14550058121393047,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03-X7dd25-K1,ir,0.14550058121393047,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03-X7dd25-K1,excess_vs_fund_annual,0.4712391700023427,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03-X7dd25-K1,max_drawdown_worst_run,-0.2837228910686743,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03-X7dd25-K1,turnover_per_year,7.674304536472762,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,
+CRDO,CRDU,DEV,M (from 2024-03-07),M03-X7dd25-K1,share_sessions_fund_synthetic,0.08333333333333333,results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet,excess = vs hold-stock; share_sessions_fund_synthetic is a share of ALL sessions
+CBRS,CBRX,DEV,M (from 2024-03-07),hold stock,blocks,0,engine.constant_paths,no DEV member run
+ANT,ANUU,DEV,M (from 2024-03-07),hold stock,blocks,0,engine.constant_paths,no DEV member run
+MU,MUU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund,MUU,results/holdout/benchmarks_holdout.json,
+MU,MUU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,blocks,16,results/holdout/benchmarks_holdout.json,
+MU,MUU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_stock_annual,1.5208143781763135,results/holdout/benchmarks_holdout.json,
+MU,MUU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_fund_annual,2.370776393416355,results/holdout/benchmarks_holdout.json,
+MU,MUU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_annual,0.8499620152400412,results/holdout/benchmarks_holdout.json,
+MU,MUU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_t,1.0927230903277445,results/holdout/benchmarks_holdout.json,
+MU,MUU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,share_fund_sessions_synthetic,0.0,results/holdout/benchmarks_holdout.json,
+NVDA,NVDL,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund,NVDL,results/holdout/benchmarks_holdout.json,
+NVDA,NVDL,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,blocks,16,results/holdout/benchmarks_holdout.json,
+NVDA,NVDL,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_stock_annual,0.22785262079864627,results/holdout/benchmarks_holdout.json,
+NVDA,NVDL,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_fund_annual,0.22221870464167545,results/holdout/benchmarks_holdout.json,
+NVDA,NVDL,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_annual,-0.005633916156970911,results/holdout/benchmarks_holdout.json,
+NVDA,NVDL,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_t,-0.02226787378003952,results/holdout/benchmarks_holdout.json,
+NVDA,NVDL,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,share_fund_sessions_synthetic,0.0,results/holdout/benchmarks_holdout.json,
+TSM,TSMX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund,TSMX,results/holdout/benchmarks_holdout.json,
+TSM,TSMX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,blocks,16,results/holdout/benchmarks_holdout.json,
+TSM,TSMX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_stock_annual,0.4938469747626128,results/holdout/benchmarks_holdout.json,
+TSM,TSMX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_fund_annual,0.7296416219652869,results/holdout/benchmarks_holdout.json,
+TSM,TSMX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_annual,0.23579464720267404,results/holdout/benchmarks_holdout.json,
+TSM,TSMX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_t,0.9510496992482207,results/holdout/benchmarks_holdout.json,
+TSM,TSMX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,share_fund_sessions_synthetic,0.0,results/holdout/benchmarks_holdout.json,
+ALAB,LABX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund,LABX,results/holdout/benchmarks_holdout.json,
+ALAB,LABX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,blocks,16,results/holdout/benchmarks_holdout.json,
+ALAB,LABX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_stock_annual,0.8747977286429734,results/holdout/benchmarks_holdout.json,
+ALAB,LABX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_fund_annual,0.714377480866061,results/holdout/benchmarks_holdout.json,
+ALAB,LABX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_annual,-0.16042024777691294,results/holdout/benchmarks_holdout.json,
+ALAB,LABX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_t,-0.1845561118503206,results/holdout/benchmarks_holdout.json,
+ALAB,LABX,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,share_fund_sessions_synthetic,0.08928571428571429,results/holdout/benchmarks_holdout.json,
+CRDO,CRDU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund,CRDU,results/holdout/benchmarks_holdout.json,
+CRDO,CRDU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,blocks,16,results/holdout/benchmarks_holdout.json,
+CRDO,CRDU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_stock_annual,0.4342651772706006,results/holdout/benchmarks_holdout.json,
+CRDO,CRDU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,hold_fund_annual,-0.0918815368009962,results/holdout/benchmarks_holdout.json,
+CRDO,CRDU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_annual,-0.5261467140715966,results/holdout/benchmarks_holdout.json,
+CRDO,CRDU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,fund_minus_stock_t,-0.7780447104595234,results/holdout/benchmarks_holdout.json,
+CRDO,CRDU,HOLDOUT,M membership (16 full blocks),hold stock / hold fund,share_fund_sessions_synthetic,0.16071428571428573,results/holdout/benchmarks_holdout.json,
+CBRS,CBRX,HOLDOUT,M membership,hold stock / hold fund,blocks,0,results/holdout/benchmarks_holdout.json,no HOLDOUT member run
+ANT,ANUU,HOLDOUT,M membership,hold stock / hold fund,blocks,0,results/holdout/benchmarks_holdout.json,no HOLDOUT member run
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_blocks,15,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_annual_log_growth,0.9150618144398992,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_hold_stock_annual,0.12351133631941566,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_excess_vs_stock_annual,0.7915504781204836,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_excess_t,1.8705752671870082,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_ir,1.6730933817839926,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_excess_vs_fund_annual,1.1750607006459088,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_sharpe,"{'sr': 1.4994202785876025, 'se': 0.9353833647555017, 'n': 15, 'sr_period': 0.43284535073546804}",results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_max_dd_worst_run,-0.34572517294077,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_turnover_per_year,11.936168627973785,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_share_all_sessions_fund_synthetic,0.2,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_share_sessions_fund_held,0.5396825396825397,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_share_fund_held_sessions_synthetic,0.35294117647058826,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_base_M03_excess_annual,0.32291435135490165,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,kelly_full_fraction_of_sleeve,0.9999999700466811,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,shrink_1_minus_1_over_t2,0.7142082916961294,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,half_kelly_shrunk_fraction,0.3571041351516103,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,fraction_after_25pct_name_cap,0.25,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,per_10000_allocated_usd,2500.0,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,per_10000_dev_in_sample_log_growth_per_year_usd,3177.0,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+MU,MUU,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,holdout,NOT RUN (M03 HOLDOUT run not completed by the deadline),results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_blocks,15,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_annual_log_growth,0.7226453523133376,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_hold_stock_annual,0.37985807571148456,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_excess_vs_stock_annual,0.34278727660185293,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_excess_t,1.6506703243003296,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_ir,1.4764044214308638,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_excess_vs_fund_annual,0.44729777296962825,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_sharpe,"{'sr': 1.5073707023722838, 'se': 0.9358092119367478, 'n': 15, 'sr_period': 0.43514044039159666}",results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_max_dd_worst_run,-0.30551056876976124,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_turnover_per_year,10.155556601397663,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_share_all_sessions_fund_synthetic,0.0,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_share_sessions_fund_held,0.42857142857142855,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_share_fund_held_sessions_synthetic,0.0,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_base_M03_excess_annual,0.11300617448306965,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,kelly_full_fraction_of_sleeve,0.9999999700466811,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,shrink_1_minus_1_over_t2,0.6329888042008729,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,half_kelly_shrunk_fraction,0.31649439262037865,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,fraction_after_25pct_name_cap,0.25,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,per_10000_allocated_usd,2500.0,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,per_10000_dev_in_sample_log_growth_per_year_usd,2332.0,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+NVDA,NVDL,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,holdout,NOT RUN (M03 HOLDOUT run not completed by the deadline),results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_blocks,15,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_annual_log_growth,0.7418798216818034,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_hold_stock_annual,0.31789613015426227,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_excess_vs_stock_annual,0.4239836915275413,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_excess_t,1.8385925616561285,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_ir,1.6444871803154306,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_excess_vs_fund_annual,0.4245429299214546,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_sharpe,"{'sr': 1.471059851528364, 'se': 0.9338810967637271, 'n': 15, 'sr_period': 0.42465840063697596}",results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_max_dd_worst_run,-0.370985676073606,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_turnover_per_year,14.84238819586009,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_share_all_sessions_fund_synthetic,0.19682539682539682,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_share_sessions_fund_held,0.6285714285714286,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_share_fund_held_sessions_synthetic,0.30303030303030304,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,dev_base_M03_excess_annual,0.057749463709433346,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,kelly_full_fraction_of_sleeve,0.9999999700466811,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,shrink_1_minus_1_over_t2,0.7041789988922309,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,half_kelly_shrunk_fraction,0.35208948889986635,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,fraction_after_25pct_name_cap,0.25,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,per_10000_allocated_usd,2500.0,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,per_10000_dev_in_sample_log_growth_per_year_usd,2451.0,results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)
+TSM,TSMX,DEV,M (from 2024-03-07),ONE-STOCK rule under M03-X7dd25-K1,holdout,NOT RUN (M03 HOLDOUT run not completed by the deadline),results/holdout/holdout_results.json,DEV in-sample; HOLDOUT NOT RUN; fragile (ADV-1)

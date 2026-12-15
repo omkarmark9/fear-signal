@@ -1,0 +1,50 @@
+{
+ "paths": {
+  "T_eligible": [],
+  "T_n_checked": 51,
+  "M_eligible_ranked": [
+   [
+    "M03-X7dd25-K1",
+    0.9168107145362925,
+    0.15554714532568414
+   ]
+  ],
+  "M_n_checked": 57,
+  "T_eligible_ranked": []
+ },
+ "events": {
+  "R1family": [
+   [
+    "T10-mix-X2_a10b10-K1",
+    0.0026754689545342015
+   ],
+   [
+    "R1-stock-X0-any",
+    0.0024816250940879678
+   ],
+   [
+    "T10-mix-X0-any",
+    0.00247086247456415
+   ],
+   [
+    "T10-mix-X2_a15b10-K1",
+    0.00226767937347984
+   ],
+   [
+    "R1-fund_synth-X0-any",
+    0.0016812072393653952
+   ]
+  ],
+  "M09": [],
+  "flag_disagreements": []
+ },
+ "team_finalists": [
+  "M03-X7dd25-K1",
+  "T10-mix-X2_a10b10-K1"
+ ],
+ "checker_finalists": [
+  "M03-X7dd25-K1",
+  "T10-mix-X2_a10b10-K1"
+ ],
+ "same_finalists": true
+}

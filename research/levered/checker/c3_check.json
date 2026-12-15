@@ -1,0 +1,21 @@
+{
+ "c3_rows": 1860,
+ "real_trades": 93,
+ "per_trade": 20.0,
+ "violations": {
+  "name": 0,
+  "quarter": 0,
+  "dv": 0,
+  "earn_on_entry": 0,
+  "earn_on_entry_or_prev": 0,
+  "ret": 0
+ },
+ "C3_episode_t_chk": -0.297998092589397,
+ "C3_episode_t_team": -0.297998092589397,
+ "C3_G_half_chk": 0.0,
+ "C3_G_half_team": 0.0,
+ "C3_mean_log_chk": -0.024563017725004976,
+ "C3_mean_log_team": -0.024563017725004976,
+ "C3_lgps_chk": -0.004929565490775708,
+ "C3_lgps_team": -0.004929565490775708
+}

@@ -1,0 +1,28 @@
+{
+ "window": [
+  "2022-01-03",
+  "2025-06-30"
+ ],
+ "events": 82,
+ "names": 25,
+ "ewma_vol_median": 1.4513408585746714,
+ "ewma_vol_q25": 1.0196922041151155,
+ "ewma_vol_q75": 1.8445670464617883,
+ "rv60_vol_median": 1.1383605731461088,
+ "rv_fwd5_vol_median": 1.092231472534742,
+ "rv_fwd5_vol_mean_var_sqrt": 1.7753781776118398,
+ "stock_ret5_mean": 0.05524586710642741,
+ "stock_ret5_median": 0.01563216877102978,
+ "stock_log5_mean": 0.028133276135891748,
+ "syn2x_log5_mean": -0.011400645455526175,
+ "syn2x_minus_stock_log5_mean": -0.03953392159141792,
+ "syn2x_beats_stock_share": 0.4634146341463415,
+ "e_half_median": 0.29430903484187154,
+ "share_e_half_uses_fund": 0.08536585365853659,
+ "e_full_median": 0.5886180696837431,
+ "share_e_full_uses_fund": 0.2682926829268293,
+ "m_r1_annual": 1.4112,
+ "m_r1_shrunk": 1.2398567671592136,
+ "k2_cash0": 0.122,
+ "note": "synthetic +2x fund (stock-built, 12.2%/yr carry, cash 0), DEV only; R1 counts differ from the prior round"
+}

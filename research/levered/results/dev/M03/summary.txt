@@ -1,0 +1,1 @@
+M03: names 131, full blocks 15, log growth/yr 0.2039 vs hold stock 0.1854 (excess 0.0186, block t 0.13, IR 0.11); vs T05 0.5711 (t 1.68); mean exposure 1.064; fund held 0.450 of sessions; kill rule: passes R^2 > 0

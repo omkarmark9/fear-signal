@@ -1,0 +1,18 @@
+finding,item,before,after,note
+H-1,T10-mix-X2_a10b10-K1 HOLDOUT fp_P1_p_up_stock_leg,0.46029759445541696,0.5060900833723242,"P1 drift now the DEV value 0.005722/session (was 0.002397, all-window)"
+H-1,T10-mix-X2_a10b10-K1 HOLDOUT fp_P1_p_dn_stock_leg,0.3954483522672742,0.35248327533341534,"P1 drift now the DEV value 0.005722/session (was 0.002397, all-window)"
+H-1,T10-mix-X2_a10b10-K2 HOLDOUT fp_P1_p_up_stock_leg,0.3813056148752368,0.42999479181203,sensitivity cadence
+H-1,T10-mix-X2_a10b10-K2 HOLDOUT fp_P1_p_dn_stock_leg,0.31486459521841853,0.27257543805609297,sensitivity cadence
+H-1,T10-mix-X2_a10b10-K3 HOLDOUT fp_P1_p_up_stock_leg,0.3813056148752368,0.42999479181203,sensitivity cadence
+H-1,T10-mix-X2_a10b10-K3 HOLDOUT fp_P1_p_dn_stock_leg,0.31486459521841853,0.27257543805609297,sensitivity cadence
+H-2,T10-mix-X2_a10b10-K1 HOLDOUT vs X0 paired mean log,-0.001132950704558592,-0.001132950704558592,was labelled per trade; it is the mean of 37 episode means
+H-2,T10-mix-X2_a10b10-K1 HOLDOUT vs X0 paired mean log per trade,,-0.010494106900342448,new
+H-4,T10-mix-X2_a10b10-K1 HOLDOUT trades per year,138.75,130.95505617977528,185 trades / (356/252); full-block-only rate 124.5
+H-3,MU DEV share of fund sessions synthetic (as labelled),0.2,0.35294117647058826,old value is a share of ALL sessions (0.200); fund held on 0.540 of sessions
+H-3,NVDA DEV share of fund sessions synthetic (as labelled),0.0,0.0,old value is a share of ALL sessions (0.000); fund held on 0.429 of sessions
+H-3,TSM DEV share of fund sessions synthetic (as labelled),0.19682539682539682,0.30303030303030304,old value is a share of ALL sessions (0.197); fund held on 0.629 of sessions
+ADV-10,DEV dsr_M03 (K 285 -> 292),0.0037284647059817305,0.0036179507395450636,Amendment 1: 7 M03 100-tree sensitivity combinations added to K
+ADV-10,DEV dsr_T10 (K 285 -> 292),0.15881154918605161,0.15755374211937495,Amendment 1: 7 M03 100-tree sensitivity combinations added to K
+ADV-10,DEV SR0_M (K 285 -> 292),0.9025120574606935,0.9049124926843306,Amendment 1: 7 M03 100-tree sensitivity combinations added to K
+ADV-10,DEV SR0_E (K 285 -> 292),0.3030248637433988,0.303830826999573,Amendment 1: 7 M03 100-tree sensitivity combinations added to K
+ADV-10,DEV all-K Holm screen: smallest adjusted p,0.22941050059015766,0.2350451444643019,the 7 added combinations enter at p = 1 (conservative); clears 0.05: 0 -> 0

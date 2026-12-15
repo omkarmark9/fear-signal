@@ -1,0 +1,1 @@
+T10 HOLDOUT: 185 sized R1 trades (37 episodes) of 278 R1 events; mean e 0.50; X0 mean +0.0027, G_own +0.044/yr per session held; signal adds vs C3 +0.663/yr (episode t of excess 1.18)

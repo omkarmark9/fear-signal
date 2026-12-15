@@ -1,0 +1,22 @@
+{
+ "M03_family_7cols": {
+  "pbo": 0.5920745920745921,
+  "n_splits": 12870,
+  "median_logit": 0.0
+ },
+ "cols": [
+  "M03",
+  "M03-X7dd15-K1",
+  "M03-X7dd15-K2",
+  "M03-X7dd15-K3",
+  "M03-X7dd25-K1",
+  "M03-X7dd25-K2",
+  "M03-X7dd25-K3"
+ ],
+ "is_full_sample_best": "M03-X7dd25-K1",
+ "M03_family_plus_8_phase_shifts_15cols": {
+  "pbo": 0.814996114996115,
+  "n_splits": 12870,
+  "median_logit": -0.7884573603642702
+ }
+}

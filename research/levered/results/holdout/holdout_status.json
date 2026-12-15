@@ -1,0 +1,66 @@
+{
+ "selection_json_written_utc": "2026-12-15T22:26:56.068383217+00:00",
+ "FINALISTS_json_written_utc": "2026-12-15T22:26:56.070037365+00:00",
+ "FINALISTS_json_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+ "first_holdout_read_utc": "2026-12-15T22:28:00.652627+00:00",
+ "holdout_reads": [
+  {
+   "window": "HOLDOUT",
+   "end": "2026-11-27",
+   "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+   "finalists": [
+    "M03-X7dd25-K1",
+    "T10-mix-X2_a10b10-K1"
+   ],
+   "purpose": "T10 HOLDOUT: finalist T10-mix-X2_a10b10-K1 with X0, K2/K3, C1, C2, C3",
+   "utc": "2026-12-15T22:28:00.652627+00:00"
+  },
+  {
+   "window": "HOLDOUT",
+   "end": "2026-11-27",
+   "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+   "finalists": [
+    "M03-X7dd25-K1",
+    "T10-mix-X2_a10b10-K1"
+   ],
+   "purpose": "HOLDOUT report: block calendar for T10 block series",
+   "utc": "2026-12-15T22:30:10.215101+00:00"
+  },
+  {
+   "window": "HOLDOUT",
+   "end": "2026-11-27",
+   "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+   "finalists": [
+    "M03-X7dd25-K1",
+    "T10-mix-X2_a10b10-K1"
+   ],
+   "purpose": "HOLDOUT benchmarks (hold stock, hold fund, cash)",
+   "utc": "2026-12-15T22:30:47.487324+00:00"
+  }
+ ],
+ "hashes_verified": {
+  "PREREG.md": "b6666477...22d2 matches FROZEN.txt",
+  "config.json": "137e7a7f...67f5 matches",
+  "engine.py": "ab3a3ade...2571 matches"
+ },
+ "ran_on_holdout": [
+  "T10-mix-X2_a10b10-K1 (finalist) with C1, C2 (200 draws), C3 (20x)",
+  "T10-mix-X0-any (carried X0)",
+  "T10-mix-X2_a10b10-K2 and -K3 (cadence sensitivity)",
+  "benchmarks: hold stock, hold +2x fund, cash on the 16 full HOLDOUT blocks (pool and named pairs)"
+ ],
+ "NOT_RUN": {
+  "M03-X7dd25-K1 HOLDOUT (and its base M03)": "two 500-tree random forests refit monthly on expanding windows of about 63k-110k rows for 16 HOLDOUT blocks; the DEV run of the same model took about 25 minutes on 16k-60k rows (logs/M03_500.log), so it could not finish before 18:00 ET. Not shrunk to 100 trees because the brief forbids parameter changes on HOLDOUT. No M03 HOLDOUT statistic was computed; it stays pre-declared for one later read. Its 2 hypotheses enter the declared Holm family as p = 1.",
+  "ONE-STOCK HOLDOUT confirmation (MU under M03-X7dd25-K1)": "depends on the M03 HOLDOUT run",
+  "section 12 sensitivities (next-close execution, synthetic costs 12.2%/-8.1%, KM cadence, point-in-time fund universe, actual-fund-only)": "time; T10 HOLDOUT trades had no fund leg (all exposures <= 1), so the fund-cost and actual-only sensitivities do not change T10",
+  "daily-reset identity on actual funds on HOLDOUT": "time (benchmark only)",
+  "M09 events PBO": "no M09 combination eligible, so no label depends on it"
+ },
+ "deviations": [
+  "code/theorems_t10_holdout.py is a copy of code/theorems_t10.py; it differs only in the window (panel through 2026-11-27 with docs/FINALISTS.json and the read log), the output folder, the HOLDOUT trade filter (signal date >= 2025-07-01) and no variant-file write. Sizing walks forward on every R1 X0 stock trade completed strictly before each signal (DEV trades included). The DEV-dated events rebuilt in that run are exactly the 93 of the DEV build.",
+  "results/holdout/T10/summary.txt: its builder string 'T10 DEV:' was corrected to 'T10 HOLDOUT:' with sed (the numbers are HOLDOUT).",
+  "Event block-path max drawdown follows the plan's block series (sum of log(1+R) of trades exiting in the block, each trade its own sleeve), which overstates a single-account drawdown when trades overlap.",
+  "M-pool calm/volatile block counts were not in the M summary.json files (null in selection.json); both regimes were positive for the finalist, so no waiver was needed.",
+  "T10 ranks by G_own where the plan says G_half (PREREG 7.1: T10 is pre-sized)."
+ ]
+}

@@ -1,0 +1,1 @@
+T10 DEV: 77 sized R1 trades (39 episodes) of 93 R1 events; mean e 0.35; X0 mean +0.0151, G_own +0.623/yr per session held; signal adds vs C3 +1.030/yr (episode t of excess 2.06)

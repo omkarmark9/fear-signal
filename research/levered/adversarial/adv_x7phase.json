@@ -1,0 +1,144 @@
+[
+ {
+  "label": "base",
+  "excess_vs_stock": 0.0186,
+  "t": 0.126,
+  "calm": 0.1679,
+  "volatile": -0.2801,
+  "x7_minus_base": 0.0,
+  "x7_minus_base_t": NaN,
+  "share_out": 0.0
+ },
+ {
+  "label": "monthly s=0 (as run)",
+  "excess_vs_stock": 0.1555,
+  "t": 1.025,
+  "calm": 0.2316,
+  "volatile": 0.0033,
+  "x7_minus_base": 0.137,
+  "x7_minus_base_t": 1.1,
+  "share_out": 0.0692,
+  "secs": 1.2
+ },
+ {
+  "label": "monthly s=-10",
+  "excess_vs_stock": 0.1421,
+  "t": 0.976,
+  "calm": 0.2418,
+  "volatile": -0.0574,
+  "x7_minus_base": 0.1235,
+  "x7_minus_base_t": 0.875,
+  "share_out": 0.0904,
+  "secs": 2.3
+ },
+ {
+  "label": "monthly s=-5",
+  "excess_vs_stock": -0.0502,
+  "t": -0.247,
+  "calm": 0.2382,
+  "volatile": -0.627,
+  "x7_minus_base": -0.0688,
+  "x7_minus_base_t": -0.39,
+  "share_out": 0.1109,
+  "secs": 3.4
+ },
+ {
+  "label": "monthly s=-3",
+  "excess_vs_stock": -0.0044,
+  "t": -0.023,
+  "calm": 0.2531,
+  "volatile": -0.5194,
+  "x7_minus_base": -0.023,
+  "x7_minus_base_t": -0.136,
+  "share_out": 0.1015,
+  "secs": 4.5
+ },
+ {
+  "label": "monthly s=-1",
+  "excess_vs_stock": 0.1003,
+  "t": 0.771,
+  "calm": 0.1935,
+  "volatile": -0.0861,
+  "x7_minus_base": 0.0818,
+  "x7_minus_base_t": 0.841,
+  "share_out": 0.0697,
+  "secs": 5.6
+ },
+ {
+  "label": "monthly s=+1",
+  "excess_vs_stock": 0.0333,
+  "t": 0.179,
+  "calm": 0.2328,
+  "volatile": -0.3658,
+  "x7_minus_base": 0.0147,
+  "x7_minus_base_t": 0.083,
+  "share_out": 0.0707,
+  "secs": 6.7
+ },
+ {
+  "label": "monthly s=+3",
+  "excess_vs_stock": 0.074,
+  "t": 0.437,
+  "calm": 0.2422,
+  "volatile": -0.2623,
+  "x7_minus_base": 0.0555,
+  "x7_minus_base_t": 0.364,
+  "share_out": 0.0752,
+  "secs": 7.8
+ },
+ {
+  "label": "monthly s=+5",
+  "excess_vs_stock": 0.0359,
+  "t": 0.216,
+  "calm": 0.245,
+  "volatile": -0.3824,
+  "x7_minus_base": 0.0173,
+  "x7_minus_base_t": 0.135,
+  "share_out": 0.087,
+  "secs": 8.9
+ },
+ {
+  "label": "monthly s=+10",
+  "excess_vs_stock": 0.0104,
+  "t": 0.062,
+  "calm": 0.2552,
+  "volatile": -0.4792,
+  "x7_minus_base": -0.0081,
+  "x7_minus_base_t": -0.063,
+  "share_out": 0.1099,
+  "secs": 10.0
+ },
+ {
+  "label": "weekly re-entry",
+  "excess_vs_stock": 0.0488,
+  "t": 0.347,
+  "calm": 0.2118,
+  "volatile": -0.2771,
+  "x7_minus_base": 0.0303,
+  "x7_minus_base_t": 0.295,
+  "share_out": 0.0314,
+  "secs": 11.1
+ },
+ {
+  "label": "dd20 monthly",
+  "excess_vs_stock": 0.1516,
+  "t": 0.843,
+  "calm": 0.2109,
+  "volatile": 0.0331,
+  "x7_minus_base": 0.1331,
+  "x7_minus_base_t": 0.768,
+  "share_out": 0.1124,
+  "secs": 12.2
+ },
+ {
+  "label": "dd30 monthly",
+  "excess_vs_stock": 0.1263,
+  "t": 0.924,
+  "calm": 0.2218,
+  "volatile": -0.0646,
+  "x7_minus_base": 0.1078,
+  "x7_minus_base_t": 1.247,
+  "share_out": 0.0474,
+  "secs": 13.4
+ }
+]

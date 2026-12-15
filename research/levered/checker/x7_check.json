@@ -1,0 +1,13 @@
+{
+ "breaker_exits": 299,
+ "gaps": 74,
+ "days_checked": 32162,
+ "missed_triggers": 0,
+ "exits_not_triggered_by_bar": 2,
+ "max_abs_diff_lr_vs_gross": 0.0967763326722928,
+ "median_abs_diff_gross": 0.0007385282180693564,
+ "max_abs_diff_lr_vs_net": 0.09727645771397504,
+ "median_abs_diff_net": 1.1102230246251565e-16,
+ "share_within_1e6_net": 0.9899665551839465,
+ "share_within_1e6_gross": 0.0
+}

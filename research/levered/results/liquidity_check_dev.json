@@ -1,0 +1,103 @@
+{
+ "window": [
+  "2022-01-03",
+  "2025-06-30"
+ ],
+ "q_usd": 10000.0,
+ "y": 1.0,
+ "stock": {
+  "n": 137,
+  "half_spread_bp_median": 10.809781162770408,
+  "half_spread_bp_q75": 31.15994340454804,
+  "half_spread_bp_q90": 54.136693153633985,
+  "share_half_spread_over_cost": 0.5766423357664233,
+  "impact_bp_per_10k_median": 2.276057726088127,
+  "adv60_usd_median": 429677032.1916835
+ },
+ "fund": {
+  "n": 80,
+  "half_spread_bp_median": 53.831773218669596,
+  "half_spread_bp_q75": 95.05096394493263,
+  "half_spread_bp_q90": 186.77124515295952,
+  "share_half_spread_over_cost": 0.75,
+  "impact_bp_per_10k_median": 24.43421739596697,
+  "adv60_usd_median": 8687868.38792483
+ },
+ "fund_L+2": {
+  "n": 71,
+  "half_spread_bp_median": 54.61636772093281,
+  "impact_bp_per_10k_median": 25.586826482077964
+ },
+ "fund_L-2": {
+  "n": 9,
+  "half_spread_bp_median": 29.18036812954506,
+  "impact_bp_per_10k_median": 7.2112677930684885
+ },
+ "focus": {
+  "MULL": {
+   "half_spread_bp": 0.0,
+   "adv60_usd": 1434385,
+   "impact_bp_per_10k": 68.863
+  },
+  "MUU": {
+   "half_spread_bp": 0.0,
+   "adv60_usd": 6776092,
+   "impact_bp_per_10k": 31.678
+  },
+  "NVD": {
+   "half_spread_bp": 28.05,
+   "adv60_usd": 113708769,
+   "impact_bp_per_10k": 6.698
+  },
+  "NVDL": {
+   "half_spread_bp": 42.55,
+   "adv60_usd": 944066952,
+   "impact_bp_per_10k": 2.299
+  },
+  "NVDQ": {
+   "half_spread_bp": 25.96,
+   "adv60_usd": 99095685,
+   "impact_bp_per_10k": 7.211
+  },
+  "NVDU": {
+   "half_spread_bp": 50.76,
+   "adv60_usd": 80931384,
+   "impact_bp_per_10k": 7.902
+  },
+  "NVDX": {
+   "half_spread_bp": 68.28,
+   "adv60_usd": 198671790,
+   "impact_bp_per_10k": 5.045
+  },
+  "TSMU": {
+   "half_spread_bp": 54.62,
+   "adv60_usd": 1244352,
+   "impact_bp_per_10k": 50.296
+  },
+  "TSMX": {
+   "half_spread_bp": 93.49,
+   "adv60_usd": 13955542,
+   "impact_bp_per_10k": 15.107
+  },
+  "CRDO": {
+   "half_spread_bp": 0.0,
+   "adv60_usd": 317826402,
+   "impact_bp_per_10k": 3.035
+  },
+  "MU": {
+   "half_spread_bp": 0.0,
+   "adv60_usd": 2275894133,
+   "impact_bp_per_10k": 0.868
+  },
+  "NVDA": {
+   "half_spread_bp": 25.03,
+   "adv60_usd": 30573236746,
+   "impact_bp_per_10k": 0.206
+  },
+  "TSM": {
+   "half_spread_bp": 0.0,
+   "adv60_usd": 2727522246,
+   "impact_bp_per_10k": 0.537
+  }
+ }
+}

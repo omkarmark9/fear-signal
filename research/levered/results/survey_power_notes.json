@@ -1,0 +1,120 @@
+{
+ "breakeven_per_horizon": [
+  {
+   "sigma_annual": 0.3,
+   "mu_stock25_beats_cash_per5": 0.00022321428571428568,
+   "mu_stock25_beats_cash_per21": 0.0009375,
+   "mu_fund25_beats_cash_per5": 0.001617063492063492,
+   "mu_fund25_beats_cash_per21": 0.0067916666666666655,
+   "mu_fund25_beats_stock25_per5": 0.0030109126984126985,
+   "mu_fund25_beats_stock25_per21": 0.012645833333333334,
+   "mu_inverse25_beats_cash_below_per5": -0.0019246031746031746,
+   "mu_inverse25_beats_cash_below_per21": -0.008083333333333333
+  },
+  {
+   "sigma_annual": 0.5,
+   "mu_stock25_beats_cash_per5": 0.0006200396825396825,
+   "mu_stock25_beats_cash_per21": 0.0026041666666666665,
+   "mu_fund25_beats_cash_per5": 0.0024107142857142856,
+   "mu_fund25_beats_cash_per21": 0.010125,
+   "mu_fund25_beats_stock25_per5": 0.004201388888888888,
+   "mu_fund25_beats_stock25_per21": 0.017645833333333333,
+   "mu_inverse25_beats_cash_below_per5": -0.0027182539682539687,
+   "mu_inverse25_beats_cash_below_per21": -0.011416666666666667
+  },
+  {
+   "sigma_annual": 0.75,
+   "mu_stock25_beats_cash_per5": 0.0013950892857142857,
+   "mu_stock25_beats_cash_per21": 0.005859375,
+   "mu_fund25_beats_cash_per5": 0.003960813492063492,
+   "mu_fund25_beats_cash_per21": 0.016635416666666666,
+   "mu_fund25_beats_stock25_per5": 0.006526537698412698,
+   "mu_fund25_beats_stock25_per21": 0.027411458333333333,
+   "mu_inverse25_beats_cash_below_per5": -0.004268353174603175,
+   "mu_inverse25_beats_cash_below_per21": -0.017927083333333337
+  },
+  {
+   "sigma_annual": 1.0,
+   "mu_stock25_beats_cash_per5": 0.00248015873015873,
+   "mu_stock25_beats_cash_per21": 0.010416666666666666,
+   "mu_fund25_beats_cash_per5": 0.006130952380952381,
+   "mu_fund25_beats_cash_per21": 0.02575,
+   "mu_fund25_beats_stock25_per5": 0.009781746031746032,
+   "mu_fund25_beats_stock25_per21": 0.04108333333333333,
+   "mu_inverse25_beats_cash_below_per5": -0.006438492063492064,
+   "mu_inverse25_beats_cash_below_per21": -0.02704166666666667
+  }
+ ],
+ "hurdles_per5_with_round_trip": [
+  {
+   "sigma_annual": 0.3,
+   "stock_vs_cash": 0.0012232142857142858,
+   "fund_vs_cash": 0.0026170634920634917,
+   "fund_vs_stock": 0.0040109126984126985,
+   "inverse_vs_cash_below": -0.0029246031746031744
+  },
+  {
+   "sigma_annual": 0.5,
+   "stock_vs_cash": 0.0016200396825396825,
+   "fund_vs_cash": 0.0034107142857142856,
+   "fund_vs_stock": 0.005201388888888888,
+   "inverse_vs_cash_below": -0.0037182539682539687
+  },
+  {
+   "sigma_annual": 0.75,
+   "stock_vs_cash": 0.002395089285714286,
+   "fund_vs_cash": 0.004960813492063492,
+   "fund_vs_stock": 0.007526537698412698,
+   "inverse_vs_cash_below": -0.005268353174603175
+  },
+  {
+   "sigma_annual": 1.0,
+   "stock_vs_cash": 0.00348015873015873,
+   "fund_vs_cash": 0.007130952380952381,
+   "fund_vs_stock": 0.010781746031746031,
+   "inverse_vs_cash_below": -0.007438492063492064
+  }
+ ],
+ "t_crit_holdout_blocks21": {
+  "1": 2.131449545559776,
+  "3": 2.6937393191964882,
+  "5": 2.946712883475238,
+  "7": 3.1118057596076345,
+  "10": 3.2860385709462347,
+  "25": 3.7328344253109
+ },
+ "min_mean_over_sd_holdout_blocks21": {
+  "1": 0.532862386389944,
+  "7": 0.7779514399019086,
+  "25": 0.933208606327725
+ },
+ "t_crit_dev_blocks21": {
+  "1": 2.021075390306273,
+  "3": 2.498855818693544,
+  "5": 2.7044592674331622,
+  "7": 2.8355127082268323,
+  "10": 2.9711712949060805,
+  "25": 3.3068777140858225
+ },
+ "min_mean_over_sd_dev_blocks21": {
+  "1": 0.3156389467646134,
+  "7": 0.44283268652673385,
+  "25": 0.5164475327143772
+ },
+ "t_crit_holdout_blocks5": {
+  "1": 1.994437111771186,
+  "3": 2.452871701010324,
+  "5": 2.6479046237511508,
+  "7": 2.7714670208508805,
+  "10": 2.898733774826695,
+  "25": 3.210789060967832
+ },
+ "min_mean_over_sd_holdout_blocks5": {
+  "1": 0.23669613826711677,
+  "7": 0.32891262266349863,
+  "25": 0.38105055658860887
+ },
+ "gaussian_abs_return_sq_over_var": 0.6366197723675814,
+ "lund_threshold_2_vs_1p5": 0.5714285714285714,
+ "lund_threshold_1p5_vs_1": 0.8
+}

@@ -1,0 +1,286 @@
+{
+ "engine": "levered-engine-1.0",
+ "window": "DEV",
+ "note": "benchmarks only; no strategy variant was run",
+ "vix_source": "research/edge/scoreedge.vix_closes(refresh=False)",
+ "vix_error": null,
+ "panel_info": {
+  "guard": {
+   "window": "DEV",
+   "end": "2025-06-30"
+  },
+  "duplicates_dropped": 64,
+  "non_session_rows_dropped": 0,
+  "bars_repaired": 0,
+  "start": "2022-01-03",
+  "end": "2025-06-30",
+  "sessions": 875,
+  "tickers": 446
+ },
+ "universe_names_with_price": 156,
+ "names_with_actual_primary_fund_on_disk": 58,
+ "member_names_per_block": {
+  "12": 79,
+  "13": 84,
+  "14": 87,
+  "15": 85,
+  "16": 79,
+  "17": 90,
+  "18": 91,
+  "19": 92,
+  "20": 90,
+  "21": 87,
+  "22": 85,
+  "23": 84,
+  "24": 90,
+  "25": 93,
+  "26": 99,
+  "27": 95,
+  "28": 91,
+  "29": 94,
+  "30": 99,
+  "31": 101,
+  "32": 98,
+  "33": 105,
+  "34": 107,
+  "35": 115,
+  "36": 116,
+  "37": 120,
+  "38": 123,
+  "39": 118,
+  "40": 113,
+  "41": 124
+ },
+ "pools": {
+  "T": {
+   "first_block": 15,
+   "first_session": "2023-04-05",
+   "full_blocks": 26,
+   "names": 131,
+   "calm_blocks": 20,
+   "volatile_blocks": 6,
+   "hold_fund_minus_hold_stock": {
+    "blocks": 26,
+    "annual_log_growth": 0.042173478392965015,
+    "bench_annual_log_growth": 0.2835427873607376,
+    "excess_annual": -0.2413693089677728,
+    "excess_t": -0.9349516864299708,
+    "ir": -0.6351745935476493,
+    "mean_names_per_block": 98.46153846153847,
+    "excess_nw_t": -1.1108543805270754,
+    "sharpe_blocks": {
+     "sr": 0.41366291155134044,
+     "se": 0.6817838170281004,
+     "n": 26,
+     "sr_period": 0.11941419666896538
+    },
+    "max_drawdown_median_run": -0.7308549361516743,
+    "max_drawdown_worst_run": -0.9962793355459912,
+    "max_drawdown_pooled": -0.676689312544914,
+    "name_years": 213.33333333333334,
+    "turnover_per_year": 1.1859374999999999,
+    "cost_drag_per_year": 0.0011859375,
+    "share_sessions_fund_synthetic": 0.8647135416666667,
+    "excess_annual_calm": -0.48483099610254254,
+    "blocks_calm": 20,
+    "excess_annual_volatile": 0.5701696481481267,
+    "blocks_volatile": 6
+   },
+   "hold_stock_minus_cash": {
+    "blocks": 26,
+    "annual_log_growth": 0.2835427873607376,
+    "bench_annual_log_growth": 0.0,
+    "excess_annual": 0.2835427873607376,
+    "excess_t": 1.143978597557234,
+    "ir": 0.7771804161401995,
+    "mean_names_per_block": 98.46153846153847,
+    "excess_nw_t": 1.4027107673040222,
+    "sharpe_blocks": {
+     "sr": 0.9525394740578673,
+     "se": 0.6920889706260877,
+     "n": 26,
+     "sr_period": 0.2749744608805271
+    },
+    "max_drawdown_median_run": -0.4332156185126024,
+    "max_drawdown_worst_run": -0.8580517404003845,
+    "max_drawdown_pooled": -0.3415743865133015,
+    "name_years": 213.33333333333334,
+    "turnover_per_year": 1.1859374999999999,
+    "cost_drag_per_year": 0.00059296875,
+    "share_sessions_fund_synthetic": 0.0,
+    "excess_annual_calm": 0.0071841664507891695,
+    "blocks_calm": 20,
+    "excess_annual_volatile": 1.204738190393899,
+    "blocks_volatile": 6
+   },
+   "named": {
+    "MU": {
+     "fund": "MUU",
+     "sessions": 560,
+     "stock_log_growth_per_year": 0.3500573973862978,
+     "fund_log_growth_per_year": 0.3136797040671207,
+     "fund_sessions_synthetic_share": 0.6821428571428572,
+     "stock_max_drawdown": -0.576289768237977,
+     "fund_max_drawdown": -0.884660948243549
+    },
+    "NVDA": {
+     "fund": "NVDL",
+     "sessions": 560,
+     "stock_log_growth_per_year": 0.787398555926434,
+     "fund_log_growth_per_year": 1.1660306593894627,
+     "fund_sessions_synthetic_share": 0.35714285714285715,
+     "stock_max_drawdown": -0.3688102470856012,
+     "fund_max_drawdown": -0.6755425271157836
+    },
+    "TSM": {
+     "fund": "TSMX",
+     "sessions": 560,
+     "stock_log_growth_per_year": 0.4201737906087098,
+     "fund_log_growth_per_year": 0.5665751701031803,
+     "fund_sessions_synthetic_share": 0.6732142857142858,
+     "stock_max_drawdown": -0.3681737741374721,
+     "fund_max_drawdown": -0.638044809486064
+    },
+    "ALAB": {
+     "fund": null,
+     "sessions": 56,
+     "stock_log_growth_per_year": 2.3393971109741796,
+     "fund_log_growth_per_year": 3.9634379250947815,
+     "fund_sessions_synthetic_share": 1.0,
+     "stock_max_drawdown": -0.1540494851552361,
+     "fund_max_drawdown": -0.29876939891241927
+    },
+    "CRDO": {
+     "fund": null,
+     "sessions": 266,
+     "stock_log_growth_per_year": 0.9912547390885571,
+     "fund_log_growth_per_year": 0.8803485625861288,
+     "fund_sessions_synthetic_share": 1.0,
+     "stock_max_drawdown": -0.610526324712742,
+     "fund_max_drawdown": -0.9084104960475623
+    },
+    "CBRS": "not in the universe in this window"
+   }
+  },
+  "M": {
+   "first_block": 26,
+   "first_session": "2024-03-07",
+   "full_blocks": 15,
+   "names": 131,
+   "calm_blocks": 10,
+   "volatile_blocks": 5,
+   "hold_fund_minus_hold_stock": {
+    "blocks": 15,
+    "annual_log_growth": -0.2512117551068503,
+    "bench_annual_log_growth": 0.18537950255881225,
+    "excess_annual": -0.4365912576656624,
+    "excess_t": -1.0712278971676523,
+    "ir": -0.95813535898441,
+    "mean_names_per_block": 106.26666666666667,
+    "excess_nw_t": -1.3871825450943682,
+    "sharpe_blocks": {
+     "sr": 0.12210973834998444,
+     "se": 0.8947049939914999,
+     "n": 15,
+     "sr_period": 0.03525004515351914
+    },
+    "max_drawdown_median_run": -0.7355136040955779,
+    "max_drawdown_worst_run": -0.9962793355459912,
+    "max_drawdown_pooled": -0.6766893125449142,
+    "name_years": 132.83333333333334,
+    "turnover_per_year": 1.4529485570890839,
+    "cost_drag_per_year": 0.001452948557089084,
+    "share_sessions_fund_synthetic": 0.7925554161438728,
+    "excess_annual_calm": -0.8618680304315718,
+    "blocks_calm": 10,
+    "excess_annual_volatile": 0.41396228786615613,
+    "blocks_volatile": 5
+   },
+   "hold_stock_minus_cash": {
+    "blocks": 15,
+    "annual_log_growth": 0.18537950255881225,
+    "bench_annual_log_growth": 0.0,
+    "excess_annual": 0.18537950255881225,
+    "excess_t": 0.4767226029636062,
+    "ir": 0.4263936586549064,
+    "mean_names_per_block": 106.26666666666667,
+    "excess_nw_t": 0.6395280427408353,
+    "sharpe_blocks": {
+     "sr": 0.6281815958488809,
+     "se": 0.9017503741310238,
+     "n": 15,
+     "sr_period": 0.18134040673166005
+    },
+    "max_drawdown_median_run": -0.4302386909731668,
+    "max_drawdown_worst_run": -0.8580517404003845,
+    "max_drawdown_pooled": -0.3415743865133015,
+    "name_years": 132.83333333333334,
+    "turnover_per_year": 1.4529485570890839,
+    "cost_drag_per_year": 0.000726474278544542,
+    "share_sessions_fund_synthetic": 0.0,
+    "excess_annual_calm": -0.2661366154569469,
+    "blocks_calm": 10,
+    "excess_annual_volatile": 1.0884117385903305,
+    "blocks_volatile": 5
+   },
+   "named": {
+    "MU": {
+     "fund": "MUU",
+     "sessions": 329,
+     "stock_log_growth_per_year": 0.19840155119301586,
+     "fund_log_growth_per_year": -0.09780999562203221,
+     "fund_sessions_synthetic_share": 0.45896656534954405,
+     "stock_max_drawdown": -0.5762897682379764,
+     "fund_max_drawdown": -0.8846609482435491
+    },
+    "NVDA": {
+     "fund": "NVDL",
+     "sessions": 329,
+     "stock_log_growth_per_year": 0.44170439961420843,
+     "fund_log_growth_per_year": 0.4106944126796938,
+     "fund_sessions_synthetic_share": 0.0,
+     "stock_max_drawdown": -0.3688102470856003,
+     "fund_max_drawdown": -0.6755425271157837
+    },
+    "TSM": {
+     "fund": "TSMX",
+     "sessions": 329,
+     "stock_log_growth_per_year": 0.3757035171451008,
+     "fund_log_growth_per_year": 0.43600878761679795,
+     "fund_sessions_synthetic_share": 0.44376899696048633,
+     "stock_max_drawdown": -0.36817377413747254,
+     "fund_max_drawdown": -0.6380448094860638
+    },
+    "ALAB": {
+     "fund": null,
+     "sessions": 56,
+     "stock_log_growth_per_year": 2.3393971109741796,
+     "fund_log_growth_per_year": 3.9634379250947815,
+     "fund_sessions_synthetic_share": 1.0,
+     "stock_max_drawdown": -0.1540494851552361,
+     "fund_max_drawdown": -0.29876939891241927
+    },
+    "CRDO": {
+     "fund": null,
+     "sessions": 266,
+     "stock_log_growth_per_year": 0.9912547390885571,
+     "fund_log_growth_per_year": 0.8803485625861288,
+     "fund_sessions_synthetic_share": 1.0,
+     "stock_max_drawdown": -0.610526324712742,
+     "fund_max_drawdown": -0.9084104960475623
+    },
+    "CBRS": "not in the universe in this window"
+   }
+  }
+ },
+ "identity_actual_funds": {
+  "funds": 69,
+  "slope_actual_on_pred": 1.0094621892133786,
+  "intercept": -0.05137543202273012,
+  "r2": 0.994705630977119,
+  "median_implied_carry": 0.12840371414329088,
+  "median_kappa": 0.14197247463594767,
+  "median_daily_slope": 1.9924629508434522,
+  "median_resid_sd_bp": 32.74110172807845
+ }
+}

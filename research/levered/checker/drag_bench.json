@@ -1,0 +1,120 @@
+{
+ "duplicates_dropped": 0,
+ "dev_sessions": 875,
+ "cross_section": {
+  "n_funds": 73,
+  "slope": 1.0286782555679064,
+  "intercept": -0.06435312727205549,
+  "r2": 0.9942224020719472,
+  "median_implied_carry": 0.12840371414329085,
+  "median_sameday_slope": 1.9901405479198917,
+  "median_resid_sd_bp": 32.888253488515524
+ },
+ "named_identity": {
+  "MUU": {
+   "fund": "MUU",
+   "underlying": "MU",
+   "sessions": 178,
+   "bad_bars": 0,
+   "first": "2024-10-11",
+   "last": "2025-06-30",
+   "actual": -0.1297808892774403,
+   "pred_no_cost": 0.01454037359515387,
+   "pred_syn_cost": -0.10345962640484613,
+   "implied_carry": 0.14432126287259417,
+   "ts_slope_drag_on_r2": -1.1865482444515674,
+   "ts_intercept_annual": -0.06447328482382228,
+   "sameday_slope": 1.9931086951548038,
+   "resid_sd_bp": 40.49655952871293
+  },
+  "NVDL": {
+   "fund": "NVDL",
+   "underlying": "NVDA",
+   "sessions": 360,
+   "bad_bars": 0,
+   "first": "2024-01-23",
+   "last": "2025-06-30",
+   "actual": 0.8957397453918039,
+   "pred_no_cost": 1.0444461107857754,
+   "pred_syn_cost": 0.9264461107857754,
+   "implied_carry": 0.14870636539397153,
+   "ts_slope_drag_on_r2": -1.0733856352446969,
+   "ts_intercept_annual": -0.1252423634727267,
+   "sameday_slope": 1.9865811184603555,
+   "resid_sd_bp": 20.830811618026093
+  },
+  "TSMX": {
+   "fund": "TSMX",
+   "underlying": "TSM",
+   "sessions": 183,
+   "bad_bars": 0,
+   "first": "2024-10-04",
+   "last": "2025-06-30",
+   "actual": 0.3351973366902285,
+   "pred_no_cost": 0.4642420578072108,
+   "pred_syn_cost": 0.3462420578072108,
+   "implied_carry": 0.12904472111698229,
+   "ts_slope_drag_on_r2": -0.8474584052155376,
+   "ts_intercept_annual": -0.16046170664370799,
+   "sameday_slope": 1.9874658750200715,
+   "resid_sd_bp": 23.679949370637672
+  },
+  "LABX": "no DEV fund data; no DEV stock data",
+  "CRDU": "no DEV fund data",
+  "CBRX": "no DEV fund data; no DEV stock data",
+  "ANUU": "no DEV fund data; no DEV stock data"
+ },
+ "named_block21_pooled": {
+  "blocks": 33,
+  "slope_on_rv": -1.0840214211156296,
+  "intercept_per_block": -0.009658844497824086,
+  "intercept_annual": -0.11590613397388903
+ },
+ "bench_T_pool": {
+  "MU": {
+   "fund": "MUU",
+   "sessions": 559,
+   "first": "2023-04-06",
+   "last": "2025-06-30",
+   "hold_stock_ann": 0.35310675703295535,
+   "hold_fund_ann": 0.31930901878552403,
+   "share_fund_synthetic": 0.6815742397137746,
+   "hold_stock_ann_net_rt": 0.3526559519864437,
+   "hold_fund_ann_net_rt": 0.31840740846709814
+  },
+  "NVDA": {
+   "fund": "NVDL",
+   "sessions": 559,
+   "first": "2023-04-06",
+   "last": "2025-06-30",
+   "hold_stock_ann": 0.798750179126608,
+   "hold_fund_ann": 1.1884273818485338,
+   "share_fund_synthetic": 0.3559928443649374,
+   "hold_stock_ann_net_rt": 0.7982993740800963,
+   "hold_fund_ann_net_rt": 1.187525771530108
+  },
+  "TSM": {
+   "fund": "TSMX",
+   "sessions": 559,
+   "first": "2023-04-06",
+   "last": "2025-06-30",
+   "hold_stock_ann": 0.4311160494195979,
+   "hold_fund_ann": 0.5884058134881237,
+   "share_fund_synthetic": 0.6726296958855098,
+   "hold_stock_ann_net_rt": 0.4306652443730863,
+   "hold_fund_ann_net_rt": 0.5875042031696979
+  },
+  "CRDO": {
+   "fund": "CRDU",
+   "sessions": 559,
+   "first": "2023-04-06",
+   "last": "2025-06-30",
+   "hold_stock_ann": 1.048807741592831,
+   "hold_fund_ann": 1.3376016673767317,
+   "share_fund_synthetic": 1.0,
+   "hold_stock_ann_net_rt": 1.0483569365463195,
+   "hold_fund_ann_net_rt": 1.3367000570583059
+  },
+  "ALAB": "no stock data"
+ }
+}

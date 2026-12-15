@@ -1,0 +1,1 @@
+T04 DEV pool T: 26 full blocks, 131 names; log growth 0.205/yr vs hold-stock 0.284; excess -0.078/yr (block t -0.79, NW t -0.97, IR -0.54); calm -0.061 / volatile -0.137; vs hold-fund +0.163; mean exposure 1.06; maxDD median run -0.37; fund sessions synthetic 0.460

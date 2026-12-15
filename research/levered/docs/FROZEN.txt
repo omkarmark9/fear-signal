@@ -1,0 +1,27 @@
+Levered-fund round: freeze record
+Frozen: 2026-12-15 16:22:51 EST (2026-12-15T21:22:51Z), before any strategy variant return was computed (only the DEV benchmarks and the
+engine's unit tests were run).
+
+Required: later agents verify these two hashes before building, selecting or reading anything. Any change after
+this point is a dated amendment appended at the end of docs/PREREG.md, with its reason.
+
+sha256  docs/PREREG.md     b6666477a62304d73983b44073fed91a0ae1d50786688818259edb77e69322d2
+sha256  code/config.json   137e7a7f95348afcdacb69d75346ba27e4a5fc06715ece35544ee7f605f667f5
+
+For information (not part of the freeze contract; an engine fix is recorded as an amendment):
+sha256  code/engine.py                  ab3a3ade9f42355bb1aa85dd1b8c20aa9dbf7668a91fa2a4d7ab1ca9d1a52571
+sha256  code/test_engine.py             34952b4167d30e6e2d4426a370be6c8038344451d279768d794e6f0d0462d395
+sha256  code/make_config.py             1dacbf436f4e9141eba55c6413b4c4da5cd38c4040e963e3e5b6dc40e3d649a7
+sha256  results/test_engine_output.txt  fe5b212316278fdfca1ae8b081ff3748e56866d9cf1fd88ff82f8c8350fb3d35   (53 tests, OK)
+sha256  results/benchmarks_dev.json     aedaaf696043fa6a11d723754f7e560132317ab8bc050e71940b4ad22c95bd0b
+
+Input data (read-only; also in config.json data.files_sha256):
+sha256  2d5b9205de179af21e8a5ee14c3b9ccf20649ffe9dc65017dd0195bb998f704f  data/panel_ndx_letf.parquet
+sha256  dec2c15ef85f3906ea853e4c3db9729278cab99e85738710892358d3f2fce589  data/panel_spx.parquet
+sha256  09395e149adba014b3740b0394858160325a2aed0c340adc7143917dbb57428a  data/panel_ipo.parquet
+sha256  03c49faf2d5e7ff253b19ae4511baf03221d4cc73c7b6ea1d24404ce00bad40d  data/core.parquet
+sha256  4291aca8aaf8b697783c5eddda1eca1ba5527685992b9b1cea52b6e5e54bda2d  panel/letf_pairs.csv
+sha256  d2a3128f8ee36f971f258b952fc5bc63e822750836eaee457e89bd07cec16780  data/earnings_nasdaq_2021_2027.parquet
+
+Verify (from scratchpad/levered):
+  sha256sum docs/PREREG.md code/config.json

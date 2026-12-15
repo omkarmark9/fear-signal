@@ -1,0 +1,20 @@
+{
+ "trades": 77,
+ "trades_with_fund_leg": 1,
+ "stock_leg_exit_session_matches": 77,
+ "stock_leg_return_max_abs_diff": 8.881784197001252e-16,
+ "level_s_max_rel_diff": 8.271166296645858e-16,
+ "R_identity_max_abs_diff": 0.0,
+ "G_own_chk": 0.0026754689545342015,
+ "C1_R_max_abs_diff_stock_only": 1.5265566588595902e-16,
+ "C1_G_own_chk": 0.0012437476870713873,
+ "C2_percentile_chk": 0.935,
+ "C2_median_chk": 0.0015847827155376784,
+ "C2_p90_chk": 0.002405669062675199,
+ "C2_percentile_20_seeds": {
+  "min": 0.895,
+  "median": 0.9325000000000001,
+  "max": 0.97,
+  "share_below_0_90": 0.05
+ }
+}

@@ -1,0 +1,96 @@
+{
+ "blocks": 26,
+ "annual_log_growth": 0.06114631469117,
+ "bench_annual_log_growth": 0.2835427873607376,
+ "excess_annual": -0.22239647266956758,
+ "excess_t": -1.2964102523471361,
+ "ir": -0.8807373333373574,
+ "mean_names_per_block": 98.46153846153847,
+ "excess_nw_t": -1.441138099935546,
+ "sharpe_blocks": {
+  "sr": 0.39763942835763433,
+  "se": 0.6816004513556054,
+  "n": 26,
+  "sr_period": 0.11478861550134455
+ },
+ "max_drawdown_median_run": -0.6591487204774729,
+ "max_drawdown_worst_run": -0.9962793355459912,
+ "max_drawdown_pooled": -0.5888816159879124,
+ "name_years": 213.33333333333334,
+ "turnover_per_year": 16.8515625,
+ "cost_drag_per_year": 0.01271953125,
+ "share_sessions_fund_synthetic": 0.6031063988095238,
+ "excess_annual_calm": -0.37154750222915367,
+ "blocks_calm": 20,
+ "excess_annual_volatile": 0.2747736258623862,
+ "blocks_volatile": 6,
+ "excess_vs_fund_annual": 0.018972836298205273,
+ "excess_vs_fund_t": 0.16707927559503097,
+ "variant_id": "T06",
+ "pool": "T",
+ "first_session": "2023-04-05",
+ "names_with_runs": 131,
+ "universe_names_with_price": 156,
+ "mean_exposure_held": 1.6851845178030849,
+ "share_sessions_exposure_above_1": 0.6886802652443419,
+ "share_sessions_cash_only": 0.0034957474412570274,
+ "named_pairs": {
+  "ALAB": {
+   "blocks": 2,
+   "excess_annual": 0.6518468871732648,
+   "ir": 2.449489742783178,
+   "t": 1.0,
+   "S_annual": 3.900765156428277,
+   "B_annual": 3.2489182692550114,
+   "fund": null
+  },
+  "CRDO": {
+   "blocks": 12,
+   "excess_annual": -0.4366864548453621,
+   "ir": -0.4136551684361254,
+   "t": -0.4136551684361254,
+   "S_annual": 0.3459036405316368,
+   "B_annual": 0.7825900953769989,
+   "fund": null
+  },
+  "MU": {
+   "blocks": 26,
+   "excess_annual": -0.04805685806043502,
+   "ir": -0.12884847236962668,
+   "t": -0.1896598159933656,
+   "S_annual": 0.26268325757040845,
+   "B_annual": 0.31074011563084347,
+   "fund": "MUU"
+  },
+  "NVDA": {
+   "blocks": 26,
+   "excess_annual": 0.3156480399937824,
+   "ir": 0.6172741032028488,
+   "t": 0.9086028780774229,
+   "S_annual": 1.0762299771638304,
+   "B_annual": 0.7605819371700477,
+   "fund": "NVDL"
+  },
+  "TSM": {
+   "blocks": 26,
+   "excess_annual": 0.05497160549295223,
+   "ir": 0.1605941275805266,
+   "t": 0.23638815522129272,
+   "S_annual": 0.44293524395216843,
+   "B_annual": 0.3879636384592162,
+   "fund": "TSMX"
+  }
+ },
+ "config_params": {
+  "sma": 200,
+  "above": 2.0,
+  "below": 1.0,
+  "holdings": "frontier",
+  "decision": "daily",
+  "definition": "every session",
+  "band": 0.0
+ },
+ "vix_source": "research/edge/scoreedge.vix_closes(refresh=False)",
+ "window": "DEV",
+ "one_sided_p_block_t": 0.8966629736159702
+}

@@ -1,0 +1,94 @@
+{
+ "blocks": 26,
+ "annual_log_growth": 0.21869247109636594,
+ "bench_annual_log_growth": 0.2835427873607376,
+ "excess_annual": -0.06485031626437165,
+ "excess_t": -4.16482437906681,
+ "ir": -2.8294409973977257,
+ "mean_names_per_block": 98.46153846153847,
+ "excess_nw_t": -5.557547858983587,
+ "sharpe_blocks": {
+  "sr": 0.7937516767533038,
+  "se": 0.6882257249951987,
+  "n": 26,
+  "sr_period": 0.2291363721216184
+ },
+ "max_drawdown_median_run": -0.44867227878995464,
+ "max_drawdown_worst_run": -0.860373634457563,
+ "max_drawdown_pooled": -0.34736920374478,
+ "name_years": 213.33333333333334,
+ "turnover_per_year": 1.524886114477793,
+ "cost_drag_per_year": 0.0015248861144777932,
+ "share_sessions_fund_synthetic": 0.8647135416666667,
+ "excess_annual_calm": -0.048393711989454455,
+ "blocks_calm": 20,
+ "excess_annual_volatile": -0.11970566384742898,
+ "blocks_volatile": 6,
+ "excess_vs_fund_annual": 0.17651899270340107,
+ "excess_vs_fund_t": 0.6620519350941214,
+ "variant_id": "T08",
+ "pool": "T",
+ "first_session": "2023-04-05",
+ "names_with_runs": 131,
+ "universe_names_with_price": 156,
+ "mean_exposure_held": 0.9976403234832973,
+ "share_sessions_exposure_above_1": 0.4964321752919129,
+ "share_sessions_cash_only": 0.0034957474412570274,
+ "named_pairs": {
+  "ALAB": {
+   "blocks": 2,
+   "excess_annual": 0.053450355196844046,
+   "ir": 0.4891412187660761,
+   "t": 0.19969106635666098,
+   "S_annual": 3.302368624451856,
+   "B_annual": 3.2489182692550114,
+   "fund": null
+  },
+  "CRDO": {
+   "blocks": 12,
+   "excess_annual": -0.09465875892421252,
+   "ir": -1.46142452458179,
+   "t": -1.46142452458179,
+   "S_annual": 0.6879313364527864,
+   "B_annual": 0.7825900953769989,
+   "fund": null
+  },
+  "MU": {
+   "blocks": 26,
+   "excess_annual": -0.05162600183308587,
+   "ir": -0.8289003153735082,
+   "t": -1.2201082279004267,
+   "S_annual": 0.25911411379775756,
+   "B_annual": 0.31074011563084347,
+   "fund": "MUU"
+  },
+  "NVDA": {
+   "blocks": 26,
+   "excess_annual": -0.06000991072679529,
+   "ir": -1.2357967004238488,
+   "t": -1.819043489590071,
+   "S_annual": 0.7005720264432526,
+   "B_annual": 0.7605819371700477,
+   "fund": "NVDL"
+  },
+  "TSM": {
+   "blocks": 26,
+   "excess_annual": -0.07355810503618598,
+   "ir": -2.1813451981572056,
+   "t": -3.210853192839495,
+   "S_annual": 0.31440553342303024,
+   "B_annual": 0.3879636384592162,
+   "fund": "TSMX"
+  }
+ },
+ "config_params": {
+  "e": 1.0,
+  "holdings": "fund_cash",
+  "decision": "weekly",
+  "definition": "every 5th session counted from the pool's opening close (the close before the pool's first block); the opening close of every run is always traded",
+  "band": 0.1
+ },
+ "vix_source": "research/edge/scoreedge.vix_closes(refresh=False)",
+ "window": "DEV",
+ "one_sided_p_block_t": 0.9998379341704876
+}

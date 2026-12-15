@@ -1,0 +1,36 @@
+{
+ "as_run_base": {
+  "excess": 0.0186,
+  "t": 0.126,
+  "calm": 0.1679,
+  "volatile": -0.2801
+ },
+ "as_run_x7dd25K1": {
+  "excess": 0.1555,
+  "t": 1.025,
+  "calm": 0.2316,
+  "volatile": 0.0033
+ },
+ "as_run_x7_minus_base": 0.137,
+ "as_run_MU_x7": [
+  0.7916,
+  1.87
+ ],
+ "next_close_base": {
+  "excess": 0.0217,
+  "t": 0.136,
+  "calm": 0.1607,
+  "volatile": -0.2561
+ },
+ "next_close_x7dd25K1": {
+  "excess": 0.025,
+  "t": 0.131,
+  "calm": 0.2274,
+  "volatile": -0.38
+ },
+ "next_close_x7_minus_base": 0.0032,
+ "next_close_MU_x7": [
+  0.5705,
+  1.29
+ ]
+}

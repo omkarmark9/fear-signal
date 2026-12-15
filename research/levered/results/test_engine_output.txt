@@ -1,0 +1,60 @@
+test_features_use_data_through_t_only (__main__.Causality.test_features_use_data_through_t_only) ... ok
+test_har_walkforward_no_future (__main__.Causality.test_har_walkforward_no_future) ... ok
+test_train_mask_purge_embargo (__main__.Causality.test_train_mask_purge_embargo) ... ok
+test_calendar_and_blocks (__main__.DataLayer.test_calendar_and_blocks) ... ok
+test_config_matches_engine (__main__.DataLayer.test_config_matches_engine) ... ok
+test_drag_formula_on_named_pairs (__main__.DataLayer.test_drag_formula_on_named_pairs) ... ok
+test_formats_and_validators (__main__.DataLayer.test_formats_and_validators) ... ok
+test_fund_actual_bars_chain (__main__.DataLayer.test_fund_actual_bars_chain) ... ok
+test_holdout_guard (__main__.DataLayer.test_holdout_guard) ... ok
+test_leverage_change_and_closed_funds (__main__.DataLayer.test_leverage_change_and_closed_funds) ... ok
+test_primary_funds_named_pairs (__main__.DataLayer.test_primary_funds_named_pairs) ... ok
+test_reverse_split_adjustment_synthetic (__main__.DataLayer.test_reverse_split_adjustment_synthetic) ... ok
+test_split_days_on_actual_funds (__main__.DataLayer.test_split_days_on_actual_funds) ... ok
+test_synthetic_fund_matches_identity (__main__.DataLayer.test_synthetic_fund_matches_identity) ... ok
+test_c1_matches_rule_for_time_exit_and_c2_keeps_hold_multiset (__main__.ExitFills.test_c1_matches_rule_for_time_exit_and_c2_keeps_hold_multiset) ... ok
+test_close_only_never_reads_open_high_low (__main__.ExitFills.test_close_only_never_reads_open_high_low) ... ok
+test_costs_in_trade_returns (__main__.ExitFills.test_costs_in_trade_returns) ... ok
+test_k3_never_reads_high_low (__main__.ExitFills.test_k3_never_reads_high_low) ... ok
+test_km_stop_is_close_only (__main__.ExitFills.test_km_stop_is_close_only) ... ok
+test_levels_fixed_before_the_bar_and_no_future_bars (__main__.ExitFills.test_levels_fixed_before_the_bar_and_no_future_bars)
+The level in force on bar t does not change when bar t and every later bar are altered (so it uses ... ok
+test_limit_fills_at_limit_when_high_reaches_it (__main__.ExitFills.test_limit_fills_at_limit_when_high_reaches_it) ... ok
+test_open_above_target_fills_at_open (__main__.ExitFills.test_open_above_target_fills_at_open) ... ok
+test_open_below_resting_stop_fills_at_open_with_slippage (__main__.ExitFills.test_open_below_resting_stop_fills_at_open_with_slippage) ... ok
+test_resting_stop_fills_at_stop_when_low_reaches_it (__main__.ExitFills.test_resting_stop_fills_at_stop_when_low_reaches_it) ... ok
+test_same_bar_high_and_low_resolves_to_stop (__main__.ExitFills.test_same_bar_high_and_low_resolves_to_stop) ... ok
+test_trailing_stop_uses_closes_through_previous_bar (__main__.ExitFills.test_trailing_stop_uses_closes_through_previous_bar) ... ok
+test_window_end_forces_exit (__main__.ExitFills.test_window_end_forces_exit) ... ok
+test_x1_earnings_exit_and_skip (__main__.ExitFills.test_x1_earnings_exit_and_skip) ... ok
+test_x1_leverage_scaled_levels (__main__.ExitFills.test_x1_leverage_scaled_levels) ... ok
+test_x2_levels_and_max_hold (__main__.ExitFills.test_x2_levels_and_max_hold) ... ok
+test_x4_km_target_rests_stops_at_close (__main__.ExitFills.test_x4_km_target_rests_stops_at_close) ... ok
+test_x4_moved_stop_not_used_on_the_scale_out_bar (__main__.ExitFills.test_x4_moved_stop_not_used_on_the_scale_out_bar) ... ok
+test_x4_scale_out_then_breakeven (__main__.ExitFills.test_x4_scale_out_then_breakeven) ... ok
+test_x5_targets_and_stop (__main__.ExitFills.test_x5_targets_and_stop) ... ok
+test_x6_edge_decay (__main__.ExitFills.test_x6_edge_decay) ... ok
+test_band (__main__.PathSim.test_band) ... ok
+test_breaker_close_and_reentry (__main__.PathSim.test_breaker_close_and_reentry) ... ok
+test_breaker_k1_intraday_and_gap (__main__.PathSim.test_breaker_k1_intraday_and_gap) ... ok
+test_cost_accounting (__main__.PathSim.test_cost_accounting) ... ok
+test_holdings_and_exposure (__main__.PathSim.test_holdings_and_exposure) ... ok
+test_kelly_frontier (__main__.PathSim.test_kelly_frontier) ... ok
+test_no_lookahead_future_returns (__main__.PathSim.test_no_lookahead_future_returns) ... ok
+test_shifting_signal_changes_results_only_through_timing (__main__.PathSim.test_shifting_signal_changes_results_only_through_timing)
+Time-shift invariance: delaying the signal by k sessions and the returns by k sessions gives the same ... ok
+test_dsr (__main__.Stats.test_dsr) ... ok
+test_episode_ids (__main__.Stats.test_episode_ids) ... ok
+test_first_passage_closed_form_vs_monte_carlo (__main__.Stats.test_first_passage_closed_form_vs_monte_carlo) ... ok
+test_first_passage_daily_monitoring_bgk (__main__.Stats.test_first_passage_daily_monitoring_bgk) ... ok
+test_growth_half_kelly_shrink (__main__.Stats.test_growth_half_kelly_shrink) ... ok
+test_holm_bh_bonferroni (__main__.Stats.test_holm_bh_bonferroni) ... ok
+test_kelly_fraction_two_point (__main__.Stats.test_kelly_fraction_two_point) ... ok
+test_labels (__main__.Stats.test_labels) ... ok
+test_lo_se_and_nw (__main__.Stats.test_lo_se_and_nw) ... ok
+test_pbo (__main__.Stats.test_pbo) ... ok
+
+----------------------------------------------------------------------
+Ran 53 tests in 1.671s
+
+OK

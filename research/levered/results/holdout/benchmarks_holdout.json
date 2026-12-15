@@ -1,0 +1,57 @@
+{
+ "full_blocks": 16,
+ "names_with_runs": 157,
+ "pool_hold_stock_annual": 0.13803666327874675,
+ "pool_hold_fund_annual": -0.4436703458131575,
+ "pool_fund_minus_stock_annual": -0.5817070090919041,
+ "pool_fund_minus_stock_t": -1.6792351423121883,
+ "share_fund_sessions_synthetic": 0.26612886150458404,
+ "cash_annual": 0.0,
+ "named": {
+  "MU": {
+   "fund": "MUU",
+   "blocks": 16,
+   "hold_stock_annual": 1.5208143781763135,
+   "hold_fund_annual": 2.370776393416355,
+   "fund_minus_stock_annual": 0.8499620152400412,
+   "fund_minus_stock_t": 1.0927230903277445,
+   "share_fund_sessions_synthetic": 0.0
+  },
+  "NVDA": {
+   "fund": "NVDL",
+   "blocks": 16,
+   "hold_stock_annual": 0.22785262079864627,
+   "hold_fund_annual": 0.22221870464167545,
+   "fund_minus_stock_annual": -0.005633916156970911,
+   "fund_minus_stock_t": -0.02226787378003952,
+   "share_fund_sessions_synthetic": 0.0
+  },
+  "TSM": {
+   "fund": "TSMX",
+   "blocks": 16,
+   "hold_stock_annual": 0.4938469747626128,
+   "hold_fund_annual": 0.7296416219652869,
+   "fund_minus_stock_annual": 0.23579464720267404,
+   "fund_minus_stock_t": 0.9510496992482207,
+   "share_fund_sessions_synthetic": 0.0
+  },
+  "ALAB": {
+   "fund": "LABX",
+   "blocks": 16,
+   "hold_stock_annual": 0.8747977286429734,
+   "hold_fund_annual": 0.714377480866061,
+   "fund_minus_stock_annual": -0.16042024777691294,
+   "fund_minus_stock_t": -0.1845561118503206,
+   "share_fund_sessions_synthetic": 0.08928571428571429
+  },
+  "CRDO": {
+   "fund": "CRDU",
+   "blocks": 16,
+   "hold_stock_annual": 0.4342651772706006,
+   "hold_fund_annual": -0.0918815368009962,
+   "fund_minus_stock_annual": -0.5261467140715966,
+   "fund_minus_stock_t": -0.7780447104595234,
+   "share_fund_sessions_synthetic": 0.16071428571428573
+  }
+ }
+}

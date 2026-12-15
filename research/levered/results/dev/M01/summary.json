@@ -1,0 +1,296 @@
+{
+ "variant_id": "M01",
+ "window": "DEV",
+ "pool": "M",
+ "first_block": 26,
+ "first_session": "2024-03-07",
+ "full_blocks": 15,
+ "vix_source": "research/edge/scoreedge.vix_closes(refresh=False)",
+ "summary": {
+  "blocks": 15,
+  "annual_log_growth": -0.058031484911853504,
+  "bench_annual_log_growth": 0.18537950255881225,
+  "excess_annual": -0.24341098747066572,
+  "excess_t": -1.4045940057105537,
+  "ir": -1.2563070710230102,
+  "mean_names_per_block": 106.26666666666667,
+  "excess_nw_t": -1.9336049490618332,
+  "sharpe_blocks": {
+   "sr": 0.010293464702783488,
+   "se": 0.8944291653603352,
+   "n": 15,
+   "sr_period": 0.002971467308522979
+  },
+  "max_drawdown_median_run": -0.42528061765413716,
+  "max_drawdown_worst_run": -0.8011262717284127,
+  "max_drawdown_pooled": -0.37094151587709323,
+  "name_years": 132.83333333333334,
+  "turnover_per_year": 30.331254052189824,
+  "cost_drag_per_year": 0.02044081522446027,
+  "share_sessions_fund_synthetic": 0.17541972874469738,
+  "excess_annual_calm": -0.029002377012587302,
+  "blocks_calm": 10,
+  "excess_annual_volatile": -0.6722282083868227,
+  "blocks_volatile": 5,
+  "excess_vs_fund_annual": 0.19318027019499653,
+  "excess_vs_fund_t": 0.3681092938982099,
+  "excess_vs_T05_annual": 0.30911728441704217,
+  "excess_vs_T05_t": 0.8606196087651432,
+  "T05_annual_log_growth": -0.36714876932889573,
+  "names": 131,
+  "mean_exposure": 0.6343304786182083,
+  "share_sessions_fund_held": 0.240471456972451,
+  "share_sessions_cash_only": 0.32885543879579665,
+  "named": {
+   "MU": {
+    "sessions": 329,
+    "log_growth_per_year": 0.09142619367461857,
+    "hold_stock_per_year": 0.19840155119301586,
+    "mean_exposure": 0.5641087924895701,
+    "share_fund_sessions_synthetic": 0.2647058823529412
+   },
+   "NVDA": {
+    "sessions": 329,
+    "log_growth_per_year": 0.1531901964663508,
+    "hold_stock_per_year": 0.44170439961420843,
+    "mean_exposure": 0.5902482447131757,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "TSM": {
+    "sessions": 329,
+    "log_growth_per_year": -0.05287879471106093,
+    "hold_stock_per_year": 0.3757035171451008,
+    "mean_exposure": 0.7221424842217424,
+    "share_fund_sessions_synthetic": 0.24489795918367346
+   },
+   "ALAB": {
+    "sessions": 56,
+    "log_growth_per_year": 1.2539951078397769,
+    "hold_stock_per_year": 2.3393971109741796,
+    "mean_exposure": 0.5521072040983364,
+    "share_fund_sessions_synthetic": 0.9
+   },
+   "CRDO": {
+    "sessions": 266,
+    "log_growth_per_year": 0.10976445621123809,
+    "hold_stock_per_year": 0.9912547390885571,
+    "mean_exposure": 0.3939425534467147,
+    "share_fund_sessions_synthetic": 0.875
+   },
+   "CBRS": "not in the M pool"
+  }
+ },
+ "kill": {
+  "oos_r2_vs_zero": -0.03782371152399722,
+  "boot90": [
+   -0.06166700619641291,
+   -0.014215057496670255
+  ],
+  "n": 47787,
+  "corr_forecast_label": -0.04264330643342125,
+  "verdict": "KILLED (R^2 <= 0)"
+ },
+ "refits": [
+  {
+   "best_iter": 10,
+   "val_mse": 0.00963610179442565,
+   "val_mse_zero": 0.009640320661627079,
+   "refit_close": 545,
+   "refit_date": "2024-03-06",
+   "n_fit": 46274,
+   "n_val": 17690,
+   "n_pred": 2968,
+   "span": 476,
+   "secs": 3.5
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.010484792460824403,
+   "val_mse_zero": 0.010354219933454646,
+   "refit_close": 566,
+   "refit_date": "2024-04-05",
+   "n_fit": 49213,
+   "n_val": 17711,
+   "n_pred": 2993,
+   "span": 497,
+   "secs": 3.8
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.010894921995068179,
+   "val_mse_zero": 0.010859775262160427,
+   "refit_close": 587,
+   "refit_date": "2024-05-06",
+   "n_fit": 52153,
+   "n_val": 17753,
+   "n_pred": 3020,
+   "span": 518,
+   "secs": 3.8
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.011036479006913602,
+   "val_mse_zero": 0.010939586442527616,
+   "refit_close": 608,
+   "refit_date": "2024-06-05",
+   "n_fit": 55093,
+   "n_val": 17824,
+   "n_pred": 3060,
+   "span": 539,
+   "secs": 4.4
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.010837443286902431,
+   "val_mse_zero": 0.010688458376136472,
+   "refit_close": 629,
+   "refit_date": "2024-07-08",
+   "n_fit": 58033,
+   "n_val": 17909,
+   "n_pred": 3087,
+   "span": 560,
+   "secs": 4.8
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.010661522628909235,
+   "val_mse_zero": 0.010560881142753593,
+   "refit_close": 650,
+   "refit_date": "2024-08-06",
+   "n_fit": 60993,
+   "n_val": 18035,
+   "n_pred": 3087,
+   "span": 581,
+   "secs": 15.3
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.010256275241280989,
+   "val_mse_zero": 0.010190077090421554,
+   "refit_close": 671,
+   "refit_date": "2024-09-05",
+   "n_fit": 63954,
+   "n_val": 18161,
+   "n_pred": 3104,
+   "span": 602,
+   "secs": 4.5
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.010658092909659758,
+   "val_mse_zero": 0.010529157874790713,
+   "refit_close": 692,
+   "refit_date": "2024-10-04",
+   "n_fit": 66915,
+   "n_val": 18295,
+   "n_pred": 3108,
+   "span": 623,
+   "secs": 4.5
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.010208205470509922,
+   "val_mse_zero": 0.01005414752463785,
+   "refit_close": 713,
+   "refit_date": "2024-11-04",
+   "n_fit": 69886,
+   "n_val": 18421,
+   "n_pred": 3092,
+   "span": 644,
+   "secs": 4.3
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.012313655778316508,
+   "val_mse_zero": 0.011913208501667712,
+   "refit_close": 734,
+   "refit_date": "2024-12-04",
+   "n_fit": 72882,
+   "n_val": 18511,
+   "n_pred": 3087,
+   "span": 665,
+   "secs": 4.6
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.01392190935045396,
+   "val_mse_zero": 0.013329930010191674,
+   "refit_close": 755,
+   "refit_date": "2025-01-06",
+   "n_fit": 75905,
+   "n_val": 18565,
+   "n_pred": 3100,
+   "span": 686,
+   "secs": 5.1
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.015226993874921387,
+   "val_mse_zero": 0.014531290843302513,
+   "refit_close": 776,
+   "refit_date": "2025-02-06",
+   "n_fit": 78974,
+   "n_val": 18569,
+   "n_pred": 3127,
+   "span": 707,
+   "secs": 5.3
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.01657556341501689,
+   "val_mse_zero": 0.015600951032083324,
+   "refit_close": 797,
+   "refit_date": "2025-03-10",
+   "n_fit": 82061,
+   "n_val": 18600,
+   "n_pred": 3129,
+   "span": 728,
+   "secs": 5.1
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.016293163990380576,
+   "val_mse_zero": 0.015604309426851998,
+   "refit_close": 818,
+   "refit_date": "2025-04-08",
+   "n_fit": 85148,
+   "n_val": 18634,
+   "n_pred": 3146,
+   "span": 749,
+   "secs": 4.9
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.017421267835016126,
+   "val_mse_zero": 0.016637758301798714,
+   "refit_close": 839,
+   "refit_date": "2025-05-08",
+   "n_fit": 88255,
+   "n_val": 18663,
+   "n_pred": 3169,
+   "span": 770,
+   "secs": 4.9
+  },
+  {
+   "best_iter": 10,
+   "val_mse": 0.017508211265266655,
+   "val_mse_zero": 0.01669557526944113,
+   "refit_close": 860,
+   "refit_date": "2025-06-09",
+   "n_fit": 91363,
+   "n_val": 18722,
+   "n_pred": 2269,
+   "span": 791,
+   "secs": 4.8
+  }
+ ],
+ "ic": {
+  "days": 328,
+  "IC_mean": 0.0023834924548896685,
+  "RankIC_mean": 0.005233631827041233,
+  "ICIR": 0.013423285658957935,
+  "RankICIR": 0.027257979571675865,
+  "IC_block_t": 0.2195905023344285,
+  "RankIC_block_t": 0.5246591426811891
+ }
+}

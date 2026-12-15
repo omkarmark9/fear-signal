@@ -1,0 +1,34 @@
+{
+ "by_exit": {
+  "sharpe_annual": -0.07956882595332536,
+  "lo_se": 0.8661396249678727,
+  "max_dd": -0.903287105769221,
+  "trades_in_full_blocks": 166,
+  "agrees_with_team_block_col": 144
+ },
+ "by_entry": {
+  "sharpe_annual": -0.17714543067388022,
+  "lo_se": 0.8665913920284287,
+  "max_dd": -0.8920052177274367,
+  "trades_in_full_blocks": 167,
+  "agrees_with_team_block_col": 185
+ },
+ "trades": 185,
+ "trades_per_year_over_16_full_blocks": 138.75,
+ "trades_per_year_over_356_sessions": 130.95505617977528,
+ "vs_X0_paired_mean_log_per_episode": -0.0011329507045585961,
+ "vs_X0_paired_t": -0.1475189092316404,
+ "vs_X0_paired_mean_log_per_trade": -0.01049410690034245,
+ "MU_fund_synth_share_all_sessions": 0.2,
+ "MU_fund_synth_share_of_fund_held_sessions": 0.35294117647058826,
+ "MU_share_sessions_fund_held": 0.5396825396825397,
+ "MU_turnover_per_year_full_blocks": 11.936168627973785,
+ "NVDA_fund_synth_share_all_sessions": 0.0,
+ "NVDA_fund_synth_share_of_fund_held_sessions": 0.0,
+ "NVDA_share_sessions_fund_held": 0.42857142857142855,
+ "NVDA_turnover_per_year_full_blocks": 10.155556601397663,
+ "TSM_fund_synth_share_all_sessions": 0.19682539682539682,
+ "TSM_fund_synth_share_of_fund_held_sessions": 0.30303030303030304,
+ "TSM_share_sessions_fund_held": 0.6285714285714286,
+ "TSM_turnover_per_year_full_blocks": 14.84238819586009
+}

@@ -1,0 +1,1 @@
+M07: names 131, full blocks 15, log growth/yr 0.0448 vs hold stock 0.1854 (excess -0.1406, block t -0.42, IR -0.37); vs T05 0.4119 (t 0.90); mean exposure 0.232; fund held 0.000 of sessions; kill rule: passes (QLIKE below EWMA)

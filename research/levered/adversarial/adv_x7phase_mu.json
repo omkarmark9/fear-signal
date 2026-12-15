@@ -1,0 +1,171 @@
+{
+ "per_name": [
+  {
+   "shift": 0,
+   "MU": [
+    0.7916,
+    1.87
+   ],
+   "NVDA": [
+    0.3428,
+    1.65
+   ],
+   "TSM": [
+    0.424,
+    1.84
+   ]
+  },
+  {
+   "shift": -10,
+   "MU": [
+    0.4468,
+    0.87
+   ],
+   "NVDA": [
+    0.3394,
+    1.64
+   ],
+   "TSM": [
+    0.4857,
+    2.09
+   ]
+  },
+  {
+   "shift": -5,
+   "MU": [
+    0.5454,
+    1.53
+   ],
+   "NVDA": [
+    0.0026,
+    0.01
+   ],
+   "TSM": [
+    0.1236,
+    0.48
+   ]
+  },
+  {
+   "shift": -3,
+   "MU": [
+    0.5468,
+    1.47
+   ],
+   "NVDA": [
+    -0.0958,
+    -0.29
+   ],
+   "TSM": [
+    0.0783,
+    0.28
+   ]
+  },
+  {
+   "shift": -1,
+   "MU": [
+    0.8395,
+    2.24
+   ],
+   "NVDA": [
+    0.2404,
+    1.1
+   ],
+   "TSM": [
+    0.308,
+    1.19
+   ]
+  },
+  {
+   "shift": 1,
+   "MU": [
+    0.6278,
+    1.35
+   ],
+   "NVDA": [
+    0.1295,
+    0.5
+   ],
+   "TSM": [
+    0.235,
+    1.16
+   ]
+  },
+  {
+   "shift": 3,
+   "MU": [
+    0.7312,
+    1.68
+   ],
+   "NVDA": [
+    0.0537,
+    0.2
+   ],
+   "TSM": [
+    0.2413,
+    1.21
+   ]
+  },
+  {
+   "shift": 5,
+   "MU": [
+    0.7144,
+    1.62
+   ],
+   "NVDA": [
+    0.002,
+    0.01
+   ],
+   "TSM": [
+    0.2183,
+    1.07
+   ]
+  },
+  {
+   "shift": 10,
+   "MU": [
+    0.6146,
+    1.34
+   ],
+   "NVDA": [
+    0.0719,
+    0.27
+   ],
+   "TSM": [
+    0.1763,
+    0.8
+   ]
+  }
+ ],
+ "fund_bar_check": {
+  "breaker_exits_total": 299,
+  "with_actual_fund_leg": 58,
+  "fill_not_reached_by_actual_bars": 2,
+  "median_fund_low_minus_2x_stock_low": 0.0002500000000000002,
+  "examples_not_reached": [
+   {
+    "date": "2025-03-12",
+    "ticker": "AAPL",
+    "fund": "AAPX",
+    "e": 2.0,
+    "fill_ret": -0.051,
+    "stock_implied_low": -0.0537,
+    "actual_bars_low": -0.0504,
+    "fund_low_reached_fill": false,
+    "fund_low_ret": -0.0504,
+    "two_x_stock_low_ret": -0.0537
+   },
+   {
+    "date": "2025-03-31",
+    "ticker": "BABA",
+    "fund": "BABX",
+    "e": 2.0,
+    "fill_ret": -0.0604,
+    "stock_implied_low": -0.0669,
+    "actual_bars_low": -0.0495,
+    "fund_low_reached_fill": false,
+    "fund_low_ret": -0.0495,
+    "two_x_stock_low_ret": -0.0669
+   }
+  ]
+ }
+}

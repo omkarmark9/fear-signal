@@ -1,0 +1,100 @@
+{
+ "blocks": 26,
+ "annual_log_growth": 0.15457394428888932,
+ "bench_annual_log_growth": 0.2835427873607376,
+ "excess_annual": -0.12896884307184828,
+ "excess_t": -0.7765519266954463,
+ "ir": -0.5275631474507949,
+ "mean_names_per_block": 98.46153846153847,
+ "excess_nw_t": -0.9907397009002901,
+ "sharpe_blocks": {
+  "sr": 0.9786229043844081,
+  "se": 0.6927884401930441,
+  "n": 26,
+  "sr_period": 0.2825040986407357
+ },
+ "max_drawdown_median_run": -0.23924044403951505,
+ "max_drawdown_worst_run": -0.7021184481233624,
+ "max_drawdown_pooled": -0.12358471809964211,
+ "name_years": 213.33333333333334,
+ "turnover_per_year": 8.371296012950234,
+ "cost_drag_per_year": 0.005346163599998908,
+ "share_sessions_fund_synthetic": 0.13201264880952382,
+ "excess_annual_calm": 0.047406471871198085,
+ "blocks_calm": 20,
+ "excess_annual_volatile": -0.7168865595486694,
+ "blocks_volatile": 6,
+ "excess_vs_fund_annual": 0.11240046589592462,
+ "excess_vs_fund_t": 0.27095672909054125,
+ "variant_id": "T03",
+ "pool": "T",
+ "first_session": "2023-04-05",
+ "names_with_runs": 131,
+ "universe_names_with_price": 156,
+ "mean_exposure_held": 0.5235219133243395,
+ "share_sessions_exposure_above_1": 0.15296597953005622,
+ "share_sessions_cash_only": 0.08735764739801066,
+ "named_pairs": {
+  "ALAB": {
+   "blocks": 2,
+   "excess_annual": -3.227257223550309,
+   "ir": -35.71874419135814,
+   "t": -14.582116253638002,
+   "S_annual": 0.02166104570470241,
+   "B_annual": 3.2489182692550114,
+   "fund": null
+  },
+  "CRDO": {
+   "blocks": 12,
+   "excess_annual": -0.14519851142867168,
+   "ir": -0.23803114227086256,
+   "t": -0.23803114227086256,
+   "S_annual": 0.6373915839483271,
+   "B_annual": 0.7825900953769989,
+   "fund": null
+  },
+  "MU": {
+   "blocks": 26,
+   "excess_annual": -0.2732891571402434,
+   "ir": -0.7481994028109061,
+   "t": -1.1013197009925377,
+   "S_annual": 0.037450958490600185,
+   "B_annual": 0.31074011563084347,
+   "fund": "MUU"
+  },
+  "NVDA": {
+   "blocks": 26,
+   "excess_annual": 0.005743648950639113,
+   "ir": 0.014943299303947801,
+   "t": 0.021995941001071724,
+   "S_annual": 0.7663255861206868,
+   "B_annual": 0.7605819371700477,
+   "fund": "NVDL"
+  },
+  "TSM": {
+   "blocks": 26,
+   "excess_annual": -0.14769850682719135,
+   "ir": -0.5592622836772936,
+   "t": -0.8232117918323774,
+   "S_annual": 0.24026513163202484,
+   "B_annual": 0.3879636384592162,
+   "fund": "TSMX"
+  }
+ },
+ "config_params": {
+  "m_hat": "thorp_shrunk_trailing_252",
+  "phi": 0.5,
+  "K2": 0.118,
+  "budget_b": 1.0,
+  "e_max": 2.0,
+  "holdings": "frontier",
+  "rule": "engine.kelly_frontier(m_hat, v_hat, phi=0.5, K2=0.118, b=1, e_max=2); engine.holdings(e, 'frontier')",
+  "v_hat": "HAR",
+  "definition": "every 5th session counted from the pool's opening close (the close before the pool's first block); the opening close of every run is always traded",
+  "decision": "weekly",
+  "band": 0.1
+ },
+ "vix_source": "research/edge/scoreedge.vix_closes(refresh=False)",
+ "window": "DEV",
+ "one_sided_p_block_t": 0.7776456156287125
+}
