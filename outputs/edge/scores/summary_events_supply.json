@@ -1,4 +1,58 @@
 {
- "as_of": "2026-12-11",
- "n_scored": 0
+ "as_of": "2026-12-14",
+ "n_scored": 63,
+ "events:binary": {
+  "n_rows": 39,
+  "n_outcomes": 12,
+  "event_rate": 1.0,
+  "logscore_model": -0.3905991566447875,
+  "brier_model": 0.12332641118276924,
+  "with_market": 27,
+  "model_minus_market_logscore": {
+   "n_rows": 27,
+   "n_clusters": 1,
+   "mean": 0.6026905612461733,
+   "a6_rule_informational": false
+  },
+  "model_minus_market_brier": {
+   "n_rows": 27,
+   "n_clusters": 1,
+   "mean": 0.22031419124414814,
+   "a6_rule_informational": false
+  }
+ },
+ "supply:binary": {
+  "n_rows": 4,
+  "n_outcomes": 1,
+  "event_rate": 1.0,
+  "logscore_model": -0.24561285603621005,
+  "brier_model": 0.047425950625000025,
+  "with_market": 0,
+  "model_minus_market_logscore": {
+   "n_rows": 0,
+   "n_clusters": 0
+  },
+  "model_minus_market_brier": {
+   "n_rows": 0,
+   "n_clusters": 0
+  }
+ },
+ "supply:quantile": {
+  "n_rows": 20,
+  "n_outcomes": 1,
+  "pinball_model": 2.6835520000000006,
+  "with_market": 0,
+  "model_minus_market_pinball": {
+   "n_rows": 0,
+   "n_clusters": 0
+  }
+ },
+ "supply:coverage": {
+  "in90_model": 1.0,
+  "in50_model": 1.0,
+  "in90_market": null,
+  "in50_market": null,
+  "n_forecasts": 4,
+  "n_with_market": 0
+ }
 }
