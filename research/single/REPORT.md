@@ -150,12 +150,13 @@ best cell on four years and testing on the fifth gives held-out means of -0.4% (
 - **Out of sample on 76 earlier IPO forecasts (32 clusters):** 45-session CRPS 0.1759 vs a constant-vol
   benchmark 0.1768 and an empirical benchmark 0.1755 (no better); mean PIT 0.44 (too optimistic); 90% bands
   cover 86%. For a +20% target and a -15% stop over 45 sessions, the stop came first 51% of the time against
-  42% predicted, and the target 36% against 38%.
+  42% predicted (the two benchmarks predicted 42-45%), and the target 36% against 38%.
 - **Market odds:** SVI smiles fitted to the Dec 14 close chain give Breeden-Litzenberger probabilities; path
   quantities come from martingale paths tilted to reprice the chain. ANT at $123.21: P(close >= $123.21 on Jan
   29) is 0.405 for the model and 0.489 for the market; P(+20%) 0.178 vs 0.214; P(-15%) 0.359 vs 0.283. The model
-  is more bearish than the market at every horizon, and the out-of-sample test says it should not be trusted
-  to be.
+  is more bearish than the market at every horizon. The checker splits the gap at Jan 29 and Mar 19 into about
+  50-60% event overlays (lock-up and index priors that were never tested out of sample), about 40% the market's
+  heavier left tail and about 10% higher volatility; the out-of-sample test says none of it should be trusted.
 - **Exits to Jan 29, stock +20%/-15%:** target first 0.384 (model) vs 0.387 (market); stopped 0.484 vs 0.437;
   expected return -0.93% vs the fair +0.11%. The market and the model agree on the target odds; the model's
   extra stop-outs come from its bearish drift.

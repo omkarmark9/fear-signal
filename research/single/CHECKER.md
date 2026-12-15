@@ -89,4 +89,25 @@ listing of ANT's size.
 
 ### K3: the price model's calibration
 
-Pending at the time of writing; see the end of this file.
+17 checks: 14 match, 3 differ.
+
+- **Reproduced exactly:** all 207 numbers of the out-of-sample file (coverage, PIT, Brier, calm and volatile), the
+  barrier frequencies, ANT's volatility state (Yang-Zhang 1.031 over Dec 1-14, state ratio 1.83) and the 66 event
+  overlays (total log shift -0.046 by Mar 19), which the simulated paths carry within Monte Carlo error.
+- **No skill, calm or volatile:** against the two lognormal benchmarks the model's CRPS wins only at 4 sessions in
+  calm markets (t -2.16, Holm 0.57) and ties elsewhere; barrier Brier differences are within noise. All three
+  forecasters under-predicted stop-outs by 7-10 points (model -9.8, SE 5.1), so part of the miss is the 2022-26
+  IPO sample itself.
+- **Why the model is more bearish than the market:** at Jan 29 and Mar 19, in medians and in P(close >= today),
+  about 50-60% of the gap is the event overlays (lock-up and index priors), about 40% is shape (the market's
+  heavier left tail against the model's thinner one) and about 10% is higher central volatility. The overlays
+  were never part of the out-of-sample test, and the lock-up dose fit behind them is weak (13 events, slope of
+  the wrong sign; the largest unlock is clipped to zero effect). The gaps are unvalidated priors, not an edge.
+- **Differences:** the VIX input was hard-coded at 24.0 against the Dec 14 close of 24.50 (median vol +0.0003);
+  the production volatility regression takes its inputs one session later than the out-of-sample script (not
+  refitted; expected small); and trigger row 077 used the wrong earnings session (a blocker, already resolved:
+  row 099 equals the checker's 0.680 exactly).
+- **Method limits:** leave-one-year-out is not a real-time test (other-year IPOs in the fit trade during the
+  held-out windows); the recipe was chosen with the whole panel and ANT in view; 76 IPOs in 35 month clusters give
+  low power; and the choice of volatility estimator matters (Yang-Zhang is 46% above close-to-close over the same
+  10 sessions, which moves the Dec 18 and Dec 31 forecasts most).
