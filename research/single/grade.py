@@ -6,6 +6,8 @@ research/single/PREREG.md and outputs/single/forecast_meta_2026-12-14.json):
 
   terminal     ANT's close on the date vs the level; ties count as the event.
   window       ANT's total return from close a to close b is above zero (a = the as-of close for the first window).
+               A window whose event says "void if ANT's first earnings reaction session is not <date>" is void when
+               EARNINGS_REACTION (updated once the date is announced) does not hold that date.
   vol          close-to-close realized vol, root mean square of log returns x sqrt(252), from the as-of close
                through the end date, vs the stated ATM implied vol.
   exit         entry at the as-of close; the target fills at the limit, or at the open when the open gaps through
@@ -73,6 +75,7 @@ GRADE_COLS = ["forecast_id", "graded_at_utc", "family", "underlying", "resolved_
               "pit_bucket", "bars_source", "earnings_sessions_used", "notes", "superseded_by"]
 SNAP_COLS = ["date", "underlying", "quantity", "value", "market_prob", "recorded_at_utc", "bars_source", "note"]
 SUPERSEDES_RE = re.compile(r"supersedes (ANT-\d{8}-[a-z]+-\d{3})")
+VOID_EARN_RE = re.compile(r"void if ANT's first earnings reaction session is not (\d{4}-\d{2}-\d{2})")
 
 
 # ------------------------------------------------------------------ bars
@@ -198,6 +201,9 @@ def resolve_window(row, ant):
     a, b = pd.Timestamp(row["window_start"]), pd.Timestamp(row["window_end"])
     if b not in ant.index:
         return False, None, None, None, ""
+    m = VOID_EARN_RE.search(str(row["event"]))
+    if m and m.group(1) not in EARNINGS_REACTION:
+        return True, "void", None, b, f"void: the earnings reaction session is {';'.join(sorted(EARNINGS_REACTION))}, not {m.group(1)}"
     ca = s0_of(row) if a == asof_date(row) else ant.loc[a, "close"] if a in ant.index else None
     if ca is None:
         return False, None, None, None, "start close missing"

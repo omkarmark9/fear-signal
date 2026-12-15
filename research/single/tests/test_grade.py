@@ -227,3 +227,15 @@ def test_real_log_parses_every_row():
         assert o.family == n.family
         if o.family in ("terminal", "exit"):
             assert o.event == n.event and o.model_prob == n.model_prob and o.model_value == n.model_value
+
+
+def test_window_void_when_the_reaction_session_moves(monkeypatch):
+    c = [101, 102, 103, 104, 105]
+    b = pd.concat([bars(c), qqq_flat(5)])
+    ev = "ANT's total return ... is above zero (run-up; void if ANT's first earnings reaction session is not 2027-02-25)"
+    rows = [frow("w", "window", ev, "2026-12-15", "2026-12-21", model_prob=0.57, market_prob=0.49)]
+    g = run(rows, b)
+    assert g["w"]["outcome"] == "1"                         # the assumed date holds: graded
+    monkeypatch.setattr(G, "EARNINGS_REACTION", {"2027-02-26"})
+    g2 = run(rows, b)
+    assert g2["w"]["outcome"] == "void" and g2["w"]["brier_model"] == ""
