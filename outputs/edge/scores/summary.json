@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-14",
- "n_run_files": 5,
+ "n_run_files": 6,
  "n_resolved": 467,
  "react_inside_window": {
   "rule": "an exit forecast whose window (origin, exit_day] holds the reaction session of a report the confirmed calendar records (Robinhood snapshots, verified or reported; never prices); scored as logged, shown with and without in the promotion tracker",
@@ -614,7 +614,9 @@
   "2026-12-14_am:exit": 108,
   "2026-12-14_am:pressure": 26,
   "2026-12-14_pm:exit": 113,
-  "2026-12-14_pm:pressure": 27
+  "2026-12-14_pm:pressure": 27,
+  "2026-12-15_pm:exit": 116,
+  "2026-12-15_pm:pressure": 34
  },
  "promotion": {
   "episodes": [],
@@ -719,6 +721,17 @@
     "n_rate_ladder_rows": 21,
     "mean_gap_all": 0.026507807407407404,
     "mean_gap_clean": 0.026507807407407404
+   },
+   "2026-12-15_pm": {
+    "n_with_market": 34,
+    "n_clean": 34,
+    "n_blank_by_reason": {},
+    "n_duplicate_venue_dropped": 0,
+    "n_unchecked_no_book": 0,
+    "n_liquidity_unknown": 0,
+    "n_rate_ladder_rows": 22,
+    "mean_gap_all": 0.012620352941176477,
+    "mean_gap_clean": 0.012620352941176473
    }
   },
   "all": {
@@ -780,12 +793,12 @@
  "call_rows_informational": {
   "module": "research.edge.callres",
   "scored_for_promotion": false,
-  "n_call_rows": 90,
+  "n_call_rows": 108,
   "archive_dir": "/home/user/fear-signal/data/raw/edge/chains",
   "asof": "2026-12-14",
-  "n_forecasts": 10,
+  "n_forecasts": 12,
   "by_status": {
-   "pending": 6,
+   "pending": 8,
    "void_pre_A10": 4
   },
   "n_resolved_rows": 0,
