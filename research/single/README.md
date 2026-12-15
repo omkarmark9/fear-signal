@@ -4,7 +4,8 @@ Research only. Nothing in this folder places, routes, changes or cancels an orde
 human-readable drafts marked DRAFT - NOT SENT; a person decides and places any order.
 
 The study looks for an edge in one stock (first case: ANT, with its 2x long fund ANUU and 2x inverse fund
-ANDD), using 2022-26 analog panels: US IPOs over $1B and every stock with a single-stock 2x fund. The plan,
+ANDD), using 2022-26 analog panels: US IPOs raising $1B or more ($0.5-1B as a robustness panel), Nasdaq-100 and
+S&P 500 additions and deletions, US single-stock 2x fund pairs and the project's 134-name AI universe. The plan,
 hypotheses, windows and labels were written before the results: `PREREG.md` (amendments are appended, never
 edited).
 
@@ -13,8 +14,8 @@ edited).
 | File | What it holds |
 |---|---|
 | `REPORT.md` | The study's results and bottom line |
-| `PREREG.md` | The plan, written before the results; amendments are appended (Amendment 7 records errata and post-results changes) |
-| `CALENDAR.md` | ANT's dated events through 2027 with sources, the players at each, and the study's trade or no-trade call |
+| `PREREG.md` | The plan, written before the results; amendments are appended (Amendments 7 and 8 record errata and post-results changes) |
+| `CALENDAR.md` | ANT's dated events through 2027 with sources, the players at the key dates through March 2027, and the study's trade or no-trade call |
 | `FAILURES.md` | Every idea that did not become a rule, with its numbers |
 | `CHECKER.md` | The independent checker's re-derivation and refutation pass |
 | `analysis/` | The scripts that produced the numbers (see its README) |

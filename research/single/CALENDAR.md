@@ -1,18 +1,20 @@
-# ANT calendar through March 2027: players and trade or no trade
+# ANT calendar through 2027 (players mapped through March 2027): trade or no trade
 
 Written 2026-12-15 before the open. Research only: every row says what the study found, not an order. Facts
 come from the filings and notices linked in each row; rows marked `derived` follow from the NYSE calendar or
 from a lock-up formula, and rows marked `scenario` depend on a date the company has not announced. The study's
 base case for every scheduled date is **no trade** (see `REPORT.md`, bottom line).
 
-Three of the forecasts in `outputs/single/forecasts.csv` bear on trades; `grade.py` grades them after each close. They are
-paper only:
+Three current forecasts in `outputs/single/forecasts.csv` bear on trades: rows 102-104 below. The log also holds
+earlier versions of rows 103 and 104 and event-window, terminal-odds, exit, trigger and volatility rows; `grade.py`
+grades each row once its outcome is final, and a scheduled task outside this repository runs it at 5:23 pm ET each
+weekday. They are paper only:
 
-- **Rows 103 and 104 (any session Dec 15 to Mar 19):** if ANT falls 10% or more on a non-earnings session
-  while QQQ is above -2%, the chance it closes higher 5 sessions later. ANT has never had such a drop, so the
-  rows use first drops only (none in the same name in the previous 65 sessions): 0.48 (mean -0.5%), and 0.42
-  (mean -5.0%) for young listings like ANT. They supersede rows 100 and 101 (all drops: 0.52 and 0.46), which
-  are still graded. The market's number is taken at the trigger close.
+- **Rows 103 and 104 (the first qualifying session from Dec 15 to Mar 19):** if ANT falls 10% or more on a
+  non-earnings session while QQQ is above -2%, the chance it closes higher 5 sessions later. ANT has never had such
+  a drop, so the rows use first drops only (none in the same name in the previous 65 sessions): 0.48 (mean -0.5%),
+  and 0.42 (mean -5.0%) for young listings like ANT. They supersede rows 100 and 101 (all drops: 0.52 and 0.46),
+  which are still graded. The market's number is taken at the trigger close.
 - **Row 102 (Feb 17 to Feb 24 close):** the first-report run-up, model 0.58 against the market's 0.49; void if
   the reaction session is not Feb 25.
 
@@ -50,10 +52,10 @@ said Feb 23 and Feb 24.
 | 2027-02-15 | closed | Market holiday (Presidents' Day) |  | derived |  |  |
 | 2027-02-16 |  | Rule 701 90-day mark (Rule 701 resales permitted, subject to lock-ups) |  | derived | [link](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm) |  |
 | 2027-02-19 | 16:00 | Monthly ANT options expiration |  | derived | Robinhood option chain | no trade (no tested effect) |
-| 2027-02-23 | TBD (after close assumed) | FY2026 earnings release: brief's tentative window Feb 23-25; no date announced |  | unverified |  | Study assumes after the close Feb 24, reaction Feb 25. No trade; paper forecast row 102 (run-up Feb 17-24) |
+| 2027-02-24 | after close (assumed) | FY2026 earnings release: study's assumption (brief's tentative window Feb 23-25; no date announced) |  | unverified |  | Study assumes after the close Feb 24, reaction Feb 25. No trade; paper forecast row 102 (run-up Feb 17-24) |
 | 2027-02-25 | 06:00 | Scenario: FY26 +2 full trading days lock-up release if FY26 results are released after the close 2027-02-23 | up to 1.7B (1.5B A + 269M N) | scenario | [link](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm) | No trade (date not set; lock-up drift failed) |
 | 2027-02-26 | 06:00 | Scenario: FY26 +2 full trading days lock-up release if FY26 results are released after the close 2027-02-24 | up to 1.7B (1.5B A + 269M N) | scenario | [link](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm) | No trade (date not set; lock-up drift failed) |
-| 2027-02-26 | 16:00 | Nasdaq-100 March rebalance reference date (float/TSO update basis); MSCI Feb review implemented at close (effective Mar 1) | possible ANT NDX share increase if released shares count as float | derived | [link](https://indexes.nasdaqomx.com/docs/methodology_NDX.pdf) | No trade (date not set; lock-up drift failed) |
+| 2027-02-26 | 16:00 | Nasdaq-100 March rebalance reference date (float/TSO update basis); MSCI Feb review implemented at close (effective Mar 1) | possible ANT NDX share increase if released shares count as float | derived | [link](https://indexes.nasdaqomx.com/docs/methodology_NDX.pdf) | no trade (no tested effect) |
 | 2027-03-01 | 06:00 | Scenario: FY26 +2 full trading days lock-up release if FY26 results are released after the close 2027-02-25 | up to 1.7B (1.5B A + 269M N) | scenario | [link](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm) | No trade (date not set; lock-up drift failed) |
 | 2027-03-09 | 06:00 | Scenario (FY26 results released after the close Feb 24): FY26 +13 calendar-day release | up to 480M (275M A + 204M N) | scenario | [link](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm) | no trade (lock-up drift failed) |
 | 2027-03-12 | after close | Nasdaq-100 March rebalance announcement |  | derived | [link](https://indexes.nasdaqomx.com/docs/methodology_NDX.pdf) |  |
@@ -74,9 +76,9 @@ Tags: *measured* = computed from data or taken from a filing or index notice; *a
 
 ### 2026-12-15: Unlock 1: 303M shares become sellable at 6:00 AM
 
-- **Newly unlocked holders (180-day group, >0.5% holders)** (discretionary; measured): wants sell some above cost; most bought far below $83. Flow: up to 303M shares = 1.93 days of 2-week average volume.
+- **Newly unlocked holders (180-day group, >0.5% holders)** (discretionary; measured): wants sell some above cost; most bought far below $83 (all existing holders together paid $11.49 a share on average, per the 424B4 dilution table). Flow: up to 303M shares = 1.93 days of 2-week average volume.
 - **Short sellers** (discretionary; assumed): wants cover into the new supply after shorting ahead of it; borrow is cheap (about 0.3-0.7% a year, ~15% of lendable shares on loan). Flow: unknown size.
-- **Index funds (Nasdaq-100, FTSE)** (forced; measured): wants nothing until the Dec 18 close, then they must buy at any price. Flow: absorb 49M-103M shares on Dec 18.
+- **Index funds (Nasdaq-100, FTSE)** (forced; measured): wants nothing until the Dec 18 close, then they must buy at any price. Flow: Nasdaq-100 trackers absorb 49M-103M shares on Dec 18 (published estimates); no estimate was found for the FTSE add.
 - Evidence: Past lock-up expiries, 2022-26: no drop before the unlock ([-5,+1] +0.6%, t 0.3); After the unlock ([2,10]): -4.2%, t -1.7, 24 episodes - weak, not significant.
 - **No trade: no tested edge on unlock days.**
 

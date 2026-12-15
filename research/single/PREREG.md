@@ -433,3 +433,21 @@ to the forecast log after the results were known. No tier-1 test, window or labe
    trading. Their inputs are the 16:00 close and the evening option snapshot; no after-hours price was used. The
    P-model's volatility regression used a VIX of 24.0 where the data say 24.50, which changes median volatility
    by +0.00026; no row was changed.
+7. **Errata found by the document trace.** Nothing here changes a test, a label or a forecast row.
+   - Amendment 7, item 1, "The Bonferroni bars (2.84 for 11 tests, 3.14 for 30, 3.94 for 601) were right":
+     section 0 gave only the bars for 30 and 601 tests. The 2.84 bar for the 11 tier-1 tests first appears in
+     Amendment 7; its value is right (2.8376 in `results/tier1/holm.json`).
+   - Amendment 7, item 3, "84.9% on the IPO panel's reports (45 of 53). It had been written only to a log file":
+     the 84.9% is the checker's own count (`CHECKER.md`, part 1). The log-file sentence applies to the study's
+     90.8% alone (`logs/tier1_moves.log`: 0.9084 on 2,566 reports). Those 2,566 are every report with known
+     timing for the names in the loaded price files, not only reports on 10%+ move days (`analysis/common.py`,
+     `earnings_reaction_sessions`).
+   - Amendment 7, item 6, "beside the registered one (row 100)": row 100 is not a registered rule. It uses the
+     registered Amendment 6 liquidity filter, but its pairing with the QQQ filter was chosen after the tier-2
+     grid was seen (item 4 above), and its notes label it *promising* (tier 2) (`outputs/single/forecasts.csv`).
+   - Amendment 7, item 7, "rows 100-101 replace conditional row 079": only row 100 replaces row 079. Row 101
+     adds a young-listing forecast of the same event (Amendment 7, item 6) and names no row it supersedes
+     (`outputs/single/forecasts.csv`).
+   - Item 4 above, "0.224 for the grid's best liquid cell": 0.224 is the deflated Sharpe ratio of the grid's
+     best cell overall (non-earnings down moves, no filter, days 1-5, long), not of a liquid cell
+     (`results/tier2/moves_tier2.json`, `dsr_best`).
