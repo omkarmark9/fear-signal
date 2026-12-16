@@ -1,0 +1,148 @@
+{
+ "run": "2026-12-16_pm",
+ "origin": "2026-12-16",
+ "started_ny": "2026-12-16 14:54:02",
+ "deadline_ny": "15:50",
+ "parts_requested": [
+  "live",
+  "pressure",
+  "supply",
+  "events"
+ ],
+ "parts": {
+  "live": {
+   "rc": 0,
+   "seconds": 1234.3,
+   "log": "data/raw/edge/runlogs/2026-12-16_pm_live.log",
+   "file": "2026-12-16_pm.exits.csv",
+   "sha256": "baff6dfe7a9d7d406ab3fd924e80c229f031106f827ec2889da3ca20fef49d8c",
+   "included": true,
+   "chains_source": "yahoo_live",
+   "rows": 1631
+  },
+  "pressure": {
+   "rc": 0,
+   "seconds": 324.1,
+   "log": "data/raw/edge/runlogs/2026-12-16_pm_pressure.log",
+   "file": "2026-12-16_pm.pressure.csv",
+   "sha256": "b899f7f691c90464608ad68734a8b597e505cc8b0bb7d5f9d49f459d2573d652",
+   "included": true,
+   "chains_source": "yahoo_live (SPY market column not priced: spy_q_error:RuntimeError:RuntimeError: Rate-limited: empty expiry list)",
+   "rows": 88
+  },
+  "supply": {
+   "rc": 0,
+   "seconds": 78.0,
+   "log": "data/raw/edge/runlogs/2026-12-16_pm_supply.log",
+   "file": "2026-12-16_pm.supply.csv",
+   "sha256": "f63c31bb4f2e45e36d71008e5823ced827ecceecb9de04bfb2aba8a3aa007007",
+   "included": true,
+   "chains_source": "none",
+   "rows": 434,
+   "section_errors": {},
+   "validation_code_matches": true
+  },
+  "events": {
+   "rc": 0,
+   "seconds": 82.0,
+   "log": "data/raw/edge/runlogs/2026-12-16_pm_events.log",
+   "file": "2026-12-16_pm.events.csv",
+   "sha256": "8c0ee09ab6c9ee8b3184b5bdbaed317181f65ef14f5878095ef5f25b6388bae9",
+   "included": true,
+   "chains_source": "archive:2026-12-16_pm (the live part's chains), else yahoo_live",
+   "rows": 2192
+  }
+ },
+ "chains_source": "yahoo_live",
+ "supply_origin": "2026-12-16",
+ "n_rows": 4345,
+ "rows_by_section": {
+  "events.move": 1680,
+  "exit": 1350,
+  "events.beat": 358,
+  "drop": 263,
+  "supply_gpu": 184,
+  "events.list": 121,
+  "pressure": 88,
+  "supply_mem": 81,
+  "supply_odm": 78,
+  "supply_capex": 47,
+  "supply_korea": 28,
+  "events.mu": 23,
+  "call": 18,
+  "supply_tsmc": 16,
+  "events.tgtx": 8,
+  "events.reg": 2
+ },
+ "csv_sha256": "4f99eb53329f1f0faadc1ec88edaafb2648cab8cfc0656a7105973b3b8a2b4fb",
+ "market_coverage": {
+  "exits_target": "114/135",
+  "events_straddle": "45/120",
+  "supply_rows_with_market": "123/434"
+ },
+ "market_coverage_detail": {
+  "supply_contract_rows_with_market": "123/125",
+  "pressure_contract_rows_with_market": "33/49",
+  "pressure_spy_c9_with_market": "0/6",
+  "exits_without_market_by_cause": {
+   "no_pre_event_expiry": 1,
+   "pre_event_quotes_unusable": 6,
+   "q_suppressed:few_quotes": 5,
+   "q_suppressed:iv_rmse": 4,
+   "q_suppressed:smile_fit": 5
+  }
+ },
+ "model_versions": {
+  "events": [
+   "events-1.6|move=mix(k0=60,z=r/sdi252^g1(sdi63/sdi252)^g2,idio=SPY+SMH)+boot(gjr,comp)|other=C1(z=r/sd252^g1(sd63/sd252)^g2)|Q=SVI(lee1.9,bfly-pen,in-quotes,live-2sided,close-basis)|beat=BB-EB(rh-centred)|mu=t(lnG/C)+gm-reg+2part,realtime-widened|tgtx=2part"
+  ],
+  "live": [
+   "edge-live-1.4|exit:P=B1(trail63,capm)|drop:P=K1(gjr,fit2026-11-27)|Q=rnfhs(gjr,kappa+lev,split,cv,gate)"
+  ],
+  "pressure": [
+   "pressure-1.3|rates,oas=rw63fhs|vixratio=ar1garch_fhs(other=kernel)|spy:P=K1(other=B1),Q=rnfhs|spy_ladder:P=B1_bridge(other=K1_lows)|ust2y_touch_ge:other=rw63_pathboot(R2)|credit=judgment+copula|market=A6(mid,spread<=0.10,pm_liq>=500,no_last,no_interp,one_venue)"
+  ],
+  "supply": [
+   "edge-supply-1.2+6e4d076fbd"
+  ]
+ },
+ "regime": {
+  "origin": "2026-12-16",
+  "rule": "VIX close >= 1.25 x the mean of the prior 50 session closes; first day of an episode when the previous selloff day is more than 5 sessions earlier (PREREG_P.md section 10)",
+  "vix_source": {
+   "primary": "cboe_VIX (pressdata.cboe)",
+   "fill": "fred_VIXCLS (pressdata.fred)",
+   "cutoff": "2026-12-15",
+   "cboe_VIX": {
+    "last": "2026-12-15"
+   },
+   "fred_VIXCLS": {
+    "last": "2026-12-14"
+   },
+   "non_session_dates_dropped": 29,
+   "fred_filled": {
+    "n": 1,
+    "last": [
+     "1999-12-31"
+    ]
+   },
+   "used_through": "2026-12-15",
+   "n_sessions": 9310,
+   "stale": false
+  },
+  "previous_selloff_day": "2026-12-10",
+  "status": "origin_vix_missing",
+  "last_vix_date": "2026-12-15",
+  "vix_prior50_mean": 20.772800000000004,
+  "selloff_if_close_at_or_above": 25.966000000000005,
+  "episode_first_day_if_selloff": false,
+  "sessions_since_previous_selloff": 4
+ },
+ "warnings": [
+  "spy_q_error"
+ ],
+ "warnings_detail": {
+  "spy_q_error": "spy_q_error:RuntimeError:RuntimeError: Rate-limited: empty expiry list"
+ },
+ "finished_ny": "2026-12-16 15:16:03"
+}
