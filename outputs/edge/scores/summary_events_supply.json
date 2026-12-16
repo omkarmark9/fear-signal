@@ -24,7 +24,7 @@
  "events:mean": {
   "n_rows": 2,
   "n_outcomes": 1,
-  "sqerr_model": 0.00014665635271135817,
+  "sqerr_model": 0.00015664686143433354,
   "with_market": 0,
   "model_minus_market_sqerr": {
    "n_rows": 0,
@@ -34,14 +34,14 @@
   "model_minus_other_sqerr": {
    "n_rows": 2,
    "n_clusters": 1,
-   "mean": 0.0001069867160684471,
+   "mean": 0.0001100829330261458,
    "a6_rule_informational": false
   }
  },
  "events:quantile": {
   "n_rows": 5,
   "n_outcomes": 1,
-  "pinball_model": 0.022702298441451167,
+  "pinball_model": 0.022661729560978176,
   "with_market": 0,
   "model_minus_market_pinball": {
    "n_rows": 0,
