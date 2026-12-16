@@ -1,0 +1,12 @@
+REHEARSAL (DEV only) - not a HOLDOUT result; numbers exercise the code.
+M03-X7dd25-K1 REHEARSAL on DEV: exercises the code; these are NOT HOLDOUT results. Read: {"window": "DEV", "end": "2025-06-30"}
+Blocks: 15 full (10 calm / 5 volatile) + 14-session partial; names with runs 131; opening close 2024-03-06; calendar as planned: True.
+VIX (regime: close < 20 at the close before each block): research/edge/scoreedge.vix_closes(refresh=False); used through 2025-06-30 (stale: False); blocks whose VIX was carried forward from an earlier date: [].
+Benchmarks (log growth / yr): hold stock +18.5%, hold +2x fund -25.1% (fund-stock t -1.07), cash +0.0%; consistency with the file on record: True
+M03-X7dd25-K1: log growth +31.0% / yr vs hold stock +18.5%: excess +12.5% (block t 1.03, df 14, one-sided p 0.160, NW t 1.11, IR 0.92); calm +15.9% / volatile +5.6%; vs hold fund +56.1%; Sharpe 1.00 (Lo SE 0.91); max DD median/worst run -0.329/-0.763; turnover 11.45/yr, cost drag 0.0081/yr; synthetic fund sessions 0.292 of all, 0.706 of fund-held
+M03 base: log growth +17.8% / yr vs hold stock +18.5%: excess -0.8% (block t -0.07, df 14, one-sided p 0.526, NW t -0.08, IR -0.06); calm +10.9% / volatile -24.1%; vs hold fund +42.9%; Sharpe 0.60 (Lo SE 0.90); max DD median/worst run -0.418/-0.825; turnover 8.66/yr, cost drag 0.0061/yr; synthetic fund sessions 0.323 of all, 0.713 of fund-held
+Exit (X7 - base): +13.2% / yr, t 1.09, one-sided p 0.148
+Holm family of 4: M03-X7dd25-K1:main p 0.1597 Holm 0.5903 BH 0.2542 292xp 1.000 -> promising; M03-X7dd25-K1:exit p 0.1476 Holm 0.5903 BH 0.2542 292xp 1.000 -> promising; T10-mix-X2_a10b10-K1:main p 0.1907 Holm 0.5903 BH 0.2542 292xp 1.000 -> promising; T10-mix-X2_a10b10-K1:exit p 0.5015 Holm 0.5903 BH 0.5015 292xp 1.000 -> failed
+Sensitivities: cadence_K2: +8.2% (t 0.76), exit +8.9%; cadence_K3: +10.2% (t 0.92), exit +11.0%; next_close: -0.6% (t -0.04), exit -0.2%; synthetic_cost_12.2_-8.1: +12.4% (t 1.03), exit +13.2%; point_in_time_fund_universe: +9.6% (t 1.38, 15 blocks, 21.0 names/block), exit +13.7%; actual_fund_only: +10.6% (t 1.46, 15 blocks, 20.7 names/block), exit +13.6%; cadence_KM: not defined for X7
+One stock (pick MU, confirmed: True): MU +57.4% (t 1.63, 15 blocks; synthetic 0.513 of fund-held sessions); NVDA -12.9% (t -0.45, 15 blocks; synthetic 0.000 of fund-held sessions); TSM -10.9% (t -0.34, 15 blocks; synthetic 0.234 of fund-held sessions)
+Return forecast pooled OOS R^2 vs zero (report only): 0.00016 (90% [-0.07216379764255453, 0.06848919241138983], n 44255); refits 16 + 16

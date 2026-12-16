@@ -1,0 +1,61 @@
+{
+ "step": "checkpoint_content",
+ "utc": "2026-12-16T02:08:53.457903+00:00",
+ "results": [
+  {
+   "check": "checkpoint holds exactly the predictions behind the forecasts file (frozen wide + forecasts_frame on the saved walk-forwards = the file, bit for bit); 16 refit files each; every sha256 matches its record; per-refit info = meta",
+   "pass": true,
+   "detail": {
+    "M03-ret": {
+     "rows": 47371,
+     "refit_files": 16,
+     "parquet_sha_ok": true,
+     "refit_sha_ok": true,
+     "refits_concatenate_to_walk_forward": true,
+     "infos_equal_meta_refits_except_secs": true,
+     "spec": {
+      "window": "DEV",
+      "trees": 20,
+      "max_refits": null,
+      "read_end": "2025-06-30",
+      "runner": "code/ml_holdout_m03_r1.py",
+      "sklearn": "1.10.0"
+     }
+    },
+    "M03-vol": {
+     "rows": 47371,
+     "refit_files": 16,
+     "parquet_sha_ok": true,
+     "refit_sha_ok": true,
+     "refits_concatenate_to_walk_forward": true,
+     "infos_equal_meta_refits_except_secs": true,
+     "spec": {
+      "window": "DEV",
+      "trees": 20,
+      "max_refits": null,
+      "read_end": "2025-06-30",
+      "runner": "code/ml_holdout_m03_r1.py",
+      "sklearn": "1.10.0"
+     }
+    },
+    "forecasts_file_from_checkpoint": {
+     "ok": true,
+     "rows": 47371,
+     "max_abs": 0.0,
+     "bit_identical_share": 1.0,
+     "bad": [],
+     "why": null,
+     "columns": [
+      "variant_id",
+      "date",
+      "ticker",
+      "horizon",
+      "mu_hat",
+      "var_hat"
+     ]
+    }
+   }
+  }
+ ],
+ "all_pass": true
+}

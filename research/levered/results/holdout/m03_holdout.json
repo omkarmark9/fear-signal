@@ -1,0 +1,3119 @@
+{
+ "mode": "HOLDOUT (one read)",
+ "window": "HOLDOUT",
+ "label": "HOLDOUT 2025-07-01..2026-11-27, one read of the pre-declared finalist",
+ "finalist": "M03-X7dd25-K1",
+ "base": "M03",
+ "read": {
+  "window": "HOLDOUT",
+  "end": "2026-11-27",
+  "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+  "finalists": [
+   "M03-X7dd25-K1",
+   "T10-mix-X2_a10b10-K1"
+  ],
+  "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 500 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb",
+  "utc": "2026-12-16T03:13:10.993016+00:00"
+ },
+ "run": {
+  "runner": "code/ml_holdout_m03_r1.py",
+  "runner_sha256": "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b",
+  "mode": "HOLDOUT (one read)",
+  "argv": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/data",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/panel/letf_pairs.csv",
+   "/home/user/fear-signal",
+   "--window",
+   "HOLDOUT",
+   "--expect-sha256",
+   "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b"
+  ],
+  "out": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/holdout",
+  "started_utc": "2026-12-16T03:13:10.784161+00:00",
+  "OMP_NUM_THREADS": "1",
+  "forests_from": null,
+  "preflight": {
+   "frozen_hashes": {
+    "docs/PREREG.md": {
+     "sha256": "b6666477a62304d73983b44073fed91a0ae1d50786688818259edb77e69322d2",
+     "ok": true
+    },
+    "code/config.json": {
+     "sha256": "137e7a7f95348afcdacb69d75346ba27e4a5fc06715ece35544ee7f605f667f5",
+     "ok": true
+    },
+    "code/engine.py": {
+     "sha256": "ab3a3ade9f42355bb1aa85dd1b8c20aa9dbf7668a91fa2a4d7ab1ca9d1a52571",
+     "ok": true
+    },
+    "docs/FINALISTS.json": {
+     "sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+     "ok": true
+    },
+    "code/ml_common.py": {
+     "sha256": "46545a04029ad06b39a8473e4befb070a8a296c1adaa3c7d24dfc111cb3876da",
+     "ok": true
+    },
+    "code/ml_more.py": {
+     "sha256": "5603e15dc3f15aa101afe4ee1c4669d3bb8316060a687627bb84a817409027ba",
+     "ok": true
+    },
+    "code/ml_x7.py": {
+     "sha256": "a6da4cadc2295af7e5219005d8d8aeb8a123b27e57366767017ceae4007275d0",
+     "ok": true
+    },
+    "code/ml_paths.py": {
+     "sha256": "ceaad1fc0cbaf0b2071205bd6bfb1e40038be4f2a0347355ede251f161f10610",
+     "ok": true
+    }
+   },
+   "data_hashes_ok": {
+    "panel_ndx_letf.parquet": true,
+    "panel_spx.parquet": true,
+    "panel_ipo.parquet": true,
+    "core.parquet": true,
+    "letf_pairs.csv": true
+   },
+   "prior_m03_reads": [],
+   "existing_outputs": [],
+   "runner_sha256": "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b",
+   "forests_from": null,
+   "forests_from_status": null,
+   "host": {
+    "loadavg": [
+     0.68,
+     2.73,
+     2.86
+    ],
+    "cpus": 4,
+    "other_python_processes": []
+   }
+  },
+  "read": {
+   "window": "HOLDOUT",
+   "end": "2026-11-27",
+   "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+   "finalists": [
+    "M03-X7dd25-K1",
+    "T10-mix-X2_a10b10-K1"
+   ],
+   "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 500 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb",
+   "utc": "2026-12-16T03:13:10.993016+00:00"
+  },
+  "stage1_seconds": 3395.6
+ },
+ "calendar": {
+  "first_block": 0,
+  "cal_first": "2022-01-03",
+  "cal_last": "2026-11-27",
+  "open_close": "2025-06-30",
+  "refit_dates": [
+   "2025-06-30",
+   "2025-07-30",
+   "2025-08-28",
+   "2025-09-29",
+   "2025-10-28",
+   "2025-11-26",
+   "2025-12-29",
+   "2026-01-29",
+   "2026-03-02",
+   "2026-03-31",
+   "2026-04-30",
+   "2026-06-01",
+   "2026-07-01",
+   "2026-07-31",
+   "2026-08-31",
+   "2026-09-30",
+   "2026-10-29"
+  ],
+  "calendar_check": {
+   "plan": {
+    "open_close": "2025-06-30",
+    "first_session": "2025-07-01",
+    "full_blocks": 16
+   },
+   "engine": {
+    "open_close": "2025-06-30",
+    "first_session": "2025-07-01",
+    "full_blocks": 16,
+    "partial_block_sessions": 20,
+    "refits": 17,
+    "last_session": "2026-11-27"
+   },
+   "match": true
+  },
+  "regime": {
+   "0": "calm",
+   "1": "calm",
+   "2": "calm",
+   "3": "calm",
+   "4": "calm",
+   "5": "calm",
+   "6": "calm",
+   "7": "calm",
+   "8": "volatile",
+   "9": "volatile",
+   "10": "calm",
+   "11": "calm",
+   "12": "calm",
+   "13": "calm",
+   "14": "calm",
+   "15": "calm",
+   "16": "calm"
+  },
+  "vix_at_block_open": {
+   "0": 16.73,
+   "1": 15.48,
+   "2": 14.43,
+   "3": 16.12,
+   "4": 16.42,
+   "5": 17.19,
+   "6": 14.2,
+   "7": 16.88,
+   "8": 21.44,
+   "9": 25.25,
+   "10": 16.89,
+   "11": 16.05,
+   "12": 16.59,
+   "13": 15.99,
+   "14": 14.92,
+   "15": 16.34,
+   "16": 17.2
+  },
+  "vix_source": {
+   "source": "research/edge/scoreedge.vix_closes(refresh=False)"
+  },
+  "vix_record": {
+   "primary": "cboe_VIX (pressdata.cboe)",
+   "fill": "fred_VIXCLS (pressdata.fred)",
+   "cutoff": "2026-11-27",
+   "refresh": false,
+   "cboe_VIX": {
+    "last": "2026-12-14"
+   },
+   "fred_VIXCLS": {
+    "last": "2026-12-11"
+   },
+   "non_session_dates_dropped": 29,
+   "fred_filled": {
+    "n": 1,
+    "last": [
+     "1999-12-31"
+    ]
+   },
+   "used_through": "2026-11-27",
+   "n_sessions": 9298,
+   "stale": false
+  },
+  "vix_date_used_at_block_open": {
+   "0": "2025-06-30",
+   "1": "2025-07-30",
+   "2": "2025-08-28",
+   "3": "2025-09-29",
+   "4": "2025-10-28",
+   "5": "2025-11-26",
+   "6": "2025-12-29",
+   "7": "2026-01-29",
+   "8": "2026-03-02",
+   "9": "2026-03-31",
+   "10": "2026-04-30",
+   "11": "2026-06-01",
+   "12": "2026-07-01",
+   "13": "2026-07-31",
+   "14": "2026-08-31",
+   "15": "2026-09-30",
+   "16": "2026-10-29"
+  },
+  "vix_blocks_forward_filled": [],
+  "universe_names_with_price": 166,
+  "member_names_with_runs": 157,
+  "names_with_runs_used": 157,
+  "dropped_no_finite_target": [],
+  "base_from_run_m03_equals_base_from_targets_file": true,
+  "full_blocks": 16,
+  "partial_block_sessions": 20,
+  "calm_full_blocks": 14,
+  "volatile_full_blocks": 2
+ },
+ "errors": [],
+ "benchmarks": {
+  "names": 157,
+  "hold_stock_annual": 0.13803666327874675,
+  "hold_fund_annual": -0.4436703458131575,
+  "fund_minus_stock_annual": -0.5817070090919041,
+  "fund_minus_stock_t": -1.6792351423121883,
+  "fund_minus_stock_calm": -0.6676276915974484,
+  "fund_minus_stock_volatile": 0.019737768446905612,
+  "hold_fund_share_sessions_synthetic": 0.26612886150458404,
+  "cash_annual": 0.0,
+  "cash_max_abs_daily_lr": 0.0,
+  "blocks": 16
+ },
+ "benchmark_consistency": {
+  "reference": "results/holdout/benchmarks_holdout.json (code/holdout_benchmarks.py, read 2026-12-15 22:30 UTC)",
+  "all_match": true,
+  "items": {
+   "full_blocks": {
+    "this_run": 16,
+    "on_file": 16,
+    "match": true
+   },
+   "names_with_runs": {
+    "this_run": 157,
+    "on_file": 157,
+    "match": true
+   },
+   "hold_stock_annual": {
+    "this_run": 0.13803666327874675,
+    "on_file": 0.13803666327874675,
+    "match": true
+   },
+   "hold_fund_annual": {
+    "this_run": -0.4436703458131575,
+    "on_file": -0.4436703458131575,
+    "match": true
+   },
+   "fund_minus_stock_t": {
+    "this_run": -1.6792351423121883,
+    "on_file": -1.6792351423121883,
+    "match": true
+   },
+   "share_fund_sessions_synthetic": {
+    "this_run": 0.26612886150458404,
+    "on_file": 0.26612886150458404,
+    "match": true
+   }
+  }
+ },
+ "base_M03": {
+  "blocks": 16,
+  "annual_log_growth": 0.3359355778514041,
+  "bench_annual_log_growth": 0.13803666327874675,
+  "excess_annual": 0.19789891457265726,
+  "excess_t": 1.2798695993350242,
+  "ir": 1.108399586555542,
+  "mean_names_per_block": 140.5625,
+  "excess_nw_t": 1.2415369869473496,
+  "sharpe_blocks": {
+   "sr": 1.1026865428266723,
+   "se": 0.8876921906644188,
+   "n": 16,
+   "sr_period": 0.3183181861663786
+  },
+  "max_drawdown_median_run": -0.37218731309496667,
+  "max_drawdown_worst_run": -0.6951810804574861,
+  "max_drawdown_pooled": -0.15885054579366853,
+  "name_years": 187.41666666666666,
+  "turnover_per_year": 6.101257578683446,
+  "cost_drag_per_year": 0.003803389085690108,
+  "share_sessions_fund_synthetic": 0.041796353935082256,
+  "excess_annual_calm": 0.1765783233590854,
+  "blocks_calm": 14,
+  "excess_annual_volatile": 0.34714305306766036,
+  "blocks_volatile": 2,
+  "excess_vs_fund_annual": 0.7796059236645616,
+  "excess_vs_fund_t": 1.7110034058771433,
+  "names": 157,
+  "mean_exposure": 0.7322520631890943,
+  "share_sessions_fund_held": 0.18828360142717615,
+  "share_sessions_cash_only": 0.05569176184496402,
+  "named": {
+   "MU": {
+    "sessions": 356,
+    "log_growth_per_year": 1.4937989819247977,
+    "hold_stock_per_year": 1.1748833992569272,
+    "mean_exposure": 0.5462646063595876,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "NVDA": {
+    "sessions": 356,
+    "log_growth_per_year": 0.10291697107580668,
+    "hold_stock_per_year": -0.033401294998874724,
+    "mean_exposure": 1.0421413165622164,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "TSM": {
+    "sessions": 356,
+    "log_growth_per_year": 0.632749530837763,
+    "hold_stock_per_year": 0.32378291822541894,
+    "mean_exposure": 1.1589823765508598,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "ALAB": {
+    "sessions": 356,
+    "log_growth_per_year": 1.044908886839683,
+    "hold_stock_per_year": 0.5850362757504929,
+    "mean_exposure": 0.5292694797403494,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "CRDO": {
+    "sessions": 356,
+    "log_growth_per_year": 0.48954551668769414,
+    "hold_stock_per_year": 0.15622233830768925,
+    "mean_exposure": 0.5499993985577302,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "CBRS": "not in the M pool"
+  },
+  "df": 15,
+  "excess_p_one_sided": 0.11001609855687272,
+  "mean_block_excess": 0.016491576214388105,
+  "sr_block_excess": 0.31996739983375605,
+  "hlz_t_ge_3": false,
+  "block_series": {
+   "block": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "D": [
+    -0.02285774534181062,
+    -0.018987351806692546,
+    -0.0929485125057908,
+    -0.006513278699172923,
+    0.10855637721513679,
+    0.005088343346272718,
+    -0.015154555365703475,
+    0.008496510219432154,
+    0.03281173052046262,
+    0.0250454449908141,
+    0.059312754696166516,
+    0.04873305631345044,
+    0.1071069540269906,
+    -0.02269845131268443,
+    -0.005999499216694911,
+    0.05387344235003345
+   ],
+   "S": [
+    0.0165288642590891,
+    0.023440006178284383,
+    0.03277884053612336,
+    0.07701902560014183,
+    -0.025849688377537098,
+    0.014533115341338599,
+    0.05028968106794353,
+    -0.07084523715629316,
+    -0.04355757256921466,
+    0.23183403685734094,
+    0.2526256686414988,
+    -0.04413236004860943,
+    -0.03930180804449197,
+    0.029671388450623292,
+    -0.00031114606308268615,
+    -0.05680871087128276
+   ],
+   "B": [
+    0.03938660960089972,
+    0.04242735798497693,
+    0.12572735304191415,
+    0.08353230429931474,
+    -0.1344060655926739,
+    0.009444771995065883,
+    0.06544423643364701,
+    -0.07934174737572532,
+    -0.07636930308967725,
+    0.20678859186652682,
+    0.19331291394533226,
+    -0.09286541636205987,
+    -0.1464087620714826,
+    0.05236983976330773,
+    0.005688353153612226,
+    -0.11068215322131619
+   ],
+   "n_names": [
+    127,
+    130,
+    130,
+    135,
+    140,
+    138,
+    137,
+    141,
+    139,
+    142,
+    143,
+    150,
+    150,
+    148,
+    150,
+    149
+   ],
+   "regime": [
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "volatile",
+    "volatile",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm"
+   ]
+  },
+  "share_sessions_fund_held_full_blocks": 0.19960193948633256,
+  "share_fund_held_sessions_synthetic": 0.2033520738304869,
+  "fund_held_sessions_full_blocks": 9427
+ },
+ "finalist_M03-X7dd25-K1": {
+  "blocks": 16,
+  "annual_log_growth": 0.2771805445452073,
+  "bench_annual_log_growth": 0.13803666327874675,
+  "excess_annual": 0.13914388126646057,
+  "excess_t": 0.9107733233486279,
+  "ir": 0.7887528351090906,
+  "mean_names_per_block": 140.5625,
+  "excess_nw_t": 0.8965453216013256,
+  "sharpe_blocks": {
+   "sr": 1.0781209034873762,
+   "se": 0.8867487081069042,
+   "n": 16,
+   "sr_period": 0.3112266969236996
+  },
+  "max_drawdown_median_run": -0.3679788576133552,
+  "max_drawdown_worst_run": -0.7562808905337077,
+  "max_drawdown_pooled": -0.13658699215952086,
+  "name_years": 187.41666666666666,
+  "turnover_per_year": 7.646306674899049,
+  "cost_drag_per_year": 0.004650100267275226,
+  "share_sessions_fund_synthetic": 0.03529611044061911,
+  "excess_annual_calm": 0.12296192657105609,
+  "blocks_calm": 14,
+  "excess_annual_volatile": 0.2524175641342916,
+  "blocks_volatile": 2,
+  "excess_vs_fund_annual": 0.7208508903583648,
+  "excess_vs_fund_t": 1.5085016530751512,
+  "names": 157,
+  "mean_exposure": 0.6586907313381527,
+  "share_sessions_fund_held": 0.16231138751021548,
+  "share_sessions_cash_only": 0.1328908289979868,
+  "named": {
+   "MU": {
+    "sessions": 356,
+    "log_growth_per_year": 1.523072034591716,
+    "hold_stock_per_year": 1.1748833992569272,
+    "mean_exposure": 0.5241687178433697,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "NVDA": {
+    "sessions": 356,
+    "log_growth_per_year": 0.2416554673494534,
+    "hold_stock_per_year": -0.033401294998874724,
+    "mean_exposure": 1.0000064851015422,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "TSM": {
+    "sessions": 356,
+    "log_growth_per_year": 0.6295495007487794,
+    "hold_stock_per_year": 0.32378291822541894,
+    "mean_exposure": 1.1246102362482333,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "ALAB": {
+    "sessions": 356,
+    "log_growth_per_year": 1.0171016300277824,
+    "hold_stock_per_year": 0.5850362757504929,
+    "mean_exposure": 0.4931680692340771,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "CRDO": {
+    "sessions": 356,
+    "log_growth_per_year": 0.21381908882862327,
+    "hold_stock_per_year": 0.15622233830768925,
+    "mean_exposure": 0.44123860492391925,
+    "share_fund_sessions_synthetic": 0.0
+   },
+   "CBRS": "not in the M pool"
+  },
+  "df": 15,
+  "excess_p_one_sided": 0.1884094376980476,
+  "mean_block_excess": 0.011595323438871714,
+  "sr_block_excess": 0.22769333083715698,
+  "hlz_t_ge_3": false,
+  "block_series": {
+   "block": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "D": [
+    -0.02285774534181062,
+    -0.019793298741831826,
+    -0.0929485125057908,
+    -0.008852744778500676,
+    0.10938230200191489,
+    0.004486646968961248,
+    -0.014968043064136535,
+    0.028840043396215806,
+    0.0329253406061654,
+    0.009144253416216535,
+    -0.015059811342564516,
+    0.04537743841978456,
+    0.10791424674751698,
+    -0.023031920239292434,
+    -0.007002103483538229,
+    0.05196908296263758
+   ],
+   "S": [
+    0.0165288642590891,
+    0.022634059243145103,
+    0.03277884053612335,
+    0.07467955952081407,
+    -0.025023763590759016,
+    0.013931418964027128,
+    0.05047619336951047,
+    -0.050501703979509524,
+    -0.043443962483511865,
+    0.21593284528274337,
+    0.17825310260276778,
+    -0.04748797794227531,
+    -0.03849451532396563,
+    0.029337919524015287,
+    -0.0013137503299260028,
+    -0.05871307025867861
+   ],
+   "B": [
+    0.03938660960089972,
+    0.04242735798497693,
+    0.12572735304191415,
+    0.08353230429931474,
+    -0.1344060655926739,
+    0.009444771995065883,
+    0.06544423643364701,
+    -0.07934174737572532,
+    -0.07636930308967725,
+    0.20678859186652682,
+    0.19331291394533226,
+    -0.09286541636205987,
+    -0.1464087620714826,
+    0.05236983976330773,
+    0.005688353153612226,
+    -0.11068215322131619
+   ],
+   "n_names": [
+    127,
+    130,
+    130,
+    135,
+    140,
+    138,
+    137,
+    141,
+    139,
+    142,
+    143,
+    150,
+    150,
+    148,
+    150,
+    149
+   ],
+   "regime": [
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "volatile",
+    "volatile",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm",
+    "calm"
+   ]
+  },
+  "share_sessions_fund_held_full_blocks": 0.17201295814012577,
+  "share_fund_held_sessions_synthetic": 0.19707040866568193,
+  "fund_held_sessions_full_blocks": 8124
+ },
+ "exit_X7_minus_base": {
+  "blocks": 16,
+  "df": 15,
+  "annual": -0.058755033306196795,
+  "mean_block": -0.0048962527755164,
+  "t": -0.9927202835713524,
+  "p_one_sided": 0.831704364623226,
+  "ir": -0.8597209844248829,
+  "nw_t": -1.0225460549249492,
+  "calm_annual": -0.05361639678802937,
+  "volatile_annual": -0.09472548893336868,
+  "blocks_calm": 14,
+  "blocks_volatile": 2,
+  "hlz_t_ge_3": false,
+  "block_series": {
+   "block": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "D": [
+    0.0,
+    -0.0008059469351392847,
+    -8.540177112501205e-18,
+    -0.002339466079327759,
+    0.0008259247867780827,
+    -0.0006016963773114726,
+    0.00018651230156694254,
+    0.020343533176783654,
+    0.0001136100857027828,
+    -0.015901191574597563,
+    -0.07437256603873105,
+    -0.0033556178936658817,
+    0.0008072927205263576,
+    -0.0003334689266080033,
+    -0.0010026042668433155,
+    -0.0019043593873958656
+   ]
+  }
+ },
+ "forests": {
+  "oos_r2_return_forecast": {
+   "oos_r2_vs_zero": -0.006472765856696316,
+   "boot90": [
+    -0.0677008438211056,
+    0.05500697028682313
+   ],
+   "n": 51272,
+   "corr_forecast_label": 0.10207718942366126,
+   "note": "report only (PREREG 6 kill rules are DEV-only): pooled R^2 of the 21-session return forecast vs the zero forecast, ml_common.r2_kill's definition: every name with a forecast, sessions from the pool's opening close whose label ends inside the window; 90% interval by a circular 21-session block bootstrap"
+  },
+  "refits_ret": [
+   {
+    "refit_date": "2025-06-30",
+    "refit_close": 874,
+    "leaf": 1000,
+    "val_mse": 0.06759397975001494,
+    "val_mse_zero": 0.06780733739204896,
+    "n_fit": 62278,
+    "n_val": 18285,
+    "n_pred": 3129,
+    "span": 597,
+    "secs": 62.5
+   },
+   {
+    "refit_date": "2025-07-30",
+    "refit_close": 895,
+    "leaf": 50,
+    "val_mse": 0.06480909565533689,
+    "val_mse_zero": 0.06523350915295953,
+    "n_fit": 65281,
+    "n_val": 18393,
+    "n_pred": 3129,
+    "span": 618,
+    "secs": 65.0
+   },
+   {
+    "refit_date": "2025-08-28",
+    "refit_close": 916,
+    "leaf": 50,
+    "val_mse": 0.06570019133548698,
+    "val_mse_zero": 0.06580104478944232,
+    "n_fit": 68284,
+    "n_val": 18519,
+    "n_pred": 3129,
+    "span": 639,
+    "secs": 67.8
+   },
+   {
+    "refit_date": "2025-09-29",
+    "refit_close": 937,
+    "leaf": 1000,
+    "val_mse": 0.05311583507837984,
+    "val_mse_zero": 0.05791740354899816,
+    "n_fit": 71287,
+    "n_val": 18624,
+    "n_pred": 3132,
+    "span": 660,
+    "secs": 71.8
+   },
+   {
+    "refit_date": "2025-10-28",
+    "refit_close": 958,
+    "leaf": 200,
+    "val_mse": 0.05783193995074011,
+    "val_mse_zero": 0.0652801389356554,
+    "n_fit": 74304,
+    "n_val": 18708,
+    "n_pred": 3150,
+    "span": 681,
+    "secs": 83.5
+   },
+   {
+    "refit_date": "2025-11-26",
+    "refit_close": 979,
+    "leaf": 1000,
+    "val_mse": 0.0592536384741569,
+    "val_mse_zero": 0.06077988780036682,
+    "n_fit": 77348,
+    "n_val": 18735,
+    "n_pred": 3150,
+    "span": 702,
+    "secs": 88.8
+   },
+   {
+    "refit_date": "2025-12-29",
+    "refit_close": 1000,
+    "leaf": 1000,
+    "val_mse": 0.05376284042822891,
+    "val_mse_zero": 0.05358722096753898,
+    "n_fit": 80438,
+    "n_val": 18776,
+    "n_pred": 3150,
+    "span": 723,
+    "secs": 97.4
+   },
+   {
+    "refit_date": "2026-01-29",
+    "refit_close": 1021,
+    "leaf": 1000,
+    "val_mse": 0.053940658394581745,
+    "val_mse_zero": 0.051279667341132644,
+    "n_fit": 83546,
+    "n_val": 18815,
+    "n_pred": 3159,
+    "span": 744,
+    "secs": 98.1
+   },
+   {
+    "refit_date": "2026-03-02",
+    "refit_close": 1042,
+    "leaf": 1000,
+    "val_mse": 0.05798774525715285,
+    "val_mse_zero": 0.05343768283622167,
+    "n_fit": 86654,
+    "n_val": 18836,
+    "n_pred": 3171,
+    "span": 765,
+    "secs": 97.7
+   },
+   {
+    "refit_date": "2026-03-31",
+    "refit_close": 1063,
+    "leaf": 1000,
+    "val_mse": 0.05690124885205166,
+    "val_mse_zero": 0.05197122233485543,
+    "n_fit": 89782,
+    "n_val": 18862,
+    "n_pred": 3192,
+    "span": 786,
+    "secs": 100.9
+   },
+   {
+    "refit_date": "2026-04-30",
+    "refit_close": 1084,
+    "leaf": 1000,
+    "val_mse": 0.0475887340474064,
+    "val_mse_zero": 0.0438601999569495,
+    "n_fit": 92911,
+    "n_val": 18904,
+    "n_pred": 3211,
+    "span": 807,
+    "secs": 108.5
+   },
+   {
+    "refit_date": "2026-06-01",
+    "refit_close": 1105,
+    "leaf": 1000,
+    "val_mse": 0.05025016537769065,
+    "val_mse_zero": 0.04980408233161428,
+    "n_fit": 96040,
+    "n_val": 18963,
+    "n_pred": 3266,
+    "span": 828,
+    "secs": 113.6
+   },
+   {
+    "refit_date": "2026-07-01",
+    "refit_close": 1126,
+    "leaf": 50,
+    "val_mse": 0.04880158562086457,
+    "val_mse_zero": 0.053301468241825675,
+    "n_fit": 99169,
+    "n_val": 19017,
+    "n_pred": 3276,
+    "span": 849,
+    "secs": 121.5
+   },
+   {
+    "refit_date": "2026-07-31",
+    "refit_close": 1147,
+    "leaf": 200,
+    "val_mse": 0.052450528270778396,
+    "val_mse_zero": 0.05553278708431362,
+    "n_fit": 102314,
+    "n_val": 19125,
+    "n_pred": 3317,
+    "span": 870,
+    "secs": 129.3
+   },
+   {
+    "refit_date": "2026-08-31",
+    "refit_close": 1168,
+    "leaf": 1000,
+    "val_mse": 0.04920322379307827,
+    "val_mse_zero": 0.05265138227733749,
+    "n_fit": 105464,
+    "n_val": 19251,
+    "n_pred": 3351,
+    "span": 891,
+    "secs": 138.8
+   },
+   {
+    "refit_date": "2026-09-30",
+    "refit_close": 1189,
+    "leaf": 1000,
+    "val_mse": 0.046828543099223456,
+    "val_mse_zero": 0.05098565622198351,
+    "n_fit": 108614,
+    "n_val": 19401,
+    "n_pred": 3360,
+    "span": 912,
+    "secs": 142.3
+   },
+   {
+    "refit_date": "2026-10-29",
+    "refit_close": 1210,
+    "leaf": 1000,
+    "val_mse": 0.04685529617541448,
+    "val_mse_zero": 0.049883516250967326,
+    "n_fit": 111765,
+    "n_val": 19577,
+    "n_pred": 3360,
+    "span": 933,
+    "secs": 156.0
+   }
+  ],
+  "refits_vol": [
+   {
+    "refit_date": "2025-06-30",
+    "refit_close": 874,
+    "leaf": 50,
+    "val_mse": 0.00045306502989011377,
+    "val_mse_zero": 0.003490790351578628,
+    "n_fit": 62278,
+    "n_val": 18285,
+    "n_pred": 3129,
+    "span": 597,
+    "secs": 56.2
+   },
+   {
+    "refit_date": "2025-07-30",
+    "refit_close": 895,
+    "leaf": 50,
+    "val_mse": 0.00041647329861860125,
+    "val_mse_zero": 0.0032471526337351456,
+    "n_fit": 65281,
+    "n_val": 18393,
+    "n_pred": 3129,
+    "span": 618,
+    "secs": 58.3
+   },
+   {
+    "refit_date": "2025-08-28",
+    "refit_close": 916,
+    "leaf": 50,
+    "val_mse": 0.00038075614203246223,
+    "val_mse_zero": 0.003030760773015595,
+    "n_fit": 68284,
+    "n_val": 18519,
+    "n_pred": 3129,
+    "span": 639,
+    "secs": 61.9
+   },
+   {
+    "refit_date": "2025-09-29",
+    "refit_close": 937,
+    "leaf": 50,
+    "val_mse": 0.00036326911252286336,
+    "val_mse_zero": 0.0028134161847987575,
+    "n_fit": 71287,
+    "n_val": 18624,
+    "n_pred": 3132,
+    "span": 660,
+    "secs": 65.9
+   },
+   {
+    "refit_date": "2025-10-28",
+    "refit_close": 958,
+    "leaf": 200,
+    "val_mse": 0.0003372230817515288,
+    "val_mse_zero": 0.0025401678976779557,
+    "n_fit": 74304,
+    "n_val": 18708,
+    "n_pred": 3150,
+    "span": 681,
+    "secs": 75.7
+   },
+   {
+    "refit_date": "2025-11-26",
+    "refit_close": 979,
+    "leaf": 200,
+    "val_mse": 0.00029122442458994147,
+    "val_mse_zero": 0.0024037057192677846,
+    "n_fit": 77348,
+    "n_val": 18735,
+    "n_pred": 3150,
+    "span": 702,
+    "secs": 75.0
+   },
+   {
+    "refit_date": "2025-12-29",
+    "refit_close": 1000,
+    "leaf": 200,
+    "val_mse": 0.00020132867840429107,
+    "val_mse_zero": 0.002331506003210717,
+    "n_fit": 80438,
+    "n_val": 18776,
+    "n_pred": 3150,
+    "span": 723,
+    "secs": 78.3
+   },
+   {
+    "refit_date": "2026-01-29",
+    "refit_close": 1021,
+    "leaf": 200,
+    "val_mse": 0.0001841321760282816,
+    "val_mse_zero": 0.002291864478609109,
+    "n_fit": 83546,
+    "n_val": 18815,
+    "n_pred": 3159,
+    "span": 744,
+    "secs": 82.6
+   },
+   {
+    "refit_date": "2026-03-02",
+    "refit_close": 1042,
+    "leaf": 200,
+    "val_mse": 0.0001680041654704918,
+    "val_mse_zero": 0.002370566073541123,
+    "n_fit": 86654,
+    "n_val": 18836,
+    "n_pred": 3171,
+    "span": 765,
+    "secs": 88.4
+   },
+   {
+    "refit_date": "2026-03-31",
+    "refit_close": 1063,
+    "leaf": 200,
+    "val_mse": 0.0001514354698765281,
+    "val_mse_zero": 0.00245143165524398,
+    "n_fit": 89782,
+    "n_val": 18862,
+    "n_pred": 3192,
+    "span": 786,
+    "secs": 88.8
+   },
+   {
+    "refit_date": "2026-04-30",
+    "refit_close": 1084,
+    "leaf": 200,
+    "val_mse": 0.00013329210091270904,
+    "val_mse_zero": 0.0024510843176112776,
+    "n_fit": 92911,
+    "n_val": 18904,
+    "n_pred": 3211,
+    "span": 807,
+    "secs": 96.5
+   },
+   {
+    "refit_date": "2026-06-01",
+    "refit_close": 1105,
+    "leaf": 1000,
+    "val_mse": 0.00013372806149854332,
+    "val_mse_zero": 0.0024240055405078146,
+    "n_fit": 96040,
+    "n_val": 18963,
+    "n_pred": 3266,
+    "span": 828,
+    "secs": 101.6
+   },
+   {
+    "refit_date": "2026-07-01",
+    "refit_close": 1126,
+    "leaf": 1000,
+    "val_mse": 0.00014801947821442546,
+    "val_mse_zero": 0.0025332527468534347,
+    "n_fit": 99169,
+    "n_val": 19017,
+    "n_pred": 3276,
+    "span": 849,
+    "secs": 104.4
+   },
+   {
+    "refit_date": "2026-07-31",
+    "refit_close": 1147,
+    "leaf": 1000,
+    "val_mse": 0.00014399745320956461,
+    "val_mse_zero": 0.00271370475945965,
+    "n_fit": 102314,
+    "n_val": 19125,
+    "n_pred": 3317,
+    "span": 870,
+    "secs": 122.5
+   },
+   {
+    "refit_date": "2026-08-31",
+    "refit_close": 1168,
+    "leaf": 1000,
+    "val_mse": 0.00014640082278211954,
+    "val_mse_zero": 0.002765047446235076,
+    "n_fit": 105464,
+    "n_val": 19251,
+    "n_pred": 3351,
+    "span": 891,
+    "secs": 192.4
+   },
+   {
+    "refit_date": "2026-09-30",
+    "refit_close": 1189,
+    "leaf": 1000,
+    "val_mse": 0.00015679337324608618,
+    "val_mse_zero": 0.0026613676226538607,
+    "n_fit": 108614,
+    "n_val": 19401,
+    "n_pred": 3360,
+    "span": 912,
+    "secs": 129.0
+   },
+   {
+    "refit_date": "2026-10-29",
+    "refit_close": 1210,
+    "leaf": 1000,
+    "val_mse": 0.0001586631073991239,
+    "val_mse_zero": 0.002527170904053069,
+    "n_fit": 111765,
+    "n_val": 19577,
+    "n_pred": 3360,
+    "span": 933,
+    "secs": 145.6
+   }
+  ],
+  "rf": {
+   "constructed": 102,
+   "constructed_in_the_checkpointed_run_read_back": 0,
+   "args_passed_by_run_m03_except_min_samples_leaf": [
+    {
+     "max_features": 0.3333333333333333,
+     "n_estimators": 500,
+     "n_jobs": 2,
+     "random_state": 20261215
+    }
+   ],
+   "min_samples_leaf_tried": [
+    50,
+    200,
+    1000
+   ],
+   "n_jobs_used": 4,
+   "n_jobs_note": "run_m03 passes n_jobs 2; the redirect builds every forest with n_jobs_used (all other arguments as passed)",
+   "sklearn": "1.10.0",
+   "seconds": 3373.5,
+   "checkpoint": {
+    "dir": "results/holdout/M03_forest_checkpoint",
+    "resume_from": null,
+    "walk_forwards": {
+     "M03-ret": {
+      "source": "fitted",
+      "refits": 17,
+      "whole_walk_forward_read_back": false,
+      "refits_read_back": [],
+      "refits_fitted": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17
+      ],
+      "rejected": [],
+      "rows": 54632,
+      "saved": true,
+      "seconds": 1744.1
+     },
+     "M03-vol": {
+      "source": "fitted",
+      "refits": 17,
+      "whole_walk_forward_read_back": false,
+      "refits_read_back": [],
+      "refits_fitted": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17
+      ],
+      "rejected": [],
+      "rows": 54632,
+      "saved": true,
+      "seconds": 1623.1
+     }
+    },
+    "save_errors": [],
+    "forests_constructed_this_run": 102,
+    "forests_behind_parts_read_back": 0
+   }
+  },
+  "trees": 500,
+  "n_jobs": 4,
+  "deviation": "n_estimators 500; n_jobs 4 via a constructor redirect (random_state fixed: same trees; only the float order of the tree average can differ)",
+  "targets_sha256": "c8786d6125646104d6c705a274f85353879b116f91a4c9ad86ddfaf77fb08808",
+  "forecasts_sha256": "b4d553c897f59163454ac9588708296069f271d28a31ed0dd201010b44949176"
+ },
+ "holm": {
+  "family": [
+   {
+    "id": "M03-X7dd25-K1:main",
+    "H0": "mean block excess log growth vs hold-stock <= 0",
+    "p": 0.1884094376980476,
+    "t": 0.9107733233486279,
+    "df": 15,
+    "estimate": 0.011595323438871714,
+    "episodes": 16,
+    "source": "this run",
+    "p_used": 0.1884094376980476,
+    "holm_4": 0.7536377507921904,
+    "bh_4": 0.3813582610486557,
+    "bonferroni_4": 0.7536377507921904,
+    "allK_292xp_amendment1": 1.0,
+    "allK_285xp_plan_info": 1.0,
+    "hlz_t_ge_3": false,
+    "bar_p_t2": 0.031972503642360074,
+    "holm_clears_bar": false,
+    "label": "promising",
+    "label_inputs": {
+     "min_full_blocks": 12,
+     "full_blocks": 16,
+     "pool_pbo": 0.17233877233877234,
+     "pool_pbo_ok": true,
+     "r1_contaminated": false
+    }
+   },
+   {
+    "id": "M03-X7dd25-K1:exit",
+    "H0": "mean block (X7 version - base M03) <= 0",
+    "p": 0.831704364623226,
+    "t": -0.9927202835713524,
+    "df": 15,
+    "estimate": -0.0048962527755164,
+    "episodes": 16,
+    "source": "this run",
+    "p_used": 0.831704364623226,
+    "holm_4": 1.0,
+    "bh_4": 0.831704364623226,
+    "bonferroni_4": 1.0,
+    "allK_292xp_amendment1": 1.0,
+    "allK_285xp_plan_info": 1.0,
+    "hlz_t_ge_3": false,
+    "bar_p_t2": 0.031972503642360074,
+    "holm_clears_bar": false,
+    "label": "failed",
+    "label_inputs": {
+     "min_full_blocks": 12,
+     "full_blocks": 16,
+     "pool_pbo": 0.17233877233877234,
+     "pool_pbo_ok": true,
+     "r1_contaminated": false
+    }
+   },
+   {
+    "id": "T10-mix-X2_a10b10-K1:main",
+    "p": 0.19067913052432786,
+    "t": 0.886262642647416,
+    "df": 36,
+    "estimate": 0.008405033049345244,
+    "episodes": 37,
+    "H0": "mean per-episode (trade - its 20 C3 entries) <= 0",
+    "source": "results/holdout/holdout_results.json (hypotheses; T10_holdout; T10_dev)",
+    "p_used": 0.19067913052432786,
+    "holm_4": 0.7536377507921904,
+    "bh_4": 0.3813582610486557,
+    "bonferroni_4": 0.7627165220973114,
+    "allK_292xp_amendment1": 1.0,
+    "allK_285xp_plan_info": 1.0,
+    "hlz_t_ge_3": false,
+    "bar_p_t2": 0.026544243554942563,
+    "holm_clears_bar": false,
+    "label": "promising",
+    "label_inputs": {
+     "G_own_session": -0.0017918800743216905,
+     "pool_pbo": 0.7571428571428571,
+     "r1_contaminated": true,
+     "note": "same inputs as code/holdout_report.py"
+    }
+   },
+   {
+    "id": "T10-mix-X2_a10b10-K1:exit",
+    "p": 0.5014745339680183,
+    "t": -0.0037218707968228485,
+    "df": 36,
+    "estimate": -9.320289045473997e-06,
+    "episodes": 37,
+    "H0": "mean per-episode (trade - its C1) <= 0",
+    "source": "results/holdout/holdout_results.json (hypotheses; T10_holdout; T10_dev)",
+    "p_used": 0.5014745339680183,
+    "holm_4": 1.0,
+    "bh_4": 0.6686327119573577,
+    "bonferroni_4": 1.0,
+    "allK_292xp_amendment1": 1.0,
+    "allK_285xp_plan_info": 1.0,
+    "hlz_t_ge_3": false,
+    "bar_p_t2": 0.026544243554942563,
+    "holm_clears_bar": false,
+    "label": "failed",
+    "label_inputs": {
+     "G_own_session": -0.0017918800743216905,
+     "pool_pbo": 0.7571428571428571,
+     "r1_contaminated": true,
+     "note": "same inputs as code/holdout_report.py"
+    }
+   }
+  ],
+  "raw_p_needed_by_rank": [
+   {
+    "rank": 1,
+    "id": "M03-X7dd25-K1:main",
+    "raw_p_needed": 0.007993125910590019
+   },
+   {
+    "rank": 2,
+    "id": "T10-mix-X2_a10b10-K1:main",
+    "raw_p_needed": 0.008848081184980854
+   },
+   {
+    "rank": 3,
+    "id": "T10-mix-X2_a10b10-K1:exit",
+    "raw_p_needed": 0.013272121777471281
+   },
+   {
+    "rank": 4,
+    "id": "M03-X7dd25-K1:exit",
+    "raw_p_needed": 0.031972503642360074
+   }
+  ],
+  "pool_pbo_M_paths": 0.17233877233877234,
+  "note": "declared family of 4 (FINALISTS.json hypotheses); one-sided; labels by engine.label"
+ },
+ "labels": {
+  "M03-X7dd25-K1:main": "promising",
+  "M03-X7dd25-K1:exit": "failed",
+  "T10-mix-X2_a10b10-K1:main": "promising",
+  "T10-mix-X2_a10b10-K1:exit": "failed"
+ },
+ "sensitivities": {
+  "cadence_K2": {
+   "id": "M03-X7dd25-K2",
+   "main": {
+    "blocks": 16,
+    "annual_log_growth": 0.2937182168171496,
+    "bench_annual_log_growth": 0.13803666327874675,
+    "excess_annual": 0.1556815535384029,
+    "excess_t": 1.028188665127572,
+    "ir": 0.8904375038836885,
+    "excess_nw_t": 1.001440739742212,
+    "excess_annual_calm": 0.1361388544609485,
+    "excess_annual_volatile": 0.2924804470805837,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "max_drawdown_median_run": -0.36284596918078893,
+    "max_drawdown_worst_run": -0.6904918469816583,
+    "max_drawdown_pooled": -0.14321884266004048,
+    "turnover_per_year": 7.421126679985027,
+    "cost_drag_per_year": 0.004514216474879603,
+    "share_sessions_fund_synthetic": 0.03718054585106608,
+    "df": 15,
+    "excess_p_one_sided": 0.16007829973868665,
+    "mean_block_excess": 0.012973462794866908,
+    "share_sessions_out": 0.06789053000857102,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.02285774534181062,
+      -0.019079839037242086,
+      -0.0929485125057908,
+      -0.006807500611908866,
+      0.10913513658416331,
+      0.005129513681327585,
+      -0.01566612898281086,
+      0.02037958187873145,
+      0.03255911063165116,
+      0.016187630548446123,
+      0.00012493226719387395,
+      0.048464821090191706,
+      0.10661238335544838,
+      -0.022493884774145302,
+      -0.007185368545124122,
+      0.05602127447954958
+     ]
+    },
+    "share_sessions_fund_held_full_blocks": 0.1780897330030278,
+    "share_fund_held_sessions_synthetic": 0.20128403281417193,
+    "fund_held_sessions_full_blocks": 8411
+   },
+   "exit": {
+    "blocks": 16,
+    "df": 15,
+    "annual": -0.0422173610342544,
+    "mean_block": -0.0035181134195211997,
+    "t": -0.917079718435712,
+    "p_one_sided": 0.8131944959976178,
+    "ir": -0.7942143334608067,
+    "nw_t": -0.9474096301309199,
+    "calm_annual": -0.04043946889813694,
+    "volatile_annual": -0.05466260598707662,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "hlz_t_ge_3": false,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      0.0,
+      -9.248723054953871e-05,
+      0.0,
+      -0.00029422191273594574,
+      0.0005787593690265041,
+      4.117033505486473e-05,
+      -0.000511573617107383,
+      0.011883071659299294,
+      -0.0002526198888114588,
+      -0.008857814442367978,
+      -0.05918782242897264,
+      -0.00026823522325873574,
+      -0.0004945706715422327,
+      0.00020456653853912773,
+      -0.0011858693284292098,
+      0.002147832129516139
+     ]
+    }
+   }
+  },
+  "cadence_K3": {
+   "id": "M03-X7dd25-K3",
+   "main": {
+    "blocks": 16,
+    "annual_log_growth": 0.2888732604942691,
+    "bench_annual_log_growth": 0.13803666327874675,
+    "excess_annual": 0.15083659721552237,
+    "excess_t": 0.9952717366665963,
+    "ir": 0.8619306076219285,
+    "excess_nw_t": 0.9710434186524313,
+    "excess_annual_calm": 0.13393327781084885,
+    "excess_annual_volatile": 0.26915983304823693,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "max_drawdown_median_run": -0.36302710740198424,
+    "max_drawdown_worst_run": -0.7625232691665703,
+    "max_drawdown_pooled": -0.14265383043621327,
+    "turnover_per_year": 7.460028885306825,
+    "cost_drag_per_year": 0.0045402996976084695,
+    "share_sessions_fund_synthetic": 0.03654534290372441,
+    "df": 15,
+    "excess_p_one_sided": 0.16769468914502073,
+    "mean_block_excess": 0.012569716434626864,
+    "share_sessions_out": 0.06926588132113456,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.02285774534181062,
+      -0.019079839037242086,
+      -0.0929485125057908,
+      -0.007087217948167484,
+      0.10938861969525329,
+      0.005129513681327585,
+      -0.015256880341507016,
+      0.01996669838426992,
+      0.03335597927586372,
+      0.011503992898842437,
+      -0.001117176163566098,
+      0.04867935230425701,
+      0.10661163963057942,
+      -0.022941145624698848,
+      -0.007418081628180001,
+      0.05518626567459938
+     ]
+    },
+    "share_sessions_fund_held_full_blocks": 0.17675580681361028,
+    "share_fund_held_sessions_synthetic": 0.1990896022999521,
+    "fund_held_sessions_full_blocks": 8348
+   },
+   "exit": {
+    "blocks": 16,
+    "df": 15,
+    "annual": -0.04706231735713492,
+    "mean_block": -0.003921859779761243,
+    "t": -0.9953511480161255,
+    "p_one_sided": 0.8323239902145008,
+    "ir": -0.8619993798679696,
+    "nw_t": -1.0301824620786202,
+    "calm_annual": -0.04264504554823658,
+    "volatile_annual": -0.07798322001942334,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "hlz_t_ge_3": false,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      0.0,
+      -9.248723054953871e-05,
+      0.0,
+      -0.0005739392489945633,
+      0.0008322424801164875,
+      4.1170335054865614e-05,
+      -0.00010232497580354011,
+      0.011470188164837766,
+      0.0005442487554011073,
+      -0.013541452091971665,
+      -0.060429930859732625,
+      -5.3704009193428956e-05,
+      -0.0004953143964111919,
+      -0.00024269431201442128,
+      -0.0014185824114850876,
+      0.0013128233245659434
+     ]
+    }
+   }
+  },
+  "cadence_KM": "not defined: engine.Breaker (the X7 circuit breaker) has cadences K1, K2 and K3 only; PREREG 7.3 note 1 defines KM for X1, X4 and X5",
+  "next_close": {
+   "main": {
+    "blocks": 16,
+    "annual_log_growth": 0.28690028971470605,
+    "bench_annual_log_growth": 0.13803666327874675,
+    "excess_annual": 0.14886362643595932,
+    "excess_t": 0.9634756470206348,
+    "ir": 0.8343943862475185,
+    "excess_nw_t": 0.9524585233530634,
+    "excess_annual_calm": 0.1317462847013473,
+    "excess_annual_volatile": 0.2686850185782437,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "max_drawdown_median_run": -0.36333610779552206,
+    "max_drawdown_worst_run": -0.784647192315642,
+    "max_drawdown_pooled": -0.14500790771429528,
+    "turnover_per_year": 7.514087642825195,
+    "cost_drag_per_year": 0.004591184024705579,
+    "share_sessions_fund_synthetic": 0.03633360858794385,
+    "df": 15,
+    "excess_p_one_sided": 0.17529269143414658,
+    "mean_block_excess": 0.01240530220299661,
+    "share_sessions_out": 0.07831529430524826,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.012872640532480988,
+      -0.02040499909862842,
+      -0.09718652869126913,
+      -0.008782427405904228,
+      0.11620600525660572,
+      -0.0006501958294195982,
+      -0.011307437979394765,
+      0.016249750099008472,
+      0.0349622437604672,
+      0.009818592669240083,
+      -0.01609692090085968,
+      0.04610550511524117,
+      0.10246831798242215,
+      -0.027184133724306704,
+      0.010651344440837613,
+      0.05650836008638689
+     ]
+    },
+    "share_sessions_fund_held_full_blocks": 0.17197061127696966,
+    "share_fund_held_sessions_synthetic": 0.20327505540507265,
+    "fund_held_sessions_full_blocks": 8122
+   },
+   "exit": {
+    "blocks": 16,
+    "df": 15,
+    "annual": -0.05446898342741077,
+    "mean_block": -0.004539081952284231,
+    "t": -0.9499344332629426,
+    "p_one_sided": 0.8213994290505547,
+    "ir": -0.8226673511352817,
+    "nw_t": -0.9544899552767624,
+    "calm_annual": -0.06140753306866452,
+    "volatile_annual": -0.005899135938634673,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "hlz_t_ge_3": false,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      0.0,
+      -0.0007212085560793181,
+      7.807772545998963e-05,
+      -0.0030475480540145842,
+      0.00036432213032600404,
+      -0.001081352837172172,
+      0.0010354548384610687,
+      0.012183105936830809,
+      0.008000712136213874,
+      -0.008983901459319652,
+      -0.07360282455553942,
+      -0.006053894451577169,
+      0.0042187245973867304,
+      -0.005637361068477906,
+      0.0006708192687976151,
+      -4.843688784357014e-05
+     ]
+    }
+   },
+   "base_main": {
+    "blocks": 16,
+    "annual_log_growth": 0.34136927314211685,
+    "bench_annual_log_growth": 0.13803666327874675,
+    "excess_annual": 0.20333260986337012,
+    "excess_t": 1.3197095425533965,
+    "ir": 1.142901989467982,
+    "excess_nw_t": 1.2637089214431676,
+    "excess_annual_calm": 0.19315381777001178,
+    "excess_annual_volatile": 0.27458415451687834,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "max_drawdown_median_run": -0.36317385232770244,
+    "max_drawdown_worst_run": -0.7062673951789267,
+    "max_drawdown_pooled": -0.1682416433498799,
+    "turnover_per_year": 5.929868530071485,
+    "cost_drag_per_year": 0.0037173063464322306,
+    "share_sessions_fund_synthetic": 0.04162696648245781,
+    "df": 15,
+    "excess_p_one_sided": 0.10336012225213953,
+    "mean_block_excess": 0.016944384155280844,
+    "share_sessions_out": 0.0,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.012872640532480988,
+      -0.019683790542549102,
+      -0.09726460641672911,
+      -0.005734879351889644,
+      0.1158416831262797,
+      0.0004311570077525724,
+      -0.012342892817855833,
+      0.004066644162177661,
+      0.026961531624253323,
+      0.018802494128559732,
+      0.057505903654679724,
+      0.05215939956681834,
+      0.09824959338503543,
+      -0.021546772655828807,
+      0.009980525172039999,
+      0.056556796974230474
+     ]
+    },
+    "share_sessions_fund_held_full_blocks": 0.19960193948633256,
+    "share_fund_held_sessions_synthetic": 0.20250344754428767,
+    "fund_held_sessions_full_blocks": 9427
+   },
+   "definition": "PREREG 3/12 sensitivity 'execution at the next close': every trade of the as-run policy is made one close later\nat the target decided at the earlier close. Targets, decision flags and the X7 re-entry calendar are shifted by one\nsession and each run's opening trade moves from close i0 to close i0 + 1 (session i0 + 1 in cash, added back as a\nzero-return row). The X7 stop stays a resting order (K1); a run's final sale stays at its last close (forced)."
+  },
+  "synthetic_cost_12.2_-8.1": {
+   "main": {
+    "blocks": 16,
+    "annual_log_growth": 0.2770329303967091,
+    "bench_annual_log_growth": 0.13803666327874675,
+    "excess_annual": 0.13899626711796237,
+    "excess_t": 0.909912003810592,
+    "ir": 0.7880069105083756,
+    "excess_nw_t": 0.8956567029659391,
+    "excess_annual_calm": 0.12280954172493236,
+    "excess_annual_volatile": 0.252303344869172,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "max_drawdown_median_run": -0.3679788576133552,
+    "max_drawdown_worst_run": -0.7562808905337077,
+    "max_drawdown_pooled": -0.13659012004198667,
+    "turnover_per_year": 7.652625050289289,
+    "cost_drag_per_year": 0.004653252581819634,
+    "share_sessions_fund_synthetic": 0.03529611044061911,
+    "df": 15,
+    "excess_p_one_sided": 0.1886292258755155,
+    "mean_block_excess": 0.011583022259830197,
+    "share_sessions_out": 0.07761765233510734,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.02285774534181062,
+      -0.019793507294623123,
+      -0.09294962678574513,
+      -0.008869391032528953,
+      0.10937989836820312,
+      0.004486646968961234,
+      -0.014969864721473432,
+      0.028836971004494,
+      0.03292421994014177,
+      0.009126337538053565,
+      -0.015079874937121563,
+      0.045377620202464476,
+      0.10791424674751696,
+      -0.023032005703744154,
+      -0.007003317291755222,
+      0.051837748496250204
+     ]
+    },
+    "share_sessions_fund_held_full_blocks": 0.17201295814012577,
+    "share_fund_held_sessions_synthetic": 0.19707040866568193,
+    "fund_held_sessions_full_blocks": 8124
+   },
+   "exit": {
+    "blocks": 16,
+    "df": 15,
+    "annual": -0.05883374414390247,
+    "mean_block": -0.004902812011991872,
+    "t": -0.9942286452486742,
+    "p_one_sided": 0.8320598148288846,
+    "ir": -0.8610272639555384,
+    "nw_t": -1.0240227191477347,
+    "calm_annual": -0.053714420194413276,
+    "volatile_annual": -0.09466901179032682,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "hlz_t_ge_3": false,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      0.0,
+      -0.0008059469351392847,
+      -8.540177112501205e-18,
+      -0.0023390980976252533,
+      0.0008259247867780786,
+      -0.0006016963773114719,
+      0.00018847959078288623,
+      0.020347295485429254,
+      0.00011348187321111353,
+      -0.01589165050493225,
+      -0.07436294993275888,
+      -0.0033554361109859763,
+      0.0008072927205263424,
+      -0.0003334689266080039,
+      -0.0010015259094532814,
+      -0.0020356938537832198
+     ]
+    }
+   },
+   "base_main": {
+    "blocks": 16,
+    "annual_log_growth": 0.33586667454061164,
+    "bench_annual_log_growth": 0.13803666327874675,
+    "excess_annual": 0.19783001126186478,
+    "excess_t": 1.2794558442554496,
+    "ir": 1.1080412641456854,
+    "excess_nw_t": 1.2411427457213218,
+    "excess_annual_calm": 0.1765239619193456,
+    "excess_annual_volatile": 0.3469723566594989,
+    "blocks_calm": 14,
+    "blocks_volatile": 2,
+    "max_drawdown_median_run": -0.37218961581170845,
+    "max_drawdown_worst_run": -0.6951810804574861,
+    "max_drawdown_pooled": -0.15885829026590592,
+    "turnover_per_year": 6.101241721997118,
+    "cost_drag_per_year": 0.003803373962587436,
+    "share_sessions_fund_synthetic": 0.041796353935082256,
+    "df": 15,
+    "excess_p_one_sided": 0.11008696462921665,
+    "mean_block_excess": 0.016485834271822066,
+    "share_sessions_out": 0.0,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.02285774534181062,
+      -0.018987560359483843,
+      -0.09294962678574513,
+      -0.006530292934903702,
+      0.10855397358142505,
+      0.005088343346272704,
+      -0.01515834431225632,
+      0.008489675519064746,
+      0.032810738066930654,
+      0.025017988042985818,
+      0.05928307499563731,
+      0.04873305631345044,
+      0.1071069540269906,
+      -0.022698536777136145,
+      -0.00600179138230194,
+      0.053873442350033426
+     ]
+    },
+    "share_sessions_fund_held_full_blocks": 0.19960193948633256,
+    "share_fund_held_sessions_synthetic": 0.2033520738304869,
+    "fund_held_sessions_full_blocks": 9427
+   },
+   "syn_cost": {
+    "2.0": 0.122,
+    "-2.0": -0.081
+   }
+  },
+  "point_in_time_fund_universe": {
+   "main": {
+    "blocks": 16,
+    "df": 15,
+    "cells": 1698,
+    "mean_names_per_block": 106.125,
+    "annual_log_growth": 0.17406324141734728,
+    "bench_annual": -0.044379136537502306,
+    "excess_annual": 0.2184423779548496,
+    "t": 1.4431027579981535,
+    "p_one_sided": 0.08477475937901556,
+    "ir": 1.2497636486977879,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.019646756496180546,
+      0.002786394915905037,
+      -0.0646941142547364,
+      -0.006446185615889996,
+      0.12603850808239,
+      0.017836361062516664,
+      -0.01007595979104281,
+      0.045508256978906175,
+      0.0434215204659291,
+      0.012160365471363429,
+      -0.03289416570789669,
+      0.050864120560343916,
+      0.10506032115507322,
+      -0.025658533496410237,
+      -0.008046526643498031,
+      0.05504289725302665
+     ],
+     "n_names": [
+      59,
+      66,
+      71,
+      84,
+      93,
+      98,
+      98,
+      108,
+      113,
+      117,
+      120,
+      125,
+      130,
+      135,
+      141,
+      140
+     ]
+    },
+    "blocks_calm": 14,
+    "calm_annual": 0.20200681543072024,
+    "blocks_volatile": 2,
+    "volatile_annual": 0.33349131562375517
+   },
+   "exit": {
+    "blocks": 16,
+    "df": 15,
+    "cells": 1698,
+    "mean_names_per_block": 106.125,
+    "annual_log_growth": 0.17406324141734728,
+    "bench_annual": 0.22798484827352397,
+    "excess_annual": -0.05392160685617664,
+    "t": -0.8370620345100779,
+    "p_one_sided": 0.792152360397624,
+    "ir": -0.7249169864292139,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      0.0,
+      -0.0014486464062511582,
+      -1.5636944008805022e-17,
+      -0.003884646864515755,
+      0.0012433276360100077,
+      -0.0008472867353977859,
+      0.00011173954021181024,
+      0.028968437278854224,
+      0.0007918698228904169,
+      -0.011441688819443612,
+      -0.07890625386457915,
+      -0.004124301374327615,
+      0.0009314916006073393,
+      -0.00029857417549277766,
+      -0.0018918739012363014,
+      -0.0010990695455651484
+     ],
+     "n_names": [
+      59,
+      66,
+      71,
+      84,
+      93,
+      98,
+      98,
+      108,
+      113,
+      117,
+      120,
+      125,
+      130,
+      135,
+      141,
+      140
+     ]
+    },
+    "blocks_calm": 14,
+    "calm_annual": -0.052496277267156284,
+    "blocks_volatile": 2,
+    "volatile_annual": -0.06389891397931918
+   },
+   "base_main": {
+    "blocks": 16,
+    "df": 15,
+    "cells": 1698,
+    "mean_names_per_block": 106.125,
+    "annual_log_growth": 0.22798484827352397,
+    "bench_annual": -0.044379136537502306,
+    "excess_annual": 0.2723639848110262,
+    "t": 1.8836776893718434,
+    "p_one_sided": 0.03957165251203404,
+    "ir": 1.631312731537989,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.019646756496180546,
+      0.004235041322156197,
+      -0.0646941142547364,
+      -0.002561538751374242,
+      0.12479518044637998,
+      0.018683647797914447,
+      -0.010187699331254622,
+      0.01653981970005195,
+      0.04262965064303868,
+      0.023602054290807032,
+      0.04601208815668247,
+      0.05498842193467152,
+      0.10412882955446585,
+      -0.025359959320917457,
+      -0.006154652742261727,
+      0.056141966798591805
+     ],
+     "n_names": [
+      59,
+      66,
+      71,
+      84,
+      93,
+      98,
+      98,
+      108,
+      113,
+      117,
+      120,
+      125,
+      130,
+      135,
+      141,
+      140
+     ]
+    },
+    "blocks_calm": 14,
+    "calm_annual": 0.2545030926978765,
+    "blocks_volatile": 2,
+    "volatile_annual": 0.39739022960307424
+   },
+   "cells_kept_of_run_name_blocks": [
+    1778,
+    2512
+   ],
+   "definition": "Per (full block, run name): pit_fund = a +2x long fund on the name (letf_pairs.csv) had its stated 2x leverage\nstart (engine eff_start) on or before the decision close before the block and was not closed before the block's\nfirst session (PREREG 2 'only names whose first +2x fund already traded at the block start'); actual_only = the\nprimary fund's actual return is used (valid, not a bad bar: engine.fund_returns) on every session of the block."
+  },
+  "actual_fund_only": {
+   "main": {
+    "blocks": 16,
+    "df": 15,
+    "cells": 1615,
+    "mean_names_per_block": 100.9375,
+    "annual_log_growth": 0.18318683001656288,
+    "bench_annual": -0.04185775670720018,
+    "excess_annual": 0.225044586723763,
+    "t": 1.4763179298086428,
+    "p_one_sided": 0.0802712098376212,
+    "ir": 1.2785288312767364,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.020076969099623258,
+      0.003174447228218269,
+      -0.06602922935812375,
+      -0.006829144523294833,
+      0.1263289229307782,
+      0.024147908260503986,
+      -0.008694558696112674,
+      0.04571724781653919,
+      0.041870227995895265,
+      0.01172850937675352,
+      -0.03248005093249057,
+      0.05306048280533712,
+      0.10557946812286748,
+      -0.026329287383608384,
+      -0.007424288813114841,
+      0.056315763234492666
+     ],
+     "n_names": [
+      58,
+      65,
+      69,
+      79,
+      86,
+      90,
+      89,
+      100,
+      105,
+      111,
+      114,
+      120,
+      126,
+      131,
+      136,
+      136
+     ]
+    },
+    "blocks_calm": 14,
+    "calm_annual": 0.2112520385077445,
+    "blocks_volatile": 2,
+    "volatile_annual": 0.32159242423589274
+   },
+   "exit": {
+    "blocks": 16,
+    "df": 15,
+    "cells": 1615,
+    "mean_names_per_block": 100.9375,
+    "annual_log_growth": 0.18318683001656288,
+    "bench_annual": 0.2412787750137749,
+    "excess_annual": -0.058091944997211986,
+    "t": -0.868581669503639,
+    "p_one_sided": 0.8006197754134476,
+    "ir": -0.7522137910516508,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      0.0,
+      -0.0014709332740396376,
+      -1.609018876268343e-17,
+      -0.004130510590118017,
+      0.001344528722661985,
+      -0.000922601111877589,
+      0.00022072877476766694,
+      0.028321942239060656,
+      -0.00013751767560679217,
+      -0.011739024236044983,
+      -0.08273609078448417,
+      -0.004296147264924607,
+      0.0009610627625313842,
+      -0.00018890294606276292,
+      -0.0013454084931524511,
+      -0.001337052785659984
+     ],
+     "n_names": [
+      58,
+      65,
+      69,
+      79,
+      86,
+      90,
+      89,
+      100,
+      105,
+      111,
+      114,
+      120,
+      126,
+      131,
+      136,
+      136
+     ]
+    },
+    "blocks_calm": 14,
+    "calm_annual": -0.05621090121539791,
+    "blocks_volatile": 2,
+    "volatile_annual": -0.07125925146991066
+   },
+   "base_main": {
+    "blocks": 16,
+    "df": 15,
+    "cells": 1615,
+    "mean_names_per_block": 100.9375,
+    "annual_log_growth": 0.2412787750137749,
+    "bench_annual": -0.04185775670720018,
+    "excess_annual": 0.28313653172097497,
+    "t": 1.9363111947088438,
+    "p_one_sided": 0.035951680681847384,
+    "ir": 1.6768946842500552,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.020076969099623258,
+      0.0046453805022579064,
+      -0.06602922935812373,
+      -0.0026986339331768155,
+      0.12498439420811622,
+      0.025070509372381568,
+      -0.008915287470880339,
+      0.017395305577478534,
+      0.04200774567150206,
+      0.02346753361279851,
+      0.05025603985199361,
+      0.057356630070261726,
+      0.10461840536033606,
+      -0.026140384437545617,
+      -0.006078880319962389,
+      0.05765281602015265
+     ],
+     "n_names": [
+      58,
+      65,
+      69,
+      79,
+      86,
+      90,
+      89,
+      100,
+      105,
+      111,
+      114,
+      120,
+      126,
+      131,
+      136,
+      136
+     ]
+    },
+    "blocks_calm": 14,
+    "calm_annual": 0.2674629397231424,
+    "blocks_volatile": 2,
+    "volatile_annual": 0.39285167570580337
+   },
+   "cells_kept_of_run_name_blocks": [
+    1693,
+    2512
+   ],
+   "definition": "Per (full block, run name): pit_fund = a +2x long fund on the name (letf_pairs.csv) had its stated 2x leverage\nstart (engine eff_start) on or before the decision close before the block and was not closed before the block's\nfirst session (PREREG 2 'only names whose first +2x fund already traded at the block start'); actual_only = the\nprimary fund's actual return is used (valid, not a bad bar: engine.fund_returns) on every session of the block."
+  },
+  "self_check_all_cells_equals_path_summary": {
+   "excess_annual": [
+    0.13914388126646057,
+    0.13914388126646057
+   ]
+  }
+ },
+ "one_stock": {
+  "rule": "PREREG 13: the DEV pick's per-name excess vs hold-stock > 0, with its t over the full blocks (one name: a confirmation, not a test)",
+  "pick": "MU",
+  "under": "M03-X7dd25-K1",
+  "confirmation": {
+   "pick": "MU",
+   "excess_vs_stock_annual": 0.21371902971727536,
+   "t": 0.6699826873045939,
+   "blocks": 16,
+   "confirmed": true
+  },
+  "per_name": {
+   "MU": {
+    "fund": "MUU",
+    "blocks": 16,
+    "annual_log_growth": 1.7345334078935895,
+    "hold_stock_annual": 1.5208143781763135,
+    "excess_vs_stock_annual": 0.21371902971727536,
+    "excess_t": 0.6699826873045939,
+    "excess_p_one_sided_info": 0.25652582948902597,
+    "ir": 0.5802220273015442,
+    "excess_vs_fund_annual": -0.6362429855227657,
+    "sharpe_blocks": {
+     "sr": 1.8157950687621156,
+     "se": 0.923598799055575,
+     "n": 16,
+     "sr_period": 0.5241748858715013
+    },
+    "max_drawdown_worst_run": -0.19521901973589983,
+    "turnover_per_year": 5.023607329080223,
+    "share_all_sessions_fund_synthetic": 0.0,
+    "share_sessions_fund_held_full_blocks": 0.125,
+    "share_fund_held_sessions_synthetic": 0.0,
+    "fund_held_sessions_full_blocks": 42,
+    "calm_annual": 0.03067596911012796,
+    "volatile_annual": 1.495020453967307,
+    "base_M03_excess_vs_stock_annual": 0.21371902971727536,
+    "base_M03_excess_t": 0.6699826873045939,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      0.035976624339097596,
+      -0.023938727815392753,
+      -0.06827324447091382,
+      -0.0005001250416822312,
+      -0.03723817876389802,
+      -0.09081675112292509,
+      -0.11757942308174885,
+      0.05443364994509361,
+      0.1703165930707271,
+      0.07885348259049074,
+      0.17524927859964423,
+      0.0024582036382555386,
+      0.2263788917827838,
+      -0.1531169008844724,
+      -0.00011974388465937902,
+      0.03287507738930037
+     ],
+     "S": [
+      -0.03512883883269807,
+      0.037413724495010806,
+      0.22696211734913418,
+      0.3031413768716563,
+      -0.00030102248456291325,
+      0.15521556378610998,
+      0.27474353470717855,
+      -7.847979366624601e-05,
+      -0.029339301536847343,
+      0.5046333363955791,
+      0.8695367078511845,
+      -0.000656127845193393,
+      0.0,
+      -0.0005001250416822429,
+      0.10510414666080074,
+      -0.09803540205721845
+     ],
+     "B": [
+      -0.07110546317179567,
+      0.06135245231040356,
+      0.295235361820048,
+      0.30364150191333855,
+      0.0369371562793351,
+      0.24603231490903507,
+      0.3923229577889274,
+      -0.05451212973875985,
+      -0.19965589460757444,
+      0.4257798538050883,
+      0.6942874292515403,
+      -0.0031143314834489316,
+      -0.2263788917827838,
+      0.15261677584279018,
+      0.10522389054546012,
+      -0.13091047944651882
+     ]
+    },
+    "per_10000_end_value_over_member_full_blocks": {
+     "finalist": 101018.0,
+     "hold_stock": 75970.0
+    },
+    "dev_from_FINALISTS": {
+     "blocks": 15,
+     "excess_annual": 0.7915504781204836,
+     "t": 1.8705752671870082,
+     "ir": 1.6730933817839926
+    }
+   },
+   "NVDA": {
+    "fund": "NVDL",
+    "blocks": 16,
+    "annual_log_growth": 0.37228506937777345,
+    "hold_stock_annual": 0.22785262079864627,
+    "excess_vs_stock_annual": 0.14443244857912707,
+    "excess_t": 1.1849572468080756,
+    "excess_p_one_sided_info": 0.12723463858202724,
+    "ir": 1.0262030781342604,
+    "excess_vs_fund_annual": 0.15006636473609797,
+    "sharpe_blocks": {
+     "sr": 1.1933212374936368,
+     "se": 0.8913475678686833,
+     "n": 16,
+     "sr_period": 0.3444821688483243
+    },
+    "max_drawdown_worst_run": -0.2249787127026247,
+    "turnover_per_year": 7.337553618470664,
+    "share_all_sessions_fund_synthetic": 0.0,
+    "share_sessions_fund_held_full_blocks": 0.3125,
+    "share_fund_held_sessions_synthetic": 0.0,
+    "fund_held_sessions_full_blocks": 105,
+    "calm_annual": 0.06555443044974145,
+    "volatile_annual": 0.6965785754848264,
+    "base_M03_excess_vs_stock_annual": 0.14443244857912707,
+    "base_M03_excess_t": 1.1849572468080756,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.04543648635797991,
+      -0.0002816708941335497,
+      -0.005760491813077761,
+      0.03750629682384082,
+      0.07440875634424113,
+      -0.012189607440237948,
+      -0.0005886200914952538,
+      -0.031239408257686133,
+      -0.0008317034311980873,
+      0.11692813267866917,
+      0.056812678540928904,
+      3.3306690738754696e-16,
+      0.0,
+      -0.0002909575684738597,
+      0.003539679572104909,
+      0.0
+     ],
+     "S": [
+      0.08042475065257056,
+      0.004726110720917977,
+      0.0035772855763140897,
+      0.137778255874559,
+      -0.03464526435145874,
+      0.031077363757722035,
+      0.0219479500595696,
+      -0.08474684504972002,
+      -0.046066692481501165,
+      0.2517417483900641,
+      0.17389946939918047,
+      -0.12594357683710805,
+      0.01591688139414854,
+      0.09481538021602953,
+      0.03850217961634821,
+      -0.06662490443393827
+     ],
+     "B": [
+      0.12586123701055046,
+      0.005007781615051526,
+      0.00933777738939185,
+      0.10027195905071817,
+      -0.10905402069569986,
+      0.04326697119795998,
+      0.022536570151064854,
+      -0.05350743679203389,
+      -0.04523498905030308,
+      0.1348136157113949,
+      0.11708679085825156,
+      -0.12594357683710838,
+      0.01591688139414854,
+      0.09510633778450339,
+      0.034962500044243304,
+      -0.06662490443393827
+     ]
+    },
+    "per_10000_end_value_over_member_full_blocks": {
+     "finalist": 16428.0,
+     "hold_stock": 13550.0
+    },
+    "dev_from_FINALISTS": {
+     "blocks": 15,
+     "excess_annual": 0.34278727660185293,
+     "t": 1.6506703243003296,
+     "ir": 1.4764044214308638
+    }
+   },
+   "TSM": {
+    "fund": "TSMX",
+    "blocks": 16,
+    "annual_log_growth": 0.7946750125421058,
+    "hold_stock_annual": 0.4938469747626128,
+    "excess_vs_stock_annual": 0.30082803777949285,
+    "excess_t": 2.6266665661176902,
+    "excess_p_one_sided_info": 0.009529425562996857,
+    "ir": 2.2747599735291573,
+    "excess_vs_fund_annual": 0.0650333905768188,
+    "sharpe_blocks": {
+     "sr": 2.2592244150331675,
+     "se": 0.9536786499766633,
+     "n": 16,
+     "sr_period": 0.6521819120895871
+    },
+    "max_drawdown_worst_run": -0.2020272255476666,
+    "turnover_per_year": 10.479601074578595,
+    "share_all_sessions_fund_synthetic": 0.0,
+    "share_sessions_fund_held_full_blocks": 0.375,
+    "share_fund_held_sessions_synthetic": 0.0,
+    "fund_held_sessions_full_blocks": 126,
+    "calm_annual": 0.23058670721438596,
+    "volatile_annual": 0.7925173517352415,
+    "base_M03_excess_vs_stock_annual": 0.30082803777949285,
+    "base_M03_excess_t": 2.6266665661176902,
+    "block_series": {
+     "block": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "D": [
+      -0.015243008093449945,
+      2.220446049250313e-16,
+      -0.0012346492663387332,
+      0.05681682706749484,
+      0.008274325663815835,
+      -0.0006498090588057046,
+      0.04526360467352902,
+      0.028565327720146208,
+      -0.0015011261262674047,
+      0.13358735141547431,
+      0.04351990407321635,
+      -0.001595467289151515,
+      0.051983144451937593,
+      -0.0020110040603774394,
+      0.055409474256694874,
+      -8.084505526137487e-05
+     ],
+     "S": [
+      0.05424713399908172,
+      -0.019286527906257837,
+      0.1388246052491004,
+      0.15537232663876163,
+      -0.0308522554816935,
+      0.03914774819130376,
+      0.16604024520588315,
+      0.11203893538794012,
+      -0.08688409126429397,
+      0.29225511762473544,
+      0.1387474553525314,
+      0.020292836512983647,
+      -0.04232578938482347,
+      0.025004798599292923,
+      0.15194872526313022,
+      -0.055004580598201326
+     ],
+     "B": [
+      0.06949014209253167,
+      -0.01928652790625806,
+      0.14005925451543913,
+      0.09855549957126679,
+      -0.039126581145509334,
+      0.039797557250109465,
+      0.12077664053235412,
+      0.08347360766779391,
+      -0.08538296513802657,
+      0.15866776620926112,
+      0.09522755127931506,
+      0.02188830380213516,
+      -0.09430893383676106,
+      0.027015802659670362,
+      0.09653925100643534,
+      -0.05492373554293995
+     ]
+    },
+    "per_10000_end_value_over_member_full_blocks": {
+     "finalist": 28851.0,
+     "hold_stock": 19318.0
+    },
+    "dev_from_FINALISTS": {
+     "blocks": 15,
+     "excess_annual": 0.4239836915275413,
+     "t": 1.8385925616561285,
+     "ir": 1.6444871803154306
+    }
+   }
+  },
+  "selection_bias": "best of 3 names under the best finalist on DEV (winner's curse)"
+ },
+ "computed": {
+  "mode": "HOLDOUT (one read)",
+  "window": "HOLDOUT",
+  "run": {
+   "runner": "code/ml_holdout_m03_r1.py",
+   "runner_sha256": "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b",
+   "mode": "HOLDOUT (one read)",
+   "argv": [
+    "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/data",
+    "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/panel/letf_pairs.csv",
+    "/home/user/fear-signal",
+    "--window",
+    "HOLDOUT",
+    "--expect-sha256",
+    "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b"
+   ],
+   "out": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/holdout",
+   "started_utc": "2026-12-16T03:13:10.784161+00:00",
+   "OMP_NUM_THREADS": "1",
+   "forests_from": null,
+   "preflight": {
+    "frozen_hashes": {
+     "docs/PREREG.md": {
+      "sha256": "b6666477a62304d73983b44073fed91a0ae1d50786688818259edb77e69322d2",
+      "ok": true
+     },
+     "code/config.json": {
+      "sha256": "137e7a7f95348afcdacb69d75346ba27e4a5fc06715ece35544ee7f605f667f5",
+      "ok": true
+     },
+     "code/engine.py": {
+      "sha256": "ab3a3ade9f42355bb1aa85dd1b8c20aa9dbf7668a91fa2a4d7ab1ca9d1a52571",
+      "ok": true
+     },
+     "docs/FINALISTS.json": {
+      "sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+      "ok": true
+     },
+     "code/ml_common.py": {
+      "sha256": "46545a04029ad06b39a8473e4befb070a8a296c1adaa3c7d24dfc111cb3876da",
+      "ok": true
+     },
+     "code/ml_more.py": {
+      "sha256": "5603e15dc3f15aa101afe4ee1c4669d3bb8316060a687627bb84a817409027ba",
+      "ok": true
+     },
+     "code/ml_x7.py": {
+      "sha256": "a6da4cadc2295af7e5219005d8d8aeb8a123b27e57366767017ceae4007275d0",
+      "ok": true
+     },
+     "code/ml_paths.py": {
+      "sha256": "ceaad1fc0cbaf0b2071205bd6bfb1e40038be4f2a0347355ede251f161f10610",
+      "ok": true
+     }
+    },
+    "data_hashes_ok": {
+     "panel_ndx_letf.parquet": true,
+     "panel_spx.parquet": true,
+     "panel_ipo.parquet": true,
+     "core.parquet": true,
+     "letf_pairs.csv": true
+    },
+    "prior_m03_reads": [],
+    "existing_outputs": [],
+    "runner_sha256": "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b",
+    "forests_from": null,
+    "forests_from_status": null,
+    "host": {
+     "loadavg": [
+      0.68,
+      2.73,
+      2.86
+     ],
+     "cpus": 4,
+     "other_python_processes": []
+    }
+   },
+   "read": {
+    "window": "HOLDOUT",
+    "end": "2026-11-27",
+    "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+    "finalists": [
+     "M03-X7dd25-K1",
+     "T10-mix-X2_a10b10-K1"
+    ],
+    "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 500 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb",
+    "utc": "2026-12-16T03:13:10.993016+00:00"
+   },
+   "stage1_seconds": 3395.6
+  },
+  "computed": [
+   {
+    "id": "M03 forests",
+    "what": "return and volatility forests, 500 trees, 17 + 17 refits",
+    "files": [
+     "M03/targets.parquet",
+     "M03/forecasts.parquet",
+     "M03/meta.json"
+    ]
+   },
+   {
+    "id": "benchmarks",
+    "what": "hold stock, hold +2x fund (primary fund, synthetic where no actual return), cash, on the same runs",
+    "files": [
+     "M03-X7dd25-K1/bench/hold_stock.parquet",
+     "M03-X7dd25-K1/bench/hold_fund.parquet",
+     "M03-X7dd25-K1/bench/cash.parquet"
+    ]
+   },
+   {
+    "id": "M03",
+    "what": "base path, as run (carried for comparison, outside Holm)",
+    "files": [
+     "M03/daily_returns.parquet"
+    ]
+   },
+   {
+    "id": "M03-X7dd25-K1",
+    "what": "the finalist: X7 breaker dd 0.25, cadence K1 (resting stop), re-entry at the next monthly decision",
+    "files": [
+     "M03-X7dd25-K1/daily_returns.parquet"
+    ]
+   },
+   {
+    "id": "M03-X7dd25-K2",
+    "what": "PREREG 12 cadence sensitivity of the finalist (K2: close-only checks)",
+    "files": [
+     "M03-X7dd25-K1/sens/X7dd25-K2.parquet"
+    ]
+   },
+   {
+    "id": "M03-X7dd25-K3",
+    "what": "PREREG 12 cadence sensitivity of the finalist (K3: open and close checks)",
+    "files": [
+     "M03-X7dd25-K1/sens/X7dd25-K3.parquet"
+    ]
+   },
+   {
+    "id": "M03-X7dd25-K1 next close",
+    "what": "PREREG 3/12 sensitivity: every trade one close later",
+    "files": [
+     "M03-X7dd25-K1/sens/nextclose_X7dd25-K1.parquet"
+    ]
+   },
+   {
+    "id": "M03 next close",
+    "what": "comparator of the finalist's exit statistic under next-close execution (nothing selected)",
+    "files": [
+     "M03-X7dd25-K1/sens/nextclose_M03.parquet"
+    ]
+   },
+   {
+    "id": "M03-X7dd25-K1 synthetic cost 12.2%/-8.1%",
+    "what": "PREREG 3/12 sensitivity (engine.SYN_COST_SENS)",
+    "files": [
+     "M03-X7dd25-K1/sens/syncost_X7dd25-K1.parquet"
+    ]
+   },
+   {
+    "id": "M03 synthetic cost 12.2%/-8.1%",
+    "what": "comparator of the finalist's exit statistic under the same cost (nothing selected)",
+    "files": [
+     "M03-X7dd25-K1/sens/syncost_M03.parquet"
+    ]
+   },
+   {
+    "id": "M03-X7dd25-K1 point-in-time fund universe",
+    "what": "statistics on (block, name) cells with pit_fund (cell filter of the as-run finalist, base and hold-stock paths; no new simulation)",
+    "files": [
+     "M03-X7dd25-K1/cells.parquet"
+    ]
+   },
+   {
+    "id": "M03-X7dd25-K1 actual-fund-only",
+    "what": "statistics on (block, name) cells with actual_only (cell filter of the as-run finalist, base and hold-stock paths; no new simulation)",
+    "files": [
+     "M03-X7dd25-K1/cells.parquet"
+    ]
+   },
+   {
+    "id": "M03-X7dd25-KM",
+    "what": "not defined: engine.Breaker (the X7 circuit breaker) has cadences K1, K2 and K3 only; PREREG 7.3 note 1 defines KM for X1, X4 and X5",
+    "files": []
+   }
+  ],
+  "files": {
+   "M03_variant": {
+    "targets_rows": 54064,
+    "targets_sha256": "c8786d6125646104d6c705a274f85353879b116f91a4c9ad86ddfaf77fb08808",
+    "forecasts_rows": 54632,
+    "forecasts_sha256": "b4d553c897f59163454ac9588708296069f271d28a31ed0dd201010b44949176"
+   },
+   "M03-X7dd25-K1/bench/hold_stock.parquet": {
+    "rows": 50169,
+    "sha256": "59e953f603b247b3998d060f3791bd4784a6b2b55c6610f0b8d206f1a8b9a373"
+   },
+   "M03-X7dd25-K1/bench/hold_fund.parquet": {
+    "rows": 50169,
+    "sha256": "bbc941efee998be60bd2de929017b4329442a96f34de0229c1091a8a8a2a0e46"
+   },
+   "M03-X7dd25-K1/bench/cash.parquet": {
+    "rows": 50169,
+    "sha256": "abdbaa17e5f1dc23251b888b97a4c871d980f32cd7aa537afc7ec42a89404ff3"
+   },
+   "M03/daily_returns.parquet": {
+    "rows": 50169,
+    "sha256": "2736b22a9443e8c65179b9a41b5f1d12af35a9ddf2f218ab716d765ce4f09c71"
+   },
+   "M03-X7dd25-K1/daily_returns.parquet": {
+    "rows": 50169,
+    "sha256": "8c28796952db54399103a79cdce1ed82856e78fc7572dc801b2087dbdaa4fd0a"
+   },
+   "M03-X7dd25-K1/sens/X7dd25-K2.parquet": {
+    "rows": 50169,
+    "sha256": "2d1de98f7f7af3e660f0685c061be195e773c926291f1fb74b9ed5164dc88972"
+   },
+   "M03-X7dd25-K1/sens/X7dd25-K3.parquet": {
+    "rows": 50169,
+    "sha256": "724f7c2e49115c9a2618a853f3a5ffac88d4a22e41737823d175deacf0b8bfe7"
+   },
+   "M03-X7dd25-K1/sens/nextclose_X7dd25-K1.parquet": {
+    "rows": 50169,
+    "sha256": "f65e1322759fa424e9e66fc241f52881decdb66cb59f90d66387b95f6f4fe7e1"
+   },
+   "M03-X7dd25-K1/sens/nextclose_M03.parquet": {
+    "rows": 50169,
+    "sha256": "23cecd7db995ab56093f1ebf1dbabbad288e5c0ec4c9cd8f38756042404668c9"
+   },
+   "M03-X7dd25-K1/sens/syncost_X7dd25-K1.parquet": {
+    "rows": 50169,
+    "sha256": "ac72c92b63c2afe9130eaaa450b3367f5349c070dfe504549a0036380ad1b360"
+   },
+   "M03-X7dd25-K1/sens/syncost_M03.parquet": {
+    "rows": 50169,
+    "sha256": "0b449682a8dc472db9d7fe9ee09bfbf81e6d3b3b963221b0378dc761bc94f538"
+   },
+   "M03-X7dd25-K1/cells.parquet": {
+    "rows": 2512,
+    "sha256": "3bc8690366b8e6ddfc3100e7f338b4b59e45024191b4b047f01f4443db281cec"
+   }
+  },
+  "errors": [],
+  "forest_checkpoint": {
+   "dir": "results/holdout/M03_forest_checkpoint",
+   "resume_from": null,
+   "walk_forwards": {
+    "M03-ret": {
+     "source": "fitted",
+     "refits": 17,
+     "whole_walk_forward_read_back": false,
+     "refits_read_back": [],
+     "refits_fitted": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+     ],
+     "rejected": [],
+     "rows": 54632,
+     "saved": true,
+     "seconds": 1744.1
+    },
+    "M03-vol": {
+     "source": "fitted",
+     "refits": 17,
+     "whole_walk_forward_read_back": false,
+     "refits_read_back": [],
+     "refits_fitted": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+     ],
+     "rejected": [],
+     "rows": 54632,
+     "saved": true,
+     "seconds": 1623.1
+    }
+   },
+   "save_errors": [],
+   "forests_constructed_this_run": 102,
+   "forests_behind_parts_read_back": 0
+  },
+  "not_computed": [
+   "M03-X7dd15 (any cadence)",
+   "the X7 spell placebo",
+   "T05 (DEV kill-rule comparator)",
+   "any other M variant or its X7 versions",
+   "T-family paths, events, DSR, PBO"
+  ]
+ },
+ "deviations": [
+  "Forests built with n_jobs 4 (constructor redirect; DEV used 2, config.json says 1): random_state is fixed, so the trees are identical; only the float summation order of the tree average can differ (check 2b: max |diff| on DEV).",
+  "Next-close execution: every trade one close later at the earlier close's target, including each run's opening trade (close i0 -> i0 + 1, session i0 + 1 in cash). adversarial/adv_nextclose.py (DEV) shifted targets and decisions but left the opening at close i0 with the previous close's target (and, at the pool's first block, applied the band to the opening trade); both are reported on DEV by the checks script, only this one on HOLDOUT.",
+  "The M03 base is also run under next-close and synthetic-cost assumptions, only as the comparator of the finalist's exit statistic (X7 - base) under the same assumption; nothing is selected from it.",
+  "Point-in-time fund universe and actual-fund-only are (block, name) cell filters of the as-run finalist, base and hold-stock paths (no new simulation); definitions in fund_cells.",
+  "KM is not defined for X7 (engine.Breaker has K1/K2/K3; PREREG 7.3 note 1 defines KM for X1, X4, X5).",
+  "T05 (the DEV kill-rule comparator inside ml_common.summarize) is not computed: summarize_no_t05.",
+  "Fund-held synthetic share uses the fix H-3 definition (rows of full blocks with e_held > 1).",
+  "HOLDOUT runs open at the close of 2025-06-30 (engine.member_runs: the close before the first block), so the targets file has one decision date labelled DEV (engine labels windows by date).",
+  "ml_x7's coverage step is applied (names with no finite target leave the runs and the benchmarks).",
+  "Forest checkpoint (fix R1-F1; operational, no number changes): each refit's prediction and each walk-forward result are written durably to <out>/M03_forest_checkpoint as soon as they exist; a resume (--forests-from; on HOLDOUT only a declared, logged re-run) reads back the parts whose inputs have the same sha256 instead of refitting them (random_state is fixed, so a refit gives the same trees). The report-only steps inside run_m03 (r2_kill, the summary) record an exception instead of stopping the run."
+ ]
+}

@@ -1,0 +1,111 @@
+{
+ "step": "refusals",
+ "utc": "2026-12-16T02:15:27.195410+00:00",
+ "results": [
+  {
+   "check": "refusal: trees 20",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: HOLDOUT uses the frozen 500 trees (asked 20); engine price calls reached: []"
+  },
+  {
+   "check": "refusal: max-refits",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: --max-refits is a DEV test option; engine price calls reached: []"
+  },
+  {
+   "check": "refusal: targets-from without rerun reason",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: --targets-from on HOLDOUT is only the declared emergency re-run: it needs --rerun-reason and a variant folder written by this runner's own HOLDOUT read (500 trees, all refits); engine price calls reached: []"
+  },
+  {
+   "check": "refusal: targets-from a DEV variant even with a reason",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: --targets-from on HOLDOUT is only the declared emergency re-run: it needs --rerun-reason and a variant folder written by this runner's own HOLDOUT read (500 trees, all refits); engine price calls reached: []"
+  },
+  {
+   "check": "refusal: wrong expected sha256",
+   "pass": true,
+   "detail": "SystemExit: REFUSED: code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b != --expect-sha256 0000000000000000000000000000000000000000000000000000000000000000; engine price calls reached: []"
+  },
+  {
+   "check": "refusal: earlier outputs present",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: an M03 HOLDOUT read already exists (outputs ['m03_holdout.json'], read-log entries []); HOLDOUT is read once. To re-run anyway pass --rerun-reason with the owner's reason; engine price calls reached: []"
+  },
+  {
+   "check": "refusal: earlier lock present",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: an M03 HOLDOUT read already exists (outputs ['.m03_holdout_read.lock'], read-log entries []); HOLDOUT is read once. To re-run anyway pass --rerun-reason with the owner's reason; engine price calls reached: []"
+  },
+  {
+   "check": "refusal: earlier forest checkpoint present",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: an M03 HOLDOUT read already exists (outputs ['M03_forest_checkpoint'], read-log entries []); HOLDOUT is read once. To re-run anyway pass --rerun-reason with the owner's reason; engine price calls reached: []"
+  },
+  {
+   "check": "refusal: forests-from without rerun reason",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: --forests-from on HOLDOUT is only the declared re-run after an interrupted read: it needs --rerun-reason and a checkpoint written by this runner's own HOLDOUT read (500 trees, all refits, read end 2026-11-27); found 34 saved part(s); not usable: [\"M03-ret/refit_00.json: window 'DEV', trees 20, read_end '2025-06-30'\", \"M03-ret/refit_01.json: window 'DEV',; engine price calls reached: []"
+  },
+  {
+   "check": "refusal: forests-from a DEV checkpoint even with a reason",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: --forests-from on HOLDOUT is only the declared re-run after an interrupted read: it needs --rerun-reason and a checkpoint written by this runner's own HOLDOUT read (500 trees, all refits, read end 2026-11-27); found 34 saved part(s); not usable: [\"M03-ret/refit_00.json: window 'DEV', trees 20, read_end '2025-06-30'\", \"M03-ret/refit_01.json: window 'DEV',; engine price calls reached: []"
+  },
+  {
+   "check": "refusal: forests-from an empty folder with a reason",
+   "pass": true,
+   "detail": "SystemExit: REFUSED before reading HOLDOUT: --forests-from on HOLDOUT is only the declared re-run after an interrupted read: it needs --rerun-reason and a checkpoint written by this runner's own HOLDOUT read (500 trees, all refits, read end 2026-11-27); found 0 saved part(s); engine price calls reached: []"
+  },
+  {
+   "check": "refusal: forests-from with targets-from",
+   "pass": true,
+   "detail": "SystemExit: REFUSED: --forests-from and --targets-from exclude each other; engine price calls reached: []"
+  },
+  {
+   "check": "refusal: DEV: forests-from under results/holdout",
+   "pass": true,
+   "detail": "SystemExit: REFUSED: a DEV run never reads results/holdout (--forests-from); engine price calls reached: []"
+  },
+  {
+   "check": "refusal: DEV: forests-from a checkpoint that says HOLDOUT",
+   "pass": true,
+   "detail": "SystemExit: REFUSED: --forests-from holds parts not written by a DEV run (['M03-ret/walk_forward.json']); a DEV run reads back only DEV checkpoints; engine price calls reached: []"
+  },
+  {
+   "check": "refusal: DEV run into results/holdout",
+   "pass": true,
+   "detail": "REFUSED: a DEV run never writes into results/holdout"
+  },
+  {
+   "check": "refusal: clean preflight reaches the guarded load only",
+   "pass": true,
+   "detail": "TRIPWIRE load_panel; engine price calls reached: [{'fn': 'load_panel', 'args': ['/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/data'], 'kw': {'end': '2026-11-27 00:00:00', 'finalists_path': '/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/docs/FINALISTS.json', 'log_path': '/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/holdout/holdout_reads.log', 'purpose': 'M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 500 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb'}}]"
+  },
+  {
+   "check": "the real read would call engine.load_panel(end=HO_END, FINALISTS.json, holdout_reads.log, 'M03 HOLDOUT: ... code/ml_holdout_m03_r1.py ...') after creating the lock",
+   "pass": true,
+   "detail": {
+    "end": "2026-11-27 00:00:00",
+    "finalists_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/docs/FINALISTS.json",
+    "log_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/holdout/holdout_reads.log",
+    "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 500 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb"
+   }
+  }
+ ],
+ "all_pass": true,
+ "engine_price_calls": [
+  {
+   "fn": "load_panel",
+   "args": [
+    "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/data"
+   ],
+   "kw": {
+    "end": "2026-11-27 00:00:00",
+    "finalists_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/docs/FINALISTS.json",
+    "log_path": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/holdout/holdout_reads.log",
+    "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 500 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb"
+   }
+  }
+ ]
+}

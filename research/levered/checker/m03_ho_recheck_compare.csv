@@ -1,0 +1,259 @@
+item,reported,rederived,match
+calendar: full blocks,16,16,True
+calendar: partial block sessions,20,20,True
+VIX at block 0 open,16.73,16.73,True
+regime block 0,calm,calm,True
+VIX at block 1 open,15.48,15.48,True
+regime block 1,calm,calm,True
+VIX at block 2 open,14.43,14.43,True
+regime block 2,calm,calm,True
+VIX at block 3 open,16.12,16.12,True
+regime block 3,calm,calm,True
+VIX at block 4 open,16.42,16.42,True
+regime block 4,calm,calm,True
+VIX at block 5 open,17.19,17.19,True
+regime block 5,calm,calm,True
+VIX at block 6 open,14.2,14.2,True
+regime block 6,calm,calm,True
+VIX at block 7 open,16.88,16.88,True
+regime block 7,calm,calm,True
+VIX at block 8 open,21.44,21.44,True
+regime block 8,volatile,volatile,True
+VIX at block 9 open,25.25,25.25,True
+regime block 9,volatile,volatile,True
+VIX at block 10 open,16.89,16.89,True
+regime block 10,calm,calm,True
+VIX at block 11 open,16.05,16.05,True
+regime block 11,calm,calm,True
+VIX at block 12 open,16.59,16.59,True
+regime block 12,calm,calm,True
+VIX at block 13 open,15.99,15.99,True
+regime block 13,calm,calm,True
+VIX at block 14 open,14.92,14.92,True
+regime block 14,calm,calm,True
+VIX at block 15 open,16.34,16.34,True
+regime block 15,calm,calm,True
+VIX at block 16 open,17.2,17.2,True
+regime block 16,calm,calm,True
+calm full blocks,14,14,True
+volatile full blocks,2,2,True
+hold stock annual,0.13803666327874675,0.13803666327874675,True
+hold fund annual,-0.4436703458131575,-0.4436703458131575,True
+fund - stock annual,-0.5817070090919041,-0.5817070090919041,True
+fund - stock t,-1.6792351423121883,-1.6792351423121883,True
+fund - stock calm,-0.6676276915974484,-0.6676276915974484,True
+fund - stock volatile,0.019737768446905612,0.019737768446905612,True
+hold fund synthetic share,0.26612886150458404,0.26612886150458404,True
+cash annual,0.0,0.0,True
+names,157,157,True
+finalist: annual log growth,0.2771805445452073,0.2771805445452073,True
+finalist: hold stock annual,0.13803666327874675,0.13803666327874675,True
+finalist: excess annual,0.13914388126646057,0.13914388126646057,True
+finalist: block t,0.9107733233486279,0.9107733233486279,True
+finalist: one-sided p,0.1884094376980476,0.1884094376980476,True
+finalist: mean block excess,0.011595323438871714,0.011595323438871714,True
+finalist: IR,0.7887528351090906,0.7887528351090906,True
+finalist: NW t,0.8965453216013256,0.8965453216013256,True
+finalist: calm annual,0.12296192657105609,0.12296192657105609,True
+finalist: volatile annual,0.2524175641342916,0.2524175641342916,True
+finalist: blocks calm,14,14,True
+finalist: blocks volatile,2,2,True
+finalist: vs hold fund annual,0.7208508903583648,0.7208508903583648,True
+finalist: vs hold fund t,1.5085016530751512,1.5085016530751512,True
+finalist: Sharpe,1.0781209034873762,1.0781209034873762,True
+finalist: Lo SE,0.8867487081069042,0.8867487081069042,True
+finalist: max DD median run,-0.3679788576133552,-0.3679788576133552,True
+finalist: max DD worst run,-0.7562808905337077,-0.7562808905337077,True
+finalist: turnover / yr,7.646306674899049,7.646306674899049,True
+finalist: cost drag / yr,0.004650100267275226,0.004650100267275226,True
+finalist: synthetic share (all full-block rows),0.03529611044061911,0.03529611044061911,True
+finalist: synthetic share of fund-held rows,0.19707040866568193,0.19707040866568193,True
+finalist: mean names per block,140.5625,140.5625,True
+finalist: block 0 D,-0.02285774534181062,-0.02285774534181062,True
+finalist: block 1 D,-0.019793298741831826,-0.019793298741831826,True
+finalist: block 2 D,-0.0929485125057908,-0.0929485125057908,True
+finalist: block 3 D,-0.008852744778500676,-0.008852744778500676,True
+finalist: block 4 D,0.10938230200191489,0.10938230200191489,True
+finalist: block 5 D,0.004486646968961248,0.004486646968961248,True
+finalist: block 6 D,-0.014968043064136535,-0.014968043064136535,True
+finalist: block 7 D,0.028840043396215806,0.028840043396215806,True
+finalist: block 8 D,0.0329253406061654,0.0329253406061654,True
+finalist: block 9 D,0.009144253416216535,0.009144253416216535,True
+finalist: block 10 D,-0.015059811342564516,-0.015059811342564516,True
+finalist: block 11 D,0.04537743841978456,0.04537743841978456,True
+finalist: block 12 D,0.10791424674751698,0.10791424674751698,True
+finalist: block 13 D,-0.023031920239292434,-0.023031920239292434,True
+finalist: block 14 D,-0.007002103483538229,-0.007002103483538229,True
+finalist: block 15 D,0.05196908296263758,0.05196908296263758,True
+base: annual log growth,0.3359355778514041,0.3359355778514041,True
+base: hold stock annual,0.13803666327874675,0.13803666327874675,True
+base: excess annual,0.19789891457265726,0.19789891457265726,True
+base: block t,1.2798695993350242,1.2798695993350242,True
+base: one-sided p,0.11001609855687272,0.11001609855687272,True
+base: mean block excess,0.016491576214388105,0.016491576214388105,True
+base: IR,1.108399586555542,1.108399586555542,True
+base: NW t,1.2415369869473496,1.2415369869473496,True
+base: calm annual,0.1765783233590854,0.1765783233590854,True
+base: volatile annual,0.34714305306766036,0.34714305306766036,True
+base: blocks calm,14,14,True
+base: blocks volatile,2,2,True
+base: vs hold fund annual,0.7796059236645616,0.7796059236645616,True
+base: vs hold fund t,1.7110034058771433,1.7110034058771433,True
+base: Sharpe,1.1026865428266723,1.1026865428266723,True
+base: Lo SE,0.8876921906644188,0.8876921906644188,True
+base: max DD median run,-0.37218731309496667,-0.37218731309496667,True
+base: max DD worst run,-0.6951810804574861,-0.6951810804574861,True
+base: turnover / yr,6.101257578683446,6.101257578683446,True
+base: cost drag / yr,0.003803389085690108,0.003803389085690108,True
+base: synthetic share (all full-block rows),0.041796353935082256,0.041796353935082256,True
+base: synthetic share of fund-held rows,0.2033520738304869,0.2033520738304869,True
+base: mean names per block,140.5625,140.5625,True
+base: block 0 D,-0.02285774534181062,-0.02285774534181062,True
+base: block 1 D,-0.018987351806692546,-0.018987351806692546,True
+base: block 2 D,-0.0929485125057908,-0.0929485125057908,True
+base: block 3 D,-0.006513278699172923,-0.006513278699172923,True
+base: block 4 D,0.10855637721513679,0.10855637721513679,True
+base: block 5 D,0.005088343346272718,0.005088343346272718,True
+base: block 6 D,-0.015154555365703475,-0.015154555365703475,True
+base: block 7 D,0.008496510219432154,0.008496510219432154,True
+base: block 8 D,0.03281173052046262,0.03281173052046262,True
+base: block 9 D,0.0250454449908141,0.0250454449908141,True
+base: block 10 D,0.059312754696166516,0.059312754696166516,True
+base: block 11 D,0.04873305631345044,0.04873305631345044,True
+base: block 12 D,0.1071069540269906,0.1071069540269906,True
+base: block 13 D,-0.02269845131268443,-0.02269845131268443,True
+base: block 14 D,-0.005999499216694911,-0.005999499216694911,True
+base: block 15 D,0.05387344235003345,0.05387344235003345,True
+exit: annual,-0.058755033306196795,-0.058755033306196795,True
+exit: mean block,-0.0048962527755164,-0.0048962527755164,True
+exit: t,-0.9927202835713524,-0.9927202835713524,True
+exit: one-sided p,0.831704364623226,0.831704364623226,True
+exit: NW t,-1.0225460549249492,-1.0225460549249492,True
+exit: IR,-0.8597209844248829,-0.8597209844248829,True
+exit: calm annual,-0.05361639678802937,-0.05361639678802937,True
+exit: volatile annual,-0.09472548893336868,-0.09472548893336868,True
+Holm M03-X7dd25-K1:main: p,0.1884094376980476,0.1884094376980476,True
+Holm M03-X7dd25-K1:main: holm_4,0.7536377507921904,0.7536377507921904,True
+Holm M03-X7dd25-K1:main: bh_4,0.3813582610486557,0.3813582610486557,True
+Holm M03-X7dd25-K1:main: bonferroni_4,0.7536377507921904,0.7536377507921904,True
+Holm M03-X7dd25-K1:main: 292xp,1.0,1.0,True
+Holm M03-X7dd25-K1:main: bar p(T>=2),0.031972503642360074,0.031972503642360074,True
+Holm M03-X7dd25-K1:main: label,promising,promising,True
+Holm M03-X7dd25-K1:exit: p,0.831704364623226,0.831704364623226,True
+Holm M03-X7dd25-K1:exit: holm_4,1.0,1.0,True
+Holm M03-X7dd25-K1:exit: bh_4,0.831704364623226,0.831704364623226,True
+Holm M03-X7dd25-K1:exit: bonferroni_4,1.0,1.0,True
+Holm M03-X7dd25-K1:exit: 292xp,1.0,1.0,True
+Holm M03-X7dd25-K1:exit: bar p(T>=2),0.031972503642360074,0.031972503642360074,True
+Holm M03-X7dd25-K1:exit: label,failed,failed,True
+Holm T10-mix-X2_a10b10-K1:main: p,0.19067913052432786,0.19067913052432786,True
+Holm T10-mix-X2_a10b10-K1:main: holm_4,0.7536377507921904,0.7536377507921904,True
+Holm T10-mix-X2_a10b10-K1:main: bh_4,0.3813582610486557,0.3813582610486557,True
+Holm T10-mix-X2_a10b10-K1:main: bonferroni_4,0.7627165220973114,0.7627165220973114,True
+Holm T10-mix-X2_a10b10-K1:main: 292xp,1.0,1.0,True
+Holm T10-mix-X2_a10b10-K1:main: bar p(T>=2),0.026544243554942563,0.026544243554942563,True
+Holm T10-mix-X2_a10b10-K1:main: label,promising,promising,True
+T10 file consistency T10-mix-X2_a10b10-K1:main: p vs t-derived p,0.19067913052432786,0.19067913052432786,True
+Holm T10-mix-X2_a10b10-K1:exit: p,0.5014745339680183,0.5014745339680183,True
+Holm T10-mix-X2_a10b10-K1:exit: holm_4,1.0,1.0,True
+Holm T10-mix-X2_a10b10-K1:exit: bh_4,0.6686327119573577,0.6686327119573577,True
+Holm T10-mix-X2_a10b10-K1:exit: bonferroni_4,1.0,1.0,True
+Holm T10-mix-X2_a10b10-K1:exit: 292xp,1.0,1.0,True
+Holm T10-mix-X2_a10b10-K1:exit: bar p(T>=2),0.026544243554942563,0.026544243554942563,True
+Holm T10-mix-X2_a10b10-K1:exit: label,failed,failed,True
+T10 file consistency T10-mix-X2_a10b10-K1:exit: p vs t-derived p,0.5014745339680183,0.5014745339680183,True
+m03_holm_family.csv M03-X7dd25-K1:main: holm_4 == json,0.7536377507921904,0.7536377507921904,True
+m03_holm_family.csv M03-X7dd25-K1:main: label == json,promising,promising,True
+m03_holm_family.csv M03-X7dd25-K1:exit: holm_4 == json,1.0,1.0,True
+m03_holm_family.csv M03-X7dd25-K1:exit: label == json,failed,failed,True
+m03_holm_family.csv T10-mix-X2_a10b10-K1:main: holm_4 == json,0.7536377507921904,0.7536377507921904,True
+m03_holm_family.csv T10-mix-X2_a10b10-K1:main: label == json,promising,promising,True
+m03_holm_family.csv T10-mix-X2_a10b10-K1:exit: holm_4 == json,1.0,1.0,True
+m03_holm_family.csv T10-mix-X2_a10b10-K1:exit: label == json,failed,failed,True
+one-stock MU: excess annual,0.21371902971727536,0.21371902971727536,True
+one-stock MU: t,0.6699826873045939,0.6699826873045939,True
+one-stock MU: blocks,16,16,True
+one-stock MU: base excess annual (as reported),0.21371902971727536,0.21371902971727536,True
+one-stock MU: base t (as reported),0.6699826873045939,0.6699826873045939,True
+one-stock MU: synthetic share fund-held,0.0,0.0,True
+one-stock MU: per 10000 finalist,101018.0,101018.0,True
+one-stock MU: per 10000 hold stock,75970.0,75970.0,True
+one-stock NVDA: excess annual,0.14443244857912707,0.14443244857912707,True
+one-stock NVDA: t,1.1849572468080756,1.1849572468080756,True
+one-stock NVDA: blocks,16,16,True
+one-stock NVDA: base excess annual (as reported),0.14443244857912707,0.14443244857912707,True
+one-stock NVDA: base t (as reported),1.1849572468080756,1.1849572468080756,True
+one-stock NVDA: synthetic share fund-held,0.0,0.0,True
+one-stock NVDA: per 10000 finalist,16428.0,16428.0,True
+one-stock NVDA: per 10000 hold stock,13550.0,13550.0,True
+one-stock TSM: excess annual,0.30082803777949285,0.30082803777949285,True
+one-stock TSM: t,2.6266665661176902,2.6266665661176902,True
+one-stock TSM: blocks,16,16,True
+one-stock TSM: base excess annual (as reported),0.30082803777949285,0.30082803777949285,True
+one-stock TSM: base t (as reported),2.6266665661176902,2.6266665661176902,True
+one-stock TSM: synthetic share fund-held,0.0,0.0,True
+one-stock TSM: per 10000 finalist,28851.0,28851.0,True
+one-stock TSM: per 10000 hold stock,19318.0,19318.0,True
+one-stock pick confirmed,True,True,True
+sens K2: excess annual,0.1556815535384029,0.1556815535384029,True
+sens K2: t,1.028188665127572,1.028188665127572,True
+sens K2: p,0.16007829973868665,0.16007829973868665,True
+sens K2: calm,0.1361388544609485,0.1361388544609485,True
+sens K2: volatile,0.2924804470805837,0.2924804470805837,True
+sens K2: NW t,1.001440739742212,1.001440739742212,True
+sens K2: exit annual,-0.0422173610342544,-0.0422173610342544,True
+sens K2: exit t,-0.917079718435712,-0.917079718435712,True
+sens K2: exit p,0.8131944959976178,0.8131944959976178,True
+sens K3: excess annual,0.15083659721552237,0.15083659721552237,True
+sens K3: t,0.9952717366665963,0.9952717366665963,True
+sens K3: p,0.16769468914502073,0.16769468914502073,True
+sens K3: calm,0.13393327781084885,0.13393327781084885,True
+sens K3: volatile,0.26915983304823693,0.26915983304823693,True
+sens K3: NW t,0.9710434186524313,0.9710434186524313,True
+sens K3: exit annual,-0.04706231735713492,-0.04706231735713492,True
+sens K3: exit t,-0.9953511480161255,-0.9953511480161255,True
+sens K3: exit p,0.8323239902145008,0.8323239902145008,True
+sens next close: excess annual,0.14886362643595932,0.14886362643595932,True
+sens next close: t,0.9634756470206348,0.9634756470206348,True
+sens next close: p,0.17529269143414658,0.17529269143414658,True
+sens next close: calm,0.1317462847013473,0.1317462847013473,True
+sens next close: volatile,0.2686850185782437,0.2686850185782437,True
+sens next close: NW t,0.9524585233530634,0.9524585233530634,True
+sens next close: exit annual,-0.05446898342741077,-0.05446898342741077,True
+sens next close: exit t,-0.9499344332629426,-0.9499344332629426,True
+sens next close: exit p,0.8213994290505547,0.8213994290505547,True
+sens next close: base excess annual,0.20333260986337012,0.20333260986337012,True
+sens next close: base t,1.3197095425533965,1.3197095425533965,True
+sens syncost: excess annual,0.13899626711796237,0.13899626711796237,True
+sens syncost: t,0.909912003810592,0.909912003810592,True
+sens syncost: p,0.1886292258755155,0.1886292258755155,True
+sens syncost: calm,0.12280954172493236,0.12280954172493236,True
+sens syncost: volatile,0.252303344869172,0.252303344869172,True
+sens syncost: NW t,0.8956567029659391,0.8956567029659391,True
+sens syncost: exit annual,-0.05883374414390247,-0.05883374414390247,True
+sens syncost: exit t,-0.9942286452486742,-0.9942286452486742,True
+sens syncost: exit p,0.8320598148288846,0.8320598148288846,True
+sens syncost: base excess annual,0.19783001126186478,0.19783001126186478,True
+sens syncost: base t,1.2794558442554496,1.2794558442554496,True
+sens pit_fund: excess annual,0.2184423779548496,0.2184423779548496,True
+sens pit_fund: t,1.4431027579981535,1.4431027579981535,True
+sens pit_fund: blocks,16,16,True
+sens pit_fund: names per block,106.125,106.125,True
+sens pit_fund: exit annual,-0.05392160685617664,-0.05392160685617664,True
+sens pit_fund: exit t,-0.8370620345100779,-0.8370620345100779,True
+sens pit_fund: base excess annual,0.2723639848110262,0.2723639848110262,True
+sens pit_fund: cells kept,1778,1778,True
+sens pit_fund: calm,0.20200681543072024,0.20200681543072024,True
+sens pit_fund: volatile,0.33349131562375517,0.33349131562375517,True
+sens actual_only: excess annual,0.225044586723763,0.225044586723763,True
+sens actual_only: t,1.4763179298086428,1.4763179298086428,True
+sens actual_only: blocks,16,16,True
+sens actual_only: names per block,100.9375,100.9375,True
+sens actual_only: exit annual,-0.058091944997211986,-0.058091944997211986,True
+sens actual_only: exit t,-0.868581669503639,-0.868581669503639,True
+sens actual_only: base excess annual,0.28313653172097497,0.28313653172097497,True
+sens actual_only: cells kept,1693,1693,True
+sens actual_only: calm,0.2112520385077445,0.2112520385077445,True
+sens actual_only: volatile,0.32159242423589274,0.32159242423589274,True
+pit flags re-derived (eff_start <= decision close): cells that differ,0,0,True
+self-check all cells == path,0.13914388126646057,0.13914388126646057,True

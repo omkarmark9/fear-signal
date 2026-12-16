@@ -1,10 +1,12 @@
 # Levered-fund round: failure log
 
-Every idea this round tried that did not become a rule, with its numbers. 2026-12-15, America/New_York. Research
-only; nothing here is an order. Paths are relative to `research/levered/`. "Failed" = the pre-registered test went
-the wrong way or missed its bar; "killed" = a pre-declared DEV kill rule stopped it; "not run" = never tested (reason
-given). DEV = 2022-01-03..2025-06-30; HOLDOUT = 2025-07-01..2026-11-27 (finalists only). Log growth is per year
-unless stated. The prior round's failures are in `research/single/FAILURES.md` and are not repeated.
+Every idea this round tried that did not become a rule, with its numbers. 2026-12-15, America/New_York; updated
+2026-12-16 after the one HOLDOUT read of M03-X7dd25-K1 (2026-12-15, 22:13-23:10 ET). Research only; nothing here is
+an order. Paths are relative to `research/levered/`. "Failed" = the pre-registered test went the wrong way or
+missed its bar; "killed" = a pre-declared DEV kill rule stopped it; "not run" = never tested (reason given). DEV =
+2022-01-03..2025-06-30; HOLDOUT = 2025-07-01..2026-11-27 (finalists only). Log growth is per year unless stated.
+"Post hoc" marks diagnostics computed after the HOLDOUT read; they change no label and are not rules. The prior
+round's failures are in `research/single/FAILURES.md` and are not repeated.
 
 ## 1. Theorem rules as always-in-market strategies (DEV, T pool: 131 names, 26 full blocks)
 
@@ -25,14 +27,16 @@ Holding the stock grew 28.4% a year; holding the +2x fund 4.2%. Source: `results
 T pool PBO 0.652. The actual-fund and synthetic-fund subsets are both negative for every rule
 (`results/dev/theorem_paths_actual_vs_synthetic.csv`).
 
-## 2. Drawdown circuit-breaker X7 (DEV)
+## 2. Drawdown circuit-breaker X7 (DEV; the finalist also on HOLDOUT)
 
 | Idea | Result | Why it failed |
 |---|---|---|
 | X7 on T01-T06 and T08 (42 combinations) | All still negative vs hold-stock; best T05-dd15-K1 +13.5% over its base (t 0.92) but -20.7% vs the stock | Under close-only checks the T05/T06 breakers lose to their base (-4.4%, -10.1%). On T01-T03 and T08 the breakers sit at the 0-17.5th percentile of the placebo: these paths mean-revert after drawdowns. |
 | X7 on M01, M02, M04, M05, M07, M08, M09 | M01-dd15 +3.4% over base (still -20.9% vs stock); M02 +0.6% (-2.9%); M04 +0.55% (-10.4%); M05 +4.6% (-12.4%); M07 -0.1%; M08 +3.9% (-16.3%) | None beats holding the stock; volatile blocks stay deeply negative (M04 -69%, M08 -49%, M02 -56%). |
 | M03-X7dd15-K1 | volatile blocks -7.1% | Fails the volatile-block gate. |
-| M03-X7dd25-K1 (the finalist) | DEV +15.6% vs stock (t 1.03); HOLDOUT NOT RUN | Not failed, but fragile: every shifted re-entry calendar (1-10 sessions), weekly re-entry, next-close execution (+2.5%, volatile -38.0%), K2 (-8.9% volatile) and K3 (-3.6%) fail the volatile gate. Two blocks carry its gain; within-family PBO 0.592. See `adversarial/`. |
+| M03-X7dd25-K1 (the finalist), DEV | DEV +15.6% vs stock (t 1.03); +13.7% over its base (t 1.10) | Fragile on DEV: every shifted re-entry calendar (1-10 sessions), weekly re-entry, next-close execution (+2.5%, volatile -38.0%), K2 (-8.9% volatile) and K3 (-3.6%) fail the volatile gate. Two blocks carry its gain; within-family PBO 0.592. See `adversarial/`. |
+| **M03-X7dd25-K1 breaker on HOLDOUT (the exit hypothesis): failed** | Finalist minus its base -5.9% a year (t -0.99, one-sided p 0.832, Holm 1); calm -5.4%, volatile -9.5%; K2 -4.2%, K3 -4.7%, next close -5.4%, synthetic costs -5.9% (`results/holdout/m03_holdout.json`) | Post hoc (`adversarial/adv_ho_breaker.json`): it knocked levered sleeves out before rebounds; 336 exits in 145 of 157 names; the 57 spells that began in May 2026 (re-entry 2026-06-01) cost -10.93 of the total -11.03 log; without that block -0.15% a year (t -0.07). Re-entry calendars shifted by 1-10 sessions give -8.4% to -5.0%; 0 of 20 beat the base. Its DEV gain hinged on one re-entry date (2025-04-08). |
+| M03-X7dd25-K1 main on HOLDOUT (not failed; promising) | +13.9% a year vs hold-stock (t 0.91, p 0.188, Holm 0.754) | Misses the bar (raw p would have had to be below about 0.008). Post hoc: median +0.4% a year over 20 shifted decision calendars (`adversarial/adv_ho_decphase.json`); a market-timing bet on 16 blocks, two of which (Nov 2025, Jul 2026) carry 117% of it (`adv_ho_concentration.json`). No size. |
 
 ## 3. ML models (DEV, M pool: 131 names, 15 full blocks)
 
@@ -53,6 +57,15 @@ Holding the stock grew 18.5% a year; the +2x fund -25.1%; the 200-day rule -36.7
 
 The ML family tried K = 129 combinations (9 paths, 48 X7, 65 M09 exits, 7 for the M03 100-tree sensitivity).
 
+**M03's return forecast had no skill on HOLDOUT.** Pooled out-of-sample R^2 vs the zero forecast -0.0065 (90% CI
+-0.068 to 0.055; n 51,272; correlation 0.10; `results/holdout/M03/meta.json`), after +0.0019 on DEV (CI -0.076 to
+0.077). Report-only: the kill rules are DEV-only (PREREG 6), so the "KILLED (R^2 <= 0)" text in that file has no
+force, and M03's HOLDOUT label comes from its path hypothesis (promising). Post hoc (`adversarial/adv_ho_forecast.json`,
+`adv_ho_r2.json`, `adv_ho_leverage.json`): per-date rank IC 0.022 (t 0.36); 75% of the squared error is
+cross-sectional; the cross-sectional part of the base's excess is -6.8% a year (t -1.50); giving every name the same
+month-by-month average target reproduces 105% of the base's excess. The volatility forecast was accurate (per-date
+rank correlation 0.81) but sizing by it alone earned +0.9% a year (t 0.05).
+
 ## 4. Exits on discrete entries
 
 | Idea | Result | Why it failed |
@@ -67,7 +80,8 @@ The ML family tried K = 129 combinations (9 paths, 48 X7, 65 M09 exits, 7 for th
 | X5 mid on the actual fund, K1 | G_half 0.016 per session, 18 trades | Only 11 episodes (< 12); C2 86.5th percentile; edge over C1 t -0.17. |
 | Any R1 exit under K1 (23 combinations) | 0 beat both C1 and the C2 90th percentile | Optional stopping: log return per trade = 0.041 - 0.0040 x holding time (R^2 0.78). |
 | M09 exits incl. edge-decay X6 (65 combinations) | none eligible; X6 at C2's 50th percentile | No entry signal to exit from. |
-| T10 finalist X2_a10b10-K1 on HOLDOUT | G_own -0.452 a year per session held; mean -0.70%, 54.6% lost | Lost money; signal minus C3 +0.84% per episode (t 0.89, Holm 0.763: promising only mechanically); exit minus C1 t -0.004 (failed); C2 5.5th percentile; target hit 29.2% vs P1 50.6%. K2 -0.691, K3 -0.652. |
+| T10 finalist X2_a10b10-K1 on HOLDOUT | G_own -0.452 a year per session held; mean -0.70%, 54.6% lost | Lost money; signal minus C3 +0.84% per episode (t 0.89, Holm 0.754 in the final family of 4, 0.763 at the T10 read: promising only mechanically); exit minus C1 t -0.004 (failed); C2 5.5th percentile; target hit 29.2% vs P1 50.6%. K2 -0.691, K3 -0.652. |
+| M03 X7 breaker as an exit on HOLDOUT | -5.9% a year vs the same path without it (t -0.99): failed | See section 2. |
 | T10 time exit X0 on HOLDOUT (carried) | G_own +0.044 a year; signal adds +0.663 (t 1.18) | Not a finalist hypothesis; below any bar. |
 | T10 DEV support | mostly 2025 | 2024-25 is 88.5% of R1's summed log return; 2022-23 episodes mean log +0.3% (t 0.10). |
 
@@ -79,10 +93,14 @@ The ML family tried K = 129 combinations (9 paths, 48 X7, 65 M09 exits, 7 for th
 | Long both +2x and -2x funds (variance-ratio bet) | DEV -0.90% per block, 20 episodes, t -0.38 | Unconditional mean <= 0, as the identity says. |
 | -2x funds generally | not selectable | Beat cash only if m < -v - K/2 (a 34-38% fall within a year at 55% vol). |
 | Fund + cash instead of stock at the same exposure | costs 6.1% a year at e = 1 | Pays carry on exposure the stock gives for free. |
+| One-stock rule: MU / MUU under M03-X7dd25-K1 (the DEV pick) | HOLDOUT +21.4% a year vs holding MU (t 0.67): "confirmed" by the plan's bar (excess > 0), which is a confirmation, not a test | No rule: nothing is tested. The breaker never fired on MU in a full block (finalist = base); post hoc the model's common exposure path applied to MU earned +26.4% (`adversarial/adv_ho_onestock.json`); the finalist trailed holding MUU by 63.6% a year (t -0.69). |
+| TSM under M03-X7dd25-K1 (a candidate, not the pick) | HOLDOUT +30.1% a year vs holding TSM (t 2.63) | Not the pick (DEV information ratio 1.644 vs MU's 1.673); choosing it now would be selection on HOLDOUT. Post hoc: 3rd of 121 names with 16 blocks; p 0.029 adjusted for 3 candidates, 1.0 for 121 names. No label. |
 
 ## 6. Things not run (so neither passed nor failed)
 
-- The HOLDOUT read of M03-X7dd25-K1 and the MU one-stock confirmation (time).
+- For M03-X7dd25-K1 on HOLDOUT: the KM cadence (not defined for X7), the X7 spell placebo, M03-X7dd15, T05, the other
+  M variants, and the T-family paths, DSR and PBO (`results/holdout/m03_computed.json`); the effect of the other
+  reading of the point-in-time fund flag (1 cell). T10's next-close and KM sensitivities on HOLDOUT (time).
 - Foundation models (Chronos-Bolt, TimesFM, Moirai, Lag-Llama, Kronos), the DMN LSTM, qlib ALSTM/TRA/HIST, the
   Momentum Transformer, FinRL deep RL and the QuantConnect CNN-LSTM: need torch or TensorFlow, not installed; the
   CPU torch wheel is not on PyPI. The published zero-shot evidence is negative (Chronos-large R^2 -1.37%, TimesFM
@@ -92,5 +110,5 @@ The ML family tried K = 129 combinations (9 paths, 48 X7, 65 M09 exits, 7 for th
   history).
 - The daily-bar Abdi-Ranaldo spread estimator was tried and failed (MU half-spread 0, NVDA 25 bp).
 
-ANT appears only as a named pair with no DEV or HOLDOUT data in this round. The author of this analysis is made by
-Anthropic, has no non-public information about it, and treated ANT like any other stock.
+ANT appears only as a named pair with no DEV or HOLDOUT data in this round.
+The author of this analysis is made by Anthropic, has no non-public information about it, and treated ANT like any other stock.

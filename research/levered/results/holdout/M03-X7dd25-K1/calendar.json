@@ -1,0 +1,1509 @@
+{
+ "window": "HOLDOUT",
+ "mode": "HOLDOUT (one read)",
+ "first_block": 0,
+ "n_sessions_panel": 1231,
+ "cal_first": "2022-01-03",
+ "cal_last": "2026-11-27",
+ "calendar_check": {
+  "plan": {
+   "open_close": "2025-06-30",
+   "first_session": "2025-07-01",
+   "full_blocks": 16
+  },
+  "engine": {
+   "open_close": "2025-06-30",
+   "first_session": "2025-07-01",
+   "full_blocks": 16,
+   "partial_block_sessions": 20,
+   "refits": 17,
+   "last_session": "2026-11-27"
+  },
+  "match": true
+ },
+ "i_open": 874,
+ "open_close": "2025-06-30",
+ "refits": [
+  874,
+  895,
+  916,
+  937,
+  958,
+  979,
+  1000,
+  1021,
+  1042,
+  1063,
+  1084,
+  1105,
+  1126,
+  1147,
+  1168,
+  1189,
+  1210
+ ],
+ "refit_dates": [
+  "2025-06-30",
+  "2025-07-30",
+  "2025-08-28",
+  "2025-09-29",
+  "2025-10-28",
+  "2025-11-26",
+  "2025-12-29",
+  "2026-01-29",
+  "2026-03-02",
+  "2026-03-31",
+  "2026-04-30",
+  "2026-06-01",
+  "2026-07-01",
+  "2026-07-31",
+  "2026-08-31",
+  "2026-09-30",
+  "2026-10-29"
+ ],
+ "blp": [
+  {
+   "block": 0,
+   "s": 875,
+   "e": 895,
+   "start": "2025-07-01",
+   "end": "2025-07-30",
+   "full": true
+  },
+  {
+   "block": 1,
+   "s": 896,
+   "e": 916,
+   "start": "2025-07-31",
+   "end": "2025-08-28",
+   "full": true
+  },
+  {
+   "block": 2,
+   "s": 917,
+   "e": 937,
+   "start": "2025-08-29",
+   "end": "2025-09-29",
+   "full": true
+  },
+  {
+   "block": 3,
+   "s": 938,
+   "e": 958,
+   "start": "2025-09-30",
+   "end": "2025-10-28",
+   "full": true
+  },
+  {
+   "block": 4,
+   "s": 959,
+   "e": 979,
+   "start": "2025-10-29",
+   "end": "2025-11-26",
+   "full": true
+  },
+  {
+   "block": 5,
+   "s": 980,
+   "e": 1000,
+   "start": "2025-11-28",
+   "end": "2025-12-29",
+   "full": true
+  },
+  {
+   "block": 6,
+   "s": 1001,
+   "e": 1021,
+   "start": "2025-12-30",
+   "end": "2026-01-29",
+   "full": true
+  },
+  {
+   "block": 7,
+   "s": 1022,
+   "e": 1042,
+   "start": "2026-01-30",
+   "end": "2026-03-02",
+   "full": true
+  },
+  {
+   "block": 8,
+   "s": 1043,
+   "e": 1063,
+   "start": "2026-03-03",
+   "end": "2026-03-31",
+   "full": true
+  },
+  {
+   "block": 9,
+   "s": 1064,
+   "e": 1084,
+   "start": "2026-04-01",
+   "end": "2026-04-30",
+   "full": true
+  },
+  {
+   "block": 10,
+   "s": 1085,
+   "e": 1105,
+   "start": "2026-05-01",
+   "end": "2026-06-01",
+   "full": true
+  },
+  {
+   "block": 11,
+   "s": 1106,
+   "e": 1126,
+   "start": "2026-06-02",
+   "end": "2026-07-01",
+   "full": true
+  },
+  {
+   "block": 12,
+   "s": 1127,
+   "e": 1147,
+   "start": "2026-07-02",
+   "end": "2026-07-31",
+   "full": true
+  },
+  {
+   "block": 13,
+   "s": 1148,
+   "e": 1168,
+   "start": "2026-08-03",
+   "end": "2026-08-31",
+   "full": true
+  },
+  {
+   "block": 14,
+   "s": 1169,
+   "e": 1189,
+   "start": "2026-09-01",
+   "end": "2026-09-30",
+   "full": true
+  },
+  {
+   "block": 15,
+   "s": 1190,
+   "e": 1210,
+   "start": "2026-10-01",
+   "end": "2026-10-29",
+   "full": true
+  },
+  {
+   "block": 16,
+   "s": 1211,
+   "e": 1230,
+   "start": "2026-10-30",
+   "end": "2026-11-27",
+   "full": false
+  }
+ ],
+ "regime": {
+  "0": "calm",
+  "1": "calm",
+  "2": "calm",
+  "3": "calm",
+  "4": "calm",
+  "5": "calm",
+  "6": "calm",
+  "7": "calm",
+  "8": "volatile",
+  "9": "volatile",
+  "10": "calm",
+  "11": "calm",
+  "12": "calm",
+  "13": "calm",
+  "14": "calm",
+  "15": "calm",
+  "16": "calm"
+ },
+ "vix_at_block_open": {
+  "0": 16.73,
+  "1": 15.48,
+  "2": 14.43,
+  "3": 16.12,
+  "4": 16.42,
+  "5": 17.19,
+  "6": 14.2,
+  "7": 16.88,
+  "8": 21.44,
+  "9": 25.25,
+  "10": 16.89,
+  "11": 16.05,
+  "12": 16.59,
+  "13": 15.99,
+  "14": 14.92,
+  "15": 16.34,
+  "16": 17.2
+ },
+ "vix_date_used_at_block_open": {
+  "0": "2025-06-30",
+  "1": "2025-07-30",
+  "2": "2025-08-28",
+  "3": "2025-09-29",
+  "4": "2025-10-28",
+  "5": "2025-11-26",
+  "6": "2025-12-29",
+  "7": "2026-01-29",
+  "8": "2026-03-02",
+  "9": "2026-03-31",
+  "10": "2026-04-30",
+  "11": "2026-06-01",
+  "12": "2026-07-01",
+  "13": "2026-07-31",
+  "14": "2026-08-31",
+  "15": "2026-09-30",
+  "16": "2026-10-29"
+ },
+ "vix_blocks_forward_filled": [],
+ "vix_record": {
+  "primary": "cboe_VIX (pressdata.cboe)",
+  "fill": "fred_VIXCLS (pressdata.fred)",
+  "cutoff": "2026-11-27",
+  "refresh": false,
+  "cboe_VIX": {
+   "last": "2026-12-14"
+  },
+  "fred_VIXCLS": {
+   "last": "2026-12-11"
+  },
+  "non_session_dates_dropped": 29,
+  "fred_filled": {
+   "n": 1,
+   "last": [
+    "1999-12-31"
+   ]
+  },
+  "used_through": "2026-11-27",
+  "n_sessions": 9298,
+  "stale": false
+ },
+ "vix_source": {
+  "source": "research/edge/scoreedge.vix_closes(refresh=False)"
+ },
+ "read": {
+  "window": "HOLDOUT",
+  "end": "2026-11-27",
+  "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+  "finalists": [
+   "M03-X7dd25-K1",
+   "T10-mix-X2_a10b10-K1"
+  ],
+  "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 500 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb",
+  "utc": "2026-12-16T03:13:10.993016+00:00"
+ },
+ "panel_info": {
+  "guard": {
+   "window": "HOLDOUT",
+   "end": "2026-11-27",
+   "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+   "finalists": [
+    "M03-X7dd25-K1",
+    "T10-mix-X2_a10b10-K1"
+   ],
+   "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 500 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb",
+   "utc": "2026-12-16T03:13:10.993016+00:00"
+  },
+  "duplicates_dropped": 426,
+  "non_session_rows_dropped": 3,
+  "bars_repaired": 1,
+  "start": "2022-01-03",
+  "end": "2026-11-27",
+  "sessions": 1231,
+  "tickers": 683
+ },
+ "universe_names_with_price": 166,
+ "member_names_with_runs": 157,
+ "names_with_runs_used": 157,
+ "dropped_no_finite_target": [],
+ "runs": {
+  "AAOI": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AAPL": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ACHR": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ADBE": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AFRM": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AKAM": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ALAB": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AMAT": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AMD": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AMKR": [
+   [
+    937,
+    1230
+   ]
+  ],
+  "AMPX": [
+   [
+    895,
+    916
+   ],
+   [
+    937,
+    1189
+   ]
+  ],
+  "AMZN": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ANET": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "APH": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "APLD": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "APP": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ARM": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ASML": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ASST": [
+   [
+    937,
+    958
+   ],
+   [
+    979,
+    1042
+   ],
+   [
+    1105,
+    1147
+   ],
+   [
+    1189,
+    1230
+   ]
+  ],
+  "ASTS": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AVAV": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AVGO": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AXON": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "AXTI": [
+   [
+    1000,
+    1230
+   ]
+  ],
+  "BA": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "BABA": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "BB": [
+   [
+    874,
+    895
+   ],
+   [
+    1084,
+    1230
+   ]
+  ],
+  "BE": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "BIDU": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "BMNR": [
+   [
+    1126,
+    1230
+   ]
+  ],
+  "BRK-B": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "BTDR": [
+   [
+    895,
+    916
+   ],
+   [
+    937,
+    1230
+   ]
+  ],
+  "CEG": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CIEN": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CIFR": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CLS": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CLSK": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "COHR": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "COIN": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CORZ": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CRCL": [
+   [
+    1126,
+    1230
+   ]
+  ],
+  "CRDO": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CRM": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CRML": [
+   [
+    958,
+    1000
+   ],
+   [
+    1021,
+    1126
+   ]
+  ],
+  "CRWD": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CRWV": [
+   [
+    1063,
+    1230
+   ]
+  ],
+  "CSCO": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "CVNA": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "DASH": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "DELL": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "DJT": [
+   [
+    874,
+    1000
+   ],
+   [
+    1021,
+    1042
+   ]
+  ],
+  "DOCN": [
+   [
+    916,
+    1230
+   ]
+  ],
+  "ENPH": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "EOSE": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "FCEL": [
+   [
+    1105,
+    1230
+   ]
+  ],
+  "FIGR": [
+   [
+    1189,
+    1230
+   ]
+  ],
+  "FLY": [
+   [
+    1168,
+    1230
+   ]
+  ],
+  "GEV": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "GLXY": [
+   [
+    1105,
+    1230
+   ]
+  ],
+  "GME": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "GOOGL": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "HIMS": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "HOOD": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "IBM": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "INTC": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "IONQ": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "IREN": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ISRG": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "JOBY": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "KTOS": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "LEU": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "LITE": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "LLY": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "LMT": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "LRCX": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "LUNR": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "LWLG": [
+   [
+    1084,
+    1126
+   ]
+  ],
+  "MARA": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "MCHP": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "MDB": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "META": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "MPWR": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "MRAM": [
+   [
+    1105,
+    1126
+   ]
+  ],
+  "MRNA": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "MRVL": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "MSFT": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "MSTR": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "MU": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "NBIS": [
+   [
+    958,
+    1230
+   ]
+  ],
+  "NFLX": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "NOK": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "NOW": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "NTAP": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "NVDA": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "NVO": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "NVTS": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "OKLO": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "OKTA": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ON": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "ONDS": [
+   [
+    916,
+    1230
+   ]
+  ],
+  "OPEN": [
+   [
+    895,
+    1230
+   ]
+  ],
+  "ORCL": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "OSCR": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "OUST": [
+   [
+    874,
+    1000
+   ],
+   [
+    1105,
+    1230
+   ]
+  ],
+  "P": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "PANW": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "PATH": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "PDD": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "PENG": [
+   [
+    1105,
+    1230
+   ]
+  ],
+  "PL": [
+   [
+    895,
+    916
+   ],
+   [
+    937,
+    1230
+   ]
+  ],
+  "PLTR": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "POET": [
+   [
+    958,
+    979
+   ],
+   [
+    1021,
+    1042
+   ],
+   [
+    1063,
+    1230
+   ]
+  ],
+  "PYPL": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "QBTS": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "QCOM": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "QS": [
+   [
+    895,
+    1230
+   ]
+  ],
+  "QUBT": [
+   [
+    874,
+    1210
+   ]
+  ],
+  "RBLX": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "RDDT": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "RDW": [
+   [
+    874,
+    916
+   ],
+   [
+    958,
+    979
+   ],
+   [
+    1000,
+    1230
+   ]
+  ],
+  "RGTI": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "RIOT": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "RIVN": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "RKLB": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "RKT": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "RMBS": [
+   [
+    895,
+    1230
+   ]
+  ],
+  "SHOP": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "SITM": [
+   [
+    874,
+    895
+   ],
+   [
+    916,
+    1230
+   ]
+  ],
+  "SMCI": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "SMR": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "SNDK": [
+   [
+    1042,
+    1230
+   ]
+  ],
+  "SNOW": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "SOFI": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "SOUN": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "STX": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "TDC": [
+   [
+    1042,
+    1084
+   ],
+   [
+    1105,
+    1189
+   ]
+  ],
+  "TEM": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "TSLA": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "TSM": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "TTD": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "TTMI": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "TXN": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "U": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "UBER": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "UMAC": [
+   [
+    958,
+    979
+   ],
+   [
+    1021,
+    1042
+   ],
+   [
+    1063,
+    1210
+   ]
+  ],
+  "UMC": [
+   [
+    874,
+    895
+   ],
+   [
+    958,
+    1230
+   ]
+  ],
+  "UNH": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "UPST": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "USAR": [
+   [
+    916,
+    1230
+   ]
+  ],
+  "VELO": [
+   [
+    1126,
+    1147
+   ]
+  ],
+  "VLO": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "VRT": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "VST": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "WDC": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "WULF": [
+   [
+    874,
+    1230
+   ]
+  ],
+  "WYFI": [
+   [
+    1168,
+    1189
+   ]
+  ],
+  "XOM": [
+   [
+    874,
+    1230
+   ]
+  ]
+ },
+ "fmap_used": {
+  "AAOI": "AAOX",
+  "AAPL": "AAPX",
+  "ACHR": "ARCX",
+  "ADBE": "ADBG",
+  "AFRM": "AFRU",
+  "AKAM": "AKAL",
+  "ALAB": "LABX",
+  "AMAT": "AMA",
+  "AMD": "AMDL",
+  "AMKR": "AMKL",
+  "AMPX": "AMPU",
+  "AMZN": "AMZZ",
+  "ANET": "ANEL",
+  "APH": "APHU",
+  "APLD": "APLX",
+  "APP": "APPX",
+  "ARM": "ARMG",
+  "ASML": "ASMG",
+  "ASST": "ASSX",
+  "ASTS": "ASTX",
+  "AVAV": "AVXX",
+  "AVGO": "AVGX",
+  "AXON": null,
+  "AXTI": "AXTX",
+  "BA": "BOEU",
+  "BABA": "BABX",
+  "BB": "BBUL",
+  "BE": "BEX",
+  "BIDU": "KBDU",
+  "BMNR": "BMNU",
+  "BRK-B": "BRKU",
+  "BTDR": "BTDL",
+  "CEG": "CEGX",
+  "CIEN": "CIEX",
+  "CIFR": "CIFU",
+  "CLS": "CSEX",
+  "CLSK": "CLSX",
+  "COHR": "COHX",
+  "COIN": "CONL",
+  "CORZ": "COZX",
+  "CRCL": "CRCA",
+  "CRDO": "CRDU",
+  "CRM": "CRMG",
+  "CRML": "CRMX",
+  "CRWD": "CRWL",
+  "CRWV": "CWVX",
+  "CSCO": "CSCL",
+  "CVNA": null,
+  "DASH": null,
+  "DELL": "DLLL",
+  "DJT": "DJTU",
+  "DOCN": "OCNL",
+  "ENPH": null,
+  "EOSE": "EOSU",
+  "FCEL": null,
+  "FIGR": "FGRU",
+  "FLY": "FLYT",
+  "GEV": "GEVX",
+  "GLXY": "GLXU",
+  "GME": "GMEU",
+  "GOOGL": "GOOX",
+  "HIMS": "HIMZ",
+  "HOOD": "ROBN",
+  "IBM": "IBX",
+  "INTC": "INTW",
+  "IONQ": "IONX",
+  "IREN": "IRE",
+  "ISRG": "ISUL",
+  "JOBY": "JOBX",
+  "KTOS": "KTUP",
+  "LEU": "LEUX",
+  "LITE": "LITX",
+  "LLY": "LLYX",
+  "LMT": "LMTL",
+  "LRCX": "LRCU",
+  "LUNR": "LUNL",
+  "LWLG": "LWLX",
+  "MARA": "MRAL",
+  "MCHP": null,
+  "MDB": null,
+  "META": "FBL",
+  "MPWR": "MPWX",
+  "MRAM": null,
+  "MRNA": "MRNX",
+  "MRVL": "MVLL",
+  "MSFT": "MSFX",
+  "MSTR": "MSTX",
+  "MU": "MUU",
+  "NBIS": "NEBX",
+  "NFLX": "NFLU",
+  "NOK": "LNOK",
+  "NOW": "NOWL",
+  "NTAP": "NTAL",
+  "NVDA": "NVDL",
+  "NVO": "NVOX",
+  "NVTS": "NVTX",
+  "OKLO": "OKLL",
+  "OKTA": null,
+  "ON": "ONX",
+  "ONDS": "ONDL",
+  "OPEN": "OPEX",
+  "ORCL": "ORCX",
+  "OSCR": "OSCX",
+  "OUST": "OUSL",
+  "P": "PUL",
+  "PANW": "PALU",
+  "PATH": "PATX",
+  "PDD": "PDDL",
+  "PENG": "PENU",
+  "PL": "PLU",
+  "PLTR": "PTIR",
+  "POET": "POEL",
+  "PYPL": "PYPU",
+  "QBTS": "QBTX",
+  "QCOM": "QCML",
+  "QS": "QSU",
+  "QUBT": "QUBX",
+  "RBLX": "RBLU",
+  "RDDT": "RDTL",
+  "RDW": "RDWU",
+  "RGTI": "RGTX",
+  "RIOT": "RIOX",
+  "RIVN": "RVNL",
+  "RKLB": "RKLX",
+  "RKT": null,
+  "RMBS": "RMBX",
+  "SHOP": "SHPU",
+  "SITM": "SITX",
+  "SMCI": "SMCX",
+  "SMR": "SMU",
+  "SNDK": "SNXX",
+  "SNOW": "SNOU",
+  "SOFI": "SOFX",
+  "SOUN": "SOUX",
+  "STX": "STXL",
+  "TDC": "TDCL",
+  "TEM": "TEMT",
+  "TSLA": "TSLT",
+  "TSM": "TSMX",
+  "TTD": "TTDU",
+  "TTMI": "TTMX",
+  "TXN": "TXNU",
+  "U": "UNX",
+  "UBER": "UBRL",
+  "UMAC": "UMAL",
+  "UMC": null,
+  "UNH": "UNHU",
+  "UPST": "UPSX",
+  "USAR": "USAX",
+  "VELO": "VELL",
+  "VLO": null,
+  "VRT": "VRTL",
+  "VST": "VSTL",
+  "WDC": "WDCX",
+  "WULF": "WULX",
+  "WYFI": "WYFL",
+  "XOM": "XOMX"
+ },
+ "base_from_run_m03_equals_base_from_targets_file": true,
+ "benchmark_all_member_runs": {
+  "blocks": 16,
+  "annual_log_growth": -0.4436703458131575,
+  "bench_annual_log_growth": 0.13803666327874675,
+  "excess_annual": -0.5817070090919041,
+  "excess_t": -1.6792351423121883,
+  "share_sessions_fund_synthetic": 0.26612886150458404,
+  "mean_names_per_block": 140.5625
+ }
+}

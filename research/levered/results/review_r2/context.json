@@ -1,0 +1,41 @@
+{
+ "last_session": [
+  "2025-06-30",
+  "2025-06-30"
+ ],
+ "guard": {
+  "window": "DEV",
+  "end": "2025-06-30"
+ },
+ "attrs_frozen": 28,
+ "attrs_missing_in_runner": [],
+ "attrs_extra_in_runner": [
+  "cal_check",
+  "first_block",
+  "vix_dates",
+  "vix_record",
+  "window"
+ ],
+ "attrs_different": [],
+ "sizes": {
+  "n": 875,
+  "names": 156,
+  "runs": 131,
+  "refits": 16,
+  "first_refit": "2024-03-06",
+  "last_refit": "2025-06-09",
+  "full_blocks": 15,
+  "vix": {
+   "source": "research/edge/scoreedge.vix_closes(refresh=False)"
+  }
+ },
+ "bench_stock_equal": true,
+ "bench_fund_equal": true,
+ "summarize_T05_keys_dropped": [
+  "T05_annual_log_growth",
+  "excess_vs_T05_annual",
+  "excess_vs_T05_t"
+ ],
+ "summarize_other_keys_equal": true,
+ "summarize_keys_different": []
+}

@@ -1,0 +1,30 @@
+{
+ "step": "context",
+ "utc": "2026-12-16T01:23:46.631204+00:00",
+ "all_pass": true,
+ "results": [
+  {
+   "check": "context: every ml_common.setup attribute equal in setup_window(DEV)",
+   "pass": true,
+   "detail": "28 attributes; different []; extra in runner ['cal_check', 'first_block', 'vix_dates', 'vix_record', 'window']; n 875, names 156, runs 131, refits 16, i_open 545 (2024-03-06)"
+  }
+ ],
+ "load_calls": [
+  [
+   "load_panel",
+   "2025-06-30"
+  ],
+  [
+   "load_vix",
+   "2025-06-30"
+  ],
+  [
+   "load_panel",
+   "2025-06-30"
+  ],
+  [
+   "load_vix",
+   "2025-06-30"
+  ]
+ ]
+}

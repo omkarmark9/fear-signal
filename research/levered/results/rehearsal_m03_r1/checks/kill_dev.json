@@ -1,0 +1,72 @@
+{
+ "step": "kill_dev",
+ "utc": "2026-12-16T02:15:07.377711+00:00",
+ "results": [
+  {
+   "check": "SIGKILL during the vol walk-forward: the ret walk-forward and at least 3 vol refits survive on disk",
+   "pass": true,
+   "detail": {
+    "killed_after_s": 34.6,
+    "returncode": -9,
+    "checkpoint": {
+     "M03-ret": {
+      "walk_forward_complete": true,
+      "refits_saved": 16
+     },
+     "M03-vol": {
+      "walk_forward_complete": false,
+      "refits_saved": 3
+     }
+    },
+    "temporary_files_left": [],
+    "child_log": "logs/M03_r1_check_kill_child.log"
+   }
+  },
+  {
+   "check": "resume after SIGKILL: only the missing vol refits are fitted, every output equal to the rehearsal within 1e-12",
+   "pass": true,
+   "detail": {
+    "exit": 0,
+    "forests_fitted": 39,
+    "expected": 39,
+    "vol_source": "mixed: refits read back from the checkpoint + refits fitted",
+    "rejected": [],
+    "compare": {
+     "files_ok": 14,
+     "files": 14,
+     "max_abs_file": 2.9976021664879227e-15,
+     "min_bit_identical_share": 0.5815471381271485,
+     "statistics": {
+      "numbers": 1554,
+      "bit_identical": 1007,
+      "max_abs": 5.329070518200751e-15,
+      "diff": []
+     },
+     "forests": {
+      "numbers": 263,
+      "bit_identical": 259,
+      "max_abs": 5.421010862427522e-20,
+      "diff": []
+     },
+     "meta": {
+      "numbers": 265,
+      "bit_identical": 261,
+      "max_abs": 5.421010862427522e-20,
+      "diff": []
+     },
+     "calendar_json": {
+      "numbers": 428,
+      "bit_identical": 428,
+      "max_abs": 0.0,
+      "diff": []
+     },
+     "targets_forecasts_file_sha256_equal": [
+      false,
+      false
+     ]
+    }
+   }
+  }
+ ],
+ "all_pass": true
+}

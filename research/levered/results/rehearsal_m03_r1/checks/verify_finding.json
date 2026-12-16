@@ -1,0 +1,68 @@
+{
+ "step": "verify_finding",
+ "utc": "2026-12-16T02:09:17.705602+00:00",
+ "results": [
+  {
+   "check": "R1-F1 reproduced on the reviewed runner (sha256 891b0f39c143): a failure in r2_kill after both forests leaves no forest prediction on disk",
+   "pass": true,
+   "detail": {
+    "exception": "RuntimeError: injected failure in r2_kill (test)",
+    "files_left": []
+   }
+  },
+  {
+   "check": "fixed runner: the same r2_kill failure is recorded (report only) and the run goes on to write the variant",
+   "pass": true,
+   "detail": {
+    "exit": 0,
+    "msg": "returned",
+    "kill": {
+     "error": "RuntimeError: injected failure in r2_kill (test)"
+    },
+    "errors": [
+     "run_m03 r2_kill (report only)"
+    ],
+    "checkpoint": {
+     "M03-ret": {
+      "walk_forward_complete": true,
+      "refits_saved": 1
+     },
+     "M03-vol": {
+      "walk_forward_complete": true,
+      "refits_saved": 1
+     }
+    }
+   }
+  },
+  {
+   "check": "fixed runner: a failure in a step that is not report only (forecasts_frame) stops the run with both walk-forwards and every refit on disk",
+   "pass": true,
+   "detail": {
+    "exit": "exception",
+    "msg": "RuntimeError: injected failure in forecasts_frame (test)",
+    "checkpoint": {
+     "M03-ret": {
+      "walk_forward_complete": true,
+      "refits_saved": 1
+     },
+     "M03-vol": {
+      "walk_forward_complete": true,
+      "refits_saved": 1
+     }
+    },
+    "files_left": [
+     "M03_forest_checkpoint/M03-ret/refit_00.json",
+     "M03_forest_checkpoint/M03-ret/refit_00.npy",
+     "M03_forest_checkpoint/M03-ret/walk_forward.json",
+     "M03_forest_checkpoint/M03-ret/walk_forward.parquet",
+     "M03_forest_checkpoint/M03-vol/refit_00.json",
+     "M03_forest_checkpoint/M03-vol/refit_00.npy",
+     "M03_forest_checkpoint/M03-vol/walk_forward.json",
+     "M03_forest_checkpoint/M03-vol/walk_forward.parquet"
+    ]
+   }
+  }
+ ],
+ "all_pass": true,
+ "reviewed_runner_sha256": "891b0f39c1434471da5d037712ddb1707d99c339bff6b3ca38abbeac12a3ef6d"
+}

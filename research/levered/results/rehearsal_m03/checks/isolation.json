@@ -1,0 +1,54 @@
+{
+ "step": "isolation",
+ "utc": "2026-12-16T00:41:00.099650+00:00",
+ "results": [
+  {
+   "check": "isolation: an injected next-close failure is recorded and everything else is computed",
+   "pass": true,
+   "detail": {
+    "exit_code": 1,
+    "stage1_errors": [
+     "M03-X7dd25-K1 next close",
+     "M03 next close"
+    ],
+    "stage2_error_sections": [
+     "stage1.M03-X7dd25-K1 next close",
+     "stage1.M03 next close",
+     "sensitivities.next_close"
+    ],
+    "computed": [
+     "M03 forests",
+     "benchmarks",
+     "M03",
+     "M03-X7dd25-K1",
+     "M03-X7dd25-K2",
+     "M03-X7dd25-K3",
+     "M03-X7dd25-K1 synthetic cost 12.2%/-8.1%",
+     "M03 synthetic cost 12.2%/-8.1%",
+     "M03-X7dd25-K1 point-in-time fund universe",
+     "M03-X7dd25-K1 actual-fund-only",
+     "M03-X7dd25-KM"
+    ],
+    "finalist_excess": 0.15554714532568414
+   }
+  },
+  {
+   "check": "isolation: a write_variant refusal keeps the frames unvalidated in M03_unvalidated and stops the run",
+   "pass": true,
+   "detail": {
+    "raised": "injected refusal (isolation test)",
+    "kept": [
+     "forecasts.parquet",
+     "meta.json",
+     "targets.parquet"
+    ]
+   }
+  },
+  {
+   "check": "--stats-only reproduces the rehearsal statistics from the files (all keys but 'run')",
+   "pass": true,
+   "detail": "exit 0; keys different: []"
+  }
+ ],
+ "all_pass": true
+}

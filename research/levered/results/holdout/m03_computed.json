@@ -1,0 +1,317 @@
+{
+ "mode": "HOLDOUT (one read)",
+ "window": "HOLDOUT",
+ "run": {
+  "runner": "code/ml_holdout_m03_r1.py",
+  "runner_sha256": "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b",
+  "mode": "HOLDOUT (one read)",
+  "argv": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/data",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/panel/letf_pairs.csv",
+   "/home/user/fear-signal",
+   "--window",
+   "HOLDOUT",
+   "--expect-sha256",
+   "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b"
+  ],
+  "out": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/holdout",
+  "started_utc": "2026-12-16T03:13:10.784161+00:00",
+  "OMP_NUM_THREADS": "1",
+  "forests_from": null,
+  "preflight": {
+   "frozen_hashes": {
+    "docs/PREREG.md": {
+     "sha256": "b6666477a62304d73983b44073fed91a0ae1d50786688818259edb77e69322d2",
+     "ok": true
+    },
+    "code/config.json": {
+     "sha256": "137e7a7f95348afcdacb69d75346ba27e4a5fc06715ece35544ee7f605f667f5",
+     "ok": true
+    },
+    "code/engine.py": {
+     "sha256": "ab3a3ade9f42355bb1aa85dd1b8c20aa9dbf7668a91fa2a4d7ab1ca9d1a52571",
+     "ok": true
+    },
+    "docs/FINALISTS.json": {
+     "sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+     "ok": true
+    },
+    "code/ml_common.py": {
+     "sha256": "46545a04029ad06b39a8473e4befb070a8a296c1adaa3c7d24dfc111cb3876da",
+     "ok": true
+    },
+    "code/ml_more.py": {
+     "sha256": "5603e15dc3f15aa101afe4ee1c4669d3bb8316060a687627bb84a817409027ba",
+     "ok": true
+    },
+    "code/ml_x7.py": {
+     "sha256": "a6da4cadc2295af7e5219005d8d8aeb8a123b27e57366767017ceae4007275d0",
+     "ok": true
+    },
+    "code/ml_paths.py": {
+     "sha256": "ceaad1fc0cbaf0b2071205bd6bfb1e40038be4f2a0347355ede251f161f10610",
+     "ok": true
+    }
+   },
+   "data_hashes_ok": {
+    "panel_ndx_letf.parquet": true,
+    "panel_spx.parquet": true,
+    "panel_ipo.parquet": true,
+    "core.parquet": true,
+    "letf_pairs.csv": true
+   },
+   "prior_m03_reads": [],
+   "existing_outputs": [],
+   "runner_sha256": "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b",
+   "forests_from": null,
+   "forests_from_status": null,
+   "host": {
+    "loadavg": [
+     0.68,
+     2.73,
+     2.86
+    ],
+    "cpus": 4,
+    "other_python_processes": []
+   }
+  },
+  "read": {
+   "window": "HOLDOUT",
+   "end": "2026-11-27",
+   "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+   "finalists": [
+    "M03-X7dd25-K1",
+    "T10-mix-X2_a10b10-K1"
+   ],
+   "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 500 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb",
+   "utc": "2026-12-16T03:13:10.993016+00:00"
+  },
+  "stage1_seconds": 3395.6
+ },
+ "computed": [
+  {
+   "id": "M03 forests",
+   "what": "return and volatility forests, 500 trees, 17 + 17 refits",
+   "files": [
+    "M03/targets.parquet",
+    "M03/forecasts.parquet",
+    "M03/meta.json"
+   ]
+  },
+  {
+   "id": "benchmarks",
+   "what": "hold stock, hold +2x fund (primary fund, synthetic where no actual return), cash, on the same runs",
+   "files": [
+    "M03-X7dd25-K1/bench/hold_stock.parquet",
+    "M03-X7dd25-K1/bench/hold_fund.parquet",
+    "M03-X7dd25-K1/bench/cash.parquet"
+   ]
+  },
+  {
+   "id": "M03",
+   "what": "base path, as run (carried for comparison, outside Holm)",
+   "files": [
+    "M03/daily_returns.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1",
+   "what": "the finalist: X7 breaker dd 0.25, cadence K1 (resting stop), re-entry at the next monthly decision",
+   "files": [
+    "M03-X7dd25-K1/daily_returns.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K2",
+   "what": "PREREG 12 cadence sensitivity of the finalist (K2: close-only checks)",
+   "files": [
+    "M03-X7dd25-K1/sens/X7dd25-K2.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K3",
+   "what": "PREREG 12 cadence sensitivity of the finalist (K3: open and close checks)",
+   "files": [
+    "M03-X7dd25-K1/sens/X7dd25-K3.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1 next close",
+   "what": "PREREG 3/12 sensitivity: every trade one close later",
+   "files": [
+    "M03-X7dd25-K1/sens/nextclose_X7dd25-K1.parquet"
+   ]
+  },
+  {
+   "id": "M03 next close",
+   "what": "comparator of the finalist's exit statistic under next-close execution (nothing selected)",
+   "files": [
+    "M03-X7dd25-K1/sens/nextclose_M03.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1 synthetic cost 12.2%/-8.1%",
+   "what": "PREREG 3/12 sensitivity (engine.SYN_COST_SENS)",
+   "files": [
+    "M03-X7dd25-K1/sens/syncost_X7dd25-K1.parquet"
+   ]
+  },
+  {
+   "id": "M03 synthetic cost 12.2%/-8.1%",
+   "what": "comparator of the finalist's exit statistic under the same cost (nothing selected)",
+   "files": [
+    "M03-X7dd25-K1/sens/syncost_M03.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1 point-in-time fund universe",
+   "what": "statistics on (block, name) cells with pit_fund (cell filter of the as-run finalist, base and hold-stock paths; no new simulation)",
+   "files": [
+    "M03-X7dd25-K1/cells.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1 actual-fund-only",
+   "what": "statistics on (block, name) cells with actual_only (cell filter of the as-run finalist, base and hold-stock paths; no new simulation)",
+   "files": [
+    "M03-X7dd25-K1/cells.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-KM",
+   "what": "not defined: engine.Breaker (the X7 circuit breaker) has cadences K1, K2 and K3 only; PREREG 7.3 note 1 defines KM for X1, X4 and X5",
+   "files": []
+  }
+ ],
+ "files": {
+  "M03_variant": {
+   "targets_rows": 54064,
+   "targets_sha256": "c8786d6125646104d6c705a274f85353879b116f91a4c9ad86ddfaf77fb08808",
+   "forecasts_rows": 54632,
+   "forecasts_sha256": "b4d553c897f59163454ac9588708296069f271d28a31ed0dd201010b44949176"
+  },
+  "M03-X7dd25-K1/bench/hold_stock.parquet": {
+   "rows": 50169,
+   "sha256": "59e953f603b247b3998d060f3791bd4784a6b2b55c6610f0b8d206f1a8b9a373"
+  },
+  "M03-X7dd25-K1/bench/hold_fund.parquet": {
+   "rows": 50169,
+   "sha256": "bbc941efee998be60bd2de929017b4329442a96f34de0229c1091a8a8a2a0e46"
+  },
+  "M03-X7dd25-K1/bench/cash.parquet": {
+   "rows": 50169,
+   "sha256": "abdbaa17e5f1dc23251b888b97a4c871d980f32cd7aa537afc7ec42a89404ff3"
+  },
+  "M03/daily_returns.parquet": {
+   "rows": 50169,
+   "sha256": "2736b22a9443e8c65179b9a41b5f1d12af35a9ddf2f218ab716d765ce4f09c71"
+  },
+  "M03-X7dd25-K1/daily_returns.parquet": {
+   "rows": 50169,
+   "sha256": "8c28796952db54399103a79cdce1ed82856e78fc7572dc801b2087dbdaa4fd0a"
+  },
+  "M03-X7dd25-K1/sens/X7dd25-K2.parquet": {
+   "rows": 50169,
+   "sha256": "2d1de98f7f7af3e660f0685c061be195e773c926291f1fb74b9ed5164dc88972"
+  },
+  "M03-X7dd25-K1/sens/X7dd25-K3.parquet": {
+   "rows": 50169,
+   "sha256": "724f7c2e49115c9a2618a853f3a5ffac88d4a22e41737823d175deacf0b8bfe7"
+  },
+  "M03-X7dd25-K1/sens/nextclose_X7dd25-K1.parquet": {
+   "rows": 50169,
+   "sha256": "f65e1322759fa424e9e66fc241f52881decdb66cb59f90d66387b95f6f4fe7e1"
+  },
+  "M03-X7dd25-K1/sens/nextclose_M03.parquet": {
+   "rows": 50169,
+   "sha256": "23cecd7db995ab56093f1ebf1dbabbad288e5c0ec4c9cd8f38756042404668c9"
+  },
+  "M03-X7dd25-K1/sens/syncost_X7dd25-K1.parquet": {
+   "rows": 50169,
+   "sha256": "ac72c92b63c2afe9130eaaa450b3367f5349c070dfe504549a0036380ad1b360"
+  },
+  "M03-X7dd25-K1/sens/syncost_M03.parquet": {
+   "rows": 50169,
+   "sha256": "0b449682a8dc472db9d7fe9ee09bfbf81e6d3b3b963221b0378dc761bc94f538"
+  },
+  "M03-X7dd25-K1/cells.parquet": {
+   "rows": 2512,
+   "sha256": "3bc8690366b8e6ddfc3100e7f338b4b59e45024191b4b047f01f4443db281cec"
+  }
+ },
+ "errors": [],
+ "forest_checkpoint": {
+  "dir": "results/holdout/M03_forest_checkpoint",
+  "resume_from": null,
+  "walk_forwards": {
+   "M03-ret": {
+    "source": "fitted",
+    "refits": 17,
+    "whole_walk_forward_read_back": false,
+    "refits_read_back": [],
+    "refits_fitted": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17
+    ],
+    "rejected": [],
+    "rows": 54632,
+    "saved": true,
+    "seconds": 1744.1
+   },
+   "M03-vol": {
+    "source": "fitted",
+    "refits": 17,
+    "whole_walk_forward_read_back": false,
+    "refits_read_back": [],
+    "refits_fitted": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17
+    ],
+    "rejected": [],
+    "rows": 54632,
+    "saved": true,
+    "seconds": 1623.1
+   }
+  },
+  "save_errors": [],
+  "forests_constructed_this_run": 102,
+  "forests_behind_parts_read_back": 0
+ },
+ "not_computed": [
+  "M03-X7dd15 (any cadence)",
+  "the X7 spell placebo",
+  "T05 (DEV kill-rule comparator)",
+  "any other M variant or its X7 versions",
+  "T-family paths, events, DSR, PBO"
+ ]
+}

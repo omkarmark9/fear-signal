@@ -1,0 +1,209 @@
+{
+ "step": "resume_dev",
+ "utc": "2026-12-16T02:13:31.853091+00:00",
+ "results": [
+  {
+   "check": "(a) a failure in run_m03 after the forests stops the run with both walk-forwards on disk (16 refits each), nothing else written",
+   "pass": true,
+   "detail": {
+    "exit": "exception",
+    "msg": "RuntimeError: injected failure in forecasts_frame (test)",
+    "checkpoint": {
+     "M03-ret": {
+      "walk_forward_complete": true,
+      "refits_saved": 16
+     },
+     "M03-vol": {
+      "walk_forward_complete": true,
+      "refits_saved": 16
+     }
+    }
+   }
+  },
+  {
+   "check": "(a) resume with --forests-from: no forest fitted, both walk-forwards read back whole, no error, every output equal to the uninterrupted rehearsal within 1e-12",
+   "pass": true,
+   "detail": {
+    "exit": 0,
+    "forests_fitted_in_process": 0,
+    "rf_constructed": 0,
+    "forests_behind_read_back": 96,
+    "sources": {
+     "M03-ret": "checkpoint: whole walk-forward read back (no refit)",
+     "M03-vol": "checkpoint: whole walk-forward read back (no refit)"
+    },
+    "compare": {
+     "files_ok": 14,
+     "files": 14,
+     "max_abs_file": 3.552713678800501e-15,
+     "min_bit_identical_share": 0.5760499342553428,
+     "statistics": {
+      "numbers": 1554,
+      "bit_identical": 957,
+      "max_abs": 7.993605777301127e-15,
+      "diff": []
+     },
+     "forests": {
+      "numbers": 263,
+      "bit_identical": 260,
+      "max_abs": 5.421010862427522e-20,
+      "diff": []
+     },
+     "meta": {
+      "numbers": 265,
+      "bit_identical": 262,
+      "max_abs": 5.421010862427522e-20,
+      "diff": []
+     },
+     "calendar_json": {
+      "numbers": 428,
+      "bit_identical": 428,
+      "max_abs": 0.0,
+      "diff": []
+     },
+     "targets_forecasts_file_sha256_equal": [
+      false,
+      false
+     ]
+    }
+   }
+  },
+  {
+   "check": "(b) r2_kill and the summary raising inside run_m03: recorded as report-only errors, every output written and equal to the rehearsal (the R^2 report aside), exit 1",
+   "pass": true,
+   "detail": {
+    "exit": 1,
+    "stage1_errors": [
+     "run_m03 summary (summarize_no_t05) (report only)",
+     "run_m03 r2_kill (report only)"
+    ],
+    "stage2_error_sections": [
+     "stage1.run_m03 summary (summarize_no_t05) (report only)",
+     "stage1.run_m03 r2_kill (report only)"
+    ],
+    "kill": {
+     "error": "RuntimeError: injected failure in r2_kill (test)"
+    },
+    "compare": {
+     "files_ok": 14,
+     "files": 14,
+     "max_abs_file": 3.608224830031759e-15,
+     "min_bit_identical_share": 0.5829174785735786,
+     "statistics": {
+      "numbers": 1554,
+      "bit_identical": 971,
+      "max_abs": 4.884981308350689e-15,
+      "diff": []
+     },
+     "forests": {
+      "numbers": 258,
+      "bit_identical": 255,
+      "max_abs": 5.421010862427522e-20,
+      "diff": []
+     },
+     "meta": {
+      "numbers": 260,
+      "bit_identical": 257,
+      "max_abs": 5.421010862427522e-20,
+      "diff": []
+     },
+     "calendar_json": {
+      "numbers": 428,
+      "bit_identical": 428,
+      "max_abs": 0.0,
+      "diff": []
+     },
+     "targets_forecasts_file_sha256_equal": [
+      false,
+      false
+     ]
+    }
+   }
+  },
+  {
+   "check": "(c) a failure in the vol walk-forward at refit 4: the ret walk-forward and 3 vol refits are on disk",
+   "pass": true,
+   "detail": {
+    "exit": "exception",
+    "msg": "RuntimeError: injected failure in M03-vol at refit 4 (test)",
+    "checkpoint": {
+     "M03-ret": {
+      "walk_forward_complete": true,
+      "refits_saved": 16
+     },
+     "M03-vol": {
+      "walk_forward_complete": false,
+      "refits_saved": 3
+     }
+    }
+   }
+  },
+  {
+   "check": "(c) resume: ret read back whole, vol refits 1-3 read back and 4-16 fitted (39 forests), every output equal to the rehearsal within 1e-12",
+   "pass": true,
+   "detail": {
+    "exit": 0,
+    "forests_fitted_in_process": 39,
+    "vol": {
+     "source": "mixed: refits read back from the checkpoint + refits fitted",
+     "refits_read_back": [
+      1,
+      2,
+      3
+     ],
+     "refits_fitted": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+     ],
+     "rejected": []
+    },
+    "compare": {
+     "files_ok": 14,
+     "files": 14,
+     "max_abs_file": 4.274358644806853e-15,
+     "min_bit_identical_share": 0.5905692061530662,
+     "statistics": {
+      "numbers": 1554,
+      "bit_identical": 982,
+      "max_abs": 5.662137425588298e-15,
+      "diff": []
+     },
+     "forests": {
+      "numbers": 263,
+      "bit_identical": 257,
+      "max_abs": 6.938893903907228e-18,
+      "diff": []
+     },
+     "meta": {
+      "numbers": 265,
+      "bit_identical": 259,
+      "max_abs": 6.938893903907228e-18,
+      "diff": []
+     },
+     "calendar_json": {
+      "numbers": 428,
+      "bit_identical": 428,
+      "max_abs": 0.0,
+      "diff": []
+     },
+     "targets_forecasts_file_sha256_equal": [
+      false,
+      false
+     ]
+    }
+   }
+  }
+ ],
+ "all_pass": true
+}

@@ -597,3 +597,80 @@ fix.
 8. **Hash note:** this file's SHA-256 changes with these amendments. The frozen text is the first 51,358 bytes
    (everything before Amendment 1), whose SHA-256 is still b6666477...22d2 (`head -c 51358 docs/PREREG.md |
    sha256sum`). `code/config.json` is unchanged.
+
+### Amendment 3 (2026-12-16, 00:05 ET): the one HOLDOUT read of M03-X7dd25-K1 (operational deviations; no parameter change)
+
+The read ran on 2026-12-15, 22:13-23:10 ET (2026-12-16 03:13:10-04:09:48 UTC), once, with `code/ml_holdout_m03_r1.py`
+(SHA-256 a8e4c77af683d0cb...), logged in `results/holdout/holdout_reads.log`; outputs in `results/holdout/`
+(`m03_holdout.json`, `m03_holdout_summary.txt`, `m03_holm_family.csv`, `m03_computed.json`, `M03/`,
+`M03-X7dd25-K1/`, `M03_forest_checkpoint/`). Its preflight found every frozen hash unchanged (this file's first
+51,358 bytes, `code/config.json`, `code/engine.py`, `docs/FINALISTS.json`, the ML modules), no earlier M03 HOLDOUT
+read and no earlier M03 HOLDOUT output. The items below record where the read departs from, or makes precise, the
+letter of the plan. None changes a parameter, a finalist, a hypothesis or a label rule, and nothing was selected or
+tuned on HOLDOUT. An independent checker re-derived every reported number (`checker/m03_ho_recheck.py`: 258 checks,
+0 mismatches). Findings named HC-n (checker) and HA-n (adversary) are listed in `docs/REPORT.md` section 2.2.
+
+1. **Forest workers (section 6, `config.json`).** The forests were built with n_jobs 4 (DEV used 2; `config.json`
+   says 1). random_state is fixed, so the trees are the same; only the floating-point order of the tree average can
+   differ. Evidence: a 500-tree DEV run with n_jobs 4 equals the frozen DEV outputs (forecasts within 1.9e-16, the
+   same leaf size at all 32 refits, validation MSE within 7e-18, the kill R^2 0.001890762 identical;
+   `results/review_r2/compare_dev500.json`), and the checker's re-fit of HOLDOUT refits 1 and 2 with n_jobs 2 matches
+   the read's predictions within 5.6e-17 (`checker/m03_ho_panel_check_HOLDOUT.json`).
+2. **Crash-safe checkpoints (review finding R1-F1).** The first runner (`code/ml_holdout_m03.py`) held the forest
+   predictions in memory only, so a failure after the forests (about 56 minutes into the read) would have left
+   nothing on disk and forced a second read (`results/skeptic_m03_r1/crash_demo.json`). The runner used writes each
+   refit's predictions and each walk-forward to `results/holdout/M03_forest_checkpoint/` as soon as they exist; a
+   resume (`--forests-from`) reads back only parts whose inputs have the same SHA-256 and, on HOLDOUT, only as a
+   declared, logged re-run. Report-only steps record an exception instead of stopping the run. In the read all
+   17 + 17 refits were fitted and none was read back (`m03_computed.json`, `forest_checkpoint`), so no number depends
+   on this change.
+3. **Next-close execution (sections 3 and 12).** Definition used: every trade of the as-run policy is made one close
+   later at the target decided at the earlier close, including each run's opening trade (close i0 -> i0 + 1; session
+   i0 + 1 in cash). Targets, decision flags and the X7 re-entry calendar move one session; the X7 stop stays a
+   resting order (K1); the final sale stays at the last close. `adversarial/adv_nextclose.py` used a slightly
+   different definition on DEV (opening trade left at close i0 with the previous close's target; the band applied
+   at the pool's first opening). Only the runner's definition is reported on HOLDOUT.
+4. **Base comparators (section 12).** Under next-close and under the synthetic-cost sensitivity, the exit statistic
+   (X7 version - base) compares with the M03 base run under the same assumption. These base runs are comparators
+   only; nothing is selected from them.
+5. **Point-in-time fund universe and actual-fund-only (sections 2 and 12).** Both are (full block, run name) cell
+   filters of the as-run finalist, base and hold-stock paths; nothing is re-simulated. Point-in-time: a +2x long fund
+   on the name (`letf_pairs.csv`) had its stated 2x start (`engine` eff_start) on or before the decision close before
+   the block, and had not closed before the block's first session. Actual-fund-only: the primary fund's actual return
+   is valid (not a bad bar) on every session of the block. The statistics use member cells only: 1,698 (106.1 names
+   per block) and 1,615 (100.9 per block). The `cells_kept_of_run_name_blocks` counts in `m03_holdout.json` (1,778
+   and 1,693 of 2,512) also count 263 cells in which the name was not a member (HC-4). Reading "already traded at the
+   block start" as eff_start on or before the block's first session instead would change 1 member cell (block 7,
+   RDW; HC-5); its effect was not computed.
+6. **KM cadence (sections 7.3 and 12).** Not defined for X7: `engine.Breaker` has K1, K2 and K3, and section 7.3 note
+   1 defines KM only for X1, X4 and X5. Not run.
+7. **Not computed on HOLDOUT** (`m03_computed.json`, `not_computed`; none is a declared HOLDOUT hypothesis):
+   M03-X7dd15, the X7 spell placebo, T05 (the DEV kill-rule comparator inside `ml_common.summarize`), the other M
+   variants, and the T-family paths, events, DSR and PBO.
+8. **Return-forecast R^2 (section 6).** The kill rules apply on DEV only, so on HOLDOUT the pooled R^2 vs the zero
+   forecast is report-only. It follows `ml_common.r2_kill`'s code: every name with a forecast (the function's
+   docstring says member-run names; HC-6). The text "KILLED (R^2 <= 0)" that the shared code writes into
+   `results/holdout/M03/meta.json` has no force on HOLDOUT.
+9. **Other runner choices** (`m03_holdout.json`, `deviations`): the fund-held synthetic share uses the H-3 definition
+   (rows of full blocks with exposure above 1); the HOLDOUT runs open at the close of 2025-06-30 (the close before
+   the first block), so the targets file has one decision date labelled DEV; `ml_x7`'s coverage step was applied
+   (0 names dropped).
+10. **Final Holm family (section 10).** The four declared hypotheses were adjusted together after this read
+    (`results/holdout/m03_holm_family.csv`): Holm 0.754 (M03-X7dd25-K1 main), 1 (its exit), 0.754 (T10 main), 1
+    (T10 exit). At the T10 read the M03 hypotheses entered at p = 1 and T10 main's Holm was 0.763. No label changed.
+    `results/holdout/holdout_results.json` (written at the T10 read) now begins with a note that points to the final
+    family; nothing else in it was changed or deleted.
+11. **Reads after the one read (section 1).** The checker made one logged verification read
+    (`results/holdout/holdout_reads.log`, 2026-12-16T04:30:28Z; `checker/m03_ho_panel_check.py`): a re-fit of refits
+    1 and 2 and a re-simulation of all 11 path variants; nothing was selected or tuned. The adversary's post-hoc
+    diagnostics loaded HOLDOUT prices 11 times; those loads are logged in `adversarial/adv_ho_reads.jsonl`, not in
+    the official log. Earlier, the T10-era checker scripts `checker/t10_ho.py` and `checker/ho_bench.py` read HOLDOUT
+    prices directly with no log entry. All of these are verification or labelled post-hoc diagnostics; none feeds a
+    label, a size or a rule.
+12. **Container restart before the read.** The machine restarted at 2026-12-16 00:55 UTC, after the first DEV
+    rehearsal and before the reviews. File snapshots before and after
+    (`results/rehearsal_m03/checks/snapshot_after.json`, 00:41 UTC; `results/rehearsal_m03_r1/checks/snapshot_before.json`,
+    02:04 UTC) have the same SHA-256 for all 109 common files, including the 45 under `results/holdout/`, and the read
+    log had the same 7 lines.
+13. **Hash note.** This file's SHA-256 changes again. The frozen text is still the first 51,358 bytes, SHA-256
+    b6666477...22d2 (`head -c 51358 docs/PREREG.md | sha256sum`). `code/config.json` is unchanged.

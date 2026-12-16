@@ -1,0 +1,237 @@
+{
+ "step": "forest",
+ "utc": "2026-12-16T00:38:32.604095+00:00",
+ "results": [
+  {
+   "check": "forest check ran the frozen 500 trees, 2 refits, DEV",
+   "pass": true,
+   "detail": "trees 500, max_refits 2, n_jobs 4, window DEV, rf [{'max_features': 0.3333333333333333, 'n_estimators': 500, 'n_jobs': 2, 'random_state': 20261215}]"
+  },
+  {
+   "check": "forecast rows: same (date, ticker) keys over the 2 refits",
+   "pass": true,
+   "detail": "5922 rows in both, 0 only mine, 0 only on file; dates 2024-03-06..2024-05-03 (42 sessions)"
+  },
+  {
+   "check": "return forest predictions reproduce (max |diff| < 1e-9)",
+   "pass": true,
+   "detail": "max |mu_hat diff| 6.939e-17 over 5922 rows (2513 bit-identical); max |mu_hat| 0.1543"
+  },
+  {
+   "check": "volatility forest predictions reproduce (max |diff| < 1e-9)",
+   "pass": true,
+   "detail": "max |var_hat diff| 1.110e-16; bit-identical rows 2986"
+  },
+  {
+   "check": "targets (Kelly exposures) reproduce over the 2 refits",
+   "pass": true,
+   "detail": "5292 rows in both, 0 unmatched; max |diff| {'target': 1.5543122344752192e-15, 'm_hat': 8.881784197001252e-16, 'v_hat': 1.3322676295501878e-15}; decision flags equal True; windows ['DEV']"
+  },
+  {
+   "check": "per-refit info reproduces (leaf, val MSE, n_fit, n_val, n_pred, span)",
+   "pass": true,
+   "detail": [
+    {
+     "forest": "ret",
+     "refit": 1,
+     "date": "2024-03-06",
+     "leaf": [
+      1000,
+      1000
+     ],
+     "val_mse": [
+      0.04892579179072537,
+      0.04892579179072537
+     ],
+     "n_fit": [
+      16022,
+      16022
+     ],
+     "n_val": [
+      17606,
+      17606
+     ],
+     "secs_mine_njobs4": 7.2,
+     "secs_on_file_njobs2": 14.6
+    },
+    {
+     "forest": "ret",
+     "refit": 2,
+     "date": "2024-04-05",
+     "leaf": [
+      1000,
+      1000
+     ],
+     "val_mse": [
+      0.04971851855151049,
+      0.04971851855151049
+     ],
+     "n_fit": [
+      18941,
+      18941
+     ],
+     "n_val": [
+      17643,
+      17643
+     ],
+     "secs_mine_njobs4": 8.5,
+     "secs_on_file_njobs2": 17.4
+    },
+    {
+     "forest": "vol",
+     "refit": 1,
+     "date": "2024-03-06",
+     "leaf": [
+      200,
+      200
+     ],
+     "val_mse": [
+      0.0001561628265606008,
+      0.0001561628265606008
+     ],
+     "n_fit": [
+      16022,
+      16022
+     ],
+     "n_val": [
+      17606,
+      17606
+     ],
+     "secs_mine_njobs4": 7.0,
+     "secs_on_file_njobs2": 13.9
+    },
+    {
+     "forest": "vol",
+     "refit": 2,
+     "date": "2024-04-05",
+     "leaf": [
+      200,
+      200
+     ],
+     "val_mse": [
+      0.0002372776195554481,
+      0.0002372776195554481
+     ],
+     "n_fit": [
+      18941,
+      18941
+     ],
+     "n_val": [
+      17643,
+      17643
+     ],
+     "secs_mine_njobs4": 8.6,
+     "secs_on_file_njobs2": 17.7
+    }
+   ]
+  }
+ ],
+ "all_pass": true,
+ "refit_rows": [
+  {
+   "forest": "ret",
+   "refit": 1,
+   "date": "2024-03-06",
+   "leaf": [
+    1000,
+    1000
+   ],
+   "val_mse": [
+    0.04892579179072537,
+    0.04892579179072537
+   ],
+   "n_fit": [
+    16022,
+    16022
+   ],
+   "n_val": [
+    17606,
+    17606
+   ],
+   "secs_mine_njobs4": 7.2,
+   "secs_on_file_njobs2": 14.6
+  },
+  {
+   "forest": "ret",
+   "refit": 2,
+   "date": "2024-04-05",
+   "leaf": [
+    1000,
+    1000
+   ],
+   "val_mse": [
+    0.04971851855151049,
+    0.04971851855151049
+   ],
+   "n_fit": [
+    18941,
+    18941
+   ],
+   "n_val": [
+    17643,
+    17643
+   ],
+   "secs_mine_njobs4": 8.5,
+   "secs_on_file_njobs2": 17.4
+  },
+  {
+   "forest": "vol",
+   "refit": 1,
+   "date": "2024-03-06",
+   "leaf": [
+    200,
+    200
+   ],
+   "val_mse": [
+    0.0001561628265606008,
+    0.0001561628265606008
+   ],
+   "n_fit": [
+    16022,
+    16022
+   ],
+   "n_val": [
+    17606,
+    17606
+   ],
+   "secs_mine_njobs4": 7.0,
+   "secs_on_file_njobs2": 13.9
+  },
+  {
+   "forest": "vol",
+   "refit": 2,
+   "date": "2024-04-05",
+   "leaf": [
+    200,
+    200
+   ],
+   "val_mse": [
+    0.0002372776195554481,
+    0.0002372776195554481
+   ],
+   "n_fit": [
+    18941,
+    18941
+   ],
+   "n_val": [
+    17643,
+    17643
+   ],
+   "secs_mine_njobs4": 8.6,
+   "secs_on_file_njobs2": 17.7
+  }
+ ],
+ "speed_ratio_on_file_over_mine": [
+  2.0277777777777777,
+  2.0470588235294116,
+  1.9857142857142858,
+  2.058139534883721
+ ],
+ "max_abs_diff": {
+  "mu_hat": 6.938893903907228e-17,
+  "var_hat": 1.1102230246251565e-16,
+  "target": 1.5543122344752192e-15,
+  "m_hat": 8.881784197001252e-16,
+  "v_hat": 1.3322676295501878e-15
+ }
+}

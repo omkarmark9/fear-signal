@@ -1,0 +1,125 @@
+{
+ "A": {
+  "first_block_start": "2024-07-01",
+  "first_block": 0,
+  "full_blocks": 11,
+  "refit_dates": [
+   "2024-06-28",
+   "2024-07-30",
+   "2024-08-28",
+   "2024-09-27",
+   "2024-10-28",
+   "2024-11-26",
+   "2024-12-27",
+   "2025-01-30",
+   "2025-03-03",
+   "2025-04-01",
+   "2025-05-01",
+   "2025-06-02"
+  ],
+  "refits_are_close_before_each_block": true,
+  "i_open_is_last_pseudo_dev_close": "2024-06-28",
+  "runs_equal_holdout_benchmarks_style": true,
+  "n_runs": 129,
+  "monthly_equals_refits": true,
+  "vix_record": {
+   "primary": "cboe_VIX (pressdata.cboe)",
+   "fill": "fred_VIXCLS (pressdata.fred)",
+   "cutoff": "2025-06-30",
+   "refresh": false,
+   "cboe_VIX": {
+    "last": "2026-12-14"
+   },
+   "fred_VIXCLS": {
+    "last": "2026-12-11"
+   },
+   "non_session_dates_dropped": 29,
+   "fred_filled": {
+    "n": 1,
+    "last": [
+     "1999-12-31"
+    ]
+   },
+   "used_through": "2025-06-30",
+   "n_sessions": 8942,
+   "stale": false
+  },
+  "vinfo": {
+   "source": "research/edge/scoreedge.vix_closes(refresh=False)"
+  },
+  "calls_seen": [
+   [
+    "load_panel",
+    "2025-06-30"
+   ],
+   [
+    "load_vix",
+    "2025-06-30"
+   ]
+  ],
+  "read_log_lines": 1
+ },
+ "tstar": {
+  "index": 666,
+  "date": "2024-08-28"
+ },
+ "B_all_inputs_after_tstar": {
+  "rows_le": 6094,
+  "rows_only_one_side_le": 0,
+  "mu_hat_le_tstar_bit_identical": true,
+  "mu_hat_after_tstar_changed_share": 0.9555707450444293,
+  "var_hat_le_tstar_bit_identical": false,
+  "var_hat_after_tstar_changed_share": 0.9777853725222146,
+  "target_le_tstar_bit_identical": false,
+  "target_after_tstar_changed_share": 0.8144224196855776,
+  "m_hat_le_tstar_bit_identical": false,
+  "m_hat_after_tstar_changed_share": 0.8708133971291866,
+  "v_hat_le_tstar_bit_identical": false,
+  "v_hat_after_tstar_changed_share": 0.8602187286397812,
+  "last_date_compared": "2024-08-28"
+ },
+ "C_vix_from_tstar_incl": {
+  "rows_le": 6094,
+  "rows_only_one_side_le": 0,
+  "mu_hat_le_tstar_bit_identical": true,
+  "mu_hat_after_tstar_changed_share": 0.7807587149692413,
+  "var_hat_le_tstar_bit_identical": true,
+  "var_hat_after_tstar_changed_share": 0.19617224880382775,
+  "target_le_tstar_bit_identical": true,
+  "target_after_tstar_changed_share": 0.6182501708817498,
+  "m_hat_le_tstar_bit_identical": true,
+  "m_hat_after_tstar_changed_share": 0.6963431305536568,
+  "v_hat_le_tstar_bit_identical": true,
+  "v_hat_after_tstar_changed_share": 0.1854066985645933,
+  "last_date_compared": "2024-08-28"
+ },
+ "D_vix_at_tstar_minus_1_changes_forecast_at_tstar": {
+  "rows_at_tstar": 142,
+  "mu_changed_share": 1.0,
+  "var_changed_share": 0.2112676056338028
+ },
+ "calls_seen_all": [
+  [
+   "load_panel",
+   "2025-06-30"
+  ],
+  [
+   "load_vix",
+   "2025-06-30"
+  ]
+ ],
+ "max_date_requested": "2025-06-30",
+ "pseudo_read_log": [
+  {
+   "window": "HOLDOUT",
+   "end": "2025-06-30",
+   "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+   "finalists": [
+    "M03-X7dd25-K1",
+    "T10-mix-X2_a10b10-K1"
+   ],
+   "purpose": "M03 HOLDOUT: reviewer pseudo-HOLDOUT look-ahead test (DEV data only)",
+   "utc": "2026-12-16T02:48:12.739620+00:00"
+  }
+ ]
+}

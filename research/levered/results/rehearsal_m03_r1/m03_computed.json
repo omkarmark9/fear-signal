@@ -1,0 +1,287 @@
+{
+ "mode": "REHEARSAL (DEV only)",
+ "window": "DEV",
+ "run": {
+  "runner": "code/ml_holdout_m03_r1.py",
+  "runner_sha256": "a8e4c77af683d0cb56a4f5970d8bcb02a04bc0c6d0a0eda06c90e96f55b1163b",
+  "mode": "REHEARSAL (DEV only)",
+  "argv": [
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/data",
+   "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/ant/panel/letf_pairs.csv",
+   "/home/user/fear-signal",
+   "--window",
+   "DEV",
+   "--trees",
+   "20"
+  ],
+  "out": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/rehearsal_m03_r1",
+  "started_utc": "2026-12-16T02:07:17.389710+00:00",
+  "OMP_NUM_THREADS": "1",
+  "forests_from": null,
+  "preflight": {
+   "frozen_hashes": {
+    "docs/PREREG.md": {
+     "sha256": "b6666477a62304d73983b44073fed91a0ae1d50786688818259edb77e69322d2",
+     "ok": true
+    },
+    "code/config.json": {
+     "sha256": "137e7a7f95348afcdacb69d75346ba27e4a5fc06715ece35544ee7f605f667f5",
+     "ok": true
+    },
+    "code/engine.py": {
+     "sha256": "ab3a3ade9f42355bb1aa85dd1b8c20aa9dbf7668a91fa2a4d7ab1ca9d1a52571",
+     "ok": true
+    },
+    "docs/FINALISTS.json": {
+     "sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+     "ok": true
+    },
+    "code/ml_common.py": {
+     "sha256": "46545a04029ad06b39a8473e4befb070a8a296c1adaa3c7d24dfc111cb3876da",
+     "ok": true
+    },
+    "code/ml_more.py": {
+     "sha256": "5603e15dc3f15aa101afe4ee1c4669d3bb8316060a687627bb84a817409027ba",
+     "ok": true
+    },
+    "code/ml_x7.py": {
+     "sha256": "a6da4cadc2295af7e5219005d8d8aeb8a123b27e57366767017ceae4007275d0",
+     "ok": true
+    },
+    "code/ml_paths.py": {
+     "sha256": "ceaad1fc0cbaf0b2071205bd6bfb1e40038be4f2a0347355ede251f161f10610",
+     "ok": true
+    }
+   }
+  },
+  "read": {
+   "window": "DEV",
+   "end": "2025-06-30"
+  },
+  "stage1_seconds": 74.3
+ },
+ "computed": [
+  {
+   "id": "M03 forests",
+   "what": "return and volatility forests, 20 trees, 16 + 16 refits",
+   "files": [
+    "M03/targets.parquet",
+    "M03/forecasts.parquet",
+    "M03/meta.json"
+   ]
+  },
+  {
+   "id": "benchmarks",
+   "what": "hold stock, hold +2x fund (primary fund, synthetic where no actual return), cash, on the same runs",
+   "files": [
+    "M03-X7dd25-K1/bench/hold_stock.parquet",
+    "M03-X7dd25-K1/bench/hold_fund.parquet",
+    "M03-X7dd25-K1/bench/cash.parquet"
+   ]
+  },
+  {
+   "id": "M03",
+   "what": "base path, as run (carried for comparison, outside Holm)",
+   "files": [
+    "M03/daily_returns.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1",
+   "what": "the finalist: X7 breaker dd 0.25, cadence K1 (resting stop), re-entry at the next monthly decision",
+   "files": [
+    "M03-X7dd25-K1/daily_returns.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K2",
+   "what": "PREREG 12 cadence sensitivity of the finalist (K2: close-only checks)",
+   "files": [
+    "M03-X7dd25-K1/sens/X7dd25-K2.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K3",
+   "what": "PREREG 12 cadence sensitivity of the finalist (K3: open and close checks)",
+   "files": [
+    "M03-X7dd25-K1/sens/X7dd25-K3.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1 next close",
+   "what": "PREREG 3/12 sensitivity: every trade one close later",
+   "files": [
+    "M03-X7dd25-K1/sens/nextclose_X7dd25-K1.parquet"
+   ]
+  },
+  {
+   "id": "M03 next close",
+   "what": "comparator of the finalist's exit statistic under next-close execution (nothing selected)",
+   "files": [
+    "M03-X7dd25-K1/sens/nextclose_M03.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1 synthetic cost 12.2%/-8.1%",
+   "what": "PREREG 3/12 sensitivity (engine.SYN_COST_SENS)",
+   "files": [
+    "M03-X7dd25-K1/sens/syncost_X7dd25-K1.parquet"
+   ]
+  },
+  {
+   "id": "M03 synthetic cost 12.2%/-8.1%",
+   "what": "comparator of the finalist's exit statistic under the same cost (nothing selected)",
+   "files": [
+    "M03-X7dd25-K1/sens/syncost_M03.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1 point-in-time fund universe",
+   "what": "statistics on (block, name) cells with pit_fund (cell filter of the as-run finalist, base and hold-stock paths; no new simulation)",
+   "files": [
+    "M03-X7dd25-K1/cells.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-K1 actual-fund-only",
+   "what": "statistics on (block, name) cells with actual_only (cell filter of the as-run finalist, base and hold-stock paths; no new simulation)",
+   "files": [
+    "M03-X7dd25-K1/cells.parquet"
+   ]
+  },
+  {
+   "id": "M03-X7dd25-KM",
+   "what": "not defined: engine.Breaker (the X7 circuit breaker) has cadences K1, K2 and K3 only; PREREG 7.3 note 1 defines KM for X1, X4 and X5",
+   "files": []
+  }
+ ],
+ "files": {
+  "M03_variant": {
+   "targets_rows": 42082,
+   "targets_sha256": "6e7e6244e69cfa4f3bab7e1bd6018b8667d6991168f4f6f8e76eb5868a69b392",
+   "forecasts_rows": 47371,
+   "forecasts_sha256": "212d01d76643f006de64c1d911d109c5c7e217e5af37ac71334127a30d2db8a1"
+  },
+  "M03-X7dd25-K1/bench/hold_stock.parquet": {
+   "rows": 35210,
+   "sha256": "b42ee305218dbe595cee9b1e24b9ce77f303a6491611ddab813088a431e1dc4b"
+  },
+  "M03-X7dd25-K1/bench/hold_fund.parquet": {
+   "rows": 35210,
+   "sha256": "e759d85b6455b8d8e55df65e54ea8debd4c1c4d6b39014f3b774835c424aea26"
+  },
+  "M03-X7dd25-K1/bench/cash.parquet": {
+   "rows": 35210,
+   "sha256": "28d85a70162032f33aa58c25c95c8396dd559a80aaab66b0cfca47986ad41125"
+  },
+  "M03/daily_returns.parquet": {
+   "rows": 35210,
+   "sha256": "562e6b759bf35fec1e46f8202e724f4a4c9535503e5e8981c573b3ea55cc9c26"
+  },
+  "M03-X7dd25-K1/daily_returns.parquet": {
+   "rows": 35210,
+   "sha256": "895934f62a4661403f71ef53fcf16a676634caf4e3a393e0da77defcf1bf269b"
+  },
+  "M03-X7dd25-K1/sens/X7dd25-K2.parquet": {
+   "rows": 35210,
+   "sha256": "e8c364103adf0fa33c1dc127ba6161d817f452ceff063eeb2f7877774646a282"
+  },
+  "M03-X7dd25-K1/sens/X7dd25-K3.parquet": {
+   "rows": 35210,
+   "sha256": "94a56c2af11de30b122c419f963b9f2f2d08e3d4e840f9013671002af232ad44"
+  },
+  "M03-X7dd25-K1/sens/nextclose_X7dd25-K1.parquet": {
+   "rows": 35210,
+   "sha256": "86d2ca1ca6274c0099c082f9be7725ea78f1b542bf54560c3c3861f8372b4118"
+  },
+  "M03-X7dd25-K1/sens/nextclose_M03.parquet": {
+   "rows": 35210,
+   "sha256": "2677552076f661f57f2b70cc0c6e97e3e2721a63845effaaee90c070af0cb35c"
+  },
+  "M03-X7dd25-K1/sens/syncost_X7dd25-K1.parquet": {
+   "rows": 35210,
+   "sha256": "c77239ecb1ac36a865b951d8272a32d0c34dd87ddee658d0fadb1c04ea50a49c"
+  },
+  "M03-X7dd25-K1/sens/syncost_M03.parquet": {
+   "rows": 35210,
+   "sha256": "d5fe406778423cf5a03b7f60935579c07b01cd1774f3058021cfe80290ccd04f"
+  },
+  "M03-X7dd25-K1/cells.parquet": {
+   "rows": 1965,
+   "sha256": "39e2d2a6859b524b0ddf374dc303cf55205aa207a51c4a0ee30466c4f1747dd0"
+  }
+ },
+ "errors": [],
+ "forest_checkpoint": {
+  "dir": "results/rehearsal_m03_r1/M03_forest_checkpoint",
+  "resume_from": null,
+  "walk_forwards": {
+   "M03-ret": {
+    "source": "fitted",
+    "refits": 16,
+    "whole_walk_forward_read_back": false,
+    "refits_read_back": [],
+    "refits_fitted": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "rejected": [],
+    "rows": 47371,
+    "saved": true,
+    "seconds": 30.4
+   },
+   "M03-vol": {
+    "source": "fitted",
+    "refits": 16,
+    "whole_walk_forward_read_back": false,
+    "refits_read_back": [],
+    "refits_fitted": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "rejected": [],
+    "rows": 47371,
+    "saved": true,
+    "seconds": 24.3
+   }
+  },
+  "save_errors": [],
+  "forests_constructed_this_run": 96,
+  "forests_behind_parts_read_back": 0
+ },
+ "not_computed": [
+  "M03-X7dd15 (any cadence)",
+  "the X7 spell placebo",
+  "T05 (DEV kill-rule comparator)",
+  "any other M variant or its X7 versions",
+  "T-family paths, events, DSR, PBO"
+ ]
+}

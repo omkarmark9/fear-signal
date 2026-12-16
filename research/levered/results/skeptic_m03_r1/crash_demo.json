@@ -1,0 +1,15 @@
+{
+ "exception": "RuntimeError: simulated failure in a run_m03 step after the forests (r2_kill)",
+ "forest_walk_forwards_completed": [
+  {
+   "name": "M03-ret",
+   "rows": 2961
+  },
+  {
+   "name": "M03-vol",
+   "rows": 2961
+  }
+ ],
+ "files_left_under_out": [],
+ "forest_predictions_on_disk": false
+}

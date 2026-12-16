@@ -1,0 +1,295 @@
+{
+ "step": "pseudo_holdout",
+ "utc": "2026-12-16T00:40:37.472720+00:00",
+ "results": [
+  {
+   "check": "pseudo-HOLDOUT: no price, calendar, guard or VIX call asked for a date past the real DEV_END",
+   "pass": true,
+   "detail": "8 guarded calls; latest date asked 2025-06-30; engine constants restored: DEV_END 2025-06-30, HO_END 2026-11-27"
+  },
+  {
+   "check": "pseudo-HOLDOUT run 1 (20 trees) finished without error",
+   "pass": true,
+   "detail": "exit 0 (returned); 38.7s"
+  },
+  {
+   "check": "the HOLDOUT-branch load wrote one read record (to the test log) with the right end, finalists and purpose",
+   "pass": true,
+   "detail": {
+    "window": "HOLDOUT",
+    "end": "2025-06-30",
+    "finalists": [
+     "M03-X7dd25-K1",
+     "T10-mix-X2_a10b10-K1"
+    ],
+    "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+    "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03.py sha256 891b0f39c1434471"
+   }
+  },
+  {
+   "check": "pseudo-HOLDOUT computed exactly the declared HOLDOUT list",
+   "pass": true,
+   "detail": {
+    "computed": [
+     "M03 forests",
+     "benchmarks",
+     "M03",
+     "M03-X7dd25-K1",
+     "M03-X7dd25-K2",
+     "M03-X7dd25-K3",
+     "M03-X7dd25-K1 next close",
+     "M03 next close",
+     "M03-X7dd25-K1 synthetic cost 12.2%/-8.1%",
+     "M03 synthetic cost 12.2%/-8.1%",
+     "M03-X7dd25-K1 point-in-time fund universe",
+     "M03-X7dd25-K1 actual-fund-only",
+     "M03-X7dd25-KM"
+    ],
+    "errors": [],
+    "not_computed": [
+     "M03-X7dd15 (any cadence)",
+     "the X7 spell placebo",
+     "T05 (DEV kill-rule comparator)",
+     "any other M variant or its X7 versions",
+     "T-family paths, events, DSR, PBO"
+    ]
+   }
+  },
+  {
+   "check": "pseudo-HOLDOUT calendar: blocks from the window's first session, refits at the close before each block, the plan's calendar check recorded (mismatch expected here, not fatal)",
+   "pass": true,
+   "detail": {
+    "first_block": 0,
+    "open_close": "2024-06-28",
+    "first_session": "2024-07-01",
+    "full_blocks": 11,
+    "blocks": 12,
+    "refits": 12,
+    "refit_dates": [
+     "2024-06-28",
+     "2024-07-30",
+     "2024-08-28"
+    ],
+    "names_with_runs": 129,
+    "calendar_check": {
+     "plan": {
+      "open_close": "2025-06-30",
+      "first_session": "2025-07-01",
+      "full_blocks": 16
+     },
+     "engine": {
+      "open_close": "2024-06-28",
+      "first_session": "2024-07-01",
+      "full_blocks": 11,
+      "partial_block_sessions": 19,
+      "refits": 12,
+      "last_session": "2025-06-30"
+     },
+     "match": false
+    },
+    "vix_record": {
+     "primary": "cboe_VIX (pressdata.cboe)",
+     "fill": "fred_VIXCLS (pressdata.fred)",
+     "cutoff": "2025-06-30",
+     "refresh": false,
+     "cboe_VIX": {
+      "last": "2026-12-14"
+     },
+     "fred_VIXCLS": {
+      "last": "2026-12-11"
+     },
+     "non_session_dates_dropped": 29,
+     "fred_filled": {
+      "n": 1,
+      "last": [
+       "1999-12-31"
+      ]
+     },
+     "used_through": "2025-06-30",
+     "n_sessions": 8942,
+     "stale": false
+    },
+    "vix_blocks_forward_filled": []
+   }
+  },
+  {
+   "check": "targets written through engine.write_variant with holdout_ok (labels by date: only the opening decision close is labelled DEV)",
+   "pass": true,
+   "detail": {
+    "DEV": [
+     "2024-06-28",
+     "2024-06-28",
+     1
+    ],
+    "HOLDOUT": [
+     "2024-07-01",
+     "2025-06-30",
+     250
+    ]
+   }
+  },
+  {
+   "check": "forests refit at every pseudo-HOLDOUT refit close on an expanding window (n_fit grows)",
+   "pass": true,
+   "detail": {
+    "refits": 12,
+    "n_fit": [
+     27023,
+     29963,
+     32903,
+     35843,
+     38790,
+     41751,
+     44712,
+     47673,
+     50634,
+     53596,
+     56578,
+     59561
+    ],
+    "leaf_ret": [
+     1000,
+     1000,
+     1000,
+     1000,
+     1000,
+     1000,
+     1000,
+     1000,
+     1000,
+     1000,
+     1000,
+     1000
+    ],
+    "leaf_vol": [
+     200,
+     50,
+     200,
+     200,
+     200,
+     200,
+     50,
+     50,
+     50,
+     50,
+     50,
+     50
+    ],
+    "forest_seconds": 29.7
+   }
+  },
+  {
+   "check": "stage 2 HOLDOUT branch: labels, df = full blocks - 1, Holm family of 4, every sensitivity, no error",
+   "pass": true,
+   "detail": {
+    "df": 10,
+    "finalist_excess_PSEUDO": -0.1291655069152747,
+    "t_PSEUDO": -0.574911908062792,
+    "labels_PSEUDO": {
+     "M03-X7dd25-K1:main": "failed",
+     "M03-X7dd25-K1:exit": "failed",
+     "T10-mix-X2_a10b10-K1:main": "promising",
+     "T10-mix-X2_a10b10-K1:exit": "failed"
+    },
+    "consistency_all_match_expected_False": false,
+    "errors": []
+   }
+  },
+  {
+   "check": "a second HOLDOUT read is refused before any price call",
+   "pass": true,
+   "detail": "REFUSED before reading HOLDOUT: an M03 HOLDOUT read already exists (outputs ['m03_holdout.json', 'm03_computed.json', 'M03', 'M03-X7dd25-K1', '.m03_holdout_read.lock'], read-log entries ['2026-12-16T00:39:48.219768+00:00']); HOLDOUT is read once. To re-run anyway pass --rerun-reason with the owner's; guarded calls added: 0"
+  },
+  {
+   "check": "emergency re-run (--targets-from the read's own targets, --rerun-reason): logged as a RE-RUN, no refit, same targets and statistics",
+   "pass": true,
+   "detail": {
+    "exit": 0,
+    "msg": "returned",
+    "seconds": 10.6,
+    "sections_different": [],
+    "targets_identical": true,
+    "read_records": 2,
+    "lock_lines": 2,
+    "rerun_purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03.py sha256 891b0f39c1434471; targets read back from results/rehearsal_m03/pseudo_holdout_test_tmp/M03 (no refit); RE-RUN: pseudo-HOLDOUT test of the emergency re-run"
+   }
+  },
+  {
+   "check": "the real HOLDOUT read log is unchanged",
+   "pass": true,
+   "detail": "933ae219b881aed7e3abfcaf59595481211e806c97d6c3e12517ec23aaa1598f (7 lines)"
+  },
+  {
+   "check": "pseudo-HOLDOUT test folder and test log deleted (they carry HOLDOUT labels on DEV numbers)",
+   "pass": true,
+   "detail": [
+    "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/rehearsal_m03/pseudo_holdout_test_tmp",
+    "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/rehearsal_m03/pseudo_holdout_test_reads.log"
+   ]
+  }
+ ],
+ "all_pass": true,
+ "pseudo_window": {
+  "DEV_END": "2024-06-28",
+  "HO_START": "2024-07-01",
+  "HO_END": "2025-06-30"
+ },
+ "pseudo_read_records_TEST_LOG_ONLY": [
+  {
+   "window": "HOLDOUT",
+   "end": "2025-06-30",
+   "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+   "finalists": [
+    "M03-X7dd25-K1",
+    "T10-mix-X2_a10b10-K1"
+   ],
+   "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03.py sha256 891b0f39c1434471",
+   "utc": "2026-12-16T00:39:48.219768+00:00"
+  },
+  {
+   "window": "HOLDOUT",
+   "end": "2025-06-30",
+   "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+   "finalists": [
+    "M03-X7dd25-K1",
+    "T10-mix-X2_a10b10-K1"
+   ],
+   "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03.py sha256 891b0f39c1434471; targets read back from results/rehearsal_m03/pseudo_holdout_test_tmp/M03 (no refit); RE-RUN: pseudo-HOLDOUT test of the emergency re-run",
+   "utc": "2026-12-16T00:40:26.943491+00:00"
+  }
+ ],
+ "guarded_calls": [
+  {
+   "fn": "load_panel",
+   "date": "2025-06-30"
+  },
+  {
+   "fn": "session_calendar",
+   "date": "2025-06-30"
+  },
+  {
+   "fn": "check_window",
+   "date": "2025-06-30"
+  },
+  {
+   "fn": "load_vix",
+   "date": "2025-06-30"
+  },
+  {
+   "fn": "load_panel",
+   "date": "2025-06-30"
+  },
+  {
+   "fn": "session_calendar",
+   "date": "2025-06-30"
+  },
+  {
+   "fn": "check_window",
+   "date": "2025-06-30"
+  },
+  {
+   "fn": "load_vix",
+   "date": "2025-06-30"
+  }
+ ]
+}

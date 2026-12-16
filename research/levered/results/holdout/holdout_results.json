@@ -1,4 +1,70 @@
 {
+ "superseded_note_m03_read": {
+  "added_utc": "2026-12-16T04:58:31.858805+00:00",
+  "what": "Superseded-note added after the one HOLDOUT read of M03-X7dd25-K1. Nothing else in this file was changed or deleted.",
+  "sha256_before_this_note": "4b0bd9f91e25ca0feec76776bc902e3f8644df43192de7b97d200413ed050c01",
+  "how_to_verify": "drop this key and write the rest with json.dumps(obj, indent=1), no trailing newline: the bytes equal the file before this note (sha256 above)",
+  "superseded": "This file was written at the T10 read (2026-12-15), when the two M03-X7dd25-K1 hypotheses had not been read and entered the declared Holm family of 4 at p = 1. The one M03-X7dd25-K1 HOLDOUT read (2026-12-16T03:13:10Z, code/ml_holdout_m03_r1.py) computed all four p-values. The final family is results/holdout/m03_holm_family.csv (the 'holm' entry of results/holdout/m03_holdout.json), copied below. Superseded in this file: 'hypotheses' (the M03 rows marked NOT RUN; T10 main holm_declared_family_4 0.7627 -> 0.7536 and bh_4 0.7627 -> 0.3814; T10 exit bh_4 1.0 -> 0.6686; Bonferroni unchanged), 'labels'['M03-X7dd25-K1'], 'M03-X7dd25-K1'['holdout'] and the 'holdout' entries under 'one_stock' (see results/holdout/m03_holdout.json 'one_stock'). The same applies to results/holdout/holm_family.csv and to the M03 and one-stock entries of NOT_RUN in results/holdout/holdout_status.json, which are left as written. T10 labels are unchanged: main promising, exit failed. M03-X7dd25-K1: main promising, exit failed.",
+  "holm_family_final_source": "results/holdout/m03_holm_family.csv",
+  "holm_family_final": [
+   {
+    "id": "M03-X7dd25-K1:main",
+    "p": 0.1884094376980476,
+    "t": 0.9107733233486279,
+    "holm_4": 0.7536377507921904,
+    "bh_4": 0.3813582610486557,
+    "bonferroni_4": 0.7536377507921904,
+    "allK_292xp_amendment1": 1.0,
+    "bar_p_t2": 0.031972503642360074,
+    "df": 15,
+    "episodes": 16,
+    "holm_clears_bar": false,
+    "label": "promising"
+   },
+   {
+    "id": "M03-X7dd25-K1:exit",
+    "p": 0.831704364623226,
+    "t": -0.9927202835713524,
+    "holm_4": 1.0,
+    "bh_4": 0.831704364623226,
+    "bonferroni_4": 1.0,
+    "allK_292xp_amendment1": 1.0,
+    "bar_p_t2": 0.031972503642360074,
+    "df": 15,
+    "episodes": 16,
+    "holm_clears_bar": false,
+    "label": "failed"
+   },
+   {
+    "id": "T10-mix-X2_a10b10-K1:main",
+    "p": 0.19067913052432786,
+    "t": 0.886262642647416,
+    "holm_4": 0.7536377507921904,
+    "bh_4": 0.3813582610486557,
+    "bonferroni_4": 0.7627165220973114,
+    "allK_292xp_amendment1": 1.0,
+    "bar_p_t2": 0.026544243554942563,
+    "df": 36,
+    "episodes": 37,
+    "holm_clears_bar": false,
+    "label": "promising"
+   },
+   {
+    "id": "T10-mix-X2_a10b10-K1:exit",
+    "p": 0.5014745339680183,
+    "t": -0.0037218707968228485,
+    "holm_4": 1.0,
+    "bh_4": 0.6686327119573577,
+    "bonferroni_4": 1.0,
+    "allK_292xp_amendment1": 1.0,
+    "bar_p_t2": 0.026544243554942563,
+    "df": 36,
+    "episodes": 37,
+    "holm_clears_bar": false,
+    "label": "failed"
+   }
+  ]
+ },
  "window": "HOLDOUT 2025-07-01..2026-11-27 (one read)",
  "selection_file": "results/selection.json",
  "finalists": [

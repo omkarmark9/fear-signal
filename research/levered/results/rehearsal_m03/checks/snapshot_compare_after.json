@@ -1,0 +1,17 @@
+{
+ "step": "snapshot_compare_after",
+ "utc": "2026-12-16T00:41:02.815393+00:00",
+ "results": [
+  {
+   "check": "protected files unchanged since snapshot_before",
+   "pass": true,
+   "detail": "109 files compared; changed/added/removed: []"
+  },
+  {
+   "check": "HOLDOUT read log unchanged",
+   "pass": true,
+   "detail": "sha256 933ae219b881aed7e3abfcaf59595481211e806c97d6c3e12517ec23aaa1598f, 7 lines (before: 933ae219b881aed7e3abfcaf59595481211e806c97d6c3e12517ec23aaa1598f, 7)"
+  }
+ ],
+ "all_pass": true
+}

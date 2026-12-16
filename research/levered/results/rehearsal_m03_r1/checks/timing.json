@@ -1,0 +1,66 @@
+{
+ "step": "timing",
+ "utc": "2026-12-16T02:15:15.809499+00:00",
+ "results": [
+  {
+   "check": "2e time estimate computed",
+   "pass": true,
+   "detail": {
+    "log_fit_secs_eq_a_nfit_pow_b": {
+     "ret": {
+      "a": 1.7690083882287918e-05,
+      "b": 1.4067906759575195,
+      "refits": 16,
+      "secs_total": 814.1999999999999,
+      "n_fit_range": [
+       16022,
+       60276
+      ]
+     },
+     "vol": {
+      "a": 7.268969942227693e-05,
+      "b": 1.2594412592257092,
+      "refits": 16,
+      "secs_total": 697.2,
+      "n_fit_range": [
+       16022,
+       60276
+      ]
+     }
+    },
+    "n_jobs4_speedup_from_forest_check": 1.2683494648565743,
+    "holdout_first_refit_exact_from_DEV": {
+     "n_fit": 62278,
+     "n_val": 18285
+    },
+    "rows_per_session_last_21_DEV": 148.38095238095238,
+    "rows_per_session_slope_per_session": 0.031098268323281334,
+    "holdout_n_fit_by_refit": [
+     62278,
+     65400,
+     68537,
+     71687,
+     74851,
+     78029,
+     81220,
+     84426,
+     87644,
+     90877,
+     94123,
+     97383,
+     100657,
+     103944,
+     107246,
+     110560,
+     113889
+    ],
+    "minutes_njobs4": 64.6,
+    "minutes_njobs2": 81.7,
+    "non_forest_minutes": 1.3
+   }
+  }
+ ],
+ "all_pass": true,
+ "est_minutes_njobs4": 64.6,
+ "est_minutes_njobs2": 81.7
+}

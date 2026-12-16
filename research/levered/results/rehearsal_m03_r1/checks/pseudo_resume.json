@@ -1,0 +1,549 @@
+{
+ "step": "pseudo_resume",
+ "utc": "2026-12-16T02:20:33.118115+00:00",
+ "results": [
+  {
+   "check": "pseudo-HOLDOUT: no price, calendar, guard or VIX call asked for a date past the real DEV_END; engine constants restored",
+   "pass": true,
+   "detail": "20 guarded calls; latest 2025-06-30"
+  },
+  {
+   "check": "A (uninterrupted, HOLDOUT branch): exit 0, one read record, 12 refits x 3 leaves x 2 forests fitted",
+   "pass": true,
+   "detail": {
+    "exit": [
+     0,
+     "returned"
+    ],
+    "forests": 72,
+    "read_records": 1
+   }
+  },
+  {
+   "check": "B1: a failure after the forests stops the run; one read record; both walk-forwards on disk; no M03 outputs",
+   "pass": true,
+   "detail": {
+    "exit": [
+     "exception",
+     "RuntimeError: injected failure in forecasts_frame (test)"
+    ],
+    "checkpoint": {
+     "M03-ret": {
+      "walk_forward_complete": true,
+      "refits_saved": 12
+     },
+     "M03-vol": {
+      "walk_forward_complete": true,
+      "refits_saved": 12
+     }
+    }
+   }
+  },
+  {
+   "check": "B2: a plain second read is refused before any price call (the checkpoint and lock count as an earlier read)",
+   "pass": true,
+   "detail": {
+    "msg": "REFUSED before reading HOLDOUT: an M03 HOLDOUT read already exists (outputs ['M03_forest_checkpoint', '.m03_holdout_read.lock'], read-log entries ['2026-12-16T02:18:32.285404+00:00']); HOLDOUT is read once. To re-run anyway pass --rerun-reason with the owner's reason",
+    "guarded_calls": 0
+   }
+  },
+  {
+   "check": "B3: --forests-from without --rerun-reason is refused before any price call",
+   "pass": true,
+   "detail": {
+    "msg": "REFUSED before reading HOLDOUT: --forests-from on HOLDOUT is only the declared re-run after an interrupted read: it needs --rerun-reason and a checkpoint written by this runner's own HOLDOUT read (500 trees, all refits, read end 2025-06-30); found 26 saved part(s); an M03 HOLDOUT read already exists (outputs ['M03_forest_checkpoint', '.m03_holdout_read.lock'], read-log entries ['2026-12-16T02:18:3",
+    "guarded_calls": 0
+   }
+  },
+  {
+   "check": "B4: the declared resume is logged as a RE-RUN that reads the forests back; no forest fitted; every output equal to the uninterrupted run A within 1e-12",
+   "pass": true,
+   "detail": {
+    "exit": [
+     0,
+     "returned"
+    ],
+    "forests": 0,
+    "rerun_purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb; forests read back from results/rehearsal_m03_r1/pseudo_resume_test_tmp/B_after_forests/M03_forest_checkpoint (checkpoint of the earlier read; no refit of the saved parts, any part it does not hold is fitted as frozen); RE-RUN: pseudo-HOLDOUT test: resume after a failure after the forests",
+    "lock_lines": 2,
+    "compare": {
+     "files_ok": 14,
+     "files": 14,
+     "max_abs_file": 3.552713678800501e-15,
+     "min_bit_identical_share": 0.585436033643205,
+     "statistics": {
+      "numbers": 1304,
+      "bit_identical": 841,
+      "max_abs": 3.6637359812630166e-15,
+      "diff": []
+     },
+     "forests": {
+      "numbers": 199,
+      "bit_identical": 196,
+      "max_abs": 5.551115123125783e-17,
+      "diff": []
+     },
+     "meta": {
+      "numbers": 201,
+      "bit_identical": 198,
+      "max_abs": 5.551115123125783e-17,
+      "diff": []
+     },
+     "calendar_json": {
+      "numbers": 392,
+      "bit_identical": 392,
+      "max_abs": 0.0,
+      "diff": []
+     },
+     "targets_forecasts_file_sha256_equal": [
+      false,
+      false
+     ]
+    }
+   }
+  },
+  {
+   "check": "F: --forests-from a DEV checkpoint (with a reason) is refused before any price call, nothing logged",
+   "pass": true,
+   "detail": {
+    "msg": "REFUSED before reading HOLDOUT: --forests-from on HOLDOUT is only the declared re-run after an interrupted read: it needs --rerun-reason and a checkpoint written by this runner's own HOLDOUT read (500 trees, all refits, read end 2025-06-30); found 34 saved part(s); not usable: [\"M03-ret/refit_00.json: window 'DEV'\", \"M03-ret/refit_01.json: window 'DEV'\", \"M03-ret/refit_02.json: window 'DEV'\", \"M03",
+    "guarded_calls": 0,
+    "read_records": 0
+   }
+  },
+  {
+   "check": "G1: a failure in the vol walk-forward at refit 4: ret walk-forward and 3 vol refits on disk",
+   "pass": true,
+   "detail": {
+    "exit": [
+     "exception",
+     "RuntimeError: injected failure in M03-vol at refit 4 (test)"
+    ],
+    "checkpoint": {
+     "M03-ret": {
+      "walk_forward_complete": true,
+      "refits_saved": 12
+     },
+     "M03-vol": {
+      "walk_forward_complete": false,
+      "refits_saved": 3
+     }
+    }
+   }
+  },
+  {
+   "check": "G2: the logged resume fits only the 9 missing vol refits; every output equal to A within 1e-12",
+   "pass": true,
+   "detail": {
+    "exit": [
+     0,
+     "returned"
+    ],
+    "forests": 27,
+    "vol_source": "mixed: refits read back from the checkpoint + refits fitted",
+    "compare": {
+     "files_ok": 14,
+     "files": 14,
+     "max_abs_file": 4.218847493575595e-15,
+     "min_bit_identical_share": 0.5849933598937583,
+     "statistics": {
+      "numbers": 1304,
+      "bit_identical": 845,
+      "max_abs": 2.9976021664879227e-15,
+      "diff": []
+     },
+     "forests": {
+      "numbers": 199,
+      "bit_identical": 193,
+      "max_abs": 2.7755575615628914e-17,
+      "diff": []
+     },
+     "meta": {
+      "numbers": 201,
+      "bit_identical": 195,
+      "max_abs": 2.7755575615628914e-17,
+      "diff": []
+     },
+     "calendar_json": {
+      "numbers": 392,
+      "bit_identical": 392,
+      "max_abs": 0.0,
+      "diff": []
+     },
+     "targets_forecasts_file_sha256_equal": [
+      false,
+      false
+     ]
+    }
+   }
+  },
+  {
+   "check": "the real HOLDOUT read log is unchanged",
+   "pass": true,
+   "detail": "933ae219b881aed7e3abfcaf59595481211e806c97d6c3e12517ec23aaa1598f (7 lines)"
+  },
+  {
+   "check": "pseudo-HOLDOUT test folder and its test read logs deleted",
+   "pass": true,
+   "detail": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/rehearsal_m03_r1/pseudo_resume_test_tmp"
+  }
+ ],
+ "all_pass": true,
+ "pseudo_window": {
+  "DEV_END": "2024-06-28",
+  "HO_START": "2024-07-01",
+  "HO_END": "2025-06-30"
+ },
+ "read_records_TEST_LOGS_ONLY": {
+  "A": [
+   {
+    "window": "HOLDOUT",
+    "end": "2025-06-30",
+    "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+    "finalists": [
+     "M03-X7dd25-K1",
+     "T10-mix-X2_a10b10-K1"
+    ],
+    "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb",
+    "utc": "2026-12-16T02:17:32.405194+00:00"
+   }
+  ],
+  "B": [
+   {
+    "window": "HOLDOUT",
+    "end": "2025-06-30",
+    "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+    "finalists": [
+     "M03-X7dd25-K1",
+     "T10-mix-X2_a10b10-K1"
+    ],
+    "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb",
+    "utc": "2026-12-16T02:18:32.285404+00:00"
+   },
+   {
+    "window": "HOLDOUT",
+    "end": "2025-06-30",
+    "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+    "finalists": [
+     "M03-X7dd25-K1",
+     "T10-mix-X2_a10b10-K1"
+    ],
+    "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb; forests read back from results/rehearsal_m03_r1/pseudo_resume_test_tmp/B_after_forests/M03_forest_checkpoint (checkpoint of the earlier read; no refit of the saved parts, any part it does not hold is fitted as frozen); RE-RUN: pseudo-HOLDOUT test: resume after a failure after the forests",
+    "utc": "2026-12-16T02:19:17.537954+00:00"
+   }
+  ],
+  "F": [],
+  "G": [
+   {
+    "window": "HOLDOUT",
+    "end": "2025-06-30",
+    "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+    "finalists": [
+     "M03-X7dd25-K1",
+     "T10-mix-X2_a10b10-K1"
+    ],
+    "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb",
+    "utc": "2026-12-16T02:19:33.934709+00:00"
+   },
+   {
+    "window": "HOLDOUT",
+    "end": "2025-06-30",
+    "finalists_sha256": "263ecff6c2a93e7db1a375f4ad25e636e0c1ac426fd48164232f9c3c8d739c94",
+    "finalists": [
+     "M03-X7dd25-K1",
+     "T10-mix-X2_a10b10-K1"
+    ],
+    "purpose": "M03 HOLDOUT: one read for the finalist M03-X7dd25-K1 as frozen (M03 forests 20 trees refit monthly with data through each refit close; X7dd25 K1, monthly re-entry) with its base M03, the PREREG 12 sensitivities and the benchmarks; runner code/ml_holdout_m03_r1.py sha256 a8e4c77af683d0cb; forests read back from results/rehearsal_m03_r1/pseudo_resume_test_tmp/G_in_vol/M03_forest_checkpoint (checkpoint of the earlier read; no refit of the saved parts, any part it does not hold is fitted as frozen); RE-RUN: pseudo-HOLDOUT test: resume after a failure in the vol forest",
+    "utc": "2026-12-16T02:19:59.602274+00:00"
+   }
+  ]
+ },
+ "compare_B_vs_A": {
+  "files": {
+   "M03/targets.parquet": {
+    "ok": true,
+    "rows": 31626,
+    "max_abs": 3.552713678800501e-15,
+    "bit_identical_share": 0.585436033643205,
+    "bad": [],
+    "why": null
+   },
+   "M03/forecasts.parquet": {
+    "ok": true,
+    "rows": 36232,
+    "max_abs": 2.7755575615628914e-16,
+    "bit_identical_share": 0.6995289615073231,
+    "bad": [],
+    "why": null
+   },
+   "M03/daily_returns.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.552713678800501e-15,
+    "bit_identical_share": 0.9064408695233973,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/daily_returns.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.552713678800501e-15,
+    "bit_identical_share": 0.9192336363199154,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/cells.parquet": {
+    "ok": true,
+    "rows": 1419,
+    "max_abs": 0.0,
+    "bit_identical_share": 1.0,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/X7dd25-K2.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.552713678800501e-15,
+    "bit_identical_share": 0.9174421680373203,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/X7dd25-K3.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.552713678800501e-15,
+    "bit_identical_share": 0.9187466935988073,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/nextclose_X7dd25-K1.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.552713678800501e-15,
+    "bit_identical_share": 0.9196544510171692,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/nextclose_M03.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.552713678800501e-15,
+    "bit_identical_share": 0.9056653681527437,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/syncost_X7dd25-K1.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.552713678800501e-15,
+    "bit_identical_share": 0.9195642764391863,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/syncost_M03.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.552713678800501e-15,
+    "bit_identical_share": 0.9065851488481701,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/bench/hold_stock.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 0.0,
+    "bit_identical_share": 1.0,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/bench/hold_fund.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 0.0,
+    "bit_identical_share": 1.0,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/bench/cash.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 0.0,
+    "bit_identical_share": 1.0,
+    "bad": [],
+    "why": null
+   }
+  },
+  "statistics": {
+   "numbers": 1304,
+   "bit_identical": 841,
+   "max_abs": 3.6637359812630166e-15,
+   "diff": []
+  },
+  "forests": {
+   "numbers": 199,
+   "bit_identical": 196,
+   "max_abs": 5.551115123125783e-17,
+   "diff": []
+  },
+  "meta": {
+   "numbers": 201,
+   "bit_identical": 198,
+   "max_abs": 5.551115123125783e-17,
+   "diff": []
+  },
+  "calendar_json": {
+   "numbers": 392,
+   "bit_identical": 392,
+   "max_abs": 0.0,
+   "diff": []
+  },
+  "targets_forecasts_file_sha256_equal": [
+   false,
+   false
+  ]
+ },
+ "compare_G_vs_A": {
+  "files": {
+   "M03/targets.parquet": {
+    "ok": true,
+    "rows": 31626,
+    "max_abs": 2.220446049250313e-15,
+    "bit_identical_share": 0.5849933598937583,
+    "bad": [],
+    "why": null
+   },
+   "M03/forecasts.parquet": {
+    "ok": true,
+    "rows": 36232,
+    "max_abs": 2.220446049250313e-16,
+    "bit_identical_share": 0.7069533377493192,
+    "bad": [],
+    "why": null
+   },
+   "M03/daily_returns.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.9968028886505635e-15,
+    "bit_identical_share": 0.9083946520463617,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/daily_returns.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.1086244689504383e-15,
+    "bit_identical_share": 0.9199971144135045,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/cells.parquet": {
+    "ok": true,
+    "rows": 1419,
+    "max_abs": 0.0,
+    "bit_identical_share": 1.0,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/X7dd25-K2.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.1086244689504383e-15,
+    "bit_identical_share": 0.917556389169432,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/X7dd25-K3.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.1086244689504383e-15,
+    "bit_identical_share": 0.9178930409272351,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/nextclose_X7dd25-K1.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.1086244689504383e-15,
+    "bit_identical_share": 0.9172558072428221,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/nextclose_M03.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.9968028886505635e-15,
+    "bit_identical_share": 0.9083225123839753,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/syncost_X7dd25-K1.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 3.1086244689504383e-15,
+    "bit_identical_share": 0.9193057759823018,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/sens/syncost_M03.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 4.218847493575595e-15,
+    "bit_identical_share": 0.9071201846775357,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/bench/hold_stock.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 0.0,
+    "bit_identical_share": 1.0,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/bench/hold_fund.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 0.0,
+    "bit_identical_share": 1.0,
+    "bad": [],
+    "why": null
+   },
+   "M03-X7dd25-K1/bench/cash.parquet": {
+    "ok": true,
+    "rows": 27724,
+    "max_abs": 0.0,
+    "bit_identical_share": 1.0,
+    "bad": [],
+    "why": null
+   }
+  },
+  "statistics": {
+   "numbers": 1304,
+   "bit_identical": 845,
+   "max_abs": 2.9976021664879227e-15,
+   "diff": []
+  },
+  "forests": {
+   "numbers": 199,
+   "bit_identical": 193,
+   "max_abs": 2.7755575615628914e-17,
+   "diff": []
+  },
+  "meta": {
+   "numbers": 201,
+   "bit_identical": 195,
+   "max_abs": 2.7755575615628914e-17,
+   "diff": []
+  },
+  "calendar_json": {
+   "numbers": 392,
+   "bit_identical": 392,
+   "max_abs": 0.0,
+   "diff": []
+  },
+  "targets_forecasts_file_sha256_equal": [
+   false,
+   false
+  ]
+ }
+}

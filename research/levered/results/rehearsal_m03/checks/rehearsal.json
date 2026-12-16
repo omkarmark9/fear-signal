@@ -1,0 +1,121 @@
+{
+ "step": "rehearsal",
+ "utc": "2026-12-16T00:39:45.251352+00:00",
+ "results": [
+  {
+   "check": "2d every output file written",
+   "pass": true,
+   "detail": "20/20 present; missing []"
+  },
+  {
+   "check": "2d no section error; REHEARSAL labels",
+   "pass": true,
+   "detail": "errors []; label 'REHEARSAL on DEV: exercises the code; these are NOT HOLDOUT results'; mode 'REHEARSAL (DEV only)'"
+  },
+  {
+   "check": "2d rehearsal ran the forests (20 trees, 16 + 16 refits, n_jobs 4, leaf chosen in {50, 200, 1000})",
+   "pass": true,
+   "detail": "trees 20, refits 16+16, n_jobs 4, forest seconds 34.6, leaves ret [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000], vol [50, 200, 200, 200, 50, 200, 200, 200, 50, 50, 50, 50, 50, 50, 50, 50]; RF args [{'max_features': 0.3333333333333333, 'n_estimators': 20, 'n_jobs': 2, 'random_state': 20261215}]"
+  },
+  {
+   "check": "2d machine-readable list of what was computed = the allowed set (no dd15, no placebo, no T05)",
+   "pass": true,
+   "detail": [
+    "M03 forests",
+    "benchmarks",
+    "M03",
+    "M03-X7dd25-K1",
+    "M03-X7dd25-K2",
+    "M03-X7dd25-K3",
+    "M03-X7dd25-K1 next close",
+    "M03 next close",
+    "M03-X7dd25-K1 synthetic cost 12.2%/-8.1%",
+    "M03 synthetic cost 12.2%/-8.1%",
+    "M03-X7dd25-K1 point-in-time fund universe",
+    "M03-X7dd25-K1 actual-fund-only",
+    "M03-X7dd25-KM"
+   ]
+  },
+  {
+   "check": "2d sensitivity sections present (K2, K3, KM 'not defined', next close, syn cost, PIT, actual-only)",
+   "pass": true,
+   "detail": {
+    "cadence_K2": 0.08155391552743159,
+    "cadence_K3": 0.10189883588832419,
+    "cadence_KM": "not defined: engine.Breaker (the X7 circuit breaker) has cadences K1, K2 and K3 only; PREREG 7.3 note 1 defines KM for X1, X4 and X5",
+    "next_close": -0.006077377163178502,
+    "synthetic_cost_12.2_-8.1": 0.12398500017780342,
+    "point_in_time_fund_universe": 0.09590059759825992,
+    "actual_fund_only": 0.10609782351776448,
+    "self_check_all_cells_equals_path_summary": {
+     "excess_annual": [
+      0.12458466219099619,
+      0.12458466219099619
+     ]
+    }
+   }
+  },
+  {
+   "check": "2d Holm family of 4 with BH, Bonferroni, HLZ, 292 x p and labels",
+   "pass": true,
+   "detail": [
+    {
+     "id": "M03-X7dd25-K1:main",
+     "p_used": 0.15965934910624713,
+     "holm_4": 0.5903032676933261,
+     "label": "promising"
+    },
+    {
+     "id": "M03-X7dd25-K1:exit",
+     "p_used": 0.14757581692333152,
+     "holm_4": 0.5903032676933261,
+     "label": "promising"
+    },
+    {
+     "id": "T10-mix-X2_a10b10-K1:main",
+     "p_used": 0.19067913052432786,
+     "holm_4": 0.5903032676933261,
+     "label": "promising"
+    },
+    {
+     "id": "T10-mix-X2_a10b10-K1:exit",
+     "p_used": 0.5014745339680183,
+     "holm_4": 0.5903032676933261,
+     "label": "failed"
+    }
+   ]
+  },
+  {
+   "check": "2d T10 entries use holdout_results.json p-values",
+   "pass": true,
+   "detail": [
+    0.19067913052432786,
+    0.5014745339680183
+   ]
+  },
+  {
+   "check": "2d main and exit statistics re-derived from the daily parquet files",
+   "pass": true,
+   "detail": {
+    "finalist": [
+     0.12458466219099619,
+     1.0325593198686456
+    ],
+    "base": [
+     -0.0076436302740907035,
+     -0.0667419425746577
+    ],
+    "x7_minus_base": [
+     0.13222829246508688,
+     1.0875770913367044
+    ]
+   }
+  },
+  {
+   "check": "2d text summary written and labelled REHEARSAL",
+   "pass": true,
+   "detail": "REHEARSAL (DEV only) - not a HOLDOUT result; numbers exercise the code.\nM03-X7dd25-K1 REHEARSAL on DEV: exercises the code; these are NOT HOLDOUT results. Read: {\"window\": \"DEV\", \"end\": \"2025-06-30\"}\nBlocks: 15 full (10 calm / 5 volatile) + 14-session partial; names with runs 131; opening close 2024-03-06; calendar as planned: True.\nVIX (regime: close < 20 at the close before each block): research"
+  }
+ ],
+ "all_pass": true
+}

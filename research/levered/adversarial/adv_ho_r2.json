@@ -1,0 +1,58 @@
+{
+ "label": "POST-HOC DIAGNOSTIC on HOLDOUT (adversary); not a test, not a rule, nothing selected",
+ "what": "item 4 addendum: decomposition of the HOLDOUT pooled R^2 of the return forecast",
+ "replicated": {
+  "oos_r2_vs_zero": -0.006472765856696316,
+  "n": 51272,
+  "corr": 0.10207718942366126
+ },
+ "runner_meta_kill": {
+  "oos_r2_vs_zero": -0.006472765856696316,
+  "n": 51272,
+  "corr_forecast_label": 0.10207718942366126,
+  "boot90": [
+   -0.0677008438211056,
+   0.05500697028682313
+  ],
+  "verdict": "KILLED (R^2 <= 0)"
+ },
+ "level": {
+  "mean_forecast": 0.027843200195033294,
+  "mean_label": 0.0026751362336374825,
+  "bias": 0.02516806396139581,
+  "share_sessions_mean_forecast_gt_0": 0.8303571428571429
+ },
+ "debiased_r2_post_hoc": 0.005714250535442611,
+ "scale_ols_slope_y_on_mu": 0.5946312551719075,
+ "aggregate": {
+  "n_sessions": 336,
+  "corr": 0.2517904119302364,
+  "r2_vs_zero": 0.021394837334269168,
+  "r2_vs_zero_debiased_post_hoc": 0.06406164116946611,
+  "sd_forecast": 0.031537524108674324,
+  "sd_label": 0.11523299283193013
+ },
+ "cross_section": {
+  "pooled_corr_demeaned": -0.002527330359334816,
+  "r2_demeaned_forecast_on_demeaned_label": -0.014586571655690772,
+  "per_session_spearman_mean": -0.0277576578343351
+ },
+ "decision_closes": {
+  "n_rows": 2436,
+  "n_dates": 16,
+  "r2_vs_zero": 0.054202201448558474,
+  "aggregate_corr": 0.5095399184234007,
+  "aggregate_r2_vs_zero": 0.213008753876752,
+  "cross_section_corr_demeaned": 0.05749100639773017
+ },
+ "sse_split": {
+  "level_bias": 0.012108640000572143,
+  "aggregate_over_time": 0.2385826617567095,
+  "cross_section": 0.7493086982427184
+ },
+ "sst_split": {
+  "aggregate_label_variance_incl_mean": 0.2566836393565438,
+  "cross_section_label_variance": 0.7433163606434563
+ },
+ "read_log_sha256_at_start_and_end": "5f27858e7afc9287661b1f9bca0f98ef5fd66c6e852e8003a9cbdb0ca13f361e"
+}

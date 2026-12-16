@@ -1,0 +1,895 @@
+{
+ "step": "pseudo",
+ "utc": "2026-12-16T01:31:52.002527+00:00",
+ "all_pass": true,
+ "results": [
+  {
+   "check": "pseudo-HOLDOUT branch cut 2024-08-28 (refit 3 + 0): forecasts, targets, refits trained on labels ending <= cut, and base / X7-K1 / next-close path rows at sessions <= cut unchanged when every price, volume and VIX after the cut is perturbed",
+   "pass": true,
+   "detail": {
+    "forecasts": {
+     "tickers_compared": 143,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 6094,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "mu_hat": 2.7755575615628914e-17,
+      "var_hat": 1.3877787807814457e-16
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "mu_hat": 0.1215022790034371,
+      "var_hat": 0.11617652694818033
+     },
+     "pass": true
+    },
+    "targets": {
+     "tickers_compared": 125,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 5332,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "target": 1.9984014443252818e-15,
+      "m_hat": 9.992007221626409e-16,
+      "v_hat": 1.7763568394002505e-15
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "target": 1.8201772033803088,
+      "m_hat": 2.0054107914917854,
+      "v_hat": 1.3941183233781642
+     },
+     "pass": true
+    },
+    "path_base": {
+     "rows_upto_cut": 4137,
+     "same_rows": true,
+     "max_abs_lr_diff": 4.3368086899420177e-16,
+     "max_abs_e_held_diff": 1.1102230246251565e-15,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 1.0814124315141684,
+     "pass": true
+    },
+    "path_x7k1": {
+     "rows_upto_cut": 4137,
+     "same_rows": true,
+     "max_abs_lr_diff": 4.3368086899420177e-16,
+     "max_abs_e_held_diff": 1.1102230246251565e-15,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.623696436947745,
+     "pass": true
+    },
+    "path_nextclose_x7": {
+     "rows_upto_cut": 4137,
+     "same_rows": true,
+     "max_abs_lr_diff": 4.458239333260394e-16,
+     "max_abs_e_held_diff": 8.881784197001252e-16,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.623696436947745,
+     "pass": true
+    },
+    "refits": {
+     "pass": true,
+     "rows": [
+      {
+       "tgt": "ret",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      }
+     ],
+     "first_refit_with_perturbed_labels": {}
+    },
+    "perturbation_effective": true
+   }
+  },
+  {
+   "check": "pseudo-HOLDOUT branch cut 2024-09-11 (refit 3 + 9): forecasts, targets, refits trained on labels ending <= cut, and base / X7-K1 / next-close path rows at sessions <= cut unchanged when every price, volume and VIX after the cut is perturbed",
+   "pass": true,
+   "detail": {
+    "forecasts": {
+     "tickers_compared": 143,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 7372,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "mu_hat": 2.7755575615628914e-17,
+      "var_hat": 1.6653345369377348e-16
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "mu_hat": 0.10194295236597999,
+      "var_hat": 0.11052389023103924
+     },
+     "pass": true
+    },
+    "targets": {
+     "tickers_compared": 125,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 6448,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "target": 1.7763568394002505e-15,
+      "m_hat": 9.992007221626409e-16,
+      "v_hat": 1.3322676295501878e-15
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "target": 1.9722170187948056,
+      "m_hat": 1.382115617015689,
+      "v_hat": 1.3262866827724709
+     },
+     "pass": true
+    },
+    "path_base": {
+     "rows_upto_cut": 5019,
+     "same_rows": true,
+     "max_abs_lr_diff": 4.3368086899420177e-16,
+     "max_abs_e_held_diff": 1.5543122344752192e-15,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 1.1680248302777598,
+     "pass": true
+    },
+    "path_x7k1": {
+     "rows_upto_cut": 5019,
+     "same_rows": true,
+     "max_abs_lr_diff": 4.3368086899420177e-16,
+     "max_abs_e_held_diff": 1.5543122344752192e-15,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.6442987997101414,
+     "pass": true
+    },
+    "path_nextclose_x7": {
+     "rows_upto_cut": 5019,
+     "same_rows": true,
+     "max_abs_lr_diff": 4.458239333260394e-16,
+     "max_abs_e_held_diff": 1.3322676295501878e-15,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.6441938467896231,
+     "pass": true
+    },
+    "refits": {
+     "pass": true,
+     "rows": [
+      {
+       "tgt": "ret",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      }
+     ],
+     "first_refit_with_perturbed_labels": {}
+    },
+    "perturbation_effective": true
+   }
+  },
+  {
+   "check": "pseudo-HOLDOUT branch cut 2024-07-29 (refit 2 + -1): forecasts, targets, refits trained on labels ending <= cut, and base / X7-K1 / next-close path rows at sessions <= cut unchanged when every price, volume and VIX after the cut is perturbed",
+   "pass": true,
+   "detail": {
+    "forecasts": {
+     "tickers_compared": 143,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 2970,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "mu_hat": 2.7755575615628914e-17,
+      "var_hat": 1.1102230246251565e-16
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "mu_hat": 0.12370763283242153,
+      "var_hat": 0.14691823535471993
+     },
+     "pass": true
+    },
+    "targets": {
+     "tickers_compared": 125,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 2604,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "target": 1.7763568394002505e-15,
+      "m_hat": 7.771561172376096e-16,
+      "v_hat": 1.3322676295501878e-15
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "target": 2.0,
+      "m_hat": 1.831102055881542,
+      "v_hat": 1.4945445794524232
+     },
+     "pass": true
+    },
+    "path_base": {
+     "rows_upto_cut": 1960,
+     "same_rows": true,
+     "max_abs_lr_diff": 2.2898349882893854e-16,
+     "max_abs_e_held_diff": 1.734723475976807e-16,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.885168923641797,
+     "pass": true
+    },
+    "path_x7k1": {
+     "rows_upto_cut": 1960,
+     "same_rows": true,
+     "max_abs_lr_diff": 2.2898349882893854e-16,
+     "max_abs_e_held_diff": 1.734723475976807e-16,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.2977685122464921,
+     "pass": true
+    },
+    "path_nextclose_x7": {
+     "rows_upto_cut": 1960,
+     "same_rows": true,
+     "max_abs_lr_diff": 2.255140518769849e-16,
+     "max_abs_e_held_diff": 2.7755575615628914e-16,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.28806671539076895,
+     "pass": true
+    },
+    "refits": {
+     "pass": true,
+     "rows": [
+      {
+       "tgt": "ret",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.023129518395970106,
+       "rel_diff_val_mse_zero": 0.02457554227288164,
+       "bit_identical": false
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 1.600391644287669e-16,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": false
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": false,
+       "rel_diff_val_mse": 1.4232587835539037,
+       "rel_diff_val_mse_zero": 0.3860067940836575,
+       "bit_identical": false
+      }
+     ],
+     "first_refit_with_perturbed_labels": {
+      "ret": {
+       "refit": "2024-08-28",
+       "changed": true
+      },
+      "vol": {
+       "refit": "2024-08-28",
+       "changed": true
+      }
+     }
+    },
+    "perturbation_effective": true
+   }
+  },
+  {
+   "check": "pseudo-HOLDOUT branch cut 2024-06-21 (refit 1 + -5): forecasts, targets, refits trained on labels ending <= cut, and base / X7-K1 / next-close path rows at sessions <= cut unchanged when every price, volume and VIX after the cut is perturbed",
+   "pass": true,
+   "detail": {
+    "forecasts": {
+     "tickers_compared": 143,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 0,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "mu_hat": null,
+      "var_hat": null
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "mu_hat": 0.12616588746161567,
+      "var_hat": 0.1812172151837234
+     },
+     "pass": true
+    },
+    "targets": {
+     "tickers_compared": 125,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 0,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "target": null,
+      "m_hat": null,
+      "v_hat": null
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "target": 2.0,
+      "m_hat": 1.996035728716051,
+      "v_hat": 2.0599246126137567
+     },
+     "pass": true
+    },
+    "path_base": {
+     "rows_upto_cut": 0,
+     "same_rows": true,
+     "max_abs_lr_diff": 0.0,
+     "max_abs_e_held_diff": 0.0,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.8599647889484053,
+     "pass": true
+    },
+    "path_x7k1": {
+     "rows_upto_cut": 0,
+     "same_rows": true,
+     "max_abs_lr_diff": 0.0,
+     "max_abs_e_held_diff": 0.0,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.38580419906288715,
+     "pass": true
+    },
+    "path_nextclose_x7": {
+     "rows_upto_cut": 0,
+     "same_rows": true,
+     "max_abs_lr_diff": 0.0,
+     "max_abs_e_held_diff": 0.0,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.3831266816059049,
+     "pass": true
+    },
+    "refits": {
+     "pass": true,
+     "rows": [
+      {
+       "tgt": "ret",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.025607982853669546,
+       "rel_diff_val_mse_zero": 0.026479576751216195,
+       "bit_identical": false
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.09766221972199271,
+       "rel_diff_val_mse_zero": 0.08014500681007958,
+       "bit_identical": false
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": true,
+       "unchanged": true,
+       "changed": false,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0,
+       "rel_diff_val_mse_zero": 0.0,
+       "bit_identical": true
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": true,
+       "rel_diff_val_mse": 2.296989392927656,
+       "rel_diff_val_mse_zero": 0.6530284890678756,
+       "bit_identical": false
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": false,
+       "rel_diff_val_mse": 5.611645723472724,
+       "rel_diff_val_mse_zero": 1.832960966295633,
+       "bit_identical": false
+      }
+     ],
+     "first_refit_with_perturbed_labels": {
+      "ret": {
+       "refit": "2024-07-30",
+       "changed": true
+      },
+      "vol": {
+       "refit": "2024-07-30",
+       "changed": true
+      }
+     }
+    },
+    "perturbation_effective": true
+   }
+  },
+  {
+   "check": "pseudo-HOLDOUT branch cut 2024-06-20 (refit 1 + -6): forecasts, targets, refits trained on labels ending <= cut, and base / X7-K1 / next-close path rows at sessions <= cut unchanged when every price, volume and VIX after the cut is perturbed",
+   "pass": true,
+   "detail": {
+    "forecasts": {
+     "tickers_compared": 143,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 0,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "mu_hat": null,
+      "var_hat": null
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "mu_hat": 0.11573763490184565,
+      "var_hat": 0.18914537012911006
+     },
+     "pass": true
+    },
+    "targets": {
+     "tickers_compared": 125,
+     "tickers_in_one_frame_only": [],
+     "rows_upto_cut": 0,
+     "unmatched_upto_cut": 0,
+     "max_abs_diff_upto_cut": {
+      "target": null,
+      "m_hat": null,
+      "v_hat": null
+     },
+     "decision_flags_equal": true,
+     "max_abs_diff_after_cut (should be > 0)": {
+      "target": 2.0,
+      "m_hat": 1.8103723280308224,
+      "v_hat": 2.081151914733896
+     },
+     "pass": true
+    },
+    "path_base": {
+     "rows_upto_cut": 0,
+     "same_rows": true,
+     "max_abs_lr_diff": 0.0,
+     "max_abs_e_held_diff": 0.0,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 1.0069220826064156,
+     "pass": true
+    },
+    "path_x7k1": {
+     "rows_upto_cut": 0,
+     "same_rows": true,
+     "max_abs_lr_diff": 0.0,
+     "max_abs_e_held_diff": 0.0,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.2996809597567037,
+     "pass": true
+    },
+    "path_nextclose_x7": {
+     "rows_upto_cut": 0,
+     "same_rows": true,
+     "max_abs_lr_diff": 0.0,
+     "max_abs_e_held_diff": 0.0,
+     "states_equal": true,
+     "max_abs_lr_diff_after_cut": 0.31402883831458217,
+     "pass": true
+    },
+    "refits": {
+     "pass": true,
+     "rows": [
+      {
+       "tgt": "ret",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0018229542385971586,
+       "rel_diff_val_mse_zero": 0.0018069283454418116,
+       "bit_identical": false
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0284236774697928,
+       "rel_diff_val_mse_zero": 0.027675123452380188,
+       "bit_identical": false
+      },
+      {
+       "tgt": "ret",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.10676712046125109,
+       "rel_diff_val_mse_zero": 0.07573039189180919,
+       "bit_identical": false
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-06-28",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": true,
+       "rel_diff_val_mse": 0.0017613991932738332,
+       "rel_diff_val_mse_zero": 0.0018837554568392472,
+       "bit_identical": false
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-07-30",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": true,
+       "rel_diff_val_mse": 2.483850728800718,
+       "rel_diff_val_mse_zero": 0.7145357451130359,
+       "bit_identical": false
+      },
+      {
+       "tgt": "vol",
+       "refit": "2024-08-28",
+       "train_labels_end_le_cut": false,
+       "unchanged": false,
+       "changed": true,
+       "struct_equal": false,
+       "rel_diff_val_mse": 5.7690362395586865,
+       "rel_diff_val_mse_zero": 1.925080844232608,
+       "bit_identical": false
+      }
+     ],
+     "first_refit_with_perturbed_labels": {
+      "ret": {
+       "refit": "2024-06-28",
+       "changed": true
+      },
+      "vol": {
+       "refit": "2024-06-28",
+       "changed": true
+      }
+     }
+    },
+    "perturbation_effective": true
+   }
+  },
+  {
+   "check": "pseudo-HOLDOUT branch power: with the cut at refit 1 - 6 the refit at 2024-06-28 (whose last label ends at its close - 5) changes for both forests, so the purge + embargo boundary is exactly 5",
+   "pass": true,
+   "detail": {
+    "ret": {
+     "refit": "2024-06-28",
+     "changed": true
+    },
+    "vol": {
+     "refit": "2024-06-28",
+     "changed": true
+    }
+   }
+  },
+  {
+   "check": "pseudo-HOLDOUT: runs == member_runs(block_universe(blocks(cal,'HOLDOUT')), first block), refits = close before each block, opening close = last pseudo-DEV session, monthly flags = refits",
+   "pass": true,
+   "detail": {
+    "runs": 129,
+    "refits": 12,
+    "first_refit": "2024-06-28",
+    "first_session": "2024-07-01",
+    "blocks": 12,
+    "full": 11
+   }
+  },
+  {
+   "check": "pseudo-HOLDOUT: training window expanding from a fixed start (span + 21 per refit, last label <= refit - 5)",
+   "pass": true,
+   "detail": {
+    "spans": [
+     347,
+     368,
+     389
+    ],
+    "implied_first_training_session": [
+     "2023-01-04"
+    ],
+    "n_fit": [
+     27023,
+     29963,
+     32903
+    ],
+    "refits": [
+     "2024-06-28",
+     "2024-07-30",
+     "2024-08-28"
+    ]
+   }
+  },
+  {
+   "check": "real read log unchanged; no pseudo log written",
+   "pass": true,
+   "detail": "933ae219b881aed7e3abfcaf59595481211e806c97d6c3e12517ec23aaa1598f"
+  }
+ ],
+ "load_calls": [
+  [
+   "load_panel",
+   "2025-06-30"
+  ],
+  [
+   "load_vix",
+   "2025-06-30"
+  ],
+  [
+   "load_panel",
+   "2025-06-30"
+  ],
+  [
+   "load_vix",
+   "2025-06-30"
+  ],
+  [
+   "load_panel",
+   "2025-06-30"
+  ],
+  [
+   "load_vix",
+   "2025-06-30"
+  ],
+  [
+   "load_panel",
+   "2025-06-30"
+  ],
+  [
+   "load_vix",
+   "2025-06-30"
+  ],
+  [
+   "load_panel",
+   "2025-06-30"
+  ],
+  [
+   "load_vix",
+   "2025-06-30"
+  ],
+  [
+   "load_panel",
+   "2025-06-30"
+  ],
+  [
+   "load_vix",
+   "2025-06-30"
+  ]
+ ],
+ "seconds": 88.5,
+ "detail": {
+  "refits": [
+   "2024-06-28",
+   "2024-07-30",
+   "2024-08-28",
+   "2024-09-27"
+  ],
+  "2024-08-28": {
+   "pass": true,
+   "first_refit_with_perturbed_labels": {}
+  },
+  "2024-09-11": {
+   "pass": true,
+   "first_refit_with_perturbed_labels": {}
+  },
+  "2024-07-29": {
+   "pass": true,
+   "first_refit_with_perturbed_labels": {
+    "ret": {
+     "refit": "2024-08-28",
+     "changed": true
+    },
+    "vol": {
+     "refit": "2024-08-28",
+     "changed": true
+    }
+   }
+  },
+  "2024-06-21": {
+   "pass": true,
+   "first_refit_with_perturbed_labels": {
+    "ret": {
+     "refit": "2024-07-30",
+     "changed": true
+    },
+    "vol": {
+     "refit": "2024-07-30",
+     "changed": true
+    }
+   }
+  },
+  "2024-06-20": {
+   "pass": true,
+   "first_refit_with_perturbed_labels": {
+    "ret": {
+     "refit": "2024-06-28",
+     "changed": true
+    },
+    "vol": {
+     "refit": "2024-06-28",
+     "changed": true
+    }
+   }
+  }
+ }
+}

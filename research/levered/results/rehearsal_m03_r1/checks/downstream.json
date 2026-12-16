@@ -1,0 +1,411 @@
+{
+ "step": "downstream",
+ "utc": "2026-12-16T02:07:02.941357+00:00",
+ "results": [
+  {
+   "check": "runner statistics written without section errors",
+   "pass": true,
+   "detail": "errors []"
+  },
+  {
+   "check": "everything labelled REHEARSAL",
+   "pass": true,
+   "detail": "mode 'REHEARSAL (DEV only)'; label 'REHEARSAL on DEV: exercises the code; these are NOT HOLDOUT results'"
+  },
+  {
+   "check": "2c M03 base: every key of results/dev/M03/summary.json reproduced (minus T05)",
+   "pass": true,
+   "detail": "27 keys; different []; excess 0.018550 vs 0.018550 on file, block t 0.1264 vs 0.1264"
+  },
+  {
+   "check": "2c M03-X7dd25-K1 reproduces summary_x7.csv",
+   "pass": true,
+   "detail": {
+    "excess_vs_stock_annual": [
+     0.155547,
+     0.155547
+    ],
+    "excess_vs_stock_t": [
+     1.025026,
+     1.025026
+    ],
+    "ir_vs_stock": [
+     0.916811,
+     0.916811
+    ],
+    "calm": [
+     0.231646,
+     0.231646
+    ],
+    "volatile": [
+     0.003349,
+     0.003349
+    ],
+    "max_drawdown_median_run": [
+     -0.329623,
+     -0.329623
+    ],
+    "max_drawdown_worst_run": [
+     -0.764354,
+     -0.764354
+    ],
+    "turnover_per_year": [
+     11.129132,
+     11.129132
+    ],
+    "cost_drag_per_year": [
+     0.008051,
+     0.008051
+    ],
+    "x7_minus_base_annual": [
+     0.136997,
+     0.136997
+    ],
+    "x7_minus_base_t": [
+     1.100144,
+     1.100144
+    ],
+    "base_excess_vs_stock_annual": [
+     0.01855,
+     0.01855
+    ],
+    "annual_log_growth": [
+     0.340927,
+     0.340927
+    ],
+    "different": []
+   }
+  },
+  {
+   "check": "2c calendar as planned (open 2024-03-06, first session 2024-03-07, 15 full blocks)",
+   "pass": true,
+   "detail": {
+    "plan": {
+     "open_close": "2024-03-06",
+     "first_session": "2024-03-07",
+     "full_blocks": 15
+    },
+    "engine": {
+     "open_close": "2024-03-06",
+     "first_session": "2024-03-07",
+     "full_blocks": 15,
+     "partial_block_sessions": 14,
+     "refits": 16,
+     "last_session": "2025-06-30"
+    },
+    "match": true
+   }
+  },
+  {
+   "check": "2c finalist reproduces docs/FINALISTS.json (excess, t, IR, calm/vol, Sharpe, p, 15 block D)",
+   "pass": true,
+   "detail": {
+    "excess": [
+     0.15554714532568414,
+     0.15554714532568414
+    ],
+    "t": [
+     1.0250255401016524,
+     1.0250255401016524
+    ],
+    "ir": [
+     0.9168107145362925,
+     0.9168107145362925
+    ],
+    "calm": [
+     0.23164638601108592,
+     0.23164638601108592
+    ],
+    "vol": [
+     0.0033486639548804594,
+     0.0033486639548804594
+    ],
+    "sr_block (per-block Sharpe of the excess D)": [
+     0.2646604564167308,
+     0.2646604564167308
+    ],
+    "dev_p_one_sided": [
+     0.16136853984680008,
+     0.16136853984680008
+    ],
+    "blocks": [
+     15,
+     15
+    ],
+    "max_abs_block_D_diff": 0.0
+   }
+  },
+  {
+   "check": "2c cadence K2 reproduces summary_x7.csv",
+   "pass": true,
+   "detail": {
+    "excess": [
+     0.116985,
+     0.116985
+    ],
+    "t": [
+     0.828916,
+     0.828916
+    ],
+    "x7_minus_base": [
+     0.098435,
+     0.098435
+    ],
+    "x7_minus_base_t": [
+     1.00915,
+     1.00915
+    ],
+    "share_sessions_out": [
+     0.061857,
+     0.061857
+    ]
+   }
+  },
+  {
+   "check": "2c cadence K3 reproduces summary_x7.csv",
+   "pass": true,
+   "detail": {
+    "excess": [
+     0.136104,
+     0.136104
+    ],
+    "t": [
+     0.933726,
+     0.933726
+    ],
+    "x7_minus_base": [
+     0.117554,
+     0.117554
+    ],
+    "x7_minus_base_t": [
+     1.107681,
+     1.107681
+    ],
+    "share_sessions_out": [
+     0.063618,
+     0.063618
+    ]
+   }
+  },
+  {
+   "check": "2c daily file M03/daily_returns.parquet == results/dev/M03/daily_returns.parquet",
+   "pass": true,
+   "detail": "35210 rows vs 35210"
+  },
+  {
+   "check": "2c daily file M03-X7dd25-K1/daily_returns.parquet == results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet",
+   "pass": true,
+   "detail": "35210 rows vs 35210"
+  },
+  {
+   "check": "2c daily file M03-X7dd25-K1/sens/X7dd25-K2.parquet == results/dev/exits_ml/x7/M03-X7dd25-K2/daily_returns.parquet",
+   "pass": true,
+   "detail": "35210 rows vs 35210"
+  },
+  {
+   "check": "2c daily file M03-X7dd25-K1/sens/X7dd25-K3.parquet == results/dev/exits_ml/x7/M03-X7dd25-K3/daily_returns.parquet",
+   "pass": true,
+   "detail": "35210 rows vs 35210"
+  },
+  {
+   "check": "2c one-stock MU reproduces FINALISTS.json",
+   "pass": true,
+   "detail": "excess 0.791550 vs 0.791550, t 1.8706 vs 1.8706, blocks 15, max block diff 0.0e+00; synthetic share of fund-held sessions 0.35294117647058826"
+  },
+  {
+   "check": "2c one-stock NVDA reproduces FINALISTS.json",
+   "pass": true,
+   "detail": "excess 0.342787 vs 0.342787, t 1.6507 vs 1.6507, blocks 15, max block diff 0.0e+00; synthetic share of fund-held sessions 0.0"
+  },
+  {
+   "check": "2c one-stock TSM reproduces FINALISTS.json",
+   "pass": true,
+   "detail": "excess 0.423984 vs 0.423984, t 1.8386 vs 1.8386, blocks 15, max block diff 0.0e+00; synthetic share of fund-held sessions 0.30303030303030304"
+  },
+  {
+   "check": "2c one-stock pick and confirmation fields",
+   "pass": true,
+   "detail": {
+    "pick": "MU",
+    "excess_vs_stock_annual": 0.7915504781204836,
+    "t": 1.8705752671870082,
+    "blocks": 15,
+    "confirmed": true
+   }
+  },
+  {
+   "check": "2c pooled OOS R^2 of the return forecast reproduces the DEV kill record",
+   "pass": true,
+   "detail": "0.001890762046331096 vs 0.001890762046331096 (n 44255 vs 44255; 90% [-0.07597732332857789, 0.07682693573852735] vs [-0.07597732332857789, 0.07682693573852735])"
+  },
+  {
+   "check": "2c benchmarks on the same runs reproduce results/benchmarks_dev.json (M pool)",
+   "pass": true,
+   "detail": {
+    "full_blocks": {
+     "this_run": 15,
+     "on_file": 15,
+     "match": true
+    },
+    "names_with_runs": {
+     "this_run": 131,
+     "on_file": 131,
+     "match": true
+    },
+    "hold_stock_annual": {
+     "this_run": 0.18537950255881225,
+     "on_file": 0.18537950255881225,
+     "match": true
+    },
+    "hold_fund_annual": {
+     "this_run": -0.2512117551068503,
+     "on_file": -0.2512117551068503,
+     "match": true
+    },
+    "fund_minus_stock_t": {
+     "this_run": -1.0712278971676523,
+     "on_file": -1.0712278971676523,
+     "match": true
+    },
+    "share_fund_sessions_synthetic": {
+     "this_run": 0.7925554161438728,
+     "on_file": 0.7925554161438728,
+     "match": true
+    }
+   }
+  },
+  {
+   "check": "2c Holm family of 4 ran (REHEARSAL: DEV M03 p beside T10 HOLDOUT p)",
+   "pass": true,
+   "detail": [
+    {
+     "id": "M03-X7dd25-K1:main",
+     "p_used": 0.16136853984680008,
+     "holm_4": 0.579653416667502,
+     "bh_4": 0.2542388406991038,
+     "bonferroni_4": 0.6454741593872003,
+     "allK_292xp_amendment1": 1.0,
+     "label": "promising"
+    },
+    {
+     "id": "M03-X7dd25-K1:exit",
+     "p_used": 0.1449133541668755,
+     "holm_4": 0.579653416667502,
+     "bh_4": 0.2542388406991038,
+     "bonferroni_4": 0.579653416667502,
+     "allK_292xp_amendment1": 1.0,
+     "label": "promising"
+    },
+    {
+     "id": "T10-mix-X2_a10b10-K1:main",
+     "p_used": 0.19067913052432786,
+     "holm_4": 0.579653416667502,
+     "bh_4": 0.2542388406991038,
+     "bonferroni_4": 0.7627165220973114,
+     "allK_292xp_amendment1": 1.0,
+     "label": "promising"
+    },
+    {
+     "id": "T10-mix-X2_a10b10-K1:exit",
+     "p_used": 0.5014745339680183,
+     "holm_4": 0.579653416667502,
+     "bh_4": 0.5014745339680183,
+     "bonferroni_4": 1.0,
+     "allK_292xp_amendment1": 1.0,
+     "label": "failed"
+    }
+   ]
+  },
+  {
+   "check": "2c next close, adversary's definition (shift only) reproduces adversarial/adv_nextclose.json",
+   "pass": true,
+   "detail": {
+    "reproduced": {
+     "next_close_base": [
+      0.0217,
+      0.136
+     ],
+     "next_close_x7dd25K1": [
+      0.025,
+      0.131
+     ],
+     "next_close_x7_minus_base": 0.0032
+    },
+    "on_file": {
+     "next_close_base": [
+      0.0217,
+      0.136
+     ],
+     "next_close_x7dd25K1": [
+      0.025,
+      0.131
+     ],
+     "next_close_x7_minus_base": 0.0032
+    },
+    "runner_definition_beside_it (opening also one close later)": {
+     "x7": [
+      0.024292092781051405,
+      0.12627715027679937
+     ],
+     "base": [
+      0.020400042341992906,
+      0.12868705429801197
+     ],
+     "x7_minus_base": 0.0038920504390585046
+    }
+   }
+  },
+  {
+   "check": "2c next-close paths cover the same (name, run, session) rows; each run's first session is in cash",
+   "pass": true,
+   "detail": "35210 rows vs 35210; first-session rows 164 with lr 0 and cost 0"
+  },
+  {
+   "check": "2c actual-fund availability, adversary's definition, reproduces adversarial/adv_m03b.json via cell_stats",
+   "pass": true,
+   "detail": {
+    "x7": [
+     0.16027007801836468,
+     1.3895562146714568
+    ],
+    "on_file": [
+     0.16027007801836468,
+     1.3895562146714568
+    ],
+    "base": [
+     0.03442947693565108,
+     0.03442947693565108
+    ],
+    "cells": [
+     311,
+     311
+    ],
+    "runner_actual_only (every session of the block actual)": [
+     0.16027007801836468,
+     1.3895562146714568,
+     [
+      311,
+      1965
+     ]
+    ],
+    "runner_point_in_time": [
+     0.1513452565863987,
+     1.3305984055292575,
+     [
+      315,
+      1965
+     ]
+    ]
+   }
+  },
+  {
+   "check": "2c cell_stats on all cells == path_summary",
+   "pass": true,
+   "detail": [
+    0.15554714532568414,
+    0.15554714532568414
+   ]
+  }
+ ],
+ "all_pass": true
+}

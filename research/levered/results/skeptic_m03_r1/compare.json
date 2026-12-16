@@ -1,0 +1,454 @@
+{
+ "step": "compare",
+ "utc": "2026-12-16T01:23:08.805562+00:00",
+ "all_pass": true,
+ "results": [
+  {
+   "check": "run under test: DEV, 500 trees, all refits, n_jobs 4",
+   "pass": true,
+   "detail": {
+    "window": "DEV",
+    "trees": 500,
+    "n_jobs": 4,
+    "max_refits": null,
+    "refits": 16
+   }
+  },
+  {
+   "check": "all 32 refits: refit close, chosen min_samples_leaf, n_fit, n_val, n_pred, span equal; val MSE within 1e-12",
+   "pass": true,
+   "detail": {
+    "different": [],
+    "rows[tgt, k, date, leaf_mine, leaf_file, |dmse|, secs_mine, secs_file]": [
+     [
+      "ret",
+      1,
+      "2024-03-06",
+      1000,
+      1000,
+      0.0,
+      10.5,
+      14.6
+     ],
+     [
+      "ret",
+      2,
+      "2024-04-05",
+      1000,
+      1000,
+      0.0,
+      12.1,
+      17.4
+     ],
+     [
+      "ret",
+      3,
+      "2024-05-06",
+      1000,
+      1000,
+      0.0,
+      14.8,
+      21.5
+     ],
+     [
+      "ret",
+      4,
+      "2024-06-05",
+      1000,
+      1000,
+      0.0,
+      18.7,
+      27.4
+     ],
+     [
+      "ret",
+      5,
+      "2024-07-08",
+      1000,
+      1000,
+      0.0,
+      22.6,
+      32.4
+     ],
+     [
+      "ret",
+      6,
+      "2024-08-06",
+      1000,
+      1000,
+      0.0,
+      25.0,
+      36.5
+     ],
+     [
+      "ret",
+      7,
+      "2024-09-05",
+      1000,
+      1000,
+      0.0,
+      27.3,
+      40.4
+     ],
+     [
+      "ret",
+      8,
+      "2024-10-04",
+      1000,
+      1000,
+      0.0,
+      32.7,
+      47.1
+     ],
+     [
+      "ret",
+      9,
+      "2024-11-04",
+      1000,
+      1000,
+      0.0,
+      37.5,
+      56.2
+     ],
+     [
+      "ret",
+      10,
+      "2024-12-04",
+      1000,
+      1000,
+      0.0,
+      41.5,
+      60.7
+     ],
+     [
+      "ret",
+      11,
+      "2025-01-06",
+      1000,
+      1000,
+      0.0,
+      42.8,
+      63.6
+     ],
+     [
+      "ret",
+      12,
+      "2025-02-06",
+      1000,
+      1000,
+      0.0,
+      47.8,
+      71.9
+     ],
+     [
+      "ret",
+      13,
+      "2025-03-10",
+      1000,
+      1000,
+      0.0,
+      52.6,
+      79.3
+     ],
+     [
+      "ret",
+      14,
+      "2025-04-08",
+      1000,
+      1000,
+      0.0,
+      51.9,
+      78.1
+     ],
+     [
+      "ret",
+      15,
+      "2025-05-08",
+      1000,
+      1000,
+      0.0,
+      54.3,
+      82.0
+     ],
+     [
+      "ret",
+      16,
+      "2025-06-09",
+      1000,
+      1000,
+      0.0,
+      57.8,
+      85.1
+     ],
+     [
+      "vol",
+      1,
+      "2024-03-06",
+      200,
+      200,
+      0.0,
+      10.0,
+      13.9
+     ],
+     [
+      "vol",
+      2,
+      "2024-04-05",
+      200,
+      200,
+      0.0,
+      12.5,
+      17.7
+     ],
+     [
+      "vol",
+      3,
+      "2024-05-06",
+      200,
+      200,
+      0.0,
+      15.0,
+      21.5
+     ],
+     [
+      "vol",
+      4,
+      "2024-06-05",
+      200,
+      200,
+      0.0,
+      16.9,
+      25.3
+     ],
+     [
+      "vol",
+      5,
+      "2024-07-08",
+      200,
+      200,
+      0.0,
+      19.6,
+      28.7
+     ],
+     [
+      "vol",
+      6,
+      "2024-08-06",
+      200,
+      200,
+      0.0,
+      22.2,
+      32.8
+     ],
+     [
+      "vol",
+      7,
+      "2024-09-05",
+      200,
+      200,
+      0.0,
+      24.7,
+      36.4
+     ],
+     [
+      "vol",
+      8,
+      "2024-10-04",
+      200,
+      200,
+      0.0,
+      27.7,
+      40.7
+     ],
+     [
+      "vol",
+      9,
+      "2024-11-04",
+      50,
+      50,
+      0.0,
+      30.5,
+      44.8
+     ],
+     [
+      "vol",
+      10,
+      "2024-12-04",
+      50,
+      50,
+      0.0,
+      33.4,
+      49.5
+     ],
+     [
+      "vol",
+      11,
+      "2025-01-06",
+      50,
+      50,
+      5.421010862427522e-20,
+      36.7,
+      53.7
+     ],
+     [
+      "vol",
+      12,
+      "2025-02-06",
+      50,
+      50,
+      0.0,
+      39.7,
+      58.2
+     ],
+     [
+      "vol",
+      13,
+      "2025-03-10",
+      50,
+      50,
+      5.421010862427522e-20,
+      43.9,
+      63.4
+     ],
+     [
+      "vol",
+      14,
+      "2025-04-08",
+      50,
+      50,
+      0.0,
+      46.1,
+      65.7
+     ],
+     [
+      "vol",
+      15,
+      "2025-05-08",
+      50,
+      50,
+      5.421010862427522e-20,
+      49.6,
+      70.7
+     ],
+     [
+      "vol",
+      16,
+      "2025-06-09",
+      50,
+      50,
+      0.0,
+      51.3,
+      74.2
+     ]
+    ]
+   }
+  },
+  {
+   "check": "forecasts: every (date, ticker) of results/variants/M03 reproduced, max |diff| <= 1e-12 (first refit alone too)",
+   "pass": true,
+   "detail": {
+    "rows_both": 47371,
+    "only_mine": 0,
+    "only_file": 0,
+    "max_abs_diff": {
+     "mu_hat": 6.938893903907228e-17,
+     "var_hat": 2.220446049250313e-16
+    },
+    "first_refit_rows": 2961,
+    "first_refit_max_abs_diff": {
+     "mu_hat": 6.938893903907228e-17,
+     "var_hat": 1.6653345369377348e-16
+    }
+   }
+  },
+  {
+   "check": "targets: every (date, ticker) of results/variants/M03 reproduced, max |diff| <= 1e-12 (first refit alone too)",
+   "pass": true,
+   "detail": {
+    "rows_both": 42082,
+    "only_mine": 0,
+    "only_file": 0,
+    "max_abs_diff": {
+     "target": 2.4424906541753444e-15,
+     "m_hat": 1.3322676295501878e-15,
+     "v_hat": 2.220446049250313e-15
+    },
+    "first_refit_rows": 2646,
+    "first_refit_max_abs_diff": {
+     "target": 1.5543122344752192e-15,
+     "m_hat": 1.3322676295501878e-15,
+     "v_hat": 1.7763568394002505e-15
+    },
+    "decision_equal": true,
+    "window_labels": [
+     "DEV"
+    ]
+   }
+  },
+  {
+   "check": "daily M03/daily_returns.parquet == results/dev/M03/daily_returns.parquet (rows, states; lr/cost/turnover/e_held within 1e-12)",
+   "pass": true,
+   "detail": {
+    "rows": [
+     35210,
+     35210
+    ],
+    "max_abs_diff": {
+     "lr": 4.85722573273506e-16,
+     "cost": 2.710505431213761e-18,
+     "turnover": 3.552713678800501e-15,
+     "e_held": 1.7763568394002505e-15
+    }
+   }
+  },
+  {
+   "check": "daily M03-X7dd25-K1/daily_returns.parquet == results/dev/exits_ml/x7/M03-X7dd25-K1/daily_returns.parquet (rows, states; lr/cost/turnover/e_held within 1e-12)",
+   "pass": true,
+   "detail": {
+    "rows": [
+     35210,
+     35210
+    ],
+    "max_abs_diff": {
+     "lr": 1.27675647831893e-15,
+     "cost": 2.710505431213761e-18,
+     "turnover": 3.552713678800501e-15,
+     "e_held": 1.9984014443252818e-15
+    }
+   }
+  },
+  {
+   "check": "daily M03-X7dd25-K1/sens/X7dd25-K2.parquet == results/dev/exits_ml/x7/M03-X7dd25-K2/daily_returns.parquet (rows, states; lr/cost/turnover/e_held within 1e-12)",
+   "pass": true,
+   "detail": {
+    "rows": [
+     35210,
+     35210
+    ],
+    "max_abs_diff": {
+     "lr": 4.649058915617843e-16,
+     "cost": 2.710505431213761e-18,
+     "turnover": 3.552713678800501e-15,
+     "e_held": 1.7763568394002505e-15
+    }
+   }
+  },
+  {
+   "check": "daily M03-X7dd25-K1/sens/X7dd25-K3.parquet == results/dev/exits_ml/x7/M03-X7dd25-K3/daily_returns.parquet (rows, states; lr/cost/turnover/e_held within 1e-12)",
+   "pass": true,
+   "detail": {
+    "rows": [
+     35210,
+     35210
+    ],
+    "max_abs_diff": {
+     "lr": 4.649058915617843e-16,
+     "cost": 2.710505431213761e-18,
+     "turnover": 3.552713678800501e-15,
+     "e_held": 1.7763568394002505e-15
+    }
+   }
+  }
+ ],
+ "load_calls": []
+}

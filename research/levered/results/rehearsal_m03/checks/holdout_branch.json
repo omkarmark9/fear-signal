@@ -1,0 +1,47 @@
+{
+ "step": "holdout_branch",
+ "utc": "2026-12-16T00:39:47.231010+00:00",
+ "results": [
+  {
+   "check": "HOLDOUT branch of stage 2 runs without error (consistency vs benchmarks_holdout.json, labels, notes)",
+   "pass": true,
+   "detail": {
+    "errors": 0,
+    "consistency_items": {
+     "full_blocks": [
+      15,
+      16
+     ],
+     "names_with_runs": [
+      131,
+      157
+     ],
+     "hold_stock_annual": [
+      0.18537950255881225,
+      0.13803666327874675
+     ],
+     "hold_fund_annual": [
+      -0.2512117551068503,
+      -0.4436703458131575
+     ],
+     "fund_minus_stock_t": [
+      -1.0712278971676523,
+      -1.6792351423121883
+     ],
+     "share_fund_sessions_synthetic": [
+      0.7925554161438728,
+      0.26612886150458404
+     ]
+    },
+    "note": "numbers are DEV numbers in a deleted copy: only the code path is tested",
+    "label": "HOLDOUT 2025-07-01..2026-11-27, one read of the pre-declared finalist"
+   }
+  },
+  {
+   "check": "throw-away copy deleted",
+   "pass": true,
+   "detail": "/tmp/claude-0/-home-user-fear-signal/746ee66c-3d9a-5a30-89ca-deab40db82a0/scratchpad/levered/results/rehearsal_m03/holdout_branch_test_tmp"
+  }
+ ],
+ "all_pass": true
+}

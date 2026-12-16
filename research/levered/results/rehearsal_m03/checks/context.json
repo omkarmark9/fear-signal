@@ -1,0 +1,173 @@
+{
+ "step": "context",
+ "utc": "2026-12-16T00:37:55.559681+00:00",
+ "results": [
+  {
+   "check": "both contexts built on DEV only",
+   "pass": true,
+   "detail": "last session 2025-06-30 / 2025-06-30; guard {'window': 'DEV', 'end': '2025-06-30'}"
+  },
+  {
+   "check": "setup_window(DEV) has every attribute of ml_common.setup",
+   "pass": true,
+   "detail": "28 attributes; extra in setup_window: ['cal_check', 'first_block', 'vix_dates', 'vix_record', 'window']"
+  },
+  {
+   "check": "2a names identical",
+   "pass": true,
+   "detail": "names: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a cal identical",
+   "pass": true,
+   "detail": "cal: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a bl identical",
+   "pass": true,
+   "detail": "bl: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a blp identical",
+   "pass": true,
+   "detail": "blp: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a mem identical",
+   "pass": true,
+   "detail": "mem: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a runs identical",
+   "pass": true,
+   "detail": "runs: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a refits identical",
+   "pass": true,
+   "detail": "refits: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a i_open identical",
+   "pass": true,
+   "detail": "i_open: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a last identical",
+   "pass": true,
+   "detail": "last: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a weekly identical",
+   "pass": true,
+   "detail": "weekly: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a monthly identical",
+   "pass": true,
+   "detail": "monthly: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a daily identical",
+   "pass": true,
+   "detail": "daily: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a C identical",
+   "pass": true,
+   "detail": "C: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a O identical",
+   "pass": true,
+   "detail": "O: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a H identical",
+   "pass": true,
+   "detail": "H: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a L identical",
+   "pass": true,
+   "detail": "L: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a Vol identical",
+   "pass": true,
+   "detail": "Vol: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a r identical",
+   "pass": true,
+   "detail": "r: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a rv identical",
+   "pass": true,
+   "detail": "rv: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a mkt identical",
+   "pass": true,
+   "detail": "mkt: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a vix identical",
+   "pass": true,
+   "detail": "vix: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a regime identical",
+   "pass": true,
+   "detail": "regime: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a fmap identical",
+   "pass": true,
+   "detail": "fmap: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a pairs identical",
+   "pass": true,
+   "detail": "pairs: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a panel identical",
+   "pass": true,
+   "detail": "panel: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a vinfo identical",
+   "pass": true,
+   "detail": "vinfo: equal (exact, NaN-aware)"
+  },
+  {
+   "check": "2a every attribute identical",
+   "pass": true,
+   "detail": "28 attributes compared; different: []; n 875, names 156, runs 131, refits 16 (2024-03-06..2025-06-09), full blocks 15, VIX research/edge/scoreedge.vix_closes(refresh=False)"
+  },
+  {
+   "check": "coverage step keeps every DEV run (as ml_x7 on DEV)",
+   "pass": true,
+   "detail": "131 of 131"
+  },
+  {
+   "check": "run_policy_syn(SYN_COST) == ml_common.run_policy (base and X7dd25-K1)",
+   "pass": true,
+   "detail": "rows 35210 / 35210; exact frame equality"
+  },
+  {
+   "check": "summarize_no_t05 == ml_common.summarize minus its 3 T05 keys",
+   "pass": true,
+   "detail": "keys 30 vs 27; missing in copy: ['T05_annual_log_growth', 'excess_vs_T05_annual', 'excess_vs_T05_t']; different: []"
+  },
+  {
+   "check": "frozen summarize on a runner context fails instead of computing T05",
+   "pass": true,
+   "detail": "KeyError 'T05' raised"
+  }
+ ],
+ "all_pass": true,
+ "seconds": 10.0
+}

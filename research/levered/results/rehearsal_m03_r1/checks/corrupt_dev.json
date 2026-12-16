@@ -1,0 +1,88 @@
+{
+ "step": "corrupt_dev",
+ "utc": "2026-12-16T02:22:23.086884+00:00",
+ "results": [
+  {
+   "check": "parts that do not verify are rejected with their reasons and refitted as frozen (ret refit 6, vol refits 11 and 13: 9 forests); everything else read back; outputs equal to the rehearsal within 1e-12",
+   "pass": true,
+   "detail": {
+    "exit": 0,
+    "forests_fitted": 9,
+    "ret": {
+     "rejected": [
+      [
+       "walk-forward",
+       [
+        "parquet sha256 differs from its record"
+       ]
+      ],
+      [
+       "refit 6",
+       [
+        "prediction file sha256 differs from its record"
+       ]
+      ]
+     ],
+     "fitted": [
+      6
+     ]
+    },
+    "vol": {
+     "rejected": [
+      [
+       "refit 11",
+       [
+        "inputs differ (sha256 of the training, validation and prediction arrays)"
+       ]
+      ],
+      [
+       "refit 13",
+       [
+        "trees: checkpoint 500, this run 20"
+       ]
+      ]
+     ],
+     "fitted": [
+      11,
+      13
+     ]
+    },
+    "compare": {
+     "files_ok": 14,
+     "files": 14,
+     "max_abs_file": 1.7763568394002505e-15,
+     "min_bit_identical_share": 0.955309475151688,
+     "statistics": {
+      "numbers": 1554,
+      "bit_identical": 1183,
+      "max_abs": 5.773159728050814e-15,
+      "diff": []
+     },
+     "forests": {
+      "numbers": 263,
+      "bit_identical": 261,
+      "max_abs": 1.3877787807814457e-17,
+      "diff": []
+     },
+     "meta": {
+      "numbers": 265,
+      "bit_identical": 263,
+      "max_abs": 1.3877787807814457e-17,
+      "diff": []
+     },
+     "calendar_json": {
+      "numbers": 428,
+      "bit_identical": 428,
+      "max_abs": 0.0,
+      "diff": []
+     },
+     "targets_forecasts_file_sha256_equal": [
+      false,
+      false
+     ]
+    }
+   }
+  }
+ ],
+ "all_pass": true
+}
