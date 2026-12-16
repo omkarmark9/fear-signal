@@ -1,12 +1,12 @@
 {
- "as_of": "2026-12-14",
- "n_scored": 63,
+ "as_of": "2026-12-15",
+ "n_scored": 79,
  "events:binary": {
-  "n_rows": 39,
-  "n_outcomes": 12,
+  "n_rows": 48,
+  "n_outcomes": 14,
   "event_rate": 1.0,
-  "logscore_model": -0.3905991566447875,
-  "brier_model": 0.12332641118276924,
+  "logscore_model": -0.336363593306674,
+  "brier_model": 0.10323514507437499,
   "with_market": 27,
   "model_minus_market_logscore": {
    "n_rows": 27,
@@ -18,6 +18,40 @@
    "n_rows": 27,
    "n_clusters": 1,
    "mean": 0.22031419124414814,
+   "a6_rule_informational": false
+  }
+ },
+ "events:mean": {
+  "n_rows": 2,
+  "n_outcomes": 1,
+  "sqerr_model": 0.00014665635271135817,
+  "with_market": 0,
+  "model_minus_market_sqerr": {
+   "n_rows": 0,
+   "n_clusters": 0
+  },
+  "with_other": 2,
+  "model_minus_other_sqerr": {
+   "n_rows": 2,
+   "n_clusters": 1,
+   "mean": 0.0001069867160684471,
+   "a6_rule_informational": false
+  }
+ },
+ "events:quantile": {
+  "n_rows": 5,
+  "n_outcomes": 1,
+  "pinball_model": 0.022702298441451167,
+  "with_market": 0,
+  "model_minus_market_pinball": {
+   "n_rows": 0,
+   "n_clusters": 0
+  },
+  "with_other": 5,
+  "model_minus_other_pinball": {
+   "n_rows": 5,
+   "n_clusters": 1,
+   "mean": 0.00029779099999999967,
    "a6_rule_informational": false
   }
  },
@@ -46,6 +80,17 @@
    "n_rows": 0,
    "n_clusters": 0
   }
+ },
+ "events:coverage": {
+  "in90_model": 1.0,
+  "in50_model": 1.0,
+  "in90_market": null,
+  "in50_market": null,
+  "n_forecasts": 1,
+  "n_with_market": 0,
+  "in90_other": 1.0,
+  "in50_other": 1.0,
+  "n_with_other": 1
  },
  "supply:coverage": {
   "in90_model": 1.0,

@@ -1,5 +1,6 @@
-run,part,section,key,family,y,cluster,in90_model,in50_model,in90_market,in50_market
-2026-12-10_am,supply,supply_capex,capex_orcl_2026-11,,30.825,supply_capex:2026-12-14,1,1,,
-2026-12-11_am,supply,supply_capex,capex_orcl_2026-11,,30.825,supply_capex:2026-12-14,1,1,,
-2026-12-11_pm,supply,supply_capex,capex_orcl_2026-11,,30.825,supply_capex:2026-12-14,1,1,,
-2026-12-14_pm,supply,supply_capex,capex_orcl_2026-11,,30.825,supply_capex:2026-12-14,1,1,,
+run,part,section,key,family,y,cluster,in90_model,in50_model,in90_market,in50_market,in90_other,in50_other
+2026-12-10_am,supply,supply_capex,capex_orcl_2026-11,,30.825,supply_capex:2026-12-14,1,1,,,,
+2026-12-11_am,supply,supply_capex,capex_orcl_2026-11,,30.825,supply_capex:2026-12-14,1,1,,,,
+2026-12-11_pm,supply,supply_capex,capex_orcl_2026-11,,30.825,supply_capex:2026-12-14,1,1,,,,
+2026-12-14_pm,events,events.move,ORCL:2026-12-14,R_,0.0989858,2026-W51,1,1,,,1,1
+2026-12-14_pm,supply,supply_capex,capex_orcl_2026-11,,30.825,supply_capex:2026-12-14,1,1,,,,
