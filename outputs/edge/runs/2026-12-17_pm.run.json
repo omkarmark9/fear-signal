@@ -1,0 +1,125 @@
+{
+ "run": "2026-12-17_pm",
+ "origin": "2026-12-17",
+ "started_ny": "2026-12-17 14:59:34",
+ "deadline_ny": "15:50",
+ "parts_requested": [
+  "live",
+  "pressure",
+  "supply",
+  "events"
+ ],
+ "parts": {
+  "live": {
+   "rc": 1,
+   "seconds": 120.0,
+   "log": "data/raw/edge/runlogs/2026-12-17_pm_live.log",
+   "file": "",
+   "sha256": "",
+   "included": false,
+   "chains_source": "yahoo_live"
+  },
+  "pressure": {
+   "rc": 0,
+   "seconds": 48.0,
+   "log": "data/raw/edge/runlogs/2026-12-17_pm_pressure.log",
+   "file": "2026-12-17_pm.pressure.csv",
+   "sha256": "6f316890427161b50b4dee89664bddf2a4e8699b993925b3ad3c396b23e101f4",
+   "included": true,
+   "chains_source": "yahoo_live",
+   "rows": 88
+  },
+  "supply": {
+   "rc": 0,
+   "seconds": 14.0,
+   "log": "data/raw/edge/runlogs/2026-12-17_pm_supply.log",
+   "file": "2026-12-17_pm.supply.csv",
+   "sha256": "50577e30302e004bcfe59864371b42ae88b8baac800be4eb7f90d1f6a6d876bf",
+   "included": true,
+   "chains_source": "none",
+   "rows": 434,
+   "section_errors": {},
+   "validation_code_matches": true
+  },
+  "events": {
+   "rc": 1,
+   "seconds": 110.0,
+   "log": "data/raw/edge/runlogs/2026-12-17_pm_events.log",
+   "file": "",
+   "sha256": "",
+   "included": false,
+   "chains_source": "yahoo_live"
+  }
+ },
+ "replaces_csv_sha256": "b457e16c3870e851fb0fab382718c62f1ad9ccc976d5e40650ab2b15a1bde87f",
+ "chains_source": "yahoo_live",
+ "supply_origin": "2026-12-17",
+ "n_rows": 522,
+ "rows_by_section": {
+  "supply_gpu": 184,
+  "pressure": 88,
+  "supply_mem": 81,
+  "supply_odm": 78,
+  "supply_capex": 47,
+  "supply_korea": 28,
+  "supply_tsmc": 16
+ },
+ "csv_sha256": "f12aeabc63b0c65d194f1e5d0bd4ca371110458a9d32cf9c75888f913a9d5ddd",
+ "market_coverage": {
+  "supply_rows_with_market": "123/434"
+ },
+ "market_coverage_detail": {
+  "supply_contract_rows_with_market": "123/125",
+  "pressure_contract_rows_with_market": "48/55",
+  "pressure_spy_c9_with_market": "6/6"
+ },
+ "model_versions": {
+  "pressure": [
+   "pressure-1.3|rates,oas=rw63fhs|vixratio=ar1garch_fhs(other=kernel)|spy:P=K1(other=B1),Q=rnfhs|spy_ladder:P=B1_bridge(other=K1_lows)|ust2y_touch_ge:other=rw63_pathboot(R2)|credit=judgment+copula|market=A6(mid,spread<=0.10,pm_liq>=500,no_last,no_interp,one_venue)"
+  ],
+  "supply": [
+   "edge-supply-1.2+6e4d076fbd"
+  ]
+ },
+ "regime": {
+  "origin": "2026-12-17",
+  "rule": "VIX close >= 1.25 x the mean of the prior 50 session closes; first day of an episode when the previous selloff day is more than 5 sessions earlier (PREREG_P.md section 10)",
+  "vix_source": {
+   "primary": "cboe_VIX (pressdata.cboe)",
+   "fill": "fred_VIXCLS (pressdata.fred)",
+   "cutoff": "2026-12-16",
+   "cboe_VIX": {
+    "last": "2026-12-16"
+   },
+   "fred_VIXCLS": {
+    "last": "2026-12-15"
+   },
+   "non_session_dates_dropped": 29,
+   "fred_filled": {
+    "n": 1,
+    "last": [
+     "1999-12-31"
+    ]
+   },
+   "used_through": "2026-12-16",
+   "n_sessions": 9311,
+   "stale": false
+  },
+  "previous_selloff_day": "2026-12-10",
+  "status": "origin_vix_missing",
+  "last_vix_date": "2026-12-16",
+  "vix_prior50_mean": 20.948,
+  "selloff_if_close_at_or_above": 26.185000000000002,
+  "episode_first_day_if_selloff": false,
+  "sessions_since_previous_selloff": 5
+ },
+ "warnings": [
+  "part_not_included:live",
+  "part_not_included:events"
+ ],
+ "warnings_detail": {
+  "part_not_included:live": "rc=1",
+  "part_not_included:events": "rc=1"
+ },
+ "finished_ny": "2026-12-17 15:03:27"
+}
