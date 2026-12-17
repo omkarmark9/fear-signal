@@ -499,6 +499,47 @@
    "realized": "uneasy",
    "rps": 0.16538869598765432,
    "p_realized_band": 0.1527777777777778
+  },
+  "calm_within_5": {
+   "source": "robinhood",
+   "target_bars": {
+    "bars": "robinhood",
+    "robinhood_final_through": "2026-12-16"
+   },
+   "scored_at_utc": "2026-12-17T11:16:13Z",
+   "realized": true,
+   "p": 0.9375,
+   "brier": 0.00390625,
+   "window": [
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16"
+   ]
+  },
+  "volatility": {
+   "source": "robinhood",
+   "target_bars": {
+    "bars": "robinhood",
+    "robinhood_final_through": "2026-12-16"
+   },
+   "scored_at_utc": "2026-12-17T11:16:14Z",
+   "realized_annualized": 0.5015763078260151,
+   "point": 0.45246024336853896,
+   "range_80": [
+    0.31246624818228425,
+    0.8114792188056343
+   ],
+   "inside_80": true,
+   "log_realized_over_point": 0.10305585568042532,
+   "window": [
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16"
+   ]
   }
  },
  {
@@ -544,6 +585,17 @@
   }
  },
  {
-  "target_session": "2026-12-16"
+  "target_session": "2026-12-16",
+  "band": {
+   "source": "robinhood",
+   "target_bars": {
+    "bars": "robinhood",
+    "robinhood_final_through": "2026-12-16"
+   },
+   "scored_at_utc": "2026-12-17T11:16:14Z",
+   "realized": "calm",
+   "rps": 0.00017270698267616132,
+   "p_realized_band": 0.9742268041237113
+  }
  }
 ]
