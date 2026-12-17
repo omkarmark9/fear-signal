@@ -1,7 +1,7 @@
 {
  "as_of": "2026-12-16",
- "n_run_files": 9,
- "n_resolved": 1132,
+ "n_run_files": 10,
+ "n_resolved": 1143,
  "react_inside_window": {
   "rule": "an exit forecast whose window (origin, exit_day] holds the reaction session of a report the confirmed calendar records (Robinhood snapshots, verified or reported; never prices); scored as logged, shown with and without in the promotion tracker",
   "n": 0,
@@ -297,31 +297,31 @@
   }
  },
  "pressure:spy:close_le_701.18:h1": {
-  "n": 7,
-  "event_rate": 0.8571428571428571,
+  "n": 9,
+  "event_rate": 0.6666666666666666,
   "logscore": {
-   "model": -0.6814563451617436,
-   "market": -0.5967496532323099,
-   "other": -0.6501045960259341
+   "model": -0.7952725941332291,
+   "market": -0.7583680194035589,
+   "other": -0.7664514009414874
   },
   "brier": {
-   "model": 0.24700933114285714,
-   "market": 0.21431305551133337,
-   "other": 0.23432654380000004
+   "model": 0.3000091367777778,
+   "market": 0.28730957493575005,
+   "other": 0.28825783993333337
   },
   "model_minus_market_logscore": {
-   "n": 3,
-   "n_origins": 2,
-   "mean": 0.13080816757833372,
-   "se": NaN,
+   "n": 4,
+   "n_origins": 3,
+   "mean": 0.09254404642504112,
+   "se": 0.0,
    "t": NaN
   },
   "model_minus_market_brier_neg": {
-   "n": 3,
-   "n_origins": 2,
-   "mean": 0.049729358165750075,
-   "se": NaN,
-   "t": NaN
+   "n": 4,
+   "n_origins": 3,
+   "mean": 0.03535479248016674,
+   "se": 6.940629278175679e-18,
+   "t": 5093888617756520.0
   }
  },
  "pressure:spy:close_le_701.18:h21": {
@@ -579,13 +579,29 @@
   }
  },
  "pressure:ust30y_tyx:close_gt_5.481:h1": {
-  "n": 7,
+  "n": 9,
   "event_rate": 0.0,
   "logscore": {
-   "model": -0.0006524606438114167
+   "model": -0.0006475210287461665
   },
   "brier": {
-   "model": 6.350535714285714e-07
+   "model": 5.971527777777777e-07
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:ust30y_tyx:close_gt_5.481:h5": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.06739058440619758
+  },
+  "brier": {
+   "model": 0.004247128900000001
   },
   "model_minus_market_logscore": {
    "n": 0
@@ -595,13 +611,29 @@
   }
  },
  "pressure:ust30y_tyx:shock_rule:h1": {
-  "n": 7,
+  "n": 9,
   "event_rate": 0.0,
   "logscore": {
-   "model": -0.0007454679968236109
+   "model": -0.0017864583394740308
   },
   "brier": {
-   "model": 9.34982142857143e-07
+   "model": 7.335708333333333e-06
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:ust30y_tyx:shock_rule:h5": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.1394459922926431
+  },
+  "brier": {
+   "model": 0.0169416256
   },
   "model_minus_market_logscore": {
    "n": 0
@@ -611,15 +643,33 @@
   }
  },
  "pressure:vix_vix3m:close_ge_1.10:h1": {
-  "n": 7,
+  "n": 9,
   "event_rate": 0.0,
   "logscore": {
-   "model": -0.010448106118568777,
-   "other": -0.010060858302127995
+   "model": -0.008946724983652697,
+   "other": -0.009218324655063427
   },
   "brier": {
-   "model": 0.0001568175714285714,
-   "other": 0.0001506883518496857
+   "model": 0.0001250241833333333,
+   "other": 0.00012592600020536665
+  },
+  "model_minus_market_logscore": {
+   "n": 0
+  },
+  "model_minus_market_brier_neg": {
+   "n": 0
+  }
+ },
+ "pressure:vix_vix3m:close_ge_1.10:h5": {
+  "n": 1,
+  "event_rate": 0.0,
+  "logscore": {
+   "model": -0.11566340865372338,
+   "other": -0.08469845385973256
+  },
+  "brier": {
+   "model": 0.011930100625,
+   "other": 0.00659517779449
   },
   "model_minus_market_logscore": {
    "n": 0
@@ -631,7 +681,7 @@
  "vix_source": {
   "primary": "cboe_VIX (pressdata.cboe)",
   "fill": "fred_VIXCLS (pressdata.fred)",
-  "cutoff": "2026-12-16",
+  "cutoff": "2026-12-17",
   "cboe_VIX": {
    "last": "2026-12-16"
   },
@@ -647,7 +697,7 @@
   },
   "used_through": "2026-12-16",
   "n_sessions": 9311,
-  "stale": false
+  "stale": true
  },
  "earlystop": {
   "rule": "A11: retire a section iff mean(d_u) < 0 and Newey-West t <= -c(n, L) at a read, c at the 97.725% (exits) or 99.5% (drops, E5) quantile; reads use data through 2027-06-09 and (if not retired) 2027-12-09; ordinary days only; it never adopts, promotes or sizes",
@@ -742,7 +792,9 @@
   "2026-12-16_am:exit": 107,
   "2026-12-16_am:pressure": 43,
   "2026-12-16_pm:exit": 114,
-  "2026-12-16_pm:pressure": 33
+  "2026-12-16_pm:pressure": 33,
+  "2026-12-17_pm:exit": 0,
+  "2026-12-17_pm:pressure": 48
  },
  "promotion": {
   "episodes": [],
@@ -891,38 +943,49 @@
     "n_rate_ladder_rows": 28,
     "mean_gap_all": 0.021201575757575756,
     "mean_gap_clean": 0.021201575757575756
+   },
+   "2026-12-17_pm": {
+    "n_with_market": 48,
+    "n_clean": 48,
+    "n_blank_by_reason": {},
+    "n_duplicate_venue_dropped": 0,
+    "n_unchecked_no_book": 0,
+    "n_liquidity_unknown": 0,
+    "n_rate_ladder_rows": 37,
+    "mean_gap_all": -0.010043852083333334,
+    "mean_gap_clean": -0.010043852083333336
    }
   },
   "all": {
    "model_minus_market_logscore": {
-    "n": 26,
-    "n_origins": 4,
-    "mean": 0.05640059912201203,
-    "se": 1.3881258556351357e-17,
-    "t": 4063075325126480.5
+    "n": 27,
+    "n_origins": 5,
+    "mean": 0.04832364012130081,
+    "se": 6.940629278175679e-18,
+    "t": 6962429224285340.0
    },
    "model_minus_market_brier_neg": {
-    "n": 26,
-    "n_origins": 4,
-    "mean": 0.020300516064042304,
-    "se": 6.940629278175679e-18,
-    "t": 2924881195985478.0
+    "n": 27,
+    "n_origins": 5,
+    "mean": 0.017561545073033858,
+    "se": 3.470314639087839e-18,
+    "t": 5060505141300344.0
    }
   },
   "clean": {
    "model_minus_market_logscore": {
-    "n": 25,
-    "n_origins": 4,
-    "mean": 0.0421537925349619,
-    "se": 6.940629278175679e-18,
-    "t": 6073482798960541.0
-   },
-   "model_minus_market_brier_neg": {
-    "n": 25,
-    "n_origins": 4,
-    "mean": 0.016976378862917307,
+    "n": 26,
+    "n_origins": 5,
+    "mean": 0.0369261948516607,
     "se": 0.0,
     "t": NaN
+   },
+   "model_minus_market_brier_neg": {
+    "n": 26,
+    "n_origins": 5,
+    "mean": 0.01490223531213386,
+    "se": 1.7351573195439196e-18,
+    "t": 8588405872068628.0
    }
   },
   "promotion_informational": {
@@ -948,7 +1011,9 @@
   "n": 0,
   "rows": []
  },
- "warnings": [],
+ "warnings": [
+  "vix_source_stale"
+ ],
  "call_rows_informational": {
   "module": "research.edge.callres",
   "scored_for_promotion": false,
