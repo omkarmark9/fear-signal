@@ -1251,3 +1251,16 @@ evening's close snapshot failed on it. Nothing in it depends on any forecast or 
   `nasdaq_20261217T115315Z_from20261121.csv`. An independent review (no blockers) found the first version's 3-day
   limits would fail the Monday after a Friday outage and after holidays, that an empty cached file would stop the
   search, and wording errors; all were fixed above before this amendment was committed.
+
+**A13 (2026-12-17 ~23:45 ET, i.e. 2026-12-18 ~04:45 UTC; closure at the owner's request.)** The owner wrote on
+2026-12-17: "Skip options altogether. No need if we are spray using leverage indexes.", then "Remove all runs that
+use options. Replace with leverage funds." This program compares its odds with option-implied odds, so it is closed:
+
+- The scheduled am (06:35 ET) and pm (14:53 ET) runs and the 18:25 ET evening option snapshot are switched off. The
+  last record run is `outputs/edge/runs/2026-12-17_pm.*`; the last snapshot is the 2026-12-17 close.
+- No new forecasts are logged. `scorex` and `scoreedge` are not run again, and `outcomes.csv`, `pressure_checks.csv`
+  and `pressure_events.csv` get no new rows. The forecast log and its scores stay exactly as they are (append-only).
+- Promotion (section 10) and the early stop (A11) close without a read: nothing from this program was promoted, and
+  nothing from it sizes a trade.
+- The work moves to the leveraged-fund program in `research/fy` (no options; pre-registration
+  `research/fy/docs/PREREG_LETF.md`), which also gets the replacement daily runs.
