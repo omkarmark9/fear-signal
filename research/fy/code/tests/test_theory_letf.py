@@ -594,6 +594,11 @@ def test_registration_numbers_formulas(tmp_path):
     assert 2 * mu - 0.128 - 2 * s * s == pytest.approx(mu - 0.5 * s * s)
     tom = reg["turn_of_month_clean_t"]["turn of the month at 1x, full size"]
     assert tom["t"] == pytest.approx(tom["per_episode_sharpe"] * math.sqrt(251))
+    v1 = reg["calendar_rule_vs_1x_before_costs"]["published size"]
+    sd = 0.18 / math.sqrt(252)
+    assert v1["turn_of_month_sharpe_per_window"] == pytest.approx((0.006 - 4 * T.MKT["r"] / 252) / (2 * sd))
+    assert v1["month_end_sharpe"] == pytest.approx((0.0017 - 0.05 / 252) / sd)
+    assert v1["turn_of_month_sharpe_per_window"] < tom["per_episode_sharpe"]       # financing lowers it
 
 
 def test_exposure_turnover_counts():
@@ -615,13 +620,84 @@ def test_exposure_turnover_counts():
 
 
 def test_calendar_net_arithmetic_by_hand():
-    rows = T.calendar_net_arithmetic(sigma=0.18, decay_keep=0.42, costs=(("c", 0.0005, 0.0010),))
+    rows = T.calendar_net_arithmetic(sigma=0.18, decay_keep=0.42, costs=(("c", 0.0005, 0.0010),), r=0.03, prem=0.05)
     r = next(x for x in rows if x["size"] == "published size" and "-> 3" in x["rule"])
-    assert r["gain"] == pytest.approx(2 * 0.006)
+    assert r["gain_raw"] == pytest.approx(2 * 0.006)                            # McConnell-Xu's raw window return
+    assert r["financing"] == pytest.approx(2 * 4 * 0.03 / 252)                  # the added exposure earns R - rf
+    assert r["gain"] == pytest.approx(2 * 0.006 - 2 * 4 * 0.03 / 252)
     assert r["drag"] == pytest.approx(4 * 0.18 ** 2 * 4 / 252)                 # (9 - 1)/2 sigma^2 over 4 sessions
     assert r["fund_cost"] == pytest.approx((0.019 - 0.0009) * 4 / 252)
     assert r["switching"] == pytest.approx(2 * 1.0 * 0.0015)                    # in and out, moving all the capital
     assert r["net_per_year"] == pytest.approx(12 * (r["gain"] - r["drag"] - r["fund_cost"] - r["switching"]))
     q = next(x for x in rows if x["size"] == "42% of size" and x["rule"].startswith("month-end"))
-    assert q["gain"] == pytest.approx(0.0017 * 0.42) and q["switching"] == pytest.approx(0.001)
-    assert q["net_per_year"] == pytest.approx(6 * (0.0017 * 0.42 - 0.001))
+    assert q["gain_raw"] == pytest.approx(0.0017 * 0.42) and q["switching"] == pytest.approx(0.001)
+    assert q["premium_forgone"] == pytest.approx(0.05 / 252)                    # T-bills give up the normal premium
+    assert q["net_per_year"] == pytest.approx(6 * (0.0017 * 0.42 - 0.05 / 252 - 0.001))
+
+
+def test_calendar_gain_against_fund_simulation():
+    """The turn-of-month gain over the 1x fund, simulated from the fund identity with a RAW daily index return of
+    0.15% in the window: the mean log gain of exposure e over exposure 1 per 4-session window matches
+    gain - drag - fund_cost of calendar_net_arithmetic (no switching), and so includes the T-bill financing."""
+    rng = np.random.default_rng(424299)
+    n, r, sig = 400_000, 0.03, 0.18
+    sd = sig / math.sqrt(252)
+    m = math.log1p(0.0015) - sd * sd / 2                         # E[R] = 0.15% a day (raw, as published)
+    R = np.expm1(m + sd * rng.standard_normal((n, 4)))
+    rf = r / 252
+    F1 = rf + (R - rf) - 0.0009 / 252
+    F3 = rf + 3 * (R - rf) - 0.019 / 252
+    rows = T.calendar_net_arithmetic(sigma=sig, costs=(("none", 0.0, 0.0),), r=r, prem=0.05)
+    for e, Fe in ((2.0, 0.5 * F1 + 0.5 * F3), (3.0, F3)):
+        d = (np.log1p(Fe) - np.log1p(F1)).sum(axis=1)
+        row = next(x for x in rows if x["size"] == "published size" and f"-> {e:g}" in x["rule"])
+        pred = row["gain"] - row["drag"] - row["fund_cost"]
+        se = d.std(ddof=1) / math.sqrt(n)
+        assert abs(d.mean() - pred) < 4 * se + 1e-4                 # higher-order daily terms are below 1e-4
+        assert abs(d.mean() - (pred + row["financing"])) > 8 * se    # the first version (no financing) is rejected
+
+
+def test_halving_probability_conventions():
+    """(3.5) at a fraction c of the COST-FREE Kelly exposure equals the direct first-passage formula
+    0.5^(2 nu / (L sigma)^2) with the cost-free drift; the section 3.5 table of the verification (S&P 500 DEV
+    volatility, 5% premium) follows from the drift of (2.1) under each cost convention."""
+    sig, p, r = 0.1807820049, 0.05, 0.03
+
+    def p_half(nu, vol):
+        return 1.0 if nu <= 0 else 0.5 ** (2 * nu / vol ** 2)
+
+    k0 = p / sig ** 2                                                    # cost-free Kelly
+    for L in (0.5, 1.0, 2.0):
+        c = L / k0
+        nu = T.growth_rate(L, r + p, sig, r, spread=0.0, er=0.0) - r
+        assert p_half(nu, L * sig) == pytest.approx(0.5 ** (2 / c - 1), rel=1e-12)
+    two = {"none": T.growth_rate(2, r + p, sig, r, spread=0.0, er=0.0) - r,
+           "spread": T.growth_rate(2, r + p, sig, r, er=0.0) - r,
+           "spread+er": T.growth_rate(2, r + p, sig, r) - r,
+           "nominal": T.growth_rate(2, r + p, sig, r)}
+    got = {k: p_half(v, 2 * sig) for k, v in two.items()}
+    assert got["none"] == pytest.approx(0.6926, abs=1e-4)
+    assert got["spread"] == pytest.approx(0.7303, abs=1e-4)
+    assert got["spread+er"] == pytest.approx(0.8035, abs=1e-4)
+    assert got["nominal"] == pytest.approx(0.5845, abs=1e-4)
+    three = {"none": T.growth_rate(3, r + p, sig, r, spread=0.0, er=0.0) - r,
+             "spread+er": T.growth_rate(3, r + p, sig, r) - r,
+             "nominal": T.growth_rate(3, r + p, sig, r)}
+    assert p_half(three["none"], 3 * sig) == pytest.approx(0.9863, abs=1e-4)
+    assert three["spread+er"] < 0 and p_half(three["spread+er"], 3 * sig) == 1.0
+    assert p_half(three["nominal"], 3 * sig) == pytest.approx(0.9365, abs=1e-4)
+    # the first version's 0.77: c taken against the spread-adjusted Kelly but used in the cost-free formula
+    ks = T.kelly_leverage(r + p, sig, r, T.COST["spread"])
+    mixed = 0.5 ** (2 / (2 / ks) - 1)
+    assert mixed == pytest.approx(0.7701, abs=1e-4)
+    assert all(abs(mixed - v) > 0.03 for v in got.values())             # it matches none of the conventions
+
+
+def test_wald_session_loss_3x_at_25pct():
+    """Section 4.1's per-session figure: a 3x fund at 25% volatility (mu 8%, r 3%, cost model) loses about 0.048% a
+    session, -12.0% a year by (2.1) and about -12.1% at the exact daily growth (not -12.6%)."""
+    g = T.growth_rate(3, 0.08, 0.25, 0.03)
+    gd = T.discrete_growth(3, 0.08, 0.25, 0.03)
+    assert g == pytest.approx(-0.12025, abs=1e-5)
+    assert gd / 252 == pytest.approx(-0.00048, abs=0.00001)
+    assert -0.1215 < gd < -0.1200

@@ -32,7 +32,8 @@ wealth of a strategy, and none for buy-and-hold of an index or a fund. Real data
 - data-quality and coverage checks (first and last dates of each series; every DEV series ends on or before
   2018-12-31, check 4);
 - tracking statistics of actual leveraged funds against L times their index (slope, R^2, RMS daily error, the
-  annual carry implied by the intercept, the count of daily errors above 1%), on DEV dates only;
+  annual carry implied by the mean daily deviation from the identity, the count of daily errors above 1%), on DEV
+  dates only;
 - descriptive inputs on DEV dates only: realized volatility (overall, by decade, by trend state, by VIX tercile),
   T-bill rates, correlations, counts of large daily moves, cut points of VIX, VXN, VIX/VIX3M, realized volatility
   and trend, counts of episodes such as "days with the S&P 500 down 3% or more", and how often each state
@@ -51,7 +52,7 @@ they are performance-like and belong after the freeze.
 cd /home/user/fear-signal
 /home/user/.venv-edge/bin/python -I research/fy/code/theory_letf.py all          # sections 1-9, about 4 minutes
 /home/user/.venv-edge/bin/python -I research/fy/code/theory_letf.py s4 --quick   # one section, fewer paths
-.venv/bin/python -m pytest -q research/fy/code/tests/test_theory_letf.py         # 49 tests
+.venv/bin/python -m pytest -q research/fy/code/tests/test_theory_letf.py         # 52 tests
 ```
 
 `download` and `fetch_flows` refetch the Yahoo inputs and refuse to run inside the production Yahoo windows (New
@@ -61,26 +62,29 @@ York 06:00-07:20, 14:45-15:45, 16:40-17:50, 18:20-18:55). Every other command re
 prices task, read only and used for constituent dollar volume; despite the folder name, no option data are read).
 All 36 checks are collected in `research/fy/results/theory_letf_checks.json`.
 
-**Test status** (run 2026-12-18 about 02:00 New York time): `.venv/bin/python -m pytest -q research/fy/code/tests`
-collected 203 tests: 49 in `test_theory_letf.py` and 154 in the folder's other files, which other agents own. All
-203 passed, none failed or were skipped (30 s).
+**Test status** (rerun in the verification, 2026-12-18 about 03:20 New York time):
+`.venv/bin/python -m pytest -q research/fy/code/tests` collected 206 tests: 52 in `test_theory_letf.py` (49 by the
+writer, 3 added in the verification) and 154 in the folder's other files, which other agents own. All 206 passed,
+none failed or were skipped.
 
 ## Summary
 
 1. **The identity holds and its cost is quadratic in L.** A daily-reset fund's log value is
    L log(S_T/S_0) - (L^2 - L)/2 x (sum of squared daily returns) - carry, plus higher-order terms (checked to
-   2e-5 a year at volatility up to 25%). At 18% volatility the variance term costs a 2x fund 3.3% a year and a 3x
-   fund 9.8% a year relative to L times the index. With no net move ("chop") the fund always trails L times the
-   index; it beats it only when the trend is large relative to the realized variance (section 1).
+   2e-5 a year at volatility up to 25%). At the S&P 500's DEV volatility (18.1%) the variance term costs a 2x fund
+   3.3% a year and a 3x fund 9.8% a year relative to L times the index. With no net move ("chop") the fund always
+   trails L times the index; it beats it only when the trend is large relative to the realized variance
+   (section 1).
 2. **Growth: g_L = r + L(mu - r) - L^2 sigma^2/2 - (L - 1)s - ER.** The T-bill rate r drops out of the choice of
    L once the premium is fixed. At the DEV S&P 500 volatility (18.1%) a 3x fund needs a premium above 5.5% a year
    to beat cash and above 7.4% to beat a 1x fund; on the Nasdaq-100 (26.3%) 11.0% and 14.7%; on semiconductors
    (37.8%) 22.1% and 29.5%; a 2x fund on a median AI stock (47.9%) needs 23.7% to beat cash. Today's rates add
    (L - 1) r of financing: at r = 4.5% a 3x fund carries about 10.9% a year ($1,090 per $10,000) against 2.4% at
    r = 0.25% (section 2).
-3. **Kelly decides the vehicle.** L* = (mu - r - s)/sigma^2. At the DEV S&P 500 volatility and an assumed 5%
-   premium L* = 1.38: a 2x fund is 1.45 x Kelly and a 3x fund 2.18 x Kelly, past the 2 x Kelly point where growth
-   falls below cash. On the Nasdaq-100 L* = 0.72 and on semiconductors 0.35 (section 2).
+3. **Kelly decides the vehicle.** L* = (mu - r - s)/sigma^2 when that is at least 1, and (mu - r)/sigma^2 when that
+   is at most 1, because the spread is paid only on borrowed exposure (2.3). At the DEV S&P 500 volatility and an
+   assumed 5% premium L* = 1.38: a 2x fund is 1.45 x Kelly and a 3x fund 2.18 x Kelly, past the 2 x Kelly point
+   where growth falls below cash. On the Nasdaq-100 L* = 0.72 and on semiconductors 0.35 (section 2).
 4. **Exposure above 1 is cheapest as a 1x + 3x mix, not as a 2x fund.** Without margin, the cheapest way to hold
    exposure e is the lower convex hull of fund costs. A daily-rebalanced 50/50 mix of a 1x and a 3x fund is exactly
    the 2x fund plus 0.405% a year ($40.50 per $10,000); rebalanced monthly it keeps 0.404% (simulation). Below
@@ -121,7 +125,8 @@ collected 203 tests: 49 in `test_theory_letf.py` and 154 in the folder's other f
     moves d/2 of the capital between the funds. At the repo's cost assumptions (5 bp a side for a 1x fund, 10 bp for
     a leveraged fund [LEARNED §3.6]) the VIX-tercile map's 23 exposure changes a year cost 1.75% a year of its assumed
     2.11%; a hysteresis version (2.9 changes a year) keeps 1.13% of 1.34%. The turn-of-the-month rule at 42% of its
-    published size nets about zero at those costs (sections 8.5-8.6).
+    published size loses about 0.45% a year at those costs once the T-bill financing of the added exposure is
+    charged (sections 8.5-8.6; corrected in the verification section).
 
 The ranked list of what to pre-register, and what the math says cannot work, closes this document.
 
@@ -169,11 +174,16 @@ SEED = 20261218. "Deterministic" means a closed-form or quadrature check with no
 | 35 | s8_rule_power_mc | 8 | +81, +82 | state-dependent exposure rules on synthetic days with the S&P 500 DEV state shares and volatilities: excess MC vs formula within 4 SE + 0.003; TE within 2% | VIX 3/2/1 vs fixed 2: +0.0280 (SE 0.0013) vs +0.0266, TE 0.1574 vs 0.1574; trend 2/1 vs fixed 2: +0.0192 (SE 0.0011) vs +0.0191, TE 0.1394 vs 0.1395 |
 | 36 | s9_vix_sources_agree | 9 | data | median abs(FRED VIXCLS - Yahoo ^VIX) < 0.05 | 0.0000 |
 
-Two checks pass on their alternative clause and are disclosed: check 13 (the paired Monte Carlo SE is tiny, so a
-0.5% relative gap from the omitted higher-order daily terms gives z = 11) and check 22 (largest z 3.29 at 2x and
-30% volatility, where a daily step is 3.8% of the barrier distance and the BGK correction is least accurate). The
-SPA check shows that the plain bootstrap SPA over-rejects slightly at n = 500 (12.8% at a nominal 10%), so the
-pre-registration should use the calibrated version or a larger sample.
+One check passes only on its alternative clause and is disclosed: check 13 (the paired Monte Carlo SE is tiny, so a
+0.5% relative gap from the omitted higher-order daily terms gives z = 11). Check 22 passes on its primary clause
+(every |z| < 4) and fails its alternative one (largest difference 0.0080 > 0.006). At 30% volatility all 18 of its
+cells have the daily MC above the BGK value (z +1.3 to +3.3): the shift leaves a bias of up to about 0.8 points where
+a fund's daily log standard deviation is a large fraction of the barrier distance (3.8% for a 2x fund at 30%
+volatility, about a third of the 10.5% log distance to a -10% stop). The plain SPA's 12.8% at a nominal 10% is 1.9
+binomial standard errors above 10% (SE 1.5% at 400 samples), so on its own it does not show over-rejection on
+Gaussian data; the calibrated version rejected 0 of 100 (probability 0.9^100 = 3e-5 if its true rate were 10%), so
+at B = R = 99 it is conservative. The pre-registration should use the calibrated version with B, R >= 999, whose
+size and power were not checked here (verification section).
 
 ## Notation and the cost model
 
@@ -409,7 +419,8 @@ fund (b = 0, ER = 0.09%). The fund's log volatility is |L| sigma. Conventions:
 - (1 - L) r is the financing: a bull fund pays r on L - 1 units, an inverse fund earns r on 1 - L units.
 
 The exact discrete growth (`discrete_growth`, Gauss-Hermite quadrature of 252 E[log(1 + F)]) differs from (2.1) by
-at most 0.00055 a year at sigma <= 25% (check 7).
+at most 0.00055 a year at sigma <= 25% for the leverages the check covers (L = 1, 2, 3, -1, -2; check 7). At -3x
+the gap is larger: 0.0020 a year at sigma 25% (mu 10%, r 4.5%; verification section).
 
 ### 2.2 Break-even premiums
 
@@ -550,9 +561,14 @@ w (s + ER) = 0.70% for what the 1x fund does for 0.09%. "Pumping" a 2x fund agai
 
 ### 2.8 Tracking of actual index funds on DEV (tracking statistics only)
 
-Daily returns of each fund regressed on L times the daily total return of its index proxy, from the fund's
-listing to 2018-12-31, skipping the first 20 sessions (`theory_letf_s2_dev_tracking.csv`). "Carry" is minus the
-annualized intercept; its standard error is in the last column.
+Each fund's daily return F_t is compared with the costless identity L R_t + (1 - L) rf_t, from the fund's listing
+to 2018-12-31, skipping the first 20 sessions (`dev_tracking`, `theory_letf_s2_dev_tracking.csv`). R_t is the
+daily return of the price index for the columns slope/L, R^2, RMS daily error, days with error > 1% and carry vs
+price index, and of the total-return proxy for the last column. slope/L and R^2 come from an OLS regression (with an
+intercept) of F_t on the price-index return. "Carry" is minus 252 times the mean daily deviation
+d_t = F_t - [L R_t + (1 - L) rf_t], with the slope held at L (it is not the regression intercept); its standard
+error, 252 sd(d_t)/sqrt(n), is in the last column. (Wording corrected in the verification; the numbers are
+unchanged.)
 
 | Fund | L | Index (total-return proxy) | From | slope/L | R^2 | RMS daily error | days with error > 1% | carry vs price index | carry vs total return (SE) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -585,9 +601,9 @@ annualized intercept; its standard error is in the last column.
 Medians: slope/L 0.983, R^2 0.992, RMS daily error 0.28%, carry 1.71% (bull) and 2.03% (inverse) a year against
 total return, implied spread about 0.50% and 0.54% at an expense ratio of 0.95%. Slopes are slightly below 1
 (median 0.983); the cause was not investigated here (candidates are closing-price timing and dividend dates in the
-proxies). The identity holds at index level as it did for the single-stock funds [LEARNED §1.9]. USD tracked the SOX poorly
-(R^2 0.924, 666 days with errors above 1%), and the ETF proxies (QQQ, DIA, IWM, SOXX, XLK, IYW) are net of their
-own expense ratios, so the carries against them are understated by a few basis points.
+proxies). The identity holds at index level as it did for the single-stock funds [LEARNED §1.9]. USD tracked the
+SOX poorly (R^2 0.924, 666 days with errors above 1%), and the ETF proxies (QQQ, DIA, IWM, SOXX, XLK, IYW) are net
+of their own expense ratios, so the carries against them are understated by a few basis points.
 
 ### 2.9 Exposure through a mix of funds
 
@@ -726,8 +742,10 @@ Rebalancing into a 3x fund that grows at -27% a year feeds a loser. The remedy i
 ### 3.3 DEV correlations: how big the diversification term is (descriptive)
 
 Equal-weight baskets, daily log returns on DEV dates from the first date all members exist
-(`theory_letf_s3_dev_corr_groups.csv` and `..._pairs.csv`). "Drag" is the quadratic term L^2 sigma^2 / 2 at 2x:
-for the average member and for the basket.
+(`theory_letf_s3_dev_corr_groups.csv` and `..._pairs.csv`). "Drag" in this section is the full quadratic term
+L^2 sigma^2 / 2 of (2.1), shown at 2x for the average member and for the basket. It includes the L sigma^2 / 2 that
+L times the index's own log return also pays; the drag relative to L times the index (section 1) is
+(L^2 - L) sigma^2 / 2.
 
 | Group | Names | From | Mean vol | Mean pairwise corr | Basket vol | gamma* | Gain at 2x (4 gamma*) | Gain at 3x (9 gamma*) | Member drag 2x | Basket drag 2x |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -746,8 +764,15 @@ What this means for a spray of funds:
 
 - **Funds on the four broad indices are nearly one bet.** At 3x their basket's quadratic drag is 16.8% a year
   against 20.1% for the average member: a 3.4% gain.
+- **The gain is against the average member, not against the S&P 500 alone** (verification, same dates as each
+  basket, volatilities only). On 1992-2018 the S&P 500's volatility was 17.75% against the broad basket's 19.3%, so
+  the basket's quadratic term at 3x is 2.6 points a year larger than the S&P 500 fund's. On 1998-12-23..2018 the
+  S&P 500's was 19.1% against the nine-sector basket's 18.0%, so that basket's term is 1.8 points smaller at 3x and
+  0.8 at 2x, at an equal premium (an equal-weight sector basket is a different portfolio from the index, with its
+  own premium).
 - **Nasdaq-100, semiconductor and technology funds are one bet** (correlations 0.85-0.96). A spray of 3x funds
-  on the three still pays a quadratic drag of 38.9% a year (basket volatility 29.4%).
+  on the three still pays a quadratic drag of 38.9% a year (basket volatility 29.4%); relative to three times the
+  basket's log return it is 25.9%.
 - **Sector and single-name baskets diversify much more,** but the single-stock 2x funds carried a median 12.8% a
   year [LEARNED §1.9], about seven times the DEV index-fund carry and about twice what the cost model gives a 2x
   index fund at r = 4.5% (5.9%, section 2.6). The basket removes part of the variance drag; it does not remove the
@@ -803,10 +828,21 @@ years, seed SEED+32):
 | 2.5 | -6.94% | 100% | 96.0% | 100% | 98.1% | 96% / 99.8% | 100% / 100% |
 
 (The 50-year columns are below the "ever" formula because 50 years is a finite horizon; the BGK-shifted finite-
-horizon formula matches them, check 15.) Applied to the funds at the S&P 500's DEV volatility and an assumed 5%
-premium: a 2x fund held alone is 1.45 x Kelly, so P(ever halving from a peak) = 0.5^(2/1.45 - 1) = 0.77; a 3x fund
-is 2.18 x Kelly and halves with certainty. On the Nasdaq-100 a 2x fund is 2.76 x Kelly. Fat tails and volatility
-clustering make these numbers worse, not better.
+horizon formula matches them, check 15.) (3.5) measures wealth relative to cash (log wealth minus r t), for an
+exposure that is a fraction c of the cost-free Kelly exposure p/sigma^2, with no fund costs. For a fund, use the
+drift and volatility of (2.1) directly: P(ever halving from a peak) = 0.5^(2 nu / (L sigma)^2) for a log drift
+nu > 0, and 1 for nu <= 0. At the S&P 500's DEV volatility and an assumed 5% premium (corrected in the
+verification):
+
+| Fund | No costs, relative to cash | Spread, relative to cash | Spread and 0.9% ER, relative to cash | Nominal dollars at r = 3%, all costs |
+|---|---|---|---|---|
+| 2x | 0.69 | 0.73 | 0.80 | 0.58 |
+| 3x | 0.99 | 1 (negative drift) | 1 (negative drift) | 0.94 |
+
+The first version gave 0.77 for the 2x fund by putting c = 2/1.38 = 1.45 (a fraction of the spread-adjusted Kelly)
+into the cost-free formula 0.5^(2/c - 1); that mixes the two conventions (it implies a cost of 1.0% a year). A 2x
+fund is 1.45 x the spread-adjusted Kelly exposure and a 3x fund 2.18 x. On the Nasdaq-100 a 2x fund is 2.76 x
+Kelly. Fat tails and volatility clustering make these numbers worse, not better.
 
 ### 3.6 Why more than 2 x Kelly loses
 
@@ -917,8 +953,9 @@ leverages; max |z| 1.46). Selected rows:
 | 3 | +10% or -10% | 7.5 | 0.0030 | 0.0030 |
 | 3 | trailing stop 10% | 11.3 | 0.0004 | 0.0008 |
 
-At 25% volatility the 3x fund loses 0.05% a session (-12.6% a year), so every exit "helps" by exactly the time it
-removes. A take-profit and a stop with the same E[tau] (27.8 and 27.7 sessions) give the same growth.
+At 25% volatility the 3x fund loses about 0.048% a session (-12.1% a year at the exact daily growth; -12.0% by
+(2.1)), so every exit "helps" by exactly the time it removes. A take-profit and a stop with the same E[tau] (27.8
+and 27.7 sessions) give the same growth.
 
 ### 4.2 The time-matched control
 
@@ -996,7 +1033,9 @@ Reading the tables:
 - **(a) Mean reversion (ar_neg, ou_level): take-profits add, stops lose.** After a rise the expected next move is
   negative, so selling after the rise avoids the give-back; a stop sells after a fall, just before the expected
   rebound. The effect grows with L (take-profit +10% in ou_level: +0.81% at 1x, +2.83% at 2x, +4.24% at 3x).
-  Combining a target and a stop cancels it (+10% or -10%: -0.01% at 3x).
+  Combining a target and a stop roughly cancels at 3x (+10% or -10%: -0.01% in ou_level, +0.18% in ar_neg) but not
+  at lower leverage, where the target's gain outweighs the stop's loss (ou_level: +0.35% at 1x, z 11.9; +0.21% at
+  2x, z 3.1).
 - **(b) Volatility clustering (garch): both kinds of exit add.** A barrier is reached sooner when volatility is high
   (first-passage time scales like 1/sigma^2), so a rule that exits at a barrier spends less time in the market
   exactly when the drag L^2 sigma_t^2 / 2 is high. In this model the premium does not rise with volatility, so
@@ -1019,7 +1058,7 @@ Summary of signs:
 | Model | Take-profit | Stop | Both |
 |---|---|---|---|
 | i.i.d. (gbm, merton) | 0 | 0 (but gaps) | 0 |
-| mean reversion | + | - | about 0 |
+| mean reversion | + | - | small: + at 1x and 2x, about 0 at 3x |
 | momentum | - | + | about 0 |
 | volatility clustering | + | + | + |
 | regimes | + | + | + |
@@ -1080,7 +1119,7 @@ With RV_tau = sigma^2 tau (`theory_letf_s4_tp_map.csv`, r 4%), the index move ne
 | 2 | 25% | +5.4% | +6.4% | +11.2% | |
 | 2 | 40% | +5.8% | +7.7% | +16.7% | |
 | 2 | 60% | +6.7% | +10.5% | +29.0% | |
-| -3 | 25% | -3.8% | -5.0% | -10.6% | -3.3% |
+| -3 | 25% | -3.8% | -5.0% | -10.5% | -3.3% |
 | -3 | 40% | -5.3% | -9.6% | -26.4% | |
 | -2 | 25% | -5.0% | -5.7% | -8.7% | -5.0% |
 
@@ -1122,9 +1161,12 @@ first and within the horizon):
 For a 3x fund the drift is negligible against its volatility over such bands, so the odds are close to the
 driftless log ratios d / (u + d): 0.525, 0.366 and 0.701. The hit rate of a take-profit is set by where the
 barriers are, not by skill; a high hit rate is bought with a wide stop. The continuous-monitoring formula overstates
-the odds within a horizon (0.345 against 0.311 for 1x over 63 sessions) and the BGK shift removes the bias. The
-largest disagreement is at 2x and 30% volatility (z 3.29 for +20% / -10% over 252 sessions), where a daily step is
-3.8% of the barrier distance.
+the odds within a horizon (0.345 against 0.311 for 1x over 63 sessions) and the BGK shift removes most of the bias.
+It does not remove all of it at 30% volatility: all 18 cells there have the daily MC above the BGK value (z +1.3 to
++3.3, largest difference 0.8 points, at 2x for +20% / -10% over 252 sessions). There a fund's daily log standard
+deviation is a large fraction of the barrier distance (3.8% for a 2x fund, about a third of the 10.5% log distance
+to a -10% stop), where the one-term shift is least accurate. An independent rerun with another seed gave z +0.5 in
+that cell and +1.8 in two others (verification section).
 
 ### 4.6 Checks for section 4
 
@@ -1236,9 +1278,9 @@ hygiene rule), switching L by state would gain, per year, over holding one L thr
 | SOX, trend | 5% | +2.45% | +20.55% | +52.36% |
 | Dow, trend | 5% | +1.32% | +1.99% | +4.77% |
 
-These gains are upper bounds of a kind: they ignore the lag (the state is known at the close; the
-volatility above is that of the next session, so the lag of one session is already in), the turnover (the S&P 500
-crossed its 200-day average 6.6 times a year on DEV, section 9) and, above all, the premium by state. If the
+These gains are upper bounds of a kind. They include the one-session lag (the state is read at the close and the
+volatility above is that of the next session), but they ignore the turnover (the S&P 500 crossed its 200-day
+average 6.6 times a year on DEV, section 9) and, above all, the premium by state. If the
 premium is higher below the average (rebounds after crashes, section 5.5), the switching gain shrinks or reverses;
 if it is lower, the gain grows. That premium is the one number a pre-registered test must measure.
 
@@ -1362,8 +1404,9 @@ problem: 93 years at 3x under GARCH, 20 years under the regime model.
   filter that is out after a decline misses the rebound, which in the regime model above is where the premium
   returns.
 - **Crashes faster than the filter.** A rule read at the close acts at the next close at best. On 1987-10-19 the
-  S&P 500 fell 20.5% in one session (section 1.5): a 3x fund would have lost 61% before any close-based rule could
-  act. The 200-day rule gives no protection against a crash that starts from above the average.
+  S&P 500 fell 20.5% in one session (section 1.5); by the identity (1.1) a 3x fund falls about 3 x 20.5% = 61.5% on
+  such a day, before any close-based rule can act (arithmetic on one descriptive daily move, not a backtest). The
+  200-day rule gives no protection against a crash that starts from above the average.
 - **Read the signal on the index, not on the fund.** A leveraged fund's own price drifts down relative to L times
   the index (the drag), so it sits below its own average more often than the index does; a filter on the fund's
   price confounds the drag with the trend. (Reasoning from (1.3), not tested.)
@@ -1480,8 +1523,9 @@ t = 2 (section 8). A take-profit after a dip is the OU case of section 4.3(a); a
   sizeable return reversals over the subsequent week".
 - **Contrarian profits come largely from cross-autocovariances** (Lo and MacKinlay): they reconcile "weak negative
   autocorrelation for returns on individual stocks with the strong positive autocorrelation of portfolio returns"
-  and find "important lead-lag relations across securities". In their sample an index (a portfolio) showed positive,
-  not negative, short-horizon autocorrelation.
+  and find "important lead-lag relations across securities". The "strong positive autocorrelation of portfolio
+  returns" they reconcile is an empirical finding for portfolios; the abstract read does not say which index,
+  horizon or sample, so it is cited only for the sign, not for any particular index.
 - **Reversal pays most when the VIX is high** (Nagel): reversal returns proxy for liquidity provision, whose
   expected return is "highly predictable with the VIX index", and "Expected returns and conditional Sharpe Ratios
   increase enormously along with the VIX during times of financial market turmoil". This is a cross-sectional
@@ -1812,10 +1856,15 @@ against zero [LEARNED §4 lesson 2].
   - White's abstract defines the target as "testing the null hypothesis that the best model encountered in a
     specification search has no predictive superiority over a given benchmark model".
   - Check **s8_spa_size**: under a null of 10 i.i.d. zero-mean rules (n 500, block 5, B 500), the plain SPA_c
-    rejected 12.8% of 400 samples at a nominal 10%, and White's RC also 12.8%. The calibrated SPA_c
-    (`spa_calibrated`, a double bootstrap, B = R = 99) rejected 0 of 100, which is conservative at that small B.
+    rejected 12.8% of 400 samples at a nominal 10%, and White's RC also 12.8%. That is 1.9 binomial standard errors
+    above 10% (SE 1.5%), not by itself evidence of over-rejection on Gaussian data. The calibrated SPA_c
+    (`spa_calibrated`, a double bootstrap, B = R = 99) rejected 0 of 100; if its true rate were 10% that would
+    happen with probability 0.9^100 = 3e-5, so at B = R = 99 it is clearly conservative.
   - On this project's fat-tailed data the plain SPA_c was 2-2.6 times oversized (the module's docstring), so the
-    pre-registration should use the calibrated version with B, R >= 999.
+    pre-registration should use the calibrated version with B, R >= 999 (the docstring's recommendation for
+    decisions; its size and power at 999 were not checked here). A conservative family-wise test has less power
+    than the single exact-size one-sided tests behind the power figures of sections 8.3-8.6, so those figures are
+    upper bounds for a rule tested inside a family.
 - **Stationary bootstrap** (Politis and Romano 1994): resample blocks of random geometric length so the resampled
   series stays stationary. The paper's page returned 404, so the method is used as implemented in `spa.py`
   (`sb_indices`) and is not cited as read.
@@ -1886,8 +1935,9 @@ DEV episode counts, with events within 20 sessions of the previous one joining i
 The section 6 dip trade at phi = -0.08 has SR_e of about 0.17, which needs about 140 episodes; DEV has 37. The
 detectable 0.33 is about twice that example. DEV cannot confirm a dip or fear-spike rule at index level unless its
 edge per episode is large. HOLDOUT episodes were not counted (that would touch HOLDOUT data); if they occur in
-proportion to length (7.9 / 33 years), HOLDOUT has about 9 "down 3%" and 6 "VIX above 30" episodes, enough to
-detect only SR_e of about 0.67 and 0.83.
+proportion to length (7.9 / 33 years for the S&P 500 count, 7.9 / 29 years for the VIX count, which starts in
+1990), HOLDOUT has about 9 "down 3%" and 6.5 "VIX above 30" episodes, enough to detect only SR_e of about 0.67 and
+0.78 (the first version scaled the VIX count by 33 years and gave 6 and 0.83; corrected in the verification).
 
 ### 8.5 Calendar and flow effects: the published sizes on our windows
 
@@ -1922,19 +1972,33 @@ How to read it:
   volatility, against three times a 0.6% window, before carry.
 - **Leverage cannot raise these t statistics.** Only more episodes can.
 
-**Net of drag, fund costs and trading** (`calendar_net_arithmetic`, `theory_letf_s8_registration.json`; formula
-values from the published sizes):
+**Net of financing, drag, fund costs and trading** (`calendar_net_arithmetic`, `theory_letf_s8_registration.json`;
+formula values from the published sizes; corrected in the verification). McConnell and Xu's 0.15% a day is a raw
+market return ("market return", T-bills included), and a fund's added exposure earns the index return minus the
+T-bill rate, so the turn-of-the-month rule must pay the T-bill rate on the added exposure: (e - 1) x 4 x r/252 per
+window, 0.048% for 1 -> 2 at r = 3% (0.57% a year). Harvey, Mazzoleni and Melone's 17 bp is a "decrease in equity
+returns ... over the next day", i.e. relative to the normal next-day return, so moving the 1x fund to T-bills also
+gives up the normal next-day premium (0.02% at the 5% prior). The first version of this table omitted both terms.
 
-| Rule | Size | Gain per episode | Extra drag | Extra fund cost | Switching (repo costs) | Net a year: repo costs / low-cost case |
-|---|---|---|---|---|---|---|
-| Turn of the month, exposure 1 -> 3 in the window | published | 1.20% | 0.21% | 0.03% | 0.30% | +7.97% / +10.85% |
-| Turn of the month, exposure 1 -> 3 in the window | 42% | 0.50% | 0.21% | 0.03% | 0.30% | -0.39% / +2.49% |
-| Turn of the month, exposure 1 -> 2 in the window | 42% | 0.25% | 0.08% | 0.01% | 0.15% | +0.12% / +1.56% |
-| Month-end rebalancing, 1x fund -> T-bills for the next session | published | 0.17% | 0 | 0 | 0.10% | +0.42% / +0.90% |
-| Month-end rebalancing, 1x fund -> T-bills for the next session | 42% | 0.07% | 0 | 0 | 0.10% | -0.17% / +0.31% |
+| Rule | Size | Gain per episode (raw, as published) | T-bill financing or forgone premium | Extra drag | Extra fund cost | Switching (repo costs) | Net a year: repo costs / low-cost case |
+|---|---|---|---|---|---|---|---|
+| Turn of the month, exposure 1 -> 3 in the window | published | 1.20% | 0.10% | 0.21% | 0.03% | 0.30% | +6.82% / +9.70% |
+| Turn of the month, exposure 1 -> 2 in the window | published | 0.60% | 0.05% | 0.08% | 0.01% | 0.15% | +3.72% / +5.16% |
+| Turn of the month, exposure 1 -> 3 in the window | 42% | 0.50% | 0.10% | 0.21% | 0.03% | 0.30% | -1.53% / +1.35% |
+| Turn of the month, exposure 1 -> 2 in the window | 42% | 0.25% | 0.05% | 0.08% | 0.01% | 0.15% | -0.45% / +0.99% |
+| Month-end rebalancing, 1x fund -> T-bills for the next session | published | 0.17% | 0.02% | 0 | 0 | 0.10% | +0.30% / +0.78% |
+| Month-end rebalancing, 1x fund -> T-bills for the next session | 42% | 0.07% | 0.02% | 0 | 0 | 0.10% | -0.29% / +0.19% |
 
 Both calendar rules live or die on the trading cost and on how much of the published effect is left. At 42% of its
-size and the repo's costs, the turn-of-the-month rule nets about zero.
+size and the repo's costs, the turn-of-the-month rule loses about 0.45% a year (1 -> 2) and 1.53% (1 -> 3).
+
+The per-episode Sharpe ratios of the power table earlier in this section (0.263 and 0.149) are those of the
+published effects: the window against the other days, and the next day against a normal day. The registered
+turn-of-the-month test compares the window with the days outside it at the same exposure, where the T-bill rate
+cancels, so its power is unchanged. The rules' own excess over the 1x fund before drag and costs is smaller: per
+window 0.552% (published) and 0.204% (42%),
+Sharpe ratios 0.243 and 0.090, t 3.84 and 1.42 on the 251 clean months; per qualifying month-end 0.150% and 0.052%,
+Sharpe ratios 0.132 and 0.045, t 1.86 and 0.64 on DEV's 198 (`calendar_rule_vs_1x_before_costs` in the same JSON).
 
 ### 8.6 State-dependent exposure: expected size and power
 
@@ -1965,7 +2029,8 @@ test would reach on each window if that excess were the truth (formula values; n
 | SOX | any of the four leveraged maps | -3.7 to -7.9 | +9.8 to +14.0 | | negative | never |
 | SOX | trend: 1 above, 0 below | +2.45 (29.6) | +20.14 (63.8) | -0.19 (20.3) at 0.61 | 0.41 / 0.23 | 581 |
 
-Kelly exposure (p - s)/sigma_s^2 by state at the same assumed premium, and the standard error with which DEV could
+Kelly exposure of (2.3) by state at the same assumed premium (p/sigma_s^2 when that is at most 1, (p - s)/sigma_s^2
+when that is at least 1, so the entries below 1 are p/sigma_s^2), and the standard error with which DEV could
 measure the premium inside each state (sigma_s / sqrt(years in the state)):
 
 | Index | VIX low / mid / high tercile: Kelly (half Kelly) | Above / below the 200-day average | Premium SE in VIX low / mid / high |
@@ -2227,7 +2292,8 @@ cited URLs number 51: four sources have two URLs each, and three URLs are biblio
 ### 10.2 Files, checks and tests
 
 - Code: `research/fy/code/theory_letf.py` (sections `s1`-`s9`, `all`, `download`, `fetch_flows`).
-- Tests: `research/fy/code/tests/test_theory_letf.py`, 49 tests, synthetic inputs only.
+- Tests: `research/fy/code/tests/test_theory_letf.py`, 52 tests (3 added in the verification), synthetic inputs
+  only.
 - Results: 53 files `research/fy/results/theory_letf_*`; the 36 checks are in `theory_letf_checks.json`. The numbers
   quoted in the implications below are in `theory_letf_s8_registration.json`, `theory_letf_s8_noninferiority.csv`,
   `theory_letf_s8_rule_power.csv`, `theory_letf_s8_literature_power.csv`, `theory_letf_s9_turnover_cost.csv` and
@@ -2268,20 +2334,24 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
   index, with c = 0.09% a year for 1x and 1.90% for 3x (s 0.5%, ER 0.9%).
 - *Mechanism.* Identity (2.5): fees are charged per dollar of fund, not per unit of exposure, so the 50/50 mix is the
   2x fund plus half the expense-ratio gap.
-- *Effect.* +0.405% a year ($40.50) against a 2x fund at e = 2 (simulated +0.404% with monthly resets, check 9). A
-  2x fund at weight 0.5 trails the 1x fund by 0.61% a year (section 2.7). A 2x single-stock fund out-grows its stock
-  only if the stock's arithmetic drift exceeds C + 1.5 sigma^2, with C the measured carry of 12.8% a year [LEARNED
-  §1.9]: 47.2% a year for the median AI stock (DEV volatility 47.9%) and 17.7% for a 39-name basket of such funds
-  (basket volatility 18.0%).
+- *Effect.* +0.405% a year ($40.50) against a 2x fund at e = 2 (simulated +0.404% with monthly resets, check 9).
+  This is the cost model's number (ER 0.9% for every leveraged fund, 0.09% for the 1x fund, one spread); the real
+  gap depends on each fund pair's expense ratios and swap financing and must be measured from their tracking
+  (section 2.8), not assumed. A 2x fund at weight 0.5 trails the 1x fund by 0.61% a year (section 2.7). A 2x
+  single-stock fund out-grows its stock only if the stock's arithmetic drift exceeds C + 1.5 sigma^2, with C the
+  measured carry of 12.8% a year [LEARNED §1.9]: 47.2% a year for the median AI stock (DEV volatility 47.9%) and
+  17.7% for a 39-name basket of such funds (basket volatility 18.0%).
 - *Power.* Nothing to detect.
 - *Registered check.* For each fund used, report slope/L, R^2, RMS daily error and implied carry on HOLDOUT as in
   section 2.8. Flag a fund whose slope/L leaves [0.9, 1.1] or whose R^2 falls below 0.95.
 
 **2. V2. Size: on the broad indices, about 1x unless the state says otherwise; never above 2 x Kelly in any state.**
 
-- *Rule.* For any registered rule, the exposure in each state is at most twice the state's Kelly exposure
-  (p - s)/sigma_s^2 at a premium prior of 5% a year. A constant exposure on an index is at most its shrunk Kelly
-  exposure c* L* of (3.4), using DEV-length data. At the 5% prior these are:
+- *Rule.* For any registered rule, the exposure in each state is at most twice the state's Kelly exposure of (2.3)
+  at a premium prior of 5% a year (p/sigma_s^2 when that is at most 1, (p - s)/sigma_s^2 when that is at least 1).
+  A constant exposure on an index is at most its shrunk Kelly exposure c* L*. This cap is a heuristic: (3.4) is the
+  optimal shrinkage of a premium estimated from n years of data, and here it is applied as if the 5% prior were
+  such an estimate from DEV-length data (t = p sqrt(n)/sigma). At the 5% prior these are:
 
   | Index | Constant exposure (shrunk Kelly) |
   |---|---|
@@ -2292,11 +2362,14 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
   | Semiconductors | 0.11 |
 - *Mechanism.* Growth over cash is c(2 - c) times the Kelly growth (2.3), so it is zero at twice Kelly and negative
   beyond. A premium estimated from 33 years has a standard error of about 3% a year, hence the shrinkage (3.4). At
-  a fixed fraction c of Kelly, the chance of ever falling to half of a peak is 0.5^(2/c - 1) (3.5).
+  a fixed fraction c of the cost-free Kelly exposure, the chance of ever falling to half of a peak, relative to
+  cash, is 0.5^(2/c - 1) (3.5).
 - *Effect.* At 2.5 x Kelly growth was -7.0% a year in the simulation (check 16). A 2x S&P 500 fund held alone is
-  1.45 x Kelly at the 5% prior, with a 0.77 chance of ever halving from a peak; a 3x fund is 2.18 x Kelly and halves
-  with certainty. In the top VIX tercile the Nasdaq-100's volatility was 38.7%, so even its 1x fund grows 2.6% a
-  year less than cash at the 5% prior.
+  1.45 x Kelly at the 5% prior. Its chance of ever halving from a peak is 0.80 relative to cash with the spread and
+  expense ratio (0.73 with the spread alone) and 0.58 in nominal dollars at r = 3%; the first version's 0.77 mixed
+  two Kelly conventions (section 3.5). A 3x fund is 2.18 x Kelly: relative to cash it halves with certainty, and in
+  nominal dollars at r = 3% the chance is 0.94. In the top VIX tercile the Nasdaq-100's volatility was 38.7%, so
+  even its 1x fund grows 2.6% a year less than cash at the 5% prior.
 - *Power.* A constraint, not a test.
 - *Registered reporting.* Maximum drawdown and the realized fraction of Kelly on DEV and HOLDOUT, beside every
   result.
@@ -2313,9 +2386,14 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
   - four broad indices: +1.5% a year at 2x and +3.4% at 3x;
   - nine sector funds: +3.9% and +8.8%.
 
-  Monthly resets keep the whole term (1.006 of it in the simulation). There is no gain over a fund on a broad index.
-  The nine-sector basket's volatility (18.0%) equals the S&P 500's (18.1%), and the broad-index basket's (19.3%) is
-  higher. The Nasdaq-100, semiconductor and technology funds correlate at 0.85-0.96.
+  Monthly resets keep the whole term (1.006 of it in the simulation). The gain is against the members' average, not
+  against the S&P 500 fund alone. On the same dates (section 3.3, corrected in the verification) the broad-index
+  basket was more volatile than the S&P 500 (19.3% against 17.75%, 1992-2018), so at 3x its quadratic term is 2.6
+  points a year larger than the S&P 500 fund's. The nine-sector basket was less volatile (18.0% against 19.1%,
+  1998-12 to 2018): 1.8 points smaller at 3x and 0.8 at 2x at an equal premium. (The first version compared the
+  sector basket with the S&P 500's 1986-2018 volatility of 18.1% and called the two equal.) Whether the sector basket
+  earns the index's premium is an assumption. The Nasdaq-100, semiconductor and technology funds correlate at
+  0.85-0.96.
 - *Power.* Nothing to detect.
 - *Registered check.* The basket identity's tracking, and gamma* by VIX state on HOLDOUT. Correlations that rise in
   sell-offs would shrink gamma* exactly when the drag is largest; that was not measured here.
@@ -2349,13 +2427,22 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
   0.77 if the net excess is true, 0.45 if it is zero, and 0.05 if the rule truly costs 2% a year.
 - *Registered test.* All of the following:
   - (i) primary: non-inferiority against the 1x fund on DEV and HOLDOUT pooled, margin 2% a year, one-sided 5%, on
-    the Newey-West standard error of the mean daily log difference;
+    the Newey-West standard error of the mean daily log difference. A pass shows that the rule costs less than the
+    margin, not that it gains: a rule with no gain passes with probability 0.45 (added in the verification);
   - (ii) the HOLDOUT estimate is not below the DEV estimate by more than 2 HOLDOUT standard errors;
   - (iii) mechanism: next-session realized volatility in the high state is at least 1.5 times that in the calm state
     on HOLDOUT (DEV: 2.2);
   - (iv) report the excess in each VIX tercile and trend state, the premium by state with its standard error, and
     the maximum drawdown;
-  - (v) report 2022-26 separately as semi-clean.
+  - (v) report 2022-26 separately as semi-clean;
+  - (vi) signal timing (added in the verification): SPX options, the VIX's inputs, trade until 4:15 p.m. ET (Cboe SPX
+    product specifications, "Regular Hours 9:30 a.m. to 4:15 p.m. (ET)", read 2026-12-18), so a daily VIX close can
+    reflect prices after the 4:00 p.m. equity close at which the funds trade. A rule that trades at the close of t on
+    the VIX close of t uses information the trade could not see. With daily data the implementable version is a
+    one-session delay (the VIX close of t - 1 sets the exposure traded at the close of t); register that as primary
+    and the same-close version as a sensitivity, or register a VIX read before 4:00 p.m. if intraday data are
+    obtained. With 2.9 state changes a year the delay touches few sessions, but its effect must be measured, not
+    assumed.
 
 **5. F-TOM. Turn of the month.**
 
@@ -2365,11 +2452,16 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
 - *Mechanism.* Unsettled. McConnell and Xu found no higher volume or fund flows at the turn. Etula et al. tie
   month-end price pressure to institutional cash needs, a forced flow (section 7.4).
 - *Effect.* Published at 0.15% a day in the window (1926-2005), which is 7.2% a year at 1x. Expect 42% of that
-  after publication (section 7.5). Net of the extra drag, fund cost and switching (section 8.5), the 1 -> 2 rule
-  makes +0.12% a year at 42% of the size and the repo's costs, +1.56% at the low-cost case, and +4.29% at the
-  published size.
+  after publication (section 7.5). The 0.15% is a raw market return, so the added exposure must first pay the
+  T-bill rate (0.57% a year for 1 -> 2 at r = 3%). Net of that financing, the extra drag, fund cost and switching
+  (section 8.5, corrected in the verification), the 1 -> 2 rule loses 0.45% a year at 42% of the size and the
+  repo's costs, makes +0.99% at the low-cost case, and +3.72% (repo costs) or +5.16% (low cost) at the published
+  size. (The first version omitted the financing and gave +0.12%, +1.56% and +4.29%.)
 - *Power.* The per-episode Sharpe ratio is 0.263 at the published size and 0.111 at 42%. On the clean months (DEV
   after the paper, 2006-2018, plus HOLDOUT: 251 months), t would be 4.17 at the published size and 1.75 at 42%.
+  These are for the registered comparison of the window with the days outside it at the same exposure, where the
+  T-bill rate cancels. The rule's own excess over the 1x fund before drag and costs has Sharpe ratios 0.243 and
+  0.090 (t 3.84 and 1.42 on the same months).
 - *Registered test.* Superiority of the window's excess, measured against the same exposure outside the window,
   with a t clustered by month of at least 2 after the selection correction, on the clean months only. Months before
   2006 are reported but lie inside the paper's sample. Estimate it jointly with F-REB, because the windows overlap.
@@ -2401,11 +2493,15 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
   read.
 - *Mechanism.* Calendar and threshold rebalancers sell equities after they outperform. Harvey, Mazzoleni and Melone
   report equity returns 17 bp lower over the next day, and front-running of these trades.
-- *Effect.* 0.17% per qualifying month-end; 1.0% a year if 6 month-ends a year qualify (an assumption). Net of a
-  round trip in the 1x fund: +0.42% a year at the published size and the repo's costs, -0.17% at 42% of the size.
+- *Effect.* 0.17% per qualifying month-end; 1.0% a year if 6 month-ends a year qualify (an assumption). The 17 bp
+  is a shortfall against the normal next-day return, so moving to T-bills also gives up the normal next-day premium
+  (0.02% at the 5% prior). Net of that and a round trip in the 1x fund: +0.30% a year at the published size and the
+  repo's costs (+0.78% at the low-cost case), -0.29% at 42% of the size (+0.19% at low cost). (The first version
+  omitted the premium and gave +0.42% and -0.17%.)
 - *Power.* Per-episode Sharpe ratio 0.149, so t = 2 needs 180 qualifying month-ends. t would be 2.10 on DEV at the
-  published size and 0.88 at 42%; on HOLDOUT, 1.03 and 0.43. The abstract does not give the paper's sample, so how
-  much of DEV lies outside it is unknown.
+  published size and 0.88 at 42%; on HOLDOUT, 1.03 and 0.43. That is the next day against a normal day; the rule's
+  own gain over the 1x fund (before costs) has Sharpe ratio 0.132 at the published size, t 1.86 on DEV. The
+  abstract does not give the paper's sample, so how much of DEV lies outside it is unknown.
 - *Status.* Low priority: it can be seen only at full size, only on DEV, and nets little after costs.
 
 **8. F-FEAR. Add exposure after index-level stress (episodic).**
@@ -2415,16 +2511,21 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
   at the close of the fifth: a time exit, with no target and no stop. Triggers more than 20 sessions apart are
   separate episodes.
 - *Mechanism.* Liquidity provision to forced sellers at the close (section 7). Leveraged funds sell
-  L(L - 1)|R|A, which across 19 large funds is 5.2% of their assets per 1% fall, (7.2); CTAs and volatility-control
-  funds also sell (BIS). By (7.1) and Nagel, the provider is paid more when the VIX is high.
+  L(L - 1)|R|A, which across 19 large funds is 5.2% of their assets per 1% fall, (7.2). In February 2018 CTAs and
+  other momentum traders, volatility ETPs and, "seemingly to a lesser extent", risk-parity strategies also sold
+  (BIS); volatility-control funds are expected to sell after volatility rises, but no source read here documents or
+  sizes their selling (corrected in the verification: the first version cited BIS for them). By (7.1) and Nagel,
+  the provider is paid more when the VIX is high.
 - *Effect.* Unknown at index level, since no index autocorrelation was computed here. The repo's priors are weak:
   market-wide dips were beta (QQQ-hedged t -0.11), and the Kelly-sized dip rule T10 lost on HOLDOUT [LEARNED §3.4,
   §4 lesson 8]. Hurdle per episode at the top-tercile volatility (25.8%):
   - 0.20% of extra drag, 0.02% of fund cost and 0.15% of switching: 0.37% in all at the repo's costs;
-  - that is 0.10 of the 5-session standard deviation (3.6%), and 0.07 at the low-cost case.
+  - that is 0.10 of the 5-session standard deviation (3.6%), and 0.07 at the low-cost case;
+  - the hurdle is on the index's 5-session return over T-bills (the added exposure earns R - rf). On the raw index
+    return it is 0.43% (0.12 SD) at the repo's costs and 0.31% (0.08 SD) at the low-cost case, at r = 3%.
 - *Power.* DEV has 37 independent "down 3%" episodes (it can detect a per-episode Sharpe ratio of 0.33 or more) and
-  24 "VIX above 30" episodes (0.41 or more). HOLDOUT has about 9 and 6 (0.67 and 0.83). An AR(1) reversal of -0.08
-  would give a per-episode Sharpe ratio of about 0.17, which needs about 140 episodes.
+  24 "VIX above 30" episodes (0.41 or more). HOLDOUT has about 9 and 6.5 (0.67 and 0.78; section 8.4). An AR(1)
+  reversal of -0.08 would give a per-episode Sharpe ratio of about 0.17, which needs about 140 episodes.
 - *Registered test.* An episode-clustered t of at least 2 on DEV with at least 12 episodes [LEARNED §4 lesson 12].
   Report the result without its most influential episode and its sign in each trend state. HOLDOUT is a sign check
   only.
@@ -2464,8 +2565,8 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
 - **Take-profits under momentum** (-1.04% a year at 3x) and **stops under mean reversion** (-4.21% at 3x in the
   OU-level model; on single names stops were hit 30.1% of the time against 49.7% under a martingale [LEARNED §1.9]).
 - **Stops as a floor.** A stop monitored at the close gaps. In the jump model the realized exit of a -10% stop on a
-  3x fund had a 5th percentile of -29.6%; on 1987-10-19 a 3x S&P 500 fund would have lost 61% in one session. On
-  single names, slippage through stops was 3.7-16.3% [LEARNED §1.9].
+  3x fund had a 5th percentile of -29.6%; by the identity a 3x S&P 500 fund falls about 61.5% on a 20.5% index fall
+  such as 1987-10-19's, in one session. On single names, slippage through stops was 3.7-16.3% [LEARNED §1.9].
 - **Leverage raising a t statistic.** It multiplies the effect and its noise alike, so the per-episode Sharpe ratio
   and the episodes needed are unchanged (section 8.4).
 - **Staging entries as a source of growth when returns are i.i.d.** A ramp beats an immediate entry only when the
@@ -2473,9 +2574,12 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
 - **A never-rebalanced basket as "diversification".** It drifts to its fastest-growing member and loses the
   L^2 gamma* term (section 3.2).
 - **Diversifying across the Nasdaq-100, semiconductor and technology funds.** Their correlations are 0.85-0.96, and
-  a 3x basket of the three still pays a 38.9% drag a year.
-- **Leveraged exposure on semiconductors in any state.** Kelly is below 1 in every state at the 5% prior (0.88 in
-  the calm tercile).
+  a 3x basket of the three still pays a quadratic term L^2 sigma_p^2/2 of 38.9% a year (25.9% relative to three
+  times the basket's log return).
+- **Leveraged exposure on semiconductors in any state, at the 5% premium prior.** Kelly is below 1 in every VIX
+  tercile (0.88 in the calm tercile). Unlike the rest of this list this rests on an assumption: a calm-tercile
+  premium above about 6.2% (sigma_s^2 + s at the calm tercile's volatility of about 23.8%) would put Kelly above 1
+  there.
 - **Detecting an always-on timing gain of 2-3% a year on HOLDOUT alone.** At TE 10% the smallest detectable excess
   is 7.1% a year (section 8.3).
 
@@ -2502,16 +2606,280 @@ All exposures below are on S&P 500 index funds unless stated. Money is per $10,0
     (1), F-REB (1), F-FEAR and its variant (2), and y (1).
   - The expected best null Sharpe ratio is about 0.27 a year on DEV at K = 10 (8.1).
   - Use the calibrated SPA_c (B, R >= 999) across each family against the 1x fund, and the DSR at the registered K.
+    At B = R = 99 the calibrated test rejected 0 of 100 null samples at a nominal 10% (conservative); its size and
+    power at 999 were not checked, so the single-test power figures above are upper bounds (section 8.2).
   - Use PBO by CSCV with S = 16 for any family with more than one variant.
 - **Costs.**
   - Register a cost per side for each fund, from measured quotes or a cited source.
   - The repo's 5 bp and 10 bp [LEARNED §3.6] were set for single-stock trading. At those costs the turnover of the
-    tercile maps and the decayed calendar rules consumes most of their assumed gains (sections 8.5-8.6).
+    tercile maps consumes most of their assumed gains, and the decayed calendar rules lose money once financing is
+    charged (sections 8.5-8.6).
 - **Data and states.**
   - Use synthetic funds on total-return indices before each fund's listing, under the cost model of the notation
     section. Report DEV tracking (section 2.8) beside every result.
-  - Use the DEV cut points of section 9, fixed. Read signals at the close of t for session t + 1.
+  - Use the DEV cut points of section 9, fixed. Read signals at the close of t for session t + 1. A VIX close is
+    set after the 4:00 p.m. equity close (SPX options trade to 4:15 p.m.), so VIX-based signals need a one-session
+    delay, or a pre-close read, to be tradeable at the close (item 4, (vi)).
   - Report every result by VIX tercile and trend state, with sessions and independent episodes per cell [LEARNED §4
     lesson 14].
 - **Windows.** HOLDOUT is read once, as a check of sign and size (section 8.7). Its 2022-26 part is reported
   separately as semi-clean. LIVE is forward only.
+
+## Verification (2026-12-18)
+
+An adversarial check of this brief by an agent that did not write it, run on 2026-12-18 between about 00:30 and
+03:30 New York time. It re-derived the formulas, re-ran the simulations with its own code and seeds, recomputed the
+DEV inputs, refetched every cited page and read the implications against the math. Errors were fixed in place in the
+text, the code and the tests, and each fix is marked "corrected in the verification" where it appears. Nothing in
+this section computes or reports the performance of a trading rule on real data.
+
+**Verdict.** The core math holds: every numbered formula that was checked holds symbolically, the simulations
+reproduce within their standard errors, the DEV cut points and episode counts reproduce, and each of the 51 cited
+URLs contains what the brief quotes from it. Four errors changed conclusions and were fixed:
+
+1. **Calendar arithmetic (section 8.5).** The turn-of-the-month rows did not charge the T-bill financing of the
+   added exposure (McConnell and Xu's 0.15% a day is a raw market return, not a return over T-bills), and the
+   month-end rows did not charge the normal next-day premium given up in T-bills (Harvey, Mazzoleni and Melone's
+   17 bp is a shortfall against the normal next-day return). At 42% of the published size and the repo's costs the
+   turn-of-the-month rule loses 0.45% a year (first version: +0.12%).
+2. **Halving probabilities (section 3.5, V2).** The 0.77 chance that a 2x S&P 500 fund ever halves from a peak put a
+   fraction of the spread-adjusted Kelly exposure into a law that holds for the cost-free one. Consistent values:
+   0.80 relative to cash with the spread and expense ratio, 0.73 with the spread alone, 0.58 in nominal dollars at
+   r = 3%.
+3. **Spray against a single index fund (section 3.3, V3).** "There is no gain over a fund on a broad index"
+   compared the sector basket's 1998-2018 volatility with the S&P 500's 1986-2018 volatility. On the same dates the
+   nine-sector basket was less volatile than the S&P 500 (18.0% against 19.1%) and the four-index basket more
+   volatile (19.3% against 17.75%).
+4. **VIX timing (F-VOL).** A daily VIX close is set after the 4:00 p.m. equity close (SPX options trade until
+   4:15 p.m.), so trading at the close of t on the VIX close of t uses information the trade could not see. A
+   one-session delay is now the registered primary version.
+
+Smaller corrections are listed in V.7. After the fixes all 36 module checks and all 206 tests pass (V.9).
+
+### V.1 Method
+
+- Symbolic algebra with sympy 1.14.0, installed in a separate environment made for this check
+  (`/home/user/.venv-fy`); the production environments were not changed.
+- Numerics in new code that does not import `theory_letf.py`, with seeds 424200+, 515100+ and 636300+ (the brief
+  used 20261218+). Where possible by a different method: a Crank-Nicolson solution of the two-barrier PDE instead of
+  the closed form, finite differences on the OU backward equations instead of the erfi formulas, and quadrature
+  instead of the approximation for E[max].
+- DEV inputs recomputed from the files on disk, on dates up to 2018-12-31 only, as descriptive statistics.
+- Each of the 51 cited URLs refetched on 2026-12-18 with the user agent "research-script/1.0", converted to text and
+  searched for every quoted phrase and number. One page (Kurov et al.) returned a 504 error and was read on a retry.
+- The scratch scripts stay outside the repository. The durable checks are the three tests added to
+  `test_theory_letf.py` (V.7).
+
+### V.2 Formulas
+
+| Formula | Check | Result |
+|---|---|---|
+| (1.1)-(1.2) identity and its expansion | sympy series; own MC | VERIFIED. Order-2 mean abs error 0.00220 at sigma <= 25% (brief 0.00190), order 4 2.2e-5, all cells 0.00294 |
+| (1.3)-(1.4) carry; beat region RV* | algebra by hand | VERIFIED (fund beats L x the index iff L log(1 + X) - (L^2 - L) RV/2 - K > log(1 + L X)) |
+| (2.1) growth g_L | sympy; exact daily lognormal growth | VERIFIED for L = 1, 2, 3, -1, -2 (continuous form within 0.00055 a year at sigma <= 25%). For -3x the gap is 0.0020 a year at sigma 25%; section 2.1 now says so |
+| (2.2) break-even premiums | sympy, five pairs | VERIFIED (3x against cash on the S&P 500: 5.54%) |
+| (2.3) Kelly; g(2L*) = r + s - ER; growth c(2 - c) | sympy | VERIFIED. L* = 1.3766 at the 5% prior; 2x and 3x are 1.453 and 2.179 x Kelly. The kink at L = 1 is now stated wherever L* is used |
+| (2.4)-(2.5) weights and the cheapest fund mix | sympy (c(2) minus the mix's cost = (ER_lev - ER_1x)/2); own MC | VERIFIED. Daily 1x + 3x mix minus the 2x fund 0.0040502 a year (SE 2e-8); monthly 0.004040 (SE 0.00002) |
+| (3.1)-(3.3) basket identity, gamma* | sympy; own MC | VERIFIED. Daily basket minus its weighted members 0.08083 (SE 0.00004) against L^2 gamma* 0.08044: the 0.5% higher-order gap that check 13 discloses |
+| (3.4) shrunk Kelly | sympy (E[g], c* = t^2/(1 + t^2)); own MC | VERIFIED (max abs z 1.93). Its use as an exposure cap is a heuristic, now labeled as one |
+| (3.5) drawdown law | sympy; own daily MC | VERIFIED for a fraction of the cost-free Kelly exposure, relative to cash. The first version's 0.77 applied it to a spread-adjusted fraction (Verdict item 2) |
+| (3.6) staging threshold | sympy: ramp and immediate entry are equal at e = 3p/(2 sigma^2) | VERIFIED (2.29 at the S&P 500 inputs) |
+| (4.1) Wald | own MC, 4 rule x L cells | VERIFIED (abs z <= 0.88). The 3x fund at sigma 25% loses 0.048% a session, -12.1% a year (first version -12.6%, from 0.05% x 252) |
+| (4.2) and the OU exit odds and Bertram optimum of 4.2 | finite differences on the backward ODEs | VERIFIED. Cycle 33.954 sessions (formula 33.954); exit odds 0.6019 and time 4.221 (brief 0.602, 4.22); 0.7711 and 13.372 (csv 0.7711, 13.37); two more cycles match to 3 decimals |
+| (4.3) take-profit map | sympy inversion; own function, 9 cells | VERIFIED; the -3x, sigma 25%, 252-session cell is -10.5% (first version -10.6%) |
+| (4.4) two-barrier odds, BGK shift of 4.5 | sympy (limit nu -> 0 is d/(d + u); scale-function form); beta = -zeta(1/2)/sqrt(2 pi) = 0.5825972; Crank-Nicolson PDE; own daily MC | VERIFIED. Daily MC against the shifted PDE: z -0.13, +0.51, +1.79, +1.79 in four cells, with a small upward residual at 30% volatility as in check 22 |
+| (5.1)-(5.2) no timing value under i.i.d. returns | own GBM, 3x, rule minus control | VERIFIED: volatility targeting -0.020% (z -0.74), 200-day rule -0.105% (z -0.49) |
+| (6.1) AR(1) conditional sum | sympy (k = 5); own MC | VERIFIED: slope -0.0727 against -0.0741 (z about +0.9) |
+| (7.1)-(7.2) provider's pay; closing flow | algebra (CARA holding q/N); sympy: L (L - 1) R A | VERIFIED |
+| (8.1) E[max of K Sharpe ratios] | quadrature; own sampling | VERIFIED within the check's 5%: the approximation is 2.3% high at K = 10 (1.5746 against 1.5388), 0.9% at 100, 0.4% at 1000. "About 0.27 a year on DEV at K = 10" is 0.268 exactly. Sampled K = 10 over 10 years: 0.482 (SE 0.004) against 0.487 exact |
+| (8.2) DSR | prose of the fetched paper | Inputs match (estimated SR, sample length, skewness, kurtosis, SR_0 from the trials); the PDF's formulas did not survive text extraction, so the formula itself was not compared |
+| (5.3), (8.3)-(8.4) power, years needed, non-inferiority | own formulas and MC | VERIFIED. Hysteresis map +1.34% (TE 8.0%), t 0.91 / 0.47 / 1.02, 142 years; MC +1.38% (SE 0.06%); pass threshold +0.16%, P(pass) 0.77 / 0.45 / 0.05 |
+| Calendar arithmetic of 8.5 | own arithmetic; a simulated fund (new test) | CORRECTED (Verdict item 1) |
+
+### V.3 Monte Carlo standard errors
+
+- All 36 module checks pass after the fixes (sections s8 and s9 rerun on 2026-12-18; the other sections' outputs are
+  unchanged). The headline signs rest on large z values (OU-level take-profit and stop at 3x: about +38 and -37;
+  take-profit under momentum at 3x: -7.6; the basket gain of check 13: 11). Some cells behind check 20's sign count
+  are weak (the weakest, a 1x cell, has z 1.3), so that count is a sign pattern, not a cell-by-cell result. The null
+  claims (Wald, Jensen) rest on abs z below 3.
+- Two checks pass by a secondary clause or with a visible bias, and the brief now says so. Check 13 has z 11.2
+  because the paired standard error is tiny (relative gap 0.5%). Check 22 passes on z but fails its own 0.006
+  difference clause (0.0080), and all 18 of its cells at 30% volatility have the MC above the shifted value
+  (z +1.3 to +3.3); the independent PDE gives smaller residuals (z up to +1.8).
+- Check 33 (SPA size): 12.8% at a nominal 10% over 400 replications is 1.9 binomial standard errors above 10%, so it
+  does not establish over-rejection. The calibrated version rejected 0 of 100 at B = R = 99 (conservative). Size
+  and power at B, R >= 999 were not checked, so the single-test power figures of section 8 are upper bounds; the
+  brief now says so.
+- Exit simulations (section 4.3), re-run with independent OU-level, momentum and GBM models at 3x: take-profit +4.40%
+  (z +23.5; brief +4.24%), stop -4.54% (brief -4.21%), take-profit under momentum -1.44% (z -6.6; brief -1.04%),
+  every GBM cell abs z <= 1.6. Signs and sizes agree within about 1.6 combined standard errors. Target and stop
+  together net about zero only at 3x (+0.05%, z 0.4); at 1x they add +0.43% (z 9.0) in the re-run and +0.35%
+  (z 11.9) in the brief's table, so section 4.3 now limits "they cancel" to 3x.
+- Rule power (check 35) and the independent MC agree with the formulas within 4 SE + 0.003.
+
+### V.4 Power table and regime cut points
+
+- DEV cut points recomputed from the on-disk VIX (FRED, 7,305 sessions, 1990-01-02..2018-12-31): terciles 14.79 and
+  20.74, median 17.4. The hysteresis state changes 2.86 times a year; next-session S&P 500 volatility is 10.66% in
+  the calm state and 23.67% in the high state (ratio 2.2). VXN terciles 17.37 and 24.94. The VIX/VIX3M,
+  realized-volatility and 200-day cuts (S&P 500 above its average 75.3% of DEV, 6.63 switches a year) and the T-bill
+  terciles reproduce `theory_letf_s9_regimes.json`. FRED VIXCLS and Yahoo ^VIX agree (median abs difference 3.4e-7).
+- Episode counts reproduce: 37 "down 3%" and 24 "VIX above 30" episodes on DEV.
+- One HOLDOUT projection was wrong. The expected "VIX above 30" count on HOLDOUT scaled DEV's 24 episodes by 7.9/33
+  years, but the VIX starts in 1990, so the scale is 7.9/29: about 6.5 episodes (smallest detectable per-episode
+  Sharpe ratio 0.78), not 6 (0.83). Fixed in section 8.4 and the implications. No count on HOLDOUT dates was made.
+- Recomputed and confirmed: t = SR sqrt(n); years for t = 2, (2 TE/excess)^2; the smallest detectable excess
+  2 TE/sqrt(Y), 7.1% at TE 10% over 7.9 years; F-TREND (+1.10%, TE 11.5%, t 0.55 / 0.27, 438 years,
+  P(pass) 0.42 / 0.30); F-TOM (per-window Sharpe ratio 0.263 and 0.111, t 4.17 and 1.75 on 251 clean months);
+  F-REB (0.149, 180 month-ends for t = 2, t 2.10 / 0.88 on DEV, 1.03 / 0.43 on HOLDOUT); F-FEAR (hurdle 0.37%,
+  0.10 of the 5-session SD); the 200-day cash rule's -0.24% a year (share below the average 0.247 x
+  (sigma_below^2/2 - p + ER_1x)).
+- Matched-date volatilities for V3 (descriptive, DEV): four broad indices, 1992-01-03..2018-12-31 (6,800 sessions):
+  basket 19.30%, S&P 500 17.75%. Nine sectors and the technology group, 1998-12-23..2018-12-31 (5,037 sessions):
+  S&P 500 19.11%, sector basket 18.01%, Nasdaq-100 / semiconductor / technology basket 29.41%.
+
+### V.5 Hygiene
+
+- The brief, its result files and the code were searched for any return, growth, Sharpe ratio, hit rate, drawdown
+  or terminal wealth of a rule, or of buy-and-hold, on real data. None was found. The growth numbers are formulas at
+  assumed premiums or synthetic simulations; the real-data numbers are tracking statistics, DEV descriptive inputs,
+  and current fund assets and dollar volume.
+- One sentence read like a backtest: "on 1987-10-19 a 3x S&P 500 fund would have lost 61% in one session". It is the
+  identity applied to one index return (3 x 20.5% = 61.5%), a large-move fact the hygiene rules allow, and it is now
+  phrased as arithmetic.
+- The tracking carry was described as implied "by the intercept"; the code holds the slope at L and annualizes the
+  mean daily deviation (-252 x mean(d)). Same hygiene status (tracking only), now described correctly.
+- This verification touched real data only for DEV volatilities, cut points, episode counts, correlations,
+  matched-date volatilities and the FRED-versus-Yahoo VIX check, all on or before 2018-12-31.
+
+### V.6 Citations
+
+All 51 cited URLs were refetched on 2026-12-18. VERIFIED means the page contains the quoted words and numbers and
+supports the claim as used; "as a record" means a bibliographic page with no abstract, from which only the title,
+authors, venue and year are used.
+
+| # | Source | Status |
+|---|---|---|
+| 1 | Leung and Li (2015), arXiv 1411.5062 | VERIFIED (abstract) |
+| 2 | Lipton and Lopez de Prado (2020), arXiv 2003.10502 | VERIFIED (abstract) |
+| 3 | StockCharts ChartSchool, RSI(2) (practitioner) | VERIFIED ("stops actually 'hurt' performance") |
+| 4, 15 | Jarrow (2010), Finance Research Letters 7(3), EconPapers and IDEAS | VERIFIED |
+| 5, 6 | Wikipedia, Nasdaq-100 and S&P 500 member lists | VERIFIED (member lists only) |
+| 7 | Wikipedia, Wald's equation | VERIFIED |
+| 8, 9, 23 | Grossman and Stiglitz (1980), Hansen (2005), MacLean, Thorp and Ziemba (2010) | VERIFIED as records |
+| 10 | Shleifer and Vishny (1997), Journal of Finance | VERIFIED |
+| 11, 48 | Moreira and Muir: JF record; NBER w22208 abstract | VERIFIED (the claims come from the NBER abstract) |
+| 12, 37 | Broadie, Glasserman and Kou (1997): record and PDF | VERIFIED (beta 0.5826, also recomputed) |
+| 13 | Newey and West (1987), Econometrica | VERIFIED |
+| 14 | Kurov, Wolfe and Gilbert (2021), Finance Research Letters 40 | VERIFIED ("essentially disappeared after 2015"; 504 on the first fetch, read on a retry) |
+| 16 | Kaminski and Lo (2014), Journal of Financial Markets 18 | VERIFIED |
+| 17 | Moskowitz, Ooi and Pedersen (2012), JFE | VERIFIED (58 instruments, "one to 12 months") |
+| 18, 47 | Daniel and Moskowitz (2016), JFE; NBER w20439 | VERIFIED ("panic" states) |
+| 19 | Cederburg, O'Doherty, Wang and Yan (2020), JFE | VERIFIED (103 strategies) |
+| 20 | Bertram (2010), Physica A | VERIFIED (abstract) |
+| 21 | Shum, Hejazi, Haryanto and Rodier (2016), Review of Finance | VERIFIED |
+| 22 | Etula, Rinne, Suominen and Vaittinen (2020), RFS | VERIFIED |
+| 24 | Lo (2002), "The Statistics of Sharpe Ratios", FAJ | VERIFIED ("as much as 65 percent") |
+| 25 | McConnell and Xu (2008), FAJ | Quotes VERIFIED; use MISQUOTED and fixed: the 0.15% a day is a raw market return, and section 8.5 treated it as a return over T-bills |
+| 26 | Bongaerts, Kang and van Dijk (2020), FAJ | VERIFIED |
+| 27 | Barbon et al. (2022), Swiss Finance Institute RP 22-40 | VERIFIED |
+| 28 | Greenwood and Sammon, NBER 30748 | VERIFIED |
+| 29 | Harvey, Mazzoleni and Melone (2025), NBER 33554 | Quotes VERIFIED; use MISQUOTED and fixed: the 17 bp is a fall against the normal next-day return, and section 8.5 counted it as a gain over T-bills |
+| 30 | Avellaneda and Zhang (2009), PDF | VERIFIED |
+| 31 | Harvey et al. (2018), "The Impact of Volatility Targeting", PDF | VERIFIED (Sharpe ratio 0.40 to 0.48-0.51; intercept 0.64 bp, t 3.05, R^2 0.73; found in the two-column text) |
+| 32 | CFA Institute digest of McLean and Pontiff (secondary) | VERIFIED |
+| 33 | Nair (2024), undergraduate thesis (labeled as such) | VERIFIED |
+| 34 | Hurst, Ooi and Pedersen, "A Century of Evidence on Trend-Following Investing", AQR | VERIFIED |
+| 35 | Borio, BIS remarks, 10 March 2018 | Quotes VERIFIED; F-FEAR cited BIS for volatility-control funds, which neither BIS page mentions: MISQUOTED, fixed |
+| 36 | BIS Quarterly Review, March 2018 | VERIFIED |
+| 38 | CXO Advisory on Gayed and Bilello (practitioner summary) | VERIFIED |
+| 39 | Bailey, Borwein, Lopez de Prado and Zhu, probability of backtest overfitting | VERIFIED |
+| 40 | Bailey and Lopez de Prado, deflated Sharpe ratio | VERIFIED (prose; formulas lost in text extraction) |
+| 41 | White (2000), Econometrica | VERIFIED |
+| 42 | Ivanov and Lenkey (2014), FEDS | VERIFIED |
+| 43 | Tuzun (2013), FEDS 2013-48 | VERIFIED |
+| 44 | Thorp (2006) | VERIFIED |
+| 45 | Fernholz and Karatzas (2008) | VERIFIED |
+| 46 | Nagel, NBER w17653 | VERIFIED |
+| 49 | Lehmann, NBER w2533 | VERIFIED |
+| 50 | Lo and MacKinlay, NBER w2977 | Quote VERIFIED; section 6.2 said that in their sample "an index" showed positive autocorrelation, but the abstract speaks of "portfolio returns" and names no index: MISQUOTED, reworded |
+| 51 | Lucca and Moench, New York Fed Staff Report 512 | VERIFIED |
+
+One source was added: Cboe, SPX options product specifications,
+https://www.cboe.com/tradable_products/sp_500/spx_options/specifications/ (read 2026-12-18): "Regular Hours 9:30 a.m.
+to 4:15 p.m. (ET)". The sources of section 10.1 remain UNREACHABLE or unread; none of them is used as a fact.
+
+### V.7 Corrections made
+
+Code, `theory_letf.py`:
+
+- `calendar_net_arithmetic` charges the T-bill financing (e - 1) x 4 x r/252 per turn-of-the-month window and the
+  forgone premium p/252 per qualifying month-end, with new fields gain_raw, financing and premium_forgone. Net a year
+  (repo costs / low cost), first version -> corrected:
+
+  | Rule | Size | First version | Corrected |
+  |---|---|---|---|
+  | Turn of the month, 1 -> 2 | published | +4.29% / +5.73% | +3.72% / +5.16% |
+  | Turn of the month, 1 -> 3 | published | +7.96% / +10.84% | +6.82% / +9.70% |
+  | Turn of the month, 1 -> 2 | 42% | +0.12% / +1.56% | -0.45% / +0.99% |
+  | Turn of the month, 1 -> 3 | 42% | -0.39% / +2.49% | -1.53% / +1.35% |
+  | Month-end, 1x -> T-bills | published | +0.42% / +0.90% | +0.30% / +0.78% |
+  | Month-end, 1x -> T-bills | 42% | -0.17% / +0.31% | -0.29% / +0.19% |
+
+- `registration_numbers` adds `calendar_rule_vs_1x_before_costs`: the rule's own excess over the 1x fund has Sharpe
+  ratios 0.243 and 0.090 for the turn of the month (t 3.84 and 1.42 on the 251 clean months) and 0.132 and 0.045
+  for the month-end rule (t 1.86 and 0.64 on DEV). The F-FEAR hurdle is also stated on the raw index return (0.43%
+  at the repo's costs, 0.31% at low cost; over T-bills it stays 0.37% and 0.25%). The shrunk-Kelly cap is labeled a
+  heuristic. Only `theory_letf_s8_registration.json` changed among the outputs.
+
+Tests, `test_theory_letf.py` (49 -> 52): `test_calendar_gain_against_fund_simulation` (a simulated fund with a raw
+0.15% daily drift in a 4-session window matches the corrected arithmetic and rejects the uncorrected one by more
+than 8 SE), `test_halving_probability_conventions` and `test_wald_session_loss_3x_at_25pct`; two tests extended
+(`test_calendar_net_arithmetic_by_hand`, `test_registration_numbers_formulas`).
+
+Text, besides Verdict items 1-4:
+
+- Summary 1, 3, 11: the DEV volatility stated, the Kelly kink, the turn-of-the-month loss at 42%.
+- Hygiene note and section 2.8: the carry is the annualized mean deviation from the identity, not an intercept.
+- Checks at a glance: what checks 13, 22 and 33 show (V.3).
+- 2.1: the discrete-continuous agreement holds for -3x only to 0.0020 a year at 25% volatility.
+- 3.3 and the B list: "drag" defined as the whole quadratic term; 38.9% for the 3x tech basket is that term (25.9%
+  relative to three times the basket's log return).
+- 3.5: table of halving probabilities by convention. 4.1: -12.6% -> -12.1%. 4.3: target and stop cancel only at
+  3x. 4.4: -10.6% -> -10.5%. 4.5: the shift removes most, not all, of the bias.
+- 5.2: the lag sentence. 5.5 and the B list: 1987-10-19 as identity arithmetic. 6.2 and Summary 8: Lo and MacKinlay
+  as "portfolio returns".
+- 8.2 and the D checklist: SPA size, the calibrated test conservative at B = R = 99, power figures upper bounds.
+  8.4 and F-FEAR: HOLDOUT "VIX above 30" episodes 6 -> 6.5, detectable Sharpe ratio 0.83 -> 0.78. 8.5: financing
+  column and the rule-versus-1x Sharpe ratios. 8.6: the Kelly kink in the table label.
+- V1: +0.405% is the cost model's number; the real gap must be measured from each fund pair's tracking.
+- V2: the kink, the heuristic cap and the halving probabilities.
+- F-VOL (i): a non-inferiority pass shows no harm, not a gain. F-VOL (vi): the VIX timing item (Verdict item 4).
+- F-FEAR: BIS documents CTAs, volatility ETPs and risk parity in February 2018, not volatility-control funds.
+- B list: the semiconductor exclusion rests on the 5% prior (a calm-tercile premium above about 6.2% would put
+  Kelly above 1 there).
+
+### V.8 Do the implications follow from the math?
+
+- **V1-V3 (structural).** They follow from identities (2.5), (2.3) with (3.4)-(3.5), and (3.1)-(3.2), as corrected.
+  They remain model numbers: the +0.405% rests on assumed expense ratios and one spread, and V3's gain is against
+  the members held alone and assumes the basket earns the members' premium.
+- **F-VOL.** Ranking it first among timing rules rests on a measured mechanism (high-state volatility 2.2 times the
+  calm state's on DEV) and on an assumption the brief states, with the evidence against it (Cederburg et al.,
+  Bongaerts et al.). Its primary test is non-inferiority, which a rule with no benefit passes with probability 0.45.
+  Section 8 frames it as a test of no harm, and item 4 (i) now says that a pass is not evidence of a gain.
+- **F-TOM and F-REB.** After the corrections the decayed turn-of-the-month rule loses money at the repo's costs and
+  makes +0.99% a year only at the low-cost case, so "worth trading only if measured costs are near the low-cost
+  case" still holds, more strongly. F-REB stays low priority.
+- **F-FEAR and y.** Synthetic mechanisms only, stated as such, with an honest episode count; no overclaim found.
+- **B and C lists.** Each item follows from a stated identity, a check or a cited source, after the qualifiers
+  added in V.7. K of about 10 counts the registered variants; it does not count choices already fixed by convention
+  (the 3% drop, VIX 30, 5 sessions, the 2.5% target), which were not tuned on returns here.
+
+### V.9 Tests
+
+`cd /home/user/fear-signal && .venv/bin/python -m pytest -q research/fy/code/tests` on 2026-12-18 at about 03:30 New
+York time: 206 collected, 206 passed, 0 failed, 0 skipped. Of these, 52 are in `test_theory_letf.py` and 154 in other
+agents' files (test_fy_growth 11, test_fy_guard 11, test_fy_theory 8, test_letf_data 58, test_letf_engine 46,
+test_letf_engine_review 20). No git commit or push was made.

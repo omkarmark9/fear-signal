@@ -2409,33 +2409,47 @@ def noninferiority_power(excess: float, te: float, years: float, margin: float, 
             "p_pass_if_true_zero": p_pass(0.0), "p_pass_if_true_minus_margin": p_pass(-margin)}
 
 
-def calendar_net_arithmetic(sigma: float = 0.1808, decay_keep: float = 0.42, costs=None) -> list:
+def calendar_net_arithmetic(sigma: float = 0.1808, decay_keep: float = 0.42, costs=None, r: float = MKT["r"],
+                            prem: float = 0.05) -> list:
     """Expected net gain of the two calendar rules per episode and per year, from their PUBLISHED sizes (formula only):
-    - turn of the month (McConnell-Xu: 0.15% a day over 4 sessions): raise exposure from 1 to e in the window, held as
-      the cheapest mix. Gain (e - 1) x 0.6% x keep; minus the extra variance drag (e^2 - 1) sigma^2 / 2 x 4/252, the
-      extra fund cost (cost(e) - cost(1)) x 4/252, and two switches that each move (e - 1)/2 of capital between the 1x
-      and the 3x fund. 12 windows a year.
-    - month-end rebalancing pressure (Harvey-Mazzoleni-Melone: equity returns 17 bp lower the next day when stocks are
-      overweight): drop exposure from 1 to 0 (1x fund to T-bills) for that session. Gain 0.17% x keep; minus a round
-      trip in the 1x fund (no drag or fund-cost term: exposure falls). 6 qualifying month-ends a year (an assumption)."""
+    - turn of the month (McConnell-Xu: an average daily market return of 0.15% over the 4-session window; a RAW
+      return, T-bills included): raise exposure from 1 to e in the window, held as the cheapest mix. A fund's added
+      exposure earns R - rf, so the gain is (e - 1) x 4 x (0.15% x keep - r/252): the published raw gain
+      (e - 1) x 0.6% x keep minus the T-bill financing (e - 1) x 4 r/252 of the added exposure. Minus the extra
+      variance drag (e^2 - 1) sigma^2 / 2 x 4/252, the extra fund cost (cost(e) - cost(1)) x 4/252, and two switches
+      that each move (e - 1)/2 of capital between the 1x and the 3x fund. 12 windows a year.
+    - month-end rebalancing pressure (Harvey-Mazzoleni-Melone: equity returns 17 bp LOWER the next day when stocks are
+      overweight, i.e. 17 bp below the normal next-day return): drop exposure from 1 to 0 (1x fund to T-bills) for that
+      session. The switch gives up the normal next-day premium prem/252, so the gain is 0.17% x keep - prem/252;
+      minus a round trip in the 1x fund (no drag or fund-cost term: exposure falls). 6 qualifying month-ends a year (an
+      assumption).
+    `gain_raw` is the published size times keep; `financing` and `premium_forgone` are the terms above; `gain` is
+    what the rule earns over the 1x fund before drag, fund cost and switching. (Verification of 2026-12-18: the first
+    version used gain_raw as the gain, which omitted both terms.)"""
     costs = TURNOVER_COSTS if costs is None else costs
     dt4 = 4 / TD
     rows = []
     for keep, lab in ((1.0, "published size"), (decay_keep, f"{decay_keep:.0%} of size")):
         for cname, c1, cl in costs:
             for e in (2.0, 3.0):
-                gain = (e - 1) * 4 * 0.0015 * keep
+                gain_raw = (e - 1) * 4 * 0.0015 * keep
+                financing = (e - 1) * 4 * r / TD
+                gain = gain_raw - financing
                 drag = (e * e - 1) * sigma ** 2 / 2 * dt4
                 fcost = (cheapest_mix(e)["cost"] - cheapest_mix(1.0)["cost"]) * dt4
                 switch = 2 * (e - 1) / 2 * (c1 + cl)
                 net = gain - drag - fcost - switch
                 rows.append({"rule": f"turn of the month, exposure 1 -> {e:g} in the window", "size": lab,
-                             "cost_case": cname, "gain": gain, "drag": drag, "fund_cost": fcost, "switching": switch,
+                             "cost_case": cname, "gain_raw": gain_raw, "financing": financing, "premium_forgone": 0.0,
+                             "gain": gain, "drag": drag, "fund_cost": fcost, "switching": switch,
                              "net_per_episode": net, "episodes_per_year": 12, "net_per_year": 12 * net})
-            gain = 0.0017 * keep
+            gain_raw = 0.0017 * keep
+            forgone = prem / TD
+            gain = gain_raw - forgone
             switch = 2 * c1
             rows.append({"rule": "month-end rebalancing, exposure 1 -> 0 for the next session", "size": lab,
-                         "cost_case": cname, "gain": gain, "drag": 0.0, "fund_cost": 0.0, "switching": switch,
+                         "cost_case": cname, "gain_raw": gain_raw, "financing": 0.0, "premium_forgone": forgone,
+                         "gain": gain, "drag": 0.0, "fund_cost": 0.0, "switching": switch,
                          "net_per_episode": gain - switch, "episodes_per_year": 6, "net_per_year": 6 * (gain - switch)})
     return rows
 
@@ -2446,8 +2460,9 @@ def registration_numbers(rp: pd.DataFrame, out: str = RESULTS, prem: float = 0.0
     ASSUMED premium with DEV descriptive inputs only; no returns of any rule are computed.
     (1) Non-inferiority power of each exposure map against fixed exposure 1 (rows of registered_rule_power).
     (2) Shrunk Kelly exposure per index: L* = kelly_leverage at premium p and the index's DEV volatility, the
-        shrinkage c* = t^2 / (1 + t^2) of (3.4) with t = p sqrt(years) / sigma, and c* L* (an approximation: (3.4)
-        ignores the spread).
+        shrinkage c* = t^2 / (1 + t^2) of (3.4) with t = p sqrt(years) / sigma, and c* L* (a heuristic cap: (3.4) is
+        the optimal shrinkage of a premium ESTIMATED from `years` of data, applied here as if the 5% prior were such
+        an estimate; it also ignores the spread).
     (3) The arithmetic drift a stock (or a basket) needs for a 2x fund on it to out-grow holding it, with the 2x
         single-stock funds' measured carry C [LEARNED 1.9]: g_2 - g_1 = mu - C - 1.5 sigma^2 >= 0, so mu >= C + 1.5 sigma^2.
     (4) The turn-of-the-month t on the clean months (DEV after the paper's sample plus HOLDOUT, 156 + 95 months)."""
@@ -2485,9 +2500,25 @@ def registration_numbers(rp: pd.DataFrame, out: str = RESULTS, prem: float = 0.0
                                                 "months": 156 + 95,
                                                 "t": float(r_.per_episode_sharpe) * math.sqrt(156 + 95)}
                                     for _, r_ in tom.iterrows()}
-    reg["calendar_net"] = calendar_net_arithmetic(sigma=float(dev.loc["^GSPC", "realized_vol"]))
+    sig_spx = float(dev.loc["^GSPC", "realized_vol"])
+    reg["calendar_net"] = calendar_net_arithmetic(sigma=sig_spx, prem=prem)
+    # what the calendar rules earn over the 1x fund per episode (before drag, fund cost and switching), and its
+    # per-episode Sharpe ratio: the registered turn-of-month test compares the window with the days outside it at
+    # the same exposure, where the T-bill rate cancels; the rule's excess over the 1x fund does not cancel it.
+    sd_d = sig_spx / math.sqrt(TD)
+    rv1 = {}
+    for keep, lab in ((1.0, "published size"), (0.42, "42% of size")):
+        m_tom = 4 * (0.0015 * keep - MKT["r"] / TD)
+        m_reb = 0.0017 * keep - prem / TD
+        rv1[lab] = {"turn_of_month_excess_over_tbills_per_window": m_tom,
+                    "turn_of_month_sharpe_per_window": m_tom / (2 * sd_d),
+                    "turn_of_month_t_clean_months": m_tom / (2 * sd_d) * math.sqrt(156 + 95),
+                    "month_end_gain_net_of_premium": m_reb, "month_end_sharpe": m_reb / sd_d,
+                    "month_end_t_dev_198": m_reb / sd_d * math.sqrt(198)}
+    reg["calendar_rule_vs_1x_before_costs"] = rv1
     # the hurdle of the episodic dip rule (exposure 1 -> 2 for 5 sessions entered in the top VIX tercile): extra
-    # variance drag, extra fund cost and two switches, against the 5-session SD of the index in that state
+    # variance drag, extra fund cost and two switches, against the 5-session SD of the index in that state. The hurdle
+    # is on the index's return OVER T-BILLS (the added exposure earns R - rf); on the raw index return add 5 r/252.
     kh = rp[(rp.rule == "kelly") & (rp.series == "^GSPC") & (rp.benchmark == "vix_high")]
     if len(kh):
         sh = float(kh.state_sigma.iloc[0])
@@ -2497,8 +2528,11 @@ def registration_numbers(rp: pd.DataFrame, out: str = RESULTS, prem: float = 0.0
             drag = (4 - 1) * sh ** 2 / 2 * d5
             fc = (cheapest_mix(2.0)["cost"] - cheapest_mix(1.0)["cost"]) * d5
             sw = 2 * 0.5 * (c1 + cl)
+            fin = 5 * MKT["r"] / TD
             hur[cname] = {"sigma_state": sh, "drag": drag, "fund_cost": fc, "switching": sw, "hurdle": drag + fc + sw,
-                          "sd_5_sessions": sh * math.sqrt(d5), "hurdle_over_sd": (drag + fc + sw) / (sh * math.sqrt(d5))}
+                          "sd_5_sessions": sh * math.sqrt(d5), "hurdle_over_sd": (drag + fc + sw) / (sh * math.sqrt(d5)),
+                          "financing_5_sessions": fin, "hurdle_raw_index_return": drag + fc + sw + fin,
+                          "hurdle_raw_over_sd": (drag + fc + sw + fin) / (sh * math.sqrt(d5))}
         reg["dip_rule_hurdle"] = hur
     return pd.DataFrame(ni), reg
 
