@@ -1,0 +1,76 @@
+{
+ "what": "split and adjustment QA of the fund bars (data quality only)",
+ "n_funds_checked": 280,
+ "n_funds_with_splits": 160,
+ "n_split_events": 464,
+ "n_reverse_splits": 315,
+ "n_split_days_with_close_jump_ge_50pct": 1,
+ "n_spurious_jumps": 1,
+ "spurious": [
+  {
+   "ticker": "SMUP",
+   "date": "2026-01-26",
+   "split": 0.1,
+   "ret_close": -0.913946587537092,
+   "ret_adj": -0.913946587537092,
+   "L_r_u": -0.13859391072450888,
+   "max_abs_ret_close_pm2": 0.913946587537092,
+   "jump_ge_50pct": true,
+   "spurious_jump": true,
+   "proshares_notice": "",
+   "notice_ratio_matches": null
+  }
+ ],
+ "max_abs_ret_close_on_split_days": 0.913946587537092,
+ "n_proshares_notices": 145,
+ "n_notices_matched": 86,
+ "n_notices_ratio_mismatch": 0,
+ "funds_with_notices_without_yahoo_split": [],
+ "n_funds_with_adj_inconsistency": 0,
+ "adj_inconsistency": [],
+ "jumps_ge_50pct_off_split_unexplained": [
+  {
+   "ticker": "DFEN",
+   "unexplained_jumps": "2024-06-03;2024-06-04"
+  },
+  {
+   "ticker": "JNUG",
+   "unexplained_jumps": "2020-03-13"
+  },
+  {
+   "ticker": "LITZ",
+   "unexplained_jumps": "2026-12-11"
+  },
+  {
+   "ticker": "LRCU",
+   "unexplained_jumps": "2026-12-14"
+  },
+  {
+   "ticker": "NAIL",
+   "unexplained_jumps": "2020-03-17"
+  },
+  {
+   "ticker": "SMCX",
+   "unexplained_jumps": "2024-08-22"
+  },
+  {
+   "ticker": "SPCL",
+   "unexplained_jumps": "2026-06-12"
+  },
+  {
+   "ticker": "WEBS",
+   "unexplained_jumps": "2020-03-16"
+  }
+ ],
+ "bar_issues_file": "research/fy/results/letf_bar_issues.csv",
+ "n_bar_issues": 17,
+ "bar_issue_kinds": {
+  "unexplained_level_shift": 9,
+  "unverified_jump (no underlying)": 4,
+  "off_nav_close_reversed": 2,
+  "bad_print": 1,
+  "split_mismatch": 1
+ },
+ "n_bar_issues_repaired_in_code": 7,
+ "per_fund_file": "research/fy/results/letf_splits_by_fund.csv"
+}

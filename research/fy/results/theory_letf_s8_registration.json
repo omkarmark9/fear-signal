@@ -1,0 +1,241 @@
+{
+ "assumed_premium": 0.05,
+ "noninferiority_rows": 150,
+ "shrunk_kelly": {
+  "^GSPC": {
+   "sigma": 0.1807820049,
+   "years": 33.007936507936506,
+   "kelly": 1.376899102420917,
+   "t_of_premium": 1.5890003522575722,
+   "c_star": 0.7163057888640593,
+   "shrunk_exposure": 0.9862807977458301
+  },
+  "^DJI": {
+   "sigma": 0.1690799009,
+   "years": 26.984126984126984,
+   "kelly": 1.574086319876122,
+   "t_of_premium": 1.536144979043218,
+   "c_star": 0.7023580442827625,
+   "shrunk_exposure": 1.105572189160444
+  },
+  "^RUT": {
+   "sigma": 0.2050507781,
+   "years": 31.30952380952381,
+   "kelly": 1.0702609269651098,
+   "t_of_premium": 1.364416032496791,
+   "c_star": 0.6505489486054494,
+   "shrunk_exposure": 0.6962571207706458
+  },
+  "^NDX": {
+   "sigma": 0.2627200973,
+   "years": 33.007936507936506,
+   "kelly": 0.7244082901843555,
+   "t_of_premium": 1.093417185895394,
+   "c_star": 0.5445355719396219,
+   "shrunk_exposure": 0.3944660826133416
+  },
+  "^SOX": {
+   "sigma": 0.3780385293,
+   "years": 24.63888888888889,
+   "kelly": 0.349862886129445,
+   "t_of_premium": 0.6565147666918613,
+   "c_star": 0.30119366409937787,
+   "shrunk_exposure": 0.10537648460571095
+  }
+ },
+ "two_x_single_stock_breakeven_mu": {
+  "median AI stock (DEV)": {
+   "sigma": 0.4792236074,
+   "carry": 0.128,
+   "mu_needed": 0.47248289883420397
+  },
+  "39-name AI basket (2013-2018)": {
+   "sigma": 0.180249378,
+   "carry": 0.128,
+   "mu_needed": 0.17673475740408032
+  },
+  "S&P 500 (DEV)": {
+   "sigma": 0.1807820049,
+   "carry": 0.128,
+   "mu_needed": 0.17702319994349544
+  }
+ },
+ "turn_of_month_clean_t": {
+  "turn of the month at 1x, full size": {
+   "per_episode_sharpe": 0.26340444468563406,
+   "months": 251,
+   "t": 4.173111222040093
+  },
+  "turn of the month at 1x, 42% of size": {
+   "per_episode_sharpe": 0.11062986676796631,
+   "months": 251,
+   "t": 1.7527067132568392
+  }
+ },
+ "calendar_net": [
+  {
+   "rule": "turn of the month, exposure 1 -> 2 in the window",
+   "size": "published size",
+   "cost_case": "repo assumption (5 bp / 10 bp a side)",
+   "gain": 0.006,
+   "drag": 0.0007781460308491338,
+   "fund_cost": 0.00014365079365079365,
+   "switching": 0.0015,
+   "net_per_episode": 0.0035782031755000727,
+   "episodes_per_year": 12,
+   "net_per_year": 0.04293843810600087
+  },
+  {
+   "rule": "turn of the month, exposure 1 -> 3 in the window",
+   "size": "published size",
+   "cost_case": "repo assumption (5 bp / 10 bp a side)",
+   "gain": 0.012,
+   "drag": 0.002075056082264357,
+   "fund_cost": 0.00028730158730158725,
+   "switching": 0.003,
+   "net_per_episode": 0.006637642330434055,
+   "episodes_per_year": 12,
+   "net_per_year": 0.07965170796520867
+  },
+  {
+   "rule": "month-end rebalancing, exposure 1 -> 0 for the next session",
+   "size": "published size",
+   "cost_case": "repo assumption (5 bp / 10 bp a side)",
+   "gain": 0.0017,
+   "drag": 0.0,
+   "fund_cost": 0.0,
+   "switching": 0.001,
+   "net_per_episode": 0.0006999999999999999,
+   "episodes_per_year": 6,
+   "net_per_year": 0.004199999999999999
+  },
+  {
+   "rule": "turn of the month, exposure 1 -> 2 in the window",
+   "size": "published size",
+   "cost_case": "assumed low cost (1 bp / 2 bp a side)",
+   "gain": 0.006,
+   "drag": 0.0007781460308491338,
+   "fund_cost": 0.00014365079365079365,
+   "switching": 0.00030000000000000003,
+   "net_per_episode": 0.004778203175500073,
+   "episodes_per_year": 12,
+   "net_per_year": 0.05733843810600087
+  },
+  {
+   "rule": "turn of the month, exposure 1 -> 3 in the window",
+   "size": "published size",
+   "cost_case": "assumed low cost (1 bp / 2 bp a side)",
+   "gain": 0.012,
+   "drag": 0.002075056082264357,
+   "fund_cost": 0.00028730158730158725,
+   "switching": 0.0006000000000000001,
+   "net_per_episode": 0.009037642330434055,
+   "episodes_per_year": 12,
+   "net_per_year": 0.10845170796520867
+  },
+  {
+   "rule": "month-end rebalancing, exposure 1 -> 0 for the next session",
+   "size": "published size",
+   "cost_case": "assumed low cost (1 bp / 2 bp a side)",
+   "gain": 0.0017,
+   "drag": 0.0,
+   "fund_cost": 0.0,
+   "switching": 0.0002,
+   "net_per_episode": 0.0014999999999999998,
+   "episodes_per_year": 6,
+   "net_per_year": 0.009
+  },
+  {
+   "rule": "turn of the month, exposure 1 -> 2 in the window",
+   "size": "42% of size",
+   "cost_case": "repo assumption (5 bp / 10 bp a side)",
+   "gain": 0.00252,
+   "drag": 0.0007781460308491338,
+   "fund_cost": 0.00014365079365079365,
+   "switching": 0.0015,
+   "net_per_episode": 9.820317550007264e-05,
+   "episodes_per_year": 12,
+   "net_per_year": 0.0011784381060008717
+  },
+  {
+   "rule": "turn of the month, exposure 1 -> 3 in the window",
+   "size": "42% of size",
+   "cost_case": "repo assumption (5 bp / 10 bp a side)",
+   "gain": 0.00504,
+   "drag": 0.002075056082264357,
+   "fund_cost": 0.00028730158730158725,
+   "switching": 0.003,
+   "net_per_episode": -0.00032235766956594403,
+   "episodes_per_year": 12,
+   "net_per_year": -0.0038682920347913284
+  },
+  {
+   "rule": "month-end rebalancing, exposure 1 -> 0 for the next session",
+   "size": "42% of size",
+   "cost_case": "repo assumption (5 bp / 10 bp a side)",
+   "gain": 0.0007139999999999999,
+   "drag": 0.0,
+   "fund_cost": 0.0,
+   "switching": 0.001,
+   "net_per_episode": -0.0002860000000000001,
+   "episodes_per_year": 6,
+   "net_per_year": -0.0017160000000000007
+  },
+  {
+   "rule": "turn of the month, exposure 1 -> 2 in the window",
+   "size": "42% of size",
+   "cost_case": "assumed low cost (1 bp / 2 bp a side)",
+   "gain": 0.00252,
+   "drag": 0.0007781460308491338,
+   "fund_cost": 0.00014365079365079365,
+   "switching": 0.00030000000000000003,
+   "net_per_episode": 0.0012982031755000728,
+   "episodes_per_year": 12,
+   "net_per_year": 0.015578438106000873
+  },
+  {
+   "rule": "turn of the month, exposure 1 -> 3 in the window",
+   "size": "42% of size",
+   "cost_case": "assumed low cost (1 bp / 2 bp a side)",
+   "gain": 0.00504,
+   "drag": 0.002075056082264357,
+   "fund_cost": 0.00028730158730158725,
+   "switching": 0.0006000000000000001,
+   "net_per_episode": 0.002077642330434056,
+   "episodes_per_year": 12,
+   "net_per_year": 0.024931707965208674
+  },
+  {
+   "rule": "month-end rebalancing, exposure 1 -> 0 for the next session",
+   "size": "42% of size",
+   "cost_case": "assumed low cost (1 bp / 2 bp a side)",
+   "gain": 0.0007139999999999999,
+   "drag": 0.0,
+   "fund_cost": 0.0,
+   "switching": 0.0002,
+   "net_per_episode": 0.0005139999999999999,
+   "episodes_per_year": 6,
+   "net_per_year": 0.0030839999999999995
+  }
+ ],
+ "dip_rule_hurdle": {
+  "repo assumption (5 bp / 10 bp a side)": {
+   "sigma_state": 0.25769035732346235,
+   "drag": 0.001976319055282551,
+   "fund_cost": 0.00017956349206349207,
+   "switching": 0.0015,
+   "hurdle": 0.003655882547346043,
+   "sd_5_sessions": 0.03629801698240599,
+   "hurdle_over_sd": 0.100718519943337
+  },
+  "assumed low cost (1 bp / 2 bp a side)": {
+   "sigma_state": 0.25769035732346235,
+   "drag": 0.001976319055282551,
+   "fund_cost": 0.00017956349206349207,
+   "switching": 0.00030000000000000003,
+   "hurdle": 0.002455882547346043,
+   "sd_5_sessions": 0.03629801698240599,
+   "hurdle_over_sd": 0.06765886270140965
+  }
+ }
+}

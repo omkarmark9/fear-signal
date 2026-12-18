@@ -1,0 +1,14 @@
+ticker,leg,held,increased,new,decreased,closed,total,buyers_over_sellers,share_adding,share_cutting,new_over_closed,source,holdout_informed
+LITE,optics,120,635,267,382,156,1560,1.67658,0.578205,0.344872,1.71154,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+MU,memory,315,2006,330,1322,200,4173,1.53482,0.559789,0.364726,1.65,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+MRVL,networking_silicon,208,1076,303,712,193,2492,1.52376,0.553371,0.363162,1.56995,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+CLS,networking_switch,99,366,172,298,100,1035,1.35176,0.519807,0.384541,1.72,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+AVGO,accelerators,364,2386,187,1805,187,4929,1.29167,0.522013,0.404139,1,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+ANET,networking_switch,220,1007,274,870,126,2497,1.28614,0.513016,0.398879,2.1746,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+NVDA,accelerators,421,2950,201,2357,130,6059,1.26699,0.520053,0.410464,1.54615,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+AAOI,optics,29,204,105,127,117,582,1.26639,0.530928,0.419244,0.897436,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+CRDO,networking_silicon,78,414,156,302,164,1114,1.22318,0.51167,0.418312,0.95122,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+COHR,optics,146,494,188,430,225,1483,1.04122,0.459879,0.441672,0.835556,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+CIEN,optics_coherent_dci,137,427,135,423,213,1335,0.883648,0.420974,0.476404,0.633803,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+GLW,fiber_connectivity,282,1012,155,912,448,2809,0.858088,0.41545,0.484158,0.345982,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False
+FN,optics,97,216,93,270,159,835,0.72028,0.37006,0.513772,0.584906,"Quiver get_ticker_ownership institutional_summary, retrieved 2026-12-18T04:48Z; period not stated (top holders dated 2026-09-30)",False

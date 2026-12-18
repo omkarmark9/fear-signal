@@ -1,0 +1,253 @@
+{
+ "checks": [
+  {
+   "name": "s5_gbm_no_timing_value",
+   "pass": true,
+   "detail": "GBM: max |z| of rule - time-matched control 2.78 (tol 4; any non-anticipating rule earns time-in-market x the fund's growth)"
+  },
+  {
+   "name": "s5_regime_oracle_positive",
+   "pass": true,
+   "detail": "regime model: knowing the state beats the time-matched control at every L"
+  },
+  {
+   "name": "s5_state_breakeven_identity",
+   "pass": true,
+   "detail": "g_L at the state break-even premium equals cash to 2.9e-16 (tol 1e-12); switching gains >= 0 in every partition (state-wise optimum dominates any fixed L)"
+  }
+ ],
+ "dev_vol_by_state": [
+  {
+   "series": "^GSPC",
+   "state": "above_200d",
+   "share_of_days": 0.7529,
+   "realized_vol": 0.1326
+  },
+  {
+   "series": "^GSPC",
+   "state": "below_200d",
+   "share_of_days": 0.2471,
+   "realized_vol": 0.2806
+  },
+  {
+   "series": "^GSPC",
+   "state": "vix_low",
+   "share_of_days": 0.3334,
+   "realized_vol": 0.0893
+  },
+  {
+   "series": "^GSPC",
+   "state": "vix_mid",
+   "share_of_days": 0.3333,
+   "realized_vol": 0.1355
+  },
+  {
+   "series": "^GSPC",
+   "state": "vix_high",
+   "share_of_days": 0.3333,
+   "realized_vol": 0.2577
+  },
+  {
+   "series": "^NDX",
+   "state": "above_200d",
+   "share_of_days": 0.7413,
+   "realized_vol": 0.2112
+  },
+  {
+   "series": "^NDX",
+   "state": "below_200d",
+   "share_of_days": 0.2587,
+   "realized_vol": 0.3768
+  },
+  {
+   "series": "^NDX",
+   "state": "vix_low",
+   "share_of_days": 0.3334,
+   "realized_vol": 0.1506
+  },
+  {
+   "series": "^NDX",
+   "state": "vix_mid",
+   "share_of_days": 0.3333,
+   "realized_vol": 0.2095
+  },
+  {
+   "series": "^NDX",
+   "state": "vix_high",
+   "share_of_days": 0.3333,
+   "realized_vol": 0.387
+  },
+  {
+   "series": "^RUT",
+   "state": "above_200d",
+   "share_of_days": 0.7033,
+   "realized_vol": 0.1548
+  },
+  {
+   "series": "^RUT",
+   "state": "below_200d",
+   "share_of_days": 0.2967,
+   "realized_vol": 0.2842
+  },
+  {
+   "series": "^RUT",
+   "state": "vix_low",
+   "share_of_days": 0.3334,
+   "realized_vol": 0.1238
+  },
+  {
+   "series": "^RUT",
+   "state": "vix_mid",
+   "share_of_days": 0.3333,
+   "realized_vol": 0.1615
+  },
+  {
+   "series": "^RUT",
+   "state": "vix_high",
+   "share_of_days": 0.3333,
+   "realized_vol": 0.2943
+  },
+  {
+   "series": "^SOX",
+   "state": "above_200d",
+   "share_of_days": 0.6097,
+   "realized_vol": 0.3081
+  },
+  {
+   "series": "^SOX",
+   "state": "below_200d",
+   "share_of_days": 0.3903,
+   "realized_vol": 0.4731
+  },
+  {
+   "series": "^SOX",
+   "state": "vix_low",
+   "share_of_days": 0.313,
+   "realized_vol": 0.2382
+  },
+  {
+   "series": "^SOX",
+   "state": "vix_mid",
+   "share_of_days": 0.3171,
+   "realized_vol": 0.3131
+  },
+  {
+   "series": "^SOX",
+   "state": "vix_high",
+   "share_of_days": 0.3699,
+   "realized_vol": 0.5103
+  },
+  {
+   "series": "^DJI",
+   "state": "above_200d",
+   "share_of_days": 0.7455,
+   "realized_vol": 0.1267
+  },
+  {
+   "series": "^DJI",
+   "state": "below_200d",
+   "share_of_days": 0.2545,
+   "realized_vol": 0.2594
+  },
+  {
+   "series": "^DJI",
+   "state": "vix_low",
+   "share_of_days": 0.3569,
+   "realized_vol": 0.09
+  },
+  {
+   "series": "^DJI",
+   "state": "vix_mid",
+   "share_of_days": 0.3062,
+   "realized_vol": 0.1351
+  },
+  {
+   "series": "^DJI",
+   "state": "vix_high",
+   "share_of_days": 0.3369,
+   "realized_vol": 0.2474
+  }
+ ],
+ "state_breakeven_gspc_trend": [
+  {
+   "series": "^GSPC",
+   "partition": "trend",
+   "state": "above_200d",
+   "share": 0.7529,
+   "sigma": 0.1326,
+   "breakeven_prem_1x": 0.0097,
+   "breakeven_prem_2x": 0.0246,
+   "breakeven_prem_3x": 0.0327,
+   "best_L_prem0.03": 1.0,
+   "best_L_prem0.05": 3.0,
+   "best_L_prem0.07": 3.0,
+   "gain_vs_fixed_1x": NaN,
+   "gain_vs_fixed_2x": NaN,
+   "gain_vs_fixed_3x": NaN
+  },
+  {
+   "series": "^GSPC",
+   "partition": "trend",
+   "state": "below_200d",
+   "share": 0.2471,
+   "sigma": 0.2806,
+   "breakeven_prem_1x": 0.0403,
+   "breakeven_prem_2x": 0.0858,
+   "breakeven_prem_3x": 0.1245,
+   "best_L_prem0.03": 0.0,
+   "best_L_prem0.05": 1.0,
+   "best_L_prem0.07": 1.0,
+   "gain_vs_fixed_1x": NaN,
+   "gain_vs_fixed_2x": NaN,
+   "gain_vs_fixed_3x": NaN
+  },
+  {
+   "series": "^GSPC",
+   "partition": "trend",
+   "state": "switching_gain_prem0.03",
+   "share": 1.0,
+   "sigma": NaN,
+   "breakeven_prem_1x": NaN,
+   "breakeven_prem_2x": NaN,
+   "breakeven_prem_3x": NaN,
+   "best_L_prem0.03": NaN,
+   "best_L_prem0.05": NaN,
+   "best_L_prem0.07": NaN,
+   "gain_vs_fixed_1x": 0.0025,
+   "gain_vs_fixed_2x": 0.0347,
+   "gain_vs_fixed_3x": 0.0914
+  },
+  {
+   "series": "^GSPC",
+   "partition": "trend",
+   "state": "switching_gain_prem0.05",
+   "share": 1.0,
+   "sigma": NaN,
+   "breakeven_prem_1x": NaN,
+   "breakeven_prem_2x": NaN,
+   "breakeven_prem_3x": NaN,
+   "best_L_prem0.03": NaN,
+   "best_L_prem0.05": NaN,
+   "best_L_prem0.07": NaN,
+   "gain_vs_fixed_1x": 0.0087,
+   "gain_vs_fixed_2x": 0.0209,
+   "gain_vs_fixed_3x": 0.0576
+  },
+  {
+   "series": "^GSPC",
+   "partition": "trend",
+   "state": "switching_gain_prem0.07",
+   "share": 1.0,
+   "sigma": NaN,
+   "breakeven_prem_1x": NaN,
+   "breakeven_prem_2x": NaN,
+   "breakeven_prem_3x": NaN,
+   "best_L_prem0.03": NaN,
+   "best_L_prem0.05": NaN,
+   "best_L_prem0.07": NaN,
+   "gain_vs_fixed_1x": 0.0389,
+   "gain_vs_fixed_2x": 0.031,
+   "gain_vs_fixed_3x": 0.0477
+  }
+ ]
+}

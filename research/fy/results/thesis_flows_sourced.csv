@@ -1,0 +1,132 @@
+id,what,value,unit,date,source,status,holdout_informed,kind
+lc_eth_growth_2025,LightCounting: Ethernet optical transceiver sales growth 2025 (approx.),0.9,fraction YoY,2026-10-08,https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026,secondary,False,input
+lc_eth_growth_2026,"LightCounting: Ethernet optical transceiver sales growth 2026 (forecast, peak year)",1.2,fraction YoY,2026-10-08,https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026,secondary,False,input
+lc_eth_growth_2027,"LightCounting: Ethernet optical transceiver sales growth 2027 ('Soft Landing', assumes +50% cloud capex in 2027)",0.76,fraction YoY,2026-10-08,https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026,secondary,False,input
+lc_optics_share_capex_2025,"LightCounting: optics sales to top-5 cloud cos as share of their capex, 2025",0.027,fraction,2026-03-10,https://www.lightwaveonline.com/home/article/55362899/ai-scale-up-raises-the-stakes-for-transceivers-and-cpo-adoption,secondary,False,input
+lc_optics_share_capex_2026,"LightCounting: same, 2026 (forecast)",0.031,fraction,2026-03-10,https://www.lightwaveonline.com/home/article/55362899/ai-scale-up-raises-the-stakes-for-transceivers-and-cpo-adoption,secondary,False,input
+lc_optics_share_capex_2031,"LightCounting: same, 2031 (forecast)",0.041,fraction,2026-03-10,https://www.lightwaveonline.com/home/article/55362899/ai-scale-up-raises-the-stakes-for-transceivers-and-cpo-adoption,secondary,False,input
+tf_ai_net_2024,TrendForce: AI networking & interconnect revenue 2024,37.9,$B,2026-11-02,https://www.trendforce.com/presscenter/news/20261102-13291.html,primary,False,input
+tf_ai_net_2027,TrendForce: AI networking & interconnect revenue 2027 (forecast),279.8,$B,2026-11-02,https://www.trendforce.com/presscenter/news/20261102-13291.html,primary,False,input
+tf_switch_2027,TrendForce: AI switch revenue 2027 (forecast),105,$B,2026-11-02,https://www.trendforce.com/presscenter/news/20261102-13291.html,primary,False,input
+tf_nic_2027,TrendForce: NIC/DPU revenue 2027 (forecast),57.4,$B,2026-11-02,https://www.trendforce.com/presscenter/news/20261102-13291.html,primary,False,input
+tf_plug_2027,TrendForce: pluggable optical transceiver revenue 2027 (forecast),84.1,$B,2026-11-02,https://www.trendforce.com/presscenter/news/20261102-13291.html,primary,False,input
+tf_plug_yoy_2027,TrendForce: pluggable transceiver revenue growth 2027,0.76,fraction YoY,2026-11-02,https://www.trendforce.com/presscenter/news/20261102-13291.html,primary,False,input
+tf_1p6t_share_2027,TrendForce: 1.6T share of pluggable transceiver revenue 2027,0.56,fraction,2026-11-02,https://www.trendforce.com/presscenter/news/20261102-13291.html,primary,False,input
+tf_scaleup_share_2024,TrendForce: scale-up share of AI networking & interconnect revenue 2024,0.11,fraction,2026-11-02,https://www.trendforce.com/presscenter/news/20261102-13291.html,primary,False,input
+tf_scaleup_share_2027,TrendForce: scale-up share of AI networking & interconnect revenue 2027,0.24,fraction,2026-11-02,https://www.trendforce.com/presscenter/news/20261102-13291.html,primary,False,input
+tf_csp9_capex_2026,"TrendForce: capex of 9 leading CSPs 2026 (forecast, +106% YoY)",957,$B,2026-10-14,https://www.trendforce.com/presscenter/news/20261014-13269.html,primary,False,input
+tf_csp9_capex_2027,"TrendForce: capex of 9 leading CSPs 2027 ('surpass', +60% YoY)",1500,$B (lower bound),2026-10-14,https://www.trendforce.com/presscenter/news/20261014-13269.html,primary,False,input
+tf_ai_server_2026,TrendForce: AI server market revenue 2026,479,$B,2026-10-14,https://www.trendforce.com/presscenter/news/20261014-13269.html,primary,False,input
+tf_net_share_capex_2027_bulletin,TrendForce bulletin: AI networking value as share of 9 CSPs' capex 2027,0.18,fraction,2026-10-15,https://www.trendforce.com/research/download/RP261015UU,unverified,False,input
+cignal_optcomp_1q26,Cignal AI: datacom optical component revenue 1Q26 (more than doubled YoY),7.7,$B,2026-06-18,https://cignal.ai/2026/06/datacom-optical-component-revenue-doubles-to-7-7-billion-in-1q26/,primary,False,input
+cignal_400g_growth_1q26,Cignal AI: 400G+ module growth 1Q26,1.45,fraction YoY,2026-06-18,https://cignal.ai/2026/06/datacom-optical-component-revenue-doubles-to-7-7-billion-in-1q26/,primary,False,input
+cignal_1p6t_units_2026,Cignal AI: 1.6T module units 2026 (more than),10,M units,2026-06-18,https://cignal.ai/2026/06/datacom-optical-component-revenue-doubles-to-7-7-billion-in-1q26/,primary,False,input
+dello_dc_capex_yoy_3q26,Dell'Oro: worldwide data-centre capex growth 3Q26,0.95,fraction YoY,2026-12-10,https://econotimes.com/Dell-Oro-Says-Global-Data-Center-Capex-Rose-95-in-3Q-2026-1785218,secondary,False,input
+dello_dc_capex_yoy_2q26,Dell'Oro: worldwide data-centre capex growth 2Q26,0.92,fraction YoY,2026-12-10,https://econotimes.com/Dell-Oro-Says-Global-Data-Center-Capex-Rose-95-in-3Q-2026-1785218,secondary,False,input
+dello_ai_switch_2026_30,"Dell'Oro: AI back-end switch spending, cumulative 2026-2030 (approaches)",1000,$B,2026-07,https://www.delloro.com/newsroom/ai-back-end-switch-sales-to-approach-1-trillion-over-the-next-five-years/,primary,False,input
+capex_2026_low,"Business Insider: 2026 capex of AMZN, GOOGL, META, MSFT, SpaceX (low)",803,$B,2026-10-30,https://finance.yahoo.com/technology/ai/articles/ai-hyperscalers-expected-finish-spending-081101595.html,secondary,False,input
+capex_2026_high,Business Insider: same (high),828,$B,2026-10-30,https://finance.yahoo.com/technology/ai/articles/ai-hyperscalers-expected-finish-spending-081101595.html,secondary,False,input
+nvda_top5_capex_2026,NVIDIA Q2 FY27 call: top-5 hyperscaler capex 2026 (approx.),800,$B,2026-08-26,https://www.fool.com/earnings/call-transcripts/2026/08/31/nvidia-nvda-q2-2027-earnings-call-transcript/,secondary,False,input
+nvda_top5_capex_2027,NVIDIA Q2 FY27 call: top-5 hyperscaler capex 2027 (approx.),1300,$B,2026-08-26,https://www.fool.com/earnings/call-transcripts/2026/08/31/nvidia-nvda-q2-2027-earnings-call-transcript/,secondary,False,input
+nvda_net_q3fy26,"NVIDIA networking revenue, quarter to Oct-2025 (Q3 FY26)",8.2,$B,2025-11-19,https://www.fool.com/earnings/call-transcripts/2025/11/19/nvidia-nvda-q3-2026-earnings-call-transcript/,secondary,False,input
+nvda_dc_q3fy26,NVIDIA data-centre revenue Q3 FY26,51.2,$B,2025-11-19,https://www.fool.com/earnings/call-transcripts/2025/11/19/nvidia-nvda-q3-2026-earnings-call-transcript/,secondary,False,input
+nvda_dc_q3fy27,"NVIDIA data-centre revenue Q3 FY27 (to 2026-10-25; +110% YoY, +21% QoQ)",107.6,$B,2026-11-17,https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm,primary,False,input
+nvda_rev_q3fy27,NVIDIA revenue Q3 FY27,115.8,$B,2026-11-17,https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm,primary,False,input
+nvda_q4fy27_guide,NVIDIA revenue outlook Q4 FY27 (+/-3%),130,$B,2026-11-17,https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm,primary,False,input
+nvda_net_q3fy27,NVIDIA networking revenue Q3 FY27 ('more than $21B'; not in the SEC exhibits),21,$B (lower bound),2026-11-18,https://www.nextplatform.com/compute/2026-11-18/nvidia-breaks-revenue-and-profit-records-and-will-keep-doing-it/5310669,unverified,False,input
+avgo_rev_q4fy26,Broadcom revenue Q4 FY26,35.44,$B,2026-12-09,https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html,secondary,False,input
+avgo_ai_q4fy26,Broadcom AI semiconductor revenue Q4 FY26 (+245% YoY),22.3,$B,2026-12-09,https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html,secondary,False,input
+avgo_ai_q1fy27_guide,Broadcom AI revenue guide Q1 FY27,26,$B,2026-12-09,https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html,secondary,False,input
+avgo_ai_fy27_guide,Broadcom AI revenue guide FY27 (raised),125,$B,2026-12-09,https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html,secondary,False,input
+avgo_ai_fy27_guide_prior,Broadcom AI revenue guide FY27 (prior),115,$B,2026-12-09,https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html,secondary,False,input
+anet_ai_2026,Arista AI networking revenue 2026 (approx.),3.5,$B,2026-12-07,https://www.marketbeat.com/instant-alerts/event-arista-networks-sees-ai-revenue-doubling-to-7-billion-in-2027-2026-12-07/,secondary,False,input
+anet_ai_2027,"Arista AI networking revenue 2027 (approx., guide)",7,$B,2026-12-07,https://www.marketbeat.com/instant-alerts/event-arista-networks-sees-ai-revenue-doubling-to-7-billion-in-2027-2026-12-07/,secondary,False,input
+anet_growth_2027_mid,"Arista total revenue growth guide 2027 (38-40%, midpoint)",0.39,fraction YoY,2026-12-07,https://www.marketbeat.com/instant-alerts/event-arista-networks-sees-ai-revenue-doubling-to-7-billion-in-2027-2026-12-07/,secondary,False,input
+anet_net_share_gw,Arista CFO: networking share of the cost of a GW AI build-out (approx.),0.05,fraction,2026-12-07,https://www.marketbeat.com/instant-alerts/event-arista-networks-sees-ai-revenue-doubling-to-7-billion-in-2027-2026-12-07/,secondary,False,input
+mrvl_rev_fq3_27,Marvell revenue FQ3 FY27 (+52% YoY),3.155,$B,2026-12-01,https://investor.marvell.com/_assets/_ac63ce90d1ff746d1c2ef175708539b7/marvell/news/2026-12-01_Marvell_Technology_Inc_Reports_Third_Quarter_of_1045.pdf,primary,False,input
+mrvl_dc_fq3_27,Marvell data-centre revenue FQ3 FY27 (+75% YoY),2.6504,$B,2026-12-01,https://investor.marvell.com/_assets/_ac63ce90d1ff746d1c2ef175708539b7/marvell/news/2026-12-01_Marvell_Technology_Inc_Reports_Third_Quarter_of_1045.pdf,primary,False,input
+mrvl_guide_fq4_27,Marvell revenue guide FQ4 FY27,3.9,$B,2026-12-01,https://investor.marvell.com/_assets/_ac63ce90d1ff746d1c2ef175708539b7/marvell/news/2026-12-01_Marvell_Technology_Inc_Reports_Third_Quarter_of_1045.pdf,primary,False,input
+crdo_rev_fq2_27,Credo revenue FQ2 FY27,540.2,$M,2026-12-01,https://investors.credosemi.com/news-events/news/news-details/2026/Credo-Technology-Group-Holding-Ltd-Reports-Second-Quarter-of-Fiscal-Year-2027-Financial-Results/default.aspx,primary,False,input
+crdo_guide_fq3_27,"Credo revenue guide FQ3 FY27 (645-655, midpoint)",650,$M,2026-12-01,https://investors.credosemi.com/news-events/news/news-details/2026/Credo-Technology-Group-Holding-Ltd-Reports-Second-Quarter-of-Fiscal-Year-2027-Financial-Results/default.aspx,primary,False,input
+lite_rev_fq1_27,"Lumentum revenue FQ1 FY27 (+136.5% YoY, +25.5% QoQ)",1262.6,$M,2026-11-02,https://www.sec.gov/Archives/edgar/data/1633978/000162828026068655/lite_ex991xq1fy27.htm,primary,False,input
+lite_rev_yoy_fq1_27,Lumentum revenue growth FQ1 FY27,1.365,fraction YoY,2026-11-02,https://www.sec.gov/Archives/edgar/data/1633978/000162828026068655/lite_ex991xq1fy27.htm,primary,False,input
+lite_guide_fq2_27,"Lumentum revenue guide FQ2 FY27 (1,575-1,625, midpoint)",1600,$M,2026-11-02,https://www.sec.gov/Archives/edgar/data/1633978/000162828026068655/lite_ex991xq1fy27.htm,primary,False,input
+cohr_rev_fq1_27,Coherent revenue FQ1 FY27 (+50% YoY),2.37,$B,2026-11,https://www.benzinga.com/news/26/11/62899438/coherent-q1-2027-earnings-call-transcript,secondary,False,input
+cohr_dc_fq1_27,Coherent Datacenter & Communications revenue FQ1 FY27 (+79% YoY),1952,$M,2026-11,https://www.benzinga.com/news/26/11/62899438/coherent-q1-2027-earnings-call-transcript,secondary,False,input
+cohr_dc_yoy_fq1_27,Coherent Datacenter & Communications growth FQ1 FY27,0.79,fraction YoY,2026-11,https://www.benzinga.com/news/26/11/62899438/coherent-q1-2027-earnings-call-transcript,secondary,False,input
+cohr_capex_q,"Coherent capex, latest quarter",776,$M,2026-12-15,https://www.tikr.com/blog/coherent-rises-2-on-bofa-upgrade-as-ceo-says-2027-is-basically-completely-booked-out,secondary,False,input
+cien_rev_fy26,Ciena revenue FY26 (+36%),6.47,$B,2026-12-10,https://www.sec.gov/Archives/edgar/data/0000936395/000162828026078279/ex9912026q4earningspressre.htm,primary,False,input
+cien_guide_fy27,Ciena revenue guide FY27 (+/-0.2),8.6,$B,2026-12-10,https://www.sec.gov/Archives/edgar/data/0000936395/000162828026078279/ex9912026q4earningspressre.htm,primary,False,input
+cien_optical_fy26,Ciena Optical Networking revenue FY26,4612.4,$M,2026-12-10,https://www.sec.gov/Archives/edgar/data/0000936395/000162828026078279/ex9912026q4earningspressre.htm,primary,False,input
+mu_rev_fq1_27,Micron revenue FQ1 FY27 (reported after the 2026-12-17 close),63.61,$B,2026-12-17,https://www.stocktitan.net/news/MU/micron-technology-inc-reports-record-results-for-the-first-quarter-qjlfmydl3gzl.html,primary,False,input
+mu_rev_fq1_26,Micron revenue FQ1 FY26 (year-ago quarter),13.64,$B,2026-12-17,https://www.stocktitan.net/news/MU/micron-technology-inc-reports-record-results-for-the-first-quarter-qjlfmydl3gzl.html,primary,False,input
+mu_guide_fq2_27,Micron revenue guide FQ2 FY27 (+/-1.5),68,$B,2026-12-17,https://www.stocktitan.net/news/MU/micron-technology-inc-reports-record-results-for-the-first-quarter-qjlfmydl3gzl.html,primary,False,input
+innolight_rev_3q26,Zhongji Innolight revenue 3Q26 (+172% YoY),27.77,RMB B,2026-11-04,https://www.digitimes.com/news/a20261104PD232/2026-demand-profit-communications-revenue.html,secondary,False,input
+innolight_rev_yoy_3q26,Zhongji Innolight revenue growth 3Q26,1.72,fraction YoY,2026-11-04,https://www.digitimes.com/news/a20261104PD232/2026-demand-profit-communications-revenue.html,secondary,False,input
+eoptolink_rev_3q26,Eoptolink revenue 3Q26 (+80.3% YoY),10.94,RMB B,2026-11 (page 403),https://www.scmp.com/tech/tech-trends/article/3372672/chinas-optical-suppliers-extend-sell-fears-slower-ai-growth-trump-upbeat-earnings,unverified,False,input
+eoptolink_rev_qoq_3q26,Eoptolink revenue change 3Q26 vs 2Q26,-0.13,fraction QoQ,2026-11 (page 403),https://www.scmp.com/tech/tech-trends/article/3372672/chinas-optical-suppliers-extend-sell-fears-slower-ai-growth-trump-upbeat-earnings,unverified,False,input
+smh_outflow_1202,SMH net outflow on 2026-12-02,2.76,$B,2026-12-07,https://unusualwhales.com/news/smh-vaneck-semiconductor-etf-outsized-outflow-2026-12-07,secondary,False,input
+smh_aum_1207,SMH assets,55.89,$B,2026-12-07,https://unusualwhales.com/news/smh-vaneck-semiconductor-etf-outsized-outflow-2026-12-07,secondary,False,input
+smh_typical_flow,SMH typical daily flow (absolute),0.5892,$B,2026-12-07,https://unusualwhales.com/news/smh-vaneck-semiconductor-etf-outsized-outflow-2026-12-07,secondary,False,input
+smh_flow_3m,"SMH net flow, trailing 3 months",2.98,$B,2026-12-07,https://unusualwhales.com/news/smh-vaneck-semiconductor-etf-outsized-outflow-2026-12-07,secondary,False,input
+soxx_inflow_wk1211,"SOXX net inflow, week to 2026-12-11 (ETFIQ)",2.28,$B,2026-12,https://www.benzinga.com/etfs/sector-etfs/26/12/64243134/sp-500s-4-month-slide-sparks-a-safety-rush-but-semiconductor-etfs-have-a-different-story-to-tell,unverified,False,input
+smh_inflow_wk1211,"SMH net inflow, week to 2026-12-11 (ETFIQ)",0.836,$B,2026-12,https://www.benzinga.com/etfs/sector-etfs/26/12/64243134/sp-500s-4-month-slide-sparks-a-safety-rush-but-semiconductor-etfs-have-a-different-story-to-tell,unverified,False,input
+fms_semis_crowded_dec,BofA FMS Dec-2026: 'long semis' named most crowded trade,0.24,share,2026-12-15,https://investinglive.com/stocks/bofa-fund-manager-survey-hedge-funds-have-capitulated-but-everyone-else-is-all-in/,secondary,False,input
+fms_semis_crowded_nov,BofA FMS Nov-2026: same,0.39,share,2026-12-15,https://investinglive.com/stocks/bofa-fund-manager-survey-hedge-funds-have-capitulated-but-everyone-else-is-all-in/,secondary,False,input
+fms_capex_cut_dec,BofA FMS Dec-2026: expect a hyperscaler capex cut within 6 months,0.56,share,2026-12-15,https://investinglive.com/stocks/bofa-fund-manager-survey-hedge-funds-have-capitulated-but-everyone-else-is-all-in/,secondary,False,input
+fms_capex_cut_oct,BofA FMS Oct-2026: same,0.3,share,2026-12-15,https://investinglive.com/stocks/bofa-fund-manager-survey-hedge-funds-have-capitulated-but-everyone-else-is-all-in/,secondary,False,input
+trefis_smh_dd,Trefis: SMH drawdown from the 2026-06-22 high to the 2026-12-09 close,-0.349,fraction,2026-12-10,https://www.trefis.com/stock/smh/articles/632620/smh-or-soxx-after-35-38-drops-different-bets/2026-12-10,secondary,True,input
+trefis_soxx_dd,"Trefis: SOXX drawdown, same dates",-0.379,fraction,2026-12-10,https://www.trefis.com/stock/smh/articles/632620/smh-or-soxx-after-35-38-drops-different-bets/2026-12-10,secondary,True,input
+optics_ytd_aaoi_0623,24/7 Wall St: AAOI YTD return at 2026-06-23,3.36,fraction,2026-06-23,https://247wallst.com/investing/2026/06/23/applied-optoelectronics-plunges-13-coherent-drops-9-lumentum-falls-8-has-an-optics-valuation-reckoning-begun/,secondary,True,input
+optics_pe_lite_0623,24/7 Wall St: LITE P/E at 2026-06-23,146,x,2026-06-23,https://247wallst.com/investing/2026/06/23/applied-optoelectronics-plunges-13-coherent-drops-9-lumentum-falls-8-has-an-optics-valuation-reckoning-begun/,secondary,True,input
+optics_pe_cohr_0623,24/7 Wall St: COHR P/E at 2026-06-23,189,x,2026-06-23,https://247wallst.com/investing/2026/06/23/applied-optoelectronics-plunges-13-coherent-drops-9-lumentum-falls-8-has-an-optics-valuation-reckoning-begun/,secondary,True,input
+mrvl_lite_ev,Marvell-Lumentum all-stock combination: implied LITE enterprise value,115,$B,2026-11-02,https://investor.marvell.com/news-events/press-releases/detail/1040/marvell-and-lumentum-to-combine-creating-a-category-leader-in-ai-connectivity,primary,False,input
+mrvl_lite_ratio,Marvell-Lumentum exchange ratio (MRVL shares per LITE share),4.5,shares,2026-11-02,https://investor.marvell.com/news-events/press-releases/detail/1040/marvell-and-lumentum-to-combine-creating-a-category-leader-in-ai-connectivity,primary,False,input
+mrvl_lite_premium,Marvell-Lumentum premium to the unaffected 2026-10-28 price,0.239,fraction,2026-11-02,https://investor.marvell.com/news-events/press-releases/detail/1040/marvell-and-lumentum-to-combine-creating-a-category-leader-in-ai-connectivity,primary,False,input
+jdsu_sdl_value,"JDS Uniphase-SDL all-stock deal value (announced 2000-07-10, closed 2001-02-13)",41,$B,2000-07-10,https://www.sec.gov/Archives/edgar/data/0000934741/000095014900001472/e425.txt,primary,False,input
+rhk_capex_2000,RHK: North American service-provider capex 2000,92,$B,2002-02-01,https://www.lightwaveonline.com/business/market-research/article/16648101/north-american-service-provider-capital-expenditures-to-rebound-in-2003,secondary,False,input
+rhk_capex_2001,"RHK: same, 2001",66,$B,2002-02-01,https://www.lightwaveonline.com/business/market-research/article/16648101/north-american-service-provider-capital-expenditures-to-rebound-in-2003,secondary,False,input
+rhk_capex_2002,"RHK: same, 2002 (forecast)",53,$B,2002-02-01,https://www.lightwaveonline.com/business/market-research/article/16648101/north-american-service-provider-capital-expenditures-to-rebound-in-2003,secondary,False,input
+nvda_net_share_dc_q3fy26,"NVIDIA networking share of data-centre revenue, Q3 FY26",0.160156,fraction,2025-11-19,computed: nvda_net_q3fy26 / nvda_dc_q3fy26,secondary,False,derived
+nvda_net_share_dc_q3fy27,"NVIDIA networking share of DC revenue, Q3 FY27 (lower bound; numerator unverified)",0.195167,fraction,2026-11-18,computed: nvda_net_q3fy27 / nvda_dc_q3fy27,unverified,False,derived
+nvda_net_yoy_q3fy27,NVIDIA networking growth Q3 FY27 (lower bound; numerator unverified),1.56098,fraction YoY,2026-11-18,computed: nvda_net_q3fy27 / nvda_net_q3fy26 - 1,unverified,False,derived
+nvda_dc_yoy_q3fy27,NVIDIA DC growth Q3 FY27 (check vs reported +110%),1.10156,fraction YoY,2026-11-17,computed: nvda_dc_q3fy27 / nvda_dc_q3fy26 - 1,secondary,False,derived
+tf_ai_net_cagr_24_27,TrendForce AI networking CAGR 2024-2027 (check vs reported 95%),0.947165,fraction/yr,2026-11-02,computed: (tf_ai_net_2027 / tf_ai_net_2024) ** (1 / 3) - 1,primary,False,derived
+tf_ai_net_share_csp9_2027,AI networking 2027 / 9-CSP capex 2027 (upper bound: capex is a lower bound; not all networking is bought by these 9),0.186533,fraction,2026-11-02,computed: tf_ai_net_2027 / tf_csp9_capex_2027,primary,False,derived
+tf_switch_share_csp9_2027,AI switches 2027 / 9-CSP capex 2027,0.07,fraction,2026-11-02,computed: tf_switch_2027 / tf_csp9_capex_2027,primary,False,derived
+tf_plug_share_csp9_2027,Pluggable transceivers 2027 / 9-CSP capex 2027,0.0560667,fraction,2026-11-02,computed: tf_plug_2027 / tf_csp9_capex_2027,primary,False,derived
+tf_plug_2026_implied,Implied pluggable transceiver revenue 2026 (2027 / 1.76),47.7841,$B,2026-11-02,computed: tf_plug_2027 / (1 + tf_plug_yoy_2027),primary,False,derived
+tf_1p6t_rev_2027,Implied 1.6T pluggable revenue 2027,47.096,$B,2026-11-02,computed: tf_1p6t_share_2027 * tf_plug_2027,primary,False,derived
+tf_csp9_capex_yoy_2027,9-CSP capex growth 2027 implied by the two levels,0.567398,fraction YoY,2026-10-14,computed: tf_csp9_capex_2027 / tf_csp9_capex_2026 - 1,primary,False,derived
+tf_ai_server_share_csp9_2026,AI server revenue 2026 / 9-CSP capex 2026,0.500522,fraction,2026-10-14,computed: tf_ai_server_2026 / tf_csp9_capex_2026,primary,False,derived
+tf_ai_net_share_nvda_top5_2027,AI networking 2027 / NVIDIA's top-5 capex estimate 2027,0.215231,fraction,2026-11-02,computed: tf_ai_net_2027 / nvda_top5_capex_2027,secondary,False,derived
+nvda_top5_capex_yoy_2027,NVIDIA's top-5 hyperscaler capex growth 2027 (estimate),0.625,fraction YoY,2026-08-26,computed: nvda_top5_capex_2027 / nvda_top5_capex_2026 - 1,secondary,False,derived
+lc_optics_share_rise_25_26,"LightCounting optics share of top-5 capex, relative rise 2025->26",0.148148,fraction,2026-03-10,computed: lc_optics_share_capex_2026 / lc_optics_share_capex_2025 - 1,secondary,False,derived
+lc_growth_change_26_27,LightCounting Ethernet optics growth 2027 minus 2026 (deceleration),-0.44,fraction points,2026-10-08,computed: lc_eth_growth_2027 - lc_eth_growth_2026,secondary,False,derived
+capex_2026_mid,"2026 capex of the five (BI), midpoint",815.5,$B,2026-10-30,computed: (capex_2026_low + capex_2026_high) / 2,secondary,False,derived
+nvda_guide_qoq,NVIDIA revenue outlook Q4 FY27 vs Q3 FY27,0.122625,fraction QoQ,2026-11-17,computed: nvda_q4fy27_guide / nvda_rev_q3fy27 - 1,primary,False,derived
+avgo_ai_share_rev,Broadcom AI share of revenue Q4 FY26,0.629233,fraction,2026-12-09,computed: avgo_ai_q4fy26 / avgo_rev_q4fy26,secondary,False,derived
+avgo_ai_qoq_guide,Broadcom AI revenue guide Q1 FY27 vs Q4 FY26,0.165919,fraction QoQ,2026-12-09,computed: avgo_ai_q1fy27_guide / avgo_ai_q4fy26 - 1,secondary,False,derived
+avgo_ai_fy27_raise,Broadcom FY27 AI guide raise,0.0869565,fraction,2026-12-09,computed: avgo_ai_fy27_guide / avgo_ai_fy27_guide_prior - 1,secondary,False,derived
+anet_ai_growth_2027,Arista AI networking revenue growth 2027 (guide),1,fraction YoY,2026-12-07,computed: anet_ai_2027 / anet_ai_2026 - 1,secondary,False,derived
+mrvl_dc_share,Marvell DC share of revenue FQ3 FY27,0.840063,fraction,2026-12-01,computed: mrvl_dc_fq3_27 / mrvl_rev_fq3_27,primary,False,derived
+mrvl_guide_qoq,Marvell revenue guide FQ4 vs FQ3 FY27,0.236133,fraction QoQ,2026-12-01,computed: mrvl_guide_fq4_27 / mrvl_rev_fq3_27 - 1,primary,False,derived
+crdo_guide_qoq,Credo revenue guide FQ3 vs FQ2 FY27,0.203258,fraction QoQ,2026-12-01,computed: crdo_guide_fq3_27 / crdo_rev_fq2_27 - 1,primary,False,derived
+lite_rev_yago,Lumentum year-ago revenue implied by +136.5%,533.869,$M,2026-11-02,computed: lite_rev_fq1_27 / (1 + lite_rev_yoy_fq1_27),primary,False,derived
+lite_guide_qoq,Lumentum revenue guide FQ2 vs FQ1 FY27,0.267226,fraction QoQ,2026-11-02,computed: lite_guide_fq2_27 / lite_rev_fq1_27 - 1,primary,False,derived
+cohr_dc_yago,Coherent year-ago Datacenter & Communications revenue implied by +79%,1090.5,$M,2026-11,computed: cohr_dc_fq1_27 / (1 + cohr_dc_yoy_fq1_27),secondary,False,derived
+cohr_capex_share_rev,Coherent quarterly capex / quarterly revenue (capacity build),0.327426,fraction,2026-12-15,computed: cohr_capex_q / (cohr_rev_fq1_27 * 1000),secondary,False,derived
+cien_fy27_growth,Ciena FY27 guide growth,0.329212,fraction YoY,2026-12-10,computed: cien_guide_fy27 / cien_rev_fy26 - 1,primary,False,derived
+cien_optical_share,Ciena Optical Networking share of FY26 revenue,0.71289,fraction,2026-12-10,computed: cien_optical_fy26 / (cien_rev_fy26 * 1000),primary,False,derived
+mu_rev_yoy,Micron revenue growth FQ1 FY27,3.66349,fraction YoY,2026-12-17,computed: mu_rev_fq1_27 / mu_rev_fq1_26 - 1,primary,False,derived
+mu_guide_qoq,Micron revenue guide FQ2 vs FQ1 FY27,0.0690143,fraction QoQ,2026-12-17,computed: mu_guide_fq2_27 / mu_rev_fq1_27 - 1,primary,False,derived
+innolight_rev_yago,Innolight year-ago 3Q revenue implied by +172%,10.2096,RMB B,2026-11-04,computed: innolight_rev_3q26 / (1 + innolight_rev_yoy_3q26),secondary,False,derived
+eoptolink_rev_2q26_implied,Eoptolink 2Q26 revenue implied by -13% QoQ (unverified inputs),12.5747,RMB B,2026-11 (page 403),computed: eoptolink_rev_3q26 / (1 + eoptolink_rev_qoq_3q26),unverified,False,derived
+smh_outflow_share_aum,SMH 2026-12-02 outflow / assets (check vs reported 4.9%),0.0493827,fraction,2026-12-07,computed: smh_outflow_1202 / smh_aum_1207,secondary,False,derived
+smh_outflow_multiple,SMH 2026-12-02 outflow / typical daily flow (check vs reported 4.7x),4.68432,x,2026-12-07,computed: smh_outflow_1202 / smh_typical_flow,secondary,False,derived
+fms_semis_crowded_change,BofA FMS: change in 'long semis most crowded' Nov->Dec,-0.15,share points,2026-12-15,computed: fms_semis_crowded_dec - fms_semis_crowded_nov,secondary,False,derived
+fms_capex_cut_change,BofA FMS: change in capex-cut expectation Oct->Dec,0.26,share points,2026-12-15,computed: fms_capex_cut_dec - fms_capex_cut_oct,secondary,False,derived
+deal_size_ratio,"MRVL-LITE EV / JDSU-SDL deal value (nominal, both all-stock optics deals)",2.80488,x,2026-11-02,computed: mrvl_lite_ev / jdsu_sdl_value,primary,False,derived
+rhk_capex_yoy_2001,RHK NA carrier capex 2001 vs 2000,-0.282609,fraction YoY,2002-02-01,computed: rhk_capex_2001 / rhk_capex_2000 - 1,secondary,False,derived
+rhk_capex_yoy_2002,RHK NA carrier capex 2002 vs 2001,-0.19697,fraction YoY,2002-02-01,computed: rhk_capex_2002 / rhk_capex_2001 - 1,secondary,False,derived
+rhk_capex_2002_vs_2000,RHK NA carrier capex 2002 vs 2000,-0.423913,fraction,2002-02-01,computed: rhk_capex_2002 / rhk_capex_2000 - 1,secondary,False,derived

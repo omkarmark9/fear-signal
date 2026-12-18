@@ -1,0 +1,94 @@
+{
+ "checks": [
+  {
+   "name": "s1_chop_loses_trend_beats",
+   "pass": true,
+   "detail": "3x on a flat chop -0.2446; 3x on +1%x10 beats 3x index by 0.0301"
+  },
+  {
+   "name": "s1_identity_orders",
+   "pass": true,
+   "detail": "sigma<=25%: max mean|err| order2 0.00190 (tol 0.004), order4 0.000020 (tol 0.0005); all cells order4 0.00288 (tol 0.01) and <= order2; min agreement of the beats-rule (order 3, sigma<=40%) 0.9982 (tol 0.99)"
+  },
+  {
+   "name": "s1_mean_drag",
+   "pass": true,
+   "detail": "max |mean(fund - L logS) - prediction| 0.0534 (tol 0.06; the prediction ignores higher-order terms that grow with sigma)"
+  },
+  {
+   "name": "s1_dev_rows_dev_only",
+   "pass": true,
+   "detail": "every DEV series ends on or before 2018-12-31"
+  }
+ ],
+ "dev_index_worst": [
+  {
+   "symbol": "^GSPC",
+   "first": "1986-01-02",
+   "worst_day": -0.20466930799694372,
+   "worst_date": "1987-10-19",
+   "n_le_-0.333": 0,
+   "n_le_-0.500": 0,
+   "n_le_-0.100": 1,
+   "n_le_-0.050": 21
+  },
+  {
+   "symbol": "^NDX",
+   "first": "1986-01-02",
+   "worst_day": -0.15077616397122617,
+   "worst_date": "1987-10-19",
+   "n_le_-0.333": 0,
+   "n_le_-0.500": 0,
+   "n_le_-0.100": 3,
+   "n_le_-0.050": 59
+  },
+  {
+   "symbol": "^IXIC",
+   "first": "1986-01-02",
+   "worst_day": -0.1134629017252835,
+   "worst_date": "1987-10-19",
+   "n_le_-0.333": 0,
+   "n_le_-0.500": 0,
+   "n_le_-0.100": 1,
+   "n_le_-0.050": 40
+  },
+  {
+   "symbol": "^DJI",
+   "first": "1992-01-03",
+   "worst_day": -0.07873277274188961,
+   "worst_date": "2008-10-15",
+   "n_le_-0.333": 0,
+   "n_le_-0.500": 0,
+   "n_le_-0.100": 0,
+   "n_le_-0.050": 14
+  },
+  {
+   "symbol": "^RUT",
+   "first": "1987-09-11",
+   "worst_day": -0.12531097748654363,
+   "worst_date": "1987-10-19",
+   "n_le_-0.333": 0,
+   "n_le_-0.500": 0,
+   "n_le_-0.100": 2,
+   "n_le_-0.050": 31
+  },
+  {
+   "symbol": "^SOX",
+   "first": "1994-05-05",
+   "worst_day": -0.11641085237344662,
+   "worst_date": "2000-04-14",
+   "n_le_-0.333": 0,
+   "n_le_-0.500": 0,
+   "n_le_-0.100": 3,
+   "n_le_-0.050": 142
+  }
+ ],
+ "dev_stocks": {
+  "names": 40,
+  "names_with_day_le_-1/3": 7,
+  "names_with_day_le_-1/2": 1,
+  "days_le_-1/3": 9,
+  "days_le_-1/2": 1,
+  "stock_days": 241627
+ }
+}

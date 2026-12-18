@@ -1,0 +1,775 @@
+{
+ "what": "tracking statistics of synthetic vs actual daily fund returns (no performance numbers)",
+ "timing": "fwd",
+ "day_basis": 360.0,
+ "big_error": 0.01,
+ "n_funds_ok": 259,
+ "n_funds_not_ok": 14,
+ "not_ok": [
+  {
+   "ticker": "ARMU",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "KBAB",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "KBDU",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "OKLS",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "SMZ",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "STSM",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "AURU",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "DOGD",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "MDBX",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "MRVQ",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "NETX",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "PONX",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "SNPX",
+   "status": "no Yahoo bars"
+  },
+  {
+   "ticker": "TSEU",
+   "status": "no Yahoo bars"
+  }
+ ],
+ "by_group": {
+  "a_broad": {
+   "n_funds": 26,
+   "median_rms_daily": 0.002675696031737428,
+   "median_rms_daily_trim5": 0.002547682285970035,
+   "worst_rms_daily": 0.0051208213425665595,
+   "worst_ticker": "SMDD",
+   "median_slope": 0.9816033549047012,
+   "median_r2": 0.9920277271322162,
+   "median_c_fit": 0.018967111857253645,
+   "median_rms_open": 0.0024445982554867013,
+   "median_rms_high": 0.003625590421429544,
+   "median_rms_low": 0.003658296889226879,
+   "share_days_err_gt1pct": 0.014078744102542692
+  },
+  "a_broad_other": {
+   "n_funds": 9,
+   "median_rms_daily": 0.00942742257608172,
+   "median_rms_daily_trim5": 0.007907100342728108,
+   "worst_rms_daily": 0.01481590222638033,
+   "worst_ticker": "HIBL",
+   "median_slope": 0.9694658733846085,
+   "median_r2": 0.9323510944637812,
+   "median_c_fit": 0.008523292666285556,
+   "median_rms_open": 0.013131074698022353,
+   "median_rms_high": 0.013601300710883245,
+   "median_rms_low": 0.012395480314873666,
+   "share_days_err_gt1pct": 0.1162298120201218
+  },
+  "b_sector": {
+   "n_funds": 81,
+   "median_rms_daily": 0.008320750129019576,
+   "median_rms_daily_trim5": 0.0064905004277994865,
+   "worst_rms_daily": 0.038750668599511325,
+   "worst_ticker": "SMHD",
+   "median_slope": 0.9807898190169883,
+   "median_r2": 0.9795636023855379,
+   "median_c_fit": 0.029924070135638716,
+   "median_rms_open": 0.011004923239392068,
+   "median_rms_high": 0.010318315173161353,
+   "median_rms_low": 0.009631767830885594,
+   "share_days_err_gt1pct": 0.11538477136773802
+  },
+  "c_single": {
+   "n_funds": 129,
+   "median_rms_daily": 0.0033930628850354274,
+   "median_rms_daily_trim5": 0.0032824419494253327,
+   "worst_rms_daily": 0.06096384569191836,
+   "worst_ticker": "LITZ",
+   "median_slope": 0.9979050838319892,
+   "median_r2": 0.9983177558013884,
+   "median_c_fit": 0.08648767295576607,
+   "median_rms_open": 0.008038535225027359,
+   "median_rms_high": 0.00572553036840276,
+   "median_rms_low": 0.005651713116124906,
+   "share_days_err_gt1pct": 0.019411158705199806
+  },
+  "d_gold": {
+   "n_funds": 5,
+   "median_rms_daily": 0.002027428353959711,
+   "median_rms_daily_trim5": 0.002027428353959711,
+   "worst_rms_daily": 0.006118751977412394,
+   "worst_ticker": "UGLD",
+   "median_slope": 0.9991418028834574,
+   "median_r2": 0.9936606111952405,
+   "median_c_fit": 0.05530465694373461,
+   "median_rms_open": 0.004833437626321353,
+   "median_rms_high": 0.005363594010841152,
+   "median_rms_low": 0.005906823857905897,
+   "share_days_err_gt1pct": 0.004223200646958397
+  },
+  "d_treasury": {
+   "n_funds": 9,
+   "median_rms_daily": 0.0027758221502088465,
+   "median_rms_daily_trim5": 0.002262935144465437,
+   "worst_rms_daily": 0.00636293685038748,
+   "worst_ticker": "TYD",
+   "median_slope": 0.9794734741369511,
+   "median_r2": 0.9790271859605869,
+   "median_c_fit": 0.02187687489410799,
+   "median_rms_open": 0.0027836445013867043,
+   "median_rms_high": 0.003587861654309636,
+   "median_rms_low": 0.004466189785143932,
+   "share_days_err_gt1pct": 0.01444337079794538
+  }
+ },
+ "basis_comparison": {
+  "n_funds": 259,
+  "n_tr_rms_lower": 143,
+  "median_rms_tr": 0.004237739260944844,
+  "median_rms_price": 0.004286239776752661,
+  "n_tr_c_by_year_sd_lower": 89,
+  "n_with_both_sd": 140,
+  "median_c_fit_tr_long": 0.06743611553762607,
+  "median_c_fit_tr_inverse": 0.0425408700168306,
+  "median_c_fit_price_long": 0.05064584092391156,
+  "median_c_fit_price_inverse": 0.07464469198688185
+ },
+ "error_classes_all_funds": {
+  "unexplained": 14757,
+  "large_underlying_move": 6141,
+  "reverses_next_day": 5404,
+  "stale_close": 4408,
+  "rebalance_day": 1184,
+  "after_holiday_gap": 652,
+  "half_day_session": 509,
+  "distribution": 239,
+  "first_days": 175,
+  "split": 104,
+  "leverage_change": 6,
+  "bad_print": 3
+ },
+ "dates_with_5plus_funds_err_gt1pct": [
+  {
+   "date": "2020-03-16",
+   "n_funds": 78,
+   "classes": {
+    "large_underlying_move": 60,
+    "reverses_next_day": 18
+   }
+  },
+  {
+   "date": "2020-03-17",
+   "n_funds": 73,
+   "classes": {
+    "large_underlying_move": 58,
+    "reverses_next_day": 7,
+    "unexplained": 6,
+    "stale_close": 1,
+    "leverage_change": 1
+   }
+  },
+  {
+   "date": "2020-03-19",
+   "n_funds": 71,
+   "classes": {
+    "large_underlying_move": 42,
+    "unexplained": 22,
+    "reverses_next_day": 6,
+    "stale_close": 1
+   }
+  },
+  {
+   "date": "2020-03-24",
+   "n_funds": 68,
+   "classes": {
+    "large_underlying_move": 30,
+    "distribution": 25,
+    "reverses_next_day": 9,
+    "split": 2,
+    "stale_close": 1,
+    "unexplained": 1
+   }
+  },
+  {
+   "date": "2020-03-18",
+   "n_funds": 63,
+   "classes": {
+    "large_underlying_move": 40,
+    "reverses_next_day": 20,
+    "leverage_change": 3
+   }
+  },
+  {
+   "date": "2020-03-13",
+   "n_funds": 55,
+   "classes": {
+    "large_underlying_move": 46,
+    "reverses_next_day": 9
+   }
+  },
+  {
+   "date": "2020-03-20",
+   "n_funds": 54,
+   "classes": {
+    "rebalance_day": 54
+   }
+  },
+  {
+   "date": "2020-03-25",
+   "n_funds": 50,
+   "classes": {
+    "distribution": 20,
+    "unexplained": 12,
+    "large_underlying_move": 11,
+    "reverses_next_day": 6,
+    "split": 1
+   }
+  },
+  {
+   "date": "2026-11-23",
+   "n_funds": 43,
+   "classes": {
+    "large_underlying_move": 33,
+    "reverses_next_day": 6,
+    "unexplained": 4
+   }
+  },
+  {
+   "date": "2020-03-23",
+   "n_funds": 42,
+   "classes": {
+    "rebalance_day": 40,
+    "split": 2
+   }
+  },
+  {
+   "date": "2020-03-27",
+   "n_funds": 40,
+   "classes": {
+    "large_underlying_move": 30,
+    "reverses_next_day": 5,
+    "unexplained": 4,
+    "split": 1
+   }
+  },
+  {
+   "date": "2020-03-12",
+   "n_funds": 38,
+   "classes": {
+    "large_underlying_move": 32,
+    "unexplained": 4,
+    "reverses_next_day": 2
+   }
+  },
+  {
+   "date": "2008-11-24",
+   "n_funds": 36,
+   "classes": {
+    "large_underlying_move": 17,
+    "reverses_next_day": 8,
+    "first_days": 7,
+    "unexplained": 4
+   }
+  },
+  {
+   "date": "2026-11-30",
+   "n_funds": 35,
+   "classes": {
+    "half_day_session": 35
+   }
+  },
+  {
+   "date": "2020-03-09",
+   "n_funds": 35,
+   "classes": {
+    "large_underlying_move": 29,
+    "reverses_next_day": 5,
+    "leverage_change": 1
+   }
+  },
+  {
+   "date": "2020-03-10",
+   "n_funds": 35,
+   "classes": {
+    "large_underlying_move": 29,
+    "reverses_next_day": 4,
+    "leverage_change": 1,
+    "unexplained": 1
+   }
+  },
+  {
+   "date": "2020-02-28",
+   "n_funds": 35,
+   "classes": {
+    "reverses_next_day": 14,
+    "unexplained": 11,
+    "large_underlying_move": 9,
+    "stale_close": 1
+   }
+  },
+  {
+   "date": "2020-04-06",
+   "n_funds": 34,
+   "classes": {
+    "large_underlying_move": 21,
+    "reverses_next_day": 11,
+    "stale_close": 1,
+    "unexplained": 1
+   }
+  },
+  {
+   "date": "2026-06-26",
+   "n_funds": 34,
+   "classes": {
+    "rebalance_day": 33,
+    "split": 1
+   }
+  },
+  {
+   "date": "2025-04-09",
+   "n_funds": 33,
+   "classes": {
+    "large_underlying_move": 20,
+    "reverses_next_day": 12,
+    "unexplained": 1
+   }
+  },
+  {
+   "date": "2025-04-10",
+   "n_funds": 33,
+   "classes": {
+    "large_underlying_move": 28,
+    "reverses_next_day": 4,
+    "unexplained": 1
+   }
+  },
+  {
+   "date": "2026-06-29",
+   "n_funds": 33,
+   "classes": {
+    "rebalance_day": 32,
+    "split": 1
+   }
+  },
+  {
+   "date": "2026-11-27",
+   "n_funds": 33,
+   "classes": {
+    "half_day_session": 31,
+    "stale_close": 2
+   }
+  },
+  {
+   "date": "2026-06-11",
+   "n_funds": 31,
+   "classes": {
+    "large_underlying_move": 26,
+    "reverses_next_day": 4,
+    "stale_close": 1
+   }
+  },
+  {
+   "date": "2008-11-25",
+   "n_funds": 31,
+   "classes": {
+    "unexplained": 18,
+    "large_underlying_move": 6,
+    "reverses_next_day": 4,
+    "first_days": 3
+   }
+  },
+  {
+   "date": "2008-09-30",
+   "n_funds": 30,
+   "classes": {
+    "large_underlying_move": 17,
+    "unexplained": 10,
+    "reverses_next_day": 2,
+    "stale_close": 1
+   }
+  },
+  {
+   "date": "2008-10-10",
+   "n_funds": 30,
+   "classes": {
+    "unexplained": 15,
+    "large_underlying_move": 9,
+    "reverses_next_day": 5,
+    "stale_close": 1
+   }
+  },
+  {
+   "date": "2020-03-26",
+   "n_funds": 29,
+   "classes": {
+    "large_underlying_move": 17,
+    "reverses_next_day": 6,
+    "unexplained": 4,
+    "stale_close": 1,
+    "split": 1
+   }
+  },
+  {
+   "date": "2009-01-05",
+   "n_funds": 28,
+   "classes": {
+    "unexplained": 16,
+    "reverses_next_day": 6,
+    "stale_close": 2,
+    "first_days": 2,
+    "large_underlying_move": 2
+   }
+  },
+  {
+   "date": "2009-02-24",
+   "n_funds": 27,
+   "classes": {
+    "large_underlying_move": 15,
+    "unexplained": 6,
+    "reverses_next_day": 4,
+    "stale_close": 2
+   }
+  },
+  {
+   "date": "2008-12-09",
+   "n_funds": 27,
+   "classes": {
+    "unexplained": 13,
+    "large_underlying_move": 10,
+    "reverses_next_day": 3,
+    "stale_close": 1
+   }
+  },
+  {
+   "date": "2008-09-29",
+   "n_funds": 26,
+   "classes": {
+    "reverses_next_day": 13,
+    "large_underlying_move": 12,
+    "stale_close": 1
+   }
+  },
+  {
+   "date": "2020-03-02",
+   "n_funds": 26,
+   "classes": {
+    "large_underlying_move": 24,
+    "unexplained": 2
+   }
+  },
+  {
+   "date": "2008-10-13",
+   "n_funds": 26,
+   "classes": {
+    "large_underlying_move": 19,
+    "reverses_next_day": 6,
+    "unexplained": 1
+   }
+  },
+  {
+   "date": "2009-01-20",
+   "n_funds": 25,
+   "classes": {
+    "after_holiday_gap": 15,
+    "reverses_next_day": 8,
+    "stale_close": 2
+   }
+  },
+  {
+   "date": "2008-10-24",
+   "n_funds": 25,
+   "classes": {
+    "large_underlying_move": 19,
+    "unexplained": 4,
+    "reverses_next_day": 1,
+    "stale_close": 1
+   }
+  },
+  {
+   "date": "2026-11-06",
+   "n_funds": 25,
+   "classes": {
+    "large_underlying_move": 11,
+    "unexplained": 7,
+    "reverses_next_day": 6,
+    "stale_close": 1
+   }
+  },
+  {
+   "date": "2009-01-21",
+   "n_funds": 25,
+   "classes": {
+    "large_underlying_move": 12,
+    "reverses_next_day": 9,
+    "stale_close": 2,
+    "unexplained": 2
+   }
+  },
+  {
+   "date": "2008-11-05",
+   "n_funds": 24,
+   "classes": {
+    "large_underlying_move": 16,
+    "unexplained": 6,
+    "stale_close": 1,
+    "reverses_next_day": 1
+   }
+  },
+  {
+   "date": "2020-04-07",
+   "n_funds": 24,
+   "classes": {
+    "unexplained": 17,
+    "reverses_next_day": 5,
+    "large_underlying_move": 1,
+    "stale_close": 1
+   }
+  }
+ ],
+ "n_dates_with_5plus_funds": 3107,
+ "accrual_timing_test": [
+  {
+   "ticker": "SSO",
+   "leverage": 2,
+   "rate_coef_expected": 1,
+   "rate_coef_bwd": 0.7599170487963686,
+   "rate_coef_se_bwd": 0.36968436775697316,
+   "mse_x1e6_bwd": 5.6277746029839015,
+   "rate_coef_fwd": 0.7696223034060942,
+   "rate_coef_se_fwd": 0.3686142877857482,
+   "mse_x1e6_fwd": 5.6001458045320796,
+   "n": 5141
+  },
+  {
+   "ticker": "UPRO",
+   "leverage": 3,
+   "rate_coef_expected": 2,
+   "rate_coef_bwd": 1.127062685020877,
+   "rate_coef_se_bwd": 0.35338922754022634,
+   "mse_x1e6_bwd": 4.048555368014811,
+   "rate_coef_fwd": 1.7972701457691995,
+   "rate_coef_se_fwd": 0.34983556147698114,
+   "mse_x1e6_fwd": 3.973585168757334,
+   "n": 4383
+  },
+  {
+   "ticker": "SPXL",
+   "leverage": 3,
+   "rate_coef_expected": 2,
+   "rate_coef_bwd": 1.168529335818202,
+   "rate_coef_se_bwd": 0.4310209245639092,
+   "mse_x1e6_bwd": 6.131859889874643,
+   "rate_coef_fwd": 1.9551873039058913,
+   "rate_coef_se_fwd": 0.4276358400594831,
+   "mse_x1e6_fwd": 6.043139589385848,
+   "n": 4540
+  },
+  {
+   "ticker": "SDS",
+   "leverage": -2,
+   "rate_coef_expected": -3,
+   "rate_coef_bwd": -2.3729266958648876,
+   "rate_coef_se_bwd": 0.3557789017641847,
+   "mse_x1e6_bwd": 5.1697871861886115,
+   "rate_coef_fwd": -2.595604565110575,
+   "rate_coef_se_fwd": 0.3543167668571782,
+   "mse_x1e6_fwd": 5.131867208943055,
+   "n": 5126
+  },
+  {
+   "ticker": "SPXU",
+   "leverage": -3,
+   "rate_coef_expected": -4,
+   "rate_coef_bwd": -2.5794232143955726,
+   "rate_coef_se_bwd": 0.4008964055639458,
+   "mse_x1e6_bwd": 5.210240789313017,
+   "rate_coef_fwd": -3.4986001146012087,
+   "rate_coef_se_fwd": 0.39695503764928086,
+   "mse_x1e6_fwd": 5.116079130533212,
+   "n": 4383
+  },
+  {
+   "ticker": "SPXS",
+   "leverage": -3,
+   "rate_coef_expected": -4,
+   "rate_coef_bwd": -2.4894623251806505,
+   "rate_coef_se_bwd": 0.4263293962122906,
+   "mse_x1e6_bwd": 5.994338294383669,
+   "rate_coef_fwd": -3.9961340585037344,
+   "rate_coef_se_fwd": 0.4221688589668456,
+   "mse_x1e6_fwd": 5.886985008283067,
+   "n": 4532
+  },
+  {
+   "ticker": "QLD",
+   "leverage": 2,
+   "rate_coef_expected": 1,
+   "rate_coef_bwd": 0.948391710991554,
+   "rate_coef_se_bwd": 0.41155622802184455,
+   "mse_x1e6_bwd": 6.9748179784864845,
+   "rate_coef_fwd": 0.7145937910455866,
+   "rate_coef_se_fwd": 0.41081476166707004,
+   "mse_x1e6_fwd": 6.955799994041716,
+   "n": 5141
+  },
+  {
+   "ticker": "TQQQ",
+   "leverage": 3,
+   "rate_coef_expected": 2,
+   "rate_coef_bwd": 1.189938512250962,
+   "rate_coef_se_bwd": 0.39838969088426424,
+   "mse_x1e6_bwd": 5.035913033942447,
+   "rate_coef_fwd": 1.7068033317433096,
+   "rate_coef_se_fwd": 0.39454799896550574,
+   "mse_x1e6_fwd": 4.9466077907458175,
+   "n": 4224
+  },
+  {
+   "ticker": "QID",
+   "leverage": -2,
+   "rate_coef_expected": -3,
+   "rate_coef_bwd": -2.340809788392831,
+   "rate_coef_se_bwd": 0.4225603107655182,
+   "mse_x1e6_bwd": 7.292722561471965,
+   "rate_coef_fwd": -2.373467891704499,
+   "rate_coef_se_fwd": 0.42171067191066497,
+   "mse_x1e6_fwd": 7.269778596148463,
+   "n": 5126
+  },
+  {
+   "ticker": "SQQQ",
+   "leverage": -3,
+   "rate_coef_expected": -4,
+   "rate_coef_bwd": -2.29744975902547,
+   "rate_coef_se_bwd": 0.4293549689242431,
+   "mse_x1e6_bwd": 5.849180519895836,
+   "rate_coef_fwd": -3.365864936844483,
+   "rate_coef_se_fwd": 0.42555755814100266,
+   "mse_x1e6_fwd": 5.754722727541,
+   "n": 4224
+  },
+  {
+   "ticker": "DDM",
+   "leverage": 2,
+   "rate_coef_expected": 1,
+   "rate_coef_bwd": 0.7221880127961282,
+   "rate_coef_se_bwd": 0.35163328808980493,
+   "mse_x1e6_bwd": 5.089705182967723,
+   "rate_coef_fwd": 0.6744928381724762,
+   "rate_coef_se_fwd": 0.3512833300396709,
+   "mse_x1e6_fwd": 5.083939878243839,
+   "n": 5138
+  },
+  {
+   "ticker": "UDOW",
+   "leverage": 3,
+   "rate_coef_expected": 2,
+   "rate_coef_bwd": 1.126008413788589,
+   "rate_coef_se_bwd": 0.32728756819777327,
+   "mse_x1e6_bwd": 3.3986288558172557,
+   "rate_coef_fwd": 1.8425354706145662,
+   "rate_coef_se_fwd": 0.3247223537332334,
+   "mse_x1e6_fwd": 3.350529423293353,
+   "n": 4223
+  },
+  {
+   "ticker": "DXD",
+   "leverage": -2,
+   "rate_coef_expected": -3,
+   "rate_coef_bwd": -2.098950710331159,
+   "rate_coef_se_bwd": 0.3444277249106246,
+   "mse_x1e6_bwd": 4.845164107607607,
+   "rate_coef_fwd": -2.4089778350215654,
+   "rate_coef_se_fwd": 0.34395707500145756,
+   "mse_x1e6_fwd": 4.8361581614876785,
+   "n": 5126
+  },
+  {
+   "ticker": "SDOW",
+   "leverage": -3,
+   "rate_coef_expected": -4,
+   "rate_coef_bwd": -2.369459225040132,
+   "rate_coef_se_bwd": 0.3255805510322848,
+   "mse_x1e6_bwd": 3.3634033000808814,
+   "rate_coef_fwd": -3.4783238427474017,
+   "rate_coef_se_fwd": 0.32172881139520587,
+   "mse_x1e6_fwd": 3.2891804172447934,
+   "n": 4224
+  },
+  {
+   "ticker": "UWM",
+   "leverage": 2,
+   "rate_coef_expected": 1,
+   "rate_coef_bwd": 0.8773116074015697,
+   "rate_coef_se_bwd": 0.5120115328977493,
+   "mse_x1e6_bwd": 9.82942387740676,
+   "rate_coef_fwd": 1.1551276754296302,
+   "rate_coef_se_fwd": 0.5106377903478428,
+   "mse_x1e6_fwd": 9.786568426460857,
+   "n": 4990
+  },
+  {
+   "ticker": "TNA",
+   "leverage": 3,
+   "rate_coef_expected": 2,
+   "rate_coef_bwd": 0.8715691816747251,
+   "rate_coef_se_bwd": 0.6395461823267291,
+   "mse_x1e6_bwd": 13.484127219873173,
+   "rate_coef_fwd": 1.7384207429038954,
+   "rate_coef_se_fwd": 0.63520777975708,
+   "mse_x1e6_fwd": 13.32547599576986,
+   "n": 4528
+  },
+  {
+   "ticker": "TWM",
+   "leverage": -2,
+   "rate_coef_expected": -3,
+   "rate_coef_bwd": -2.3283212056514877,
+   "rate_coef_se_bwd": 0.49885322600369103,
+   "mse_x1e6_bwd": 9.327023930980614,
+   "rate_coef_fwd": -2.5001648983498623,
+   "rate_coef_se_fwd": 0.49753078535845185,
+   "mse_x1e6_fwd": 9.28597246588479,
+   "n": 4987
+  },
+  {
+   "ticker": "TZA",
+   "leverage": -3,
+   "rate_coef_expected": -4,
+   "rate_coef_bwd": -2.7268037466718527,
+   "rate_coef_se_bwd": 0.5852452573252627,
+   "mse_x1e6_bwd": 11.294615570709382,
+   "rate_coef_fwd": -4.2470389308990075,
+   "rate_coef_se_fwd": 0.5818183255108863,
+   "mse_x1e6_fwd": 11.175907512430141,
+   "n": 4529
+  }
+ ]
+}

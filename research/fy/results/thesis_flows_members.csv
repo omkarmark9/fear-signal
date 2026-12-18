@@ -1,0 +1,89 @@
+ticker,leg,sub_leg,ccy,in_repo_universe,repo_segment,note
+NVDA,accelerators,GPU,USD,True,compute,"also networking (Spectrum-X, NVLink, InfiniBand)"
+AMD,accelerators,GPU,USD,True,compute,
+AVGO,accelerators,custom ASIC,USD,True,compute,"XPU ~75% of AI revenue in FQ4-26; also Tomahawk/Jericho switching, DSPs"
+ARM,accelerators,IP,USD,True,compute,
+3661.TW,accelerators,custom ASIC design,TWD,False,,Alchip; extension (custom-ASIC design services)
+3443.TW,accelerators,custom ASIC design,TWD,False,,Global Unichip; extension (custom-ASIC design services)
+MU,memory,DRAM/HBM,USD,True,foundry_memory,
+000660.KS,memory,DRAM/HBM,KRW,False,,SK hynix; extension (HBM leader)
+005930.KS,memory,DRAM/HBM,KRW,False,,Samsung Electronics; extension
+SNDK,memory,NAND,USD,True,foundry_memory,trades from 2025-02-24
+WDC,memory,HDD,USD,True,foundry_memory,
+STX,memory,HDD,USD,True,foundry_memory,
+285A.T,memory,NAND,JPY,False,,Kioxia; extension; trades from 2024-12-18
+ANET,networking_switch,switching,USD,True,networking_optics,
+CSCO,networking_switch,switching,USD,True,networking_optics,also optics (Acacia)
+CLS,networking_switch,switching ODM,USD,True,systems,white-box switches/ODM for hyperscalers
+2345.TW,networking_switch,switching ODM,TWD,False,,Accton; extension (white-box AI switches)
+MRVL,networking_silicon,SerDes/DSP + custom ASIC,USD,True,compute,agreed 2026-11-02 to buy LITE (all stock)
+CRDO,networking_silicon,SerDes/AEC/DSP,USD,True,compute,extension of networking_optics (high-speed connectivity)
+ALAB,networking_silicon,retimers/switch fabric,USD,True,compute,extension of networking_optics (scale-up connectivity)
+MTSI,networking_silicon,analog/optical drivers,USD,True,compute,
+SMTC,networking_silicon,optical/copper signal integrity,USD,True,compute,
+LITE,optics,lasers/transceivers,USD,True,networking_optics,"being acquired by MRVL (4.5 MRVL/LITE), trades with MRVL since 11-02"
+COHR,optics,lasers/transceivers,USD,True,networking_optics,
+FN,optics,transceiver contract mfg,USD,True,networking_optics,
+AAOI,optics,transceivers,USD,True,networking_optics,
+300308.SZ,optics,transceivers,CNY,False,,Zhongji Innolight; extension (largest AI transceiver vendor)
+300502.SZ,optics,transceivers,CNY,False,,Eoptolink; extension
+300394.SZ,optics,optical components,CNY,False,,TFC Optical; extension (passive/optical engines)
+AXTI,optics,InP substrates,USD,False,,extension (indium-phosphide substrate supply)
+CIEN,optics_coherent_dci,coherent/DCI,USD,True,networking_optics,
+NOK,optics_coherent_dci,coherent/IP (Infinera),USD,False,,extension (owns Infinera since 2025)
+GLW,fiber_connectivity,fiber/cable,USD,True,networking_optics,
+APH,fiber_connectivity,connectors/cable,USD,True,networking_optics,
+5803.T,fiber_connectivity,fiber/cable,JPY,False,,Fujikura; extension (AI data-centre fiber)
+5801.T,fiber_connectivity,fiber/cable,JPY,False,,Furukawa Electric; extension
+5802.T,fiber_connectivity,fiber/cable,JPY,False,,Sumitomo Electric; extension
+SMCI,servers_odm,servers,USD,True,systems,
+DELL,servers_odm,servers,USD,True,systems,
+HPE,servers_odm,servers,USD,True,systems,
+JBL,servers_odm,EMS,USD,True,systems,
+FLEX,servers_odm,EMS,USD,True,systems,
+2317.TW,servers_odm,ODM,TWD,False,,Hon Hai; extension (largest AI-rack ODM)
+2382.TW,servers_odm,ODM,TWD,False,,Quanta; extension
+6669.TW,servers_odm,ODM,TWD,False,,Wiwynn; extension
+VRT,power_cooling,cooling/power,USD,True,power_cooling,
+ETN,power_cooling,electrical,USD,True,power_cooling,
+GEV,power_cooling,turbines/grid,USD,True,power_cooling,
+PWR,power_cooling,grid build,USD,True,power_cooling,
+NVT,power_cooling,electrical,USD,True,power_cooling,
+MOD,power_cooling,cooling,USD,True,power_cooling,
+CEG,power_cooling,generation,USD,True,power_cooling,
+VST,power_cooling,generation,USD,True,power_cooling,
+TLN,power_cooling,generation,USD,True,power_cooling,
+NRG,power_cooling,generation,USD,True,power_cooling,
+BE,power_cooling,fuel cells,USD,True,power_cooling,
+POWL,power_cooling,electrical,USD,True,power_cooling,
+EME,power_cooling,construction,USD,True,power_cooling,
+FIX,power_cooling,construction,USD,True,power_cooling,
+STRL,power_cooling,construction,USD,True,power_cooling,
+CRWV,neocloud_dc,neocloud,USD,True,datacenter_cloud,trades from 2025-03-28
+NBIS,neocloud_dc,neocloud,USD,True,datacenter_cloud,
+APLD,neocloud_dc,DC developer,USD,True,datacenter_cloud,
+EQIX,neocloud_dc,colocation,USD,True,datacenter_cloud,
+DLR,neocloud_dc,colocation,USD,True,datacenter_cloud,
+IREN,neocloud_dc,neocloud (ex-miner),USD,False,,extension (AI cloud contracts 2025-26)
+CIFR,neocloud_dc,DC developer (ex-miner),USD,False,,extension (HPC leases 2025-26)
+ORCL,neocloud_dc,AI cloud (OCI),USD,True,platforms,repo segment: platforms
+TSM,foundry_semicap,foundry/CoWoS,USD,True,foundry_memory,
+ASML,foundry_semicap,semicap,USD,True,semicap,
+AMAT,foundry_semicap,semicap,USD,True,semicap,
+LRCX,foundry_semicap,semicap,USD,True,semicap,
+KLAC,foundry_semicap,semicap,USD,True,semicap,
+AMKR,foundry_semicap,packaging,USD,True,foundry_memory,
+MSFT,hyperscalers,platform,USD,True,platforms,
+GOOGL,hyperscalers,platform,USD,True,platforms,
+AMZN,hyperscalers,platform,USD,True,platforms,
+META,hyperscalers,platform,USD,True,platforms,
+PLTR,software,software,USD,True,software,
+NOW,software,software,USD,True,software,
+CRM,software,software,USD,True,software,
+ADBE,software,software,USD,True,software,
+SNOW,software,software,USD,True,software,
+DDOG,software,software,USD,True,software,
+MDB,software,software,USD,True,software,
+NET,software,software,USD,True,software,
+CRWD,software,software,USD,True,software,
+WDAY,software,software,USD,True,software,

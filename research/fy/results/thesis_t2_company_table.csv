@@ -1,0 +1,15 @@
+symbol,fiscal_period,period_end,revenue_usdm,revenue_yago_usdm,rev_yoy_pct,rev_qoq_pct,rev_2y_multiple,ttm_rev_usdm,ttm_yoy_pct,gaap_gm_pct,gaap_gm_yago_pct,gaap_gm_2yago_pct,gm_change_yoy_pp,incremental_gm_yoy_pct,net_income_usdm,layer
+MU,FY2026 Q4,2026-09-03,54229.0,11315.0,379.3,30.8,7.0,133188.0,256.3,86.8,44.7,35.3,42.1,97.9,37701.0,memory (comparison: the other shortage)
+ALAB,FY2026 Q3,2026-09-30,584.9,230.6,153.7,49.1,5.17,1556.2,115.2,72.3,76.2,77.7,-4.0,69.7,182.9,retimers / scale-up switching
+LITE,FY2027 Q1,2026-09-26,1262.6,533.8,136.5,25.5,3.75,3742.8,103.2,51.0,34.0,23.1,17.0,63.5,360.3,lasers / components (InP) + OCS
+AAOI,FY2026 Q3,2026-09-30,269.9,118.6,127.5,40.6,4.14,747.2,77.2,28.2,28.0,24.4,0.2,28.4,6.3,transceivers (lasers in-house)
+NVDA,FY2027 Q2,2026-07-26,96221.0,46743.0,105.9,17.9,3.2,302969.0,83.4,75.0,72.4,75.1,2.6,77.4,59688.0,GPU platform + NVLink / InfiniBand / Spectrum-X
+CRDO,FY2027 Q2,2026-10-31,540.2,268.0,101.5,12.8,7.5,1863.2,134.0,63.9,67.5,63.2,-3.7,60.2,157.0,SerDes / DSP / AEC
+AVGO,FY2026 Q4,2026-11-01,35442.0,18015.0,96.7,19.8,2.52,106531.0,66.7,67.7,68.0,64.1,-0.3,67.3,15719.0,switch silicon + custom XPU + lasers
+ANET,FY2026 Q3,2026-09-30,3657.6,2308.3,58.5,20.5,2.02,11890.1,40.7,63.6,64.6,64.2,-1.0,61.9,1560.4,Ethernet switches
+MRVL,FY2027 Q3,2026-10-31,3155.2,2074.5,52.1,15.2,2.08,10531.0,35.1,52.8,51.6,23.0,1.3,55.3,693.1,DSP / custom silicon
+COHR,FY2027 Q1,2026-09-30,2370.3,1581.4,49.9,15.9,1.76,7907.1,30.8,39.1,36.6,34.1,2.5,44.2,384.7,lasers + transceivers (vertically integrated)
+KEYS,FY2026 Q4,2026-10-31,1994.0,1419.0,40.5,8.0,1.55,7157.0,33.2,66.2,61.2,62.3,5.0,78.6,486.0,test and measurement
+CIEN,FY2026 Q4,2026-10-31,1797.6,1352.0,33.0,7.6,1.6,6466.5,35.6,40.5,42.7,40.9,-2.2,33.7,213.7,coherent DCI systems + modules
+CSCO,FY2027 Q1,2026-10-24,18517.0,14883.0,24.4,7.3,1.34,66959.0,16.1,63.7,65.5,65.9,-1.8,56.2,4552.0,switches / routers / optics
+GLW,FY2026 Q3,2026-09-30,4855.0,4100.0,18.4,7.8,1.43,17719.0,18.8,37.3,37.1,33.5,0.2,38.4,680.0,fiber and cable

@@ -1,0 +1,142 @@
+{
+ "checks": [
+  {
+   "name": "s8_expected_max_sr",
+   "pass": true,
+   "detail": "max relative error of the E[max SR] approximation 0.019 (tol 0.05)"
+  },
+  {
+   "name": "s8_lo_and_nw",
+   "pass": true,
+   "detail": "Lo SE ratio MC/formula - 1 = 0.003 (tol 0.08); Newey-West(10) SE / true SD under AR(1) phi 0.3 = 0.946 (tol 0.85-1.10); the iid SE would be 0.720 of the truth"
+  },
+  {
+   "name": "s8_pbo",
+   "pass": true,
+   "detail": "PBO on pure noise (mean of 10) 0.420 (tol 0.3-0.7); with one trial carrying a daily Sharpe of 0.4: 0.000 (tol < 0.1)"
+  },
+  {
+   "name": "s8_spa_size",
+   "pass": true,
+   "detail": "plain SPA_c rejection rate at nominal 10% under a null of 10 iid zero-mean rules (n 500, block 5, B 500): 0.128 over 400 reps (tol 0.10 +- 0.065); White RC 0.128; calibrated SPA_c (B = R = 99) 0.000 over 100 reps"
+  },
+  {
+   "name": "s8_power_formula",
+   "pass": true,
+   "detail": "simulated power at the formula's N: SR 0.2: 0.801, SR 0.3: 0.809 (tol 0.75-0.85)"
+  },
+  {
+   "name": "s8_rule_power_mc",
+   "pass": true,
+   "detail": "VIX 3 / 2 / 1 by tercile vs fixed 2 (S&P 500 DEV states): excess MC +0.0280 (SE 0.0013) vs formula +0.0266, TE MC 0.1574 vs 0.1574; trend 2 above / 1 below vs fixed 2 (S&P 500 DEV states): excess MC +0.0192 (SE 0.0011) vs formula +0.0191, TE MC 0.1394 vs 0.1395 (tol: 4 SE + 0.003; TE within 2%)"
+  }
+ ],
+ "expected_max_sharpe": [
+  {
+   "K": 10,
+   "n_obs": 2520,
+   "formula_daily": 0.03136674896629632,
+   "mc_mean_daily": 0.030757602094455973,
+   "rel_err": -0.01942014687256488,
+   "formula_annual": 0.4979317032084743
+  },
+  {
+   "K": 100,
+   "n_obs": 2520,
+   "formula_daily": 0.05041081628031738,
+   "mc_mean_daily": 0.04995228799203077,
+   "rel_err": -0.009095831452855085,
+   "formula_annual": 0.8002468995929155
+  },
+  {
+   "K": 1000,
+   "n_obs": 2520,
+   "formula_daily": 0.06484357266629351,
+   "mc_mean_daily": 0.06469970956781164,
+   "rel_err": -0.0022186177066806367,
+   "formula_annual": 1.0293598043757486
+  }
+ ],
+ "power_sim": [
+  {
+   "sr_e": 0.2,
+   "N": 155,
+   "power_mc": 0.80075
+  },
+  {
+   "sr_e": 0.3,
+   "N": 69,
+   "power_mc": 0.80925
+  }
+ ],
+ "holm_example": {
+  "p": [
+   0.001,
+   0.008,
+   0.012,
+   0.04,
+   0.2,
+   0.03
+  ],
+  "holm": [
+   0.006,
+   0.04,
+   0.048,
+   0.09,
+   0.2,
+   0.09
+  ],
+  "bh": [
+   0.006,
+   0.024,
+   0.024000000000000004,
+   0.048,
+   0.20000000000000004,
+   0.045
+  ]
+ },
+ "dev_episodes": {
+  "spx_le_-0.03": {
+   "days": 91,
+   "episodes_20s": 37
+  },
+  "spx_le_-0.05": {
+   "days": 21,
+   "episodes_20s": 9
+  },
+  "vix_gt_30": {
+   "days": 585,
+   "episodes_20s": 24
+  },
+  "vix_gt_40": {
+   "days": 168,
+   "episodes_20s": 9
+  },
+  "vix_jump_ge_30pct": {
+   "days": 33,
+   "episodes_20s": 25
+  }
+ },
+ "rule_power_mc": [
+  {
+   "rule": "VIX 3 / 2 / 1 by tercile",
+   "e0": 2.0,
+   "n_days": 4000000,
+   "excess_mc": 0.02804996095614722,
+   "se_excess_mc": 0.0012512408935037365,
+   "excess_formula": 0.026561518509676068,
+   "te_mc": 0.15738692125281278,
+   "te_formula": 0.15744340121679296
+  },
+  {
+   "rule": "trend 2 above / 1 below",
+   "e0": 2.0,
+   "n_days": 4000000,
+   "excess_mc": 0.019178728353142445,
+   "se_excess_mc": 0.001109115495517185,
+   "excess_formula": 0.01907051935868862,
+   "te_mc": 0.13940301416538425,
+   "te_formula": 0.13949290167654818
+  }
+ ]
+}

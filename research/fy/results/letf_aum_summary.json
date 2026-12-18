@@ -1,0 +1,253 @@
+{
+ "what": "coverage of the fund-assets history (shares outstanding and net assets per day); no statistic of NAV or assets is computed here",
+ "source": "ProShares historical NAV CSV (issuer download)",
+ "not_covered": {
+  "SOXL": "Direxion",
+  "SOXS": "Direxion",
+  "SPXL": "Direxion",
+  "TECL": "Direxion"
+ },
+ "not_covered_why": "direxion.com refuses scripted requests (HTTP 403, 2026-12-17/18); SEC EDGAR (N-PORT, 485BPOS) refuses them too (HTTP 403 on www.sec.gov) from this machine",
+ "funds": {
+  "TQQQ": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/TQQQ-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4241,
+   "first": "2010-02-09",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "SQQQ": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/SQQQ-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4241,
+   "first": "2010-02-09",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "UPRO": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/UPRO-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4400,
+   "first": "2009-06-23",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "SPXU": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/SPXU-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4400,
+   "first": "2009-06-23",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "QLD": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/QLD-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5158,
+   "first": "2006-06-19",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "SSO": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/SSO-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5158,
+   "first": "2006-06-19",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "USD": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/USD-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5005,
+   "first": "2007-01-29",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "SDS": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/SDS-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5143,
+   "first": "2006-07-11",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "QID": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/QID-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5143,
+   "first": "2006-07-11",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "SSG": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/SSG-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5005,
+   "first": "2007-01-29",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "ROM": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/ROM-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5005,
+   "first": "2007-01-29",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "REW": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/REW-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5005,
+   "first": "2007-01-29",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "DDM": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/DDM-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5158,
+   "first": "2006-06-19",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "DXD": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/DXD-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5143,
+   "first": "2006-07-11",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "UDOW": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/UDOW-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4241,
+   "first": "2010-02-09",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "SDOW": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/SDOW-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4241,
+   "first": "2010-02-09",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "UWM": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/UWM-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5009,
+   "first": "2007-01-23",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "TWM": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/TWM-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5009,
+   "first": "2007-01-23",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "URTY": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/URTY-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4241,
+   "first": "2010-02-09",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "SRTY": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/SRTY-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4241,
+   "first": "2010-02-09",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "MVV": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/MVV-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5158,
+   "first": "2006-06-19",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "MZZ": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/MZZ-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 5143,
+   "first": "2006-07-11",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "UMDD": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/UMDD-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4241,
+   "first": "2010-02-09",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  },
+  "SMDD": {
+   "status": 200,
+   "url": "https://accounts.profunds.com/etfdata/ByFund/SMDD-historical_nav.csv",
+   "read_date": "2026-12-18",
+   "rows": 4241,
+   "first": "2010-02-09",
+   "last": "2026-12-17",
+   "share_rows_with_shares_out": 1.0,
+   "share_rows_with_aum": 1.0
+  }
+ }
+}

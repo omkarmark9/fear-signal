@@ -1,0 +1,82 @@
+{
+ "checks": [
+  {
+   "name": "s7_flow_formula_exact",
+   "pass": true,
+   "detail": "L(L-1) R A equals the exposure gap L NAV_1 - L A (1 + R) to 1e-9 of assets"
+  }
+ ],
+ "n_funds": 19,
+ "total_aum": 88523646496.0,
+ "total_flow_per_1pct": 4624190703.360001,
+ "flow_per_1pct_over_aum": 0.05223678515738671,
+ "total_flow_per_1pct_share_of_spx_member_dollar_volume": 0.009111208058902918,
+ "fetched_utc": "2026-12-18T04:46:33.572846+00:00",
+ "by_index": [
+  {
+   "index": "DJI",
+   "aum": 754765312.0,
+   "flow_per_1pct": 45285918.72,
+   "constituent_dollar_volume": NaN,
+   "flow_share_of_daily_dollar_volume_per_1pct": NaN
+  },
+  {
+   "index": "NDX",
+   "aum": 44888235776.0,
+   "flow_per_1pct": 2271342512.64,
+   "constituent_dollar_volume": 300857843253.30334,
+   "flow_share_of_daily_dollar_volume_per_1pct": 0.007549553929121511
+  },
+  {
+   "index": "RUT",
+   "aum": 1256488448.0,
+   "flow_per_1pct": 85611018.24,
+   "constituent_dollar_volume": NaN,
+   "flow_share_of_daily_dollar_volume_per_1pct": NaN
+  },
+  {
+   "index": "SOX",
+   "aum": 19041327680.0,
+   "flow_per_1pct": 1133810798.08,
+   "constituent_dollar_volume": 131624021824.01028,
+   "flow_share_of_daily_dollar_volume_per_1pct": 0.008614011199232137
+  },
+  {
+   "index": "SPX",
+   "aum": 19164551648.0,
+   "flow_per_1pct": 883043797.76,
+   "constituent_dollar_volume": 507527725573.2869,
+   "flow_share_of_daily_dollar_volume_per_1pct": 0.0017398927255896065
+  },
+  {
+   "index": "TECH",
+   "aum": 3418277632.0,
+   "flow_per_1pct": 205096657.92,
+   "constituent_dollar_volume": NaN,
+   "flow_share_of_daily_dollar_volume_per_1pct": NaN
+  }
+ ],
+ "dollar_volume_meta": {
+  "SPX": {
+   "dollar_volume_per_day": 507527725573.2869,
+   "n_found": 502,
+   "n_missing": 1,
+   "window_end": "2026-12-17",
+   "n_sessions": 20
+  },
+  "NDX": {
+   "dollar_volume_per_day": 300857843253.30334,
+   "n_found": 93,
+   "n_missing": 8,
+   "window_end": "2026-12-17",
+   "n_sessions": 20
+  },
+  "SOX": {
+   "dollar_volume_per_day": 131624021824.01028,
+   "n_found": 20,
+   "n_missing": 0,
+   "window_end": "2026-12-17",
+   "n_sessions": 20
+  }
+ }
+}

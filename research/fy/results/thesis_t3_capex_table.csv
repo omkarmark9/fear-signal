@@ -1,0 +1,5 @@
+ticker,cy2025_capex_cash_bn,cy2025_leases_bn,cy2025_ocf_bn,cy2025_capex_to_ocf,m9_2025_capex_cash_bn,m9_2026_capex_cash_bn,m9_capex_growth_pct,m9_2026_leases_bn,m9_2026_ocf_bn,m9_2026_capex_to_ocf,m9_2026_capex_incl_leases_to_ocf,m9_2026_fcf_cash_bn,note
+MSFT,83.094,25.221,160.506,0.518,53.218,106.045,99.265,14.323,160.12,0.662,0.752,54.075,FY ends Jun-30; CY = FY - H1(FY) + H1(next FY); leases = ROU assets obtained under finance leases
+GOOGL,91.447,1.988,164.713,0.555,63.596,131.953,107.486,1.95,127.149,1.038,1.053,-4.804,leases = finance-lease principal payments
+AMZN,131.819,1.557,139.514,0.945,92.297,175.67,90.331,1.296,113.841,1.543,1.555,-61.829,capex = PaymentsToAcquireProductiveAssets (gross); leases = finance-lease principal payments
+META,69.691,2.524,115.8,0.602,48.308,83.055,71.928,2.769,96.873,0.857,0.886,13.818,Meta's own capex definition adds finance-lease principal payments

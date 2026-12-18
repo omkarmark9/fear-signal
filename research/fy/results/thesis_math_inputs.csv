@@ -1,0 +1,11 @@
+name,value,date,what,source,url
+r,0.044000000000000004,2026-12-17,"13-week Treasury bill, coupon-equivalent yield (bank discount 0.0429)",U.S. Treasury daily bill rates,https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_bill_rates&field_tdr_date_value=2026
+r_52w,0.0471,2026-12-17,"52-week bill, coupon equivalent",U.S. Treasury daily bill rates,https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_bill_rates&field_tdr_date_value=2026
+fed_funds_effective,0.0414,2026-12-16,effective federal funds rate,FRED DFF,https://fred.stlouisfed.org/series/DFF
+fed_funds_effective_before,0.038900000000000004,2026-12-09,effective federal funds rate before the December 2026 move,FRED DFF,https://fred.stlouisfed.org/series/DFF
+s,0.005,,financing spread over the bill rate (task spec),assumption; sensitivity 0 / 0.5 / 1.0 / 2.0%,
+ER_lev,0.0095,,leveraged-fund expense ratio (task spec),assumption,
+ER_1x_QQQ,0.0018,,1x vehicle expense ratio,"QQQ 0.18%: Pensions & Investments ETF page, data as of 2026-12-10 (https://etf.pionline.com/fund/QQQ); SMH 0.35%: VanEck documents page as of 2026-10-09, seen via a search summary only; baskets held as stocks (no fund fee)",
+ER_1x_SMH,0.0035,,1x vehicle expense ratio,"QQQ 0.18%: Pensions & Investments ETF page, data as of 2026-12-10 (https://etf.pionline.com/fund/QQQ); SMH 0.35%: VanEck documents page as of 2026-10-09, seen via a search summary only; baskets held as stocks (no fund fee)",
+ER_1x_OPTICS_EW,0.0,,1x vehicle expense ratio,"QQQ 0.18%: Pensions & Investments ETF page, data as of 2026-12-10 (https://etf.pionline.com/fund/QQQ); SMH 0.35%: VanEck documents page as of 2026-10-09, seen via a search summary only; baskets held as stocks (no fund fee)",
+ER_1x_NETWORK_EW,0.0,,1x vehicle expense ratio,"QQQ 0.18%: Pensions & Investments ETF page, data as of 2026-12-10 (https://etf.pionline.com/fund/QQQ); SMH 0.35%: VanEck documents page as of 2026-10-09, seen via a search summary only; baskets held as stocks (no fund fee)",

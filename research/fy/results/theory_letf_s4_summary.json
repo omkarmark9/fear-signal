@@ -1,0 +1,75 @@
+{
+ "checks": [
+  {
+   "name": "s4_wald_identity",
+   "pass": true,
+   "detail": "max |z| of E[D] = 0 over 18 rule x L cells: 1.46 (tol 4)"
+  },
+  {
+   "name": "s4_iid_tp_equals_time_matched",
+   "pass": true,
+   "detail": "GBM and Merton (iid increments): max |z| of rule - time-matched 1.87 (tol 4: Wald)"
+  },
+  {
+   "name": "s4_tp_sign_by_model",
+   "pass": true,
+   "detail": "take-profit minus time-matched > 0 in 1.00 of reversal cells, < 0 in 1.00 of momentum cells (tol 0.75 each)"
+  },
+  {
+   "name": "s4_tp_map_mc",
+   "pass": true,
+   "detail": "index move at a 3x +10% hit vs mapping with realized variance: mean |err| 0.00013 (tol 0.002); with sigma^2 tau 0.0013"
+  },
+  {
+   "name": "s4_barrier_bgk",
+   "pass": true,
+   "detail": "daily MC vs BGK-shifted closed form: max |z| 3.29, max |diff| 0.0080; vs unshifted max |diff| 0.0486"
+  },
+  {
+   "name": "s4_ou_cycle_identity",
+   "pass": true,
+   "detail": "Bertram cycle time = passage a->m + passage -m->-a (OU symmetry; tol 1e-6 relative)"
+  },
+  {
+   "name": "s4_ou_formulas",
+   "pass": true,
+   "detail": "OU cycle time, exit odds and exit time: max |z| 1.44 (tol 4.0), max relative error 0.0076"
+  }
+ ],
+ "tp_map_mc": {
+  "L": 3.0,
+  "x": 0.1,
+  "sigma": 0.25,
+  "n_hits": 16839,
+  "p_hit": 0.84195,
+  "median_tau_days": 11.0,
+  "mean_actual_index_move": 0.05335684732488368,
+  "naive_x_over_L": 0.03333333333333333,
+  "mean_abs_err_realized_rv": 0.0001348016812119386,
+  "mean_abs_err_sigma2_tau": 0.0013207565823061052,
+  "mean_fund_at_exit": 0.12944532121513674
+ },
+ "exits_tp_minus_control": {
+  "ar_neg|sl": -0.00344,
+  "ar_neg|tp": 0.00557,
+  "ar_neg|tp_sl": 0.00143,
+  "ar_pos|sl": 0.00484,
+  "ar_pos|tp": -0.00615,
+  "ar_pos|tp_sl": 2e-05,
+  "garch|sl": 0.00406,
+  "garch|tp": 0.00414,
+  "garch|tp_sl": 0.00603,
+  "gbm|sl": 0.0001,
+  "gbm|tp": -9e-05,
+  "gbm|tp_sl": 9e-05,
+  "merton|sl": 0.00048,
+  "merton|tp": 0.00051,
+  "merton|tp_sl": 0.00089,
+  "ou_level|sl": -0.01849,
+  "ou_level|tp": 0.02352,
+  "ou_level|tp_sl": 0.0018,
+  "regime|sl": 0.02685,
+  "regime|tp": 0.01106,
+  "regime|tp_sl": 0.0295
+ }
+}

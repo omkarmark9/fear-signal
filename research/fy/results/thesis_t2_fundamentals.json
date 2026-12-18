@@ -1,0 +1,2298 @@
+{
+ "as_of": "2026-12-17 23:40 ET",
+ "hygiene": "No price or volume data read; nothing here is holdout-informed. No leveraged-fund or trading-rule return computed.",
+ "rh_source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv",
+ "company_table": [
+  {
+   "symbol": "MU",
+   "fiscal_period": "FY2026 Q4",
+   "period_end": "2026-09-03",
+   "revenue_usdm": 54229.0,
+   "revenue_yago_usdm": 11315.0,
+   "rev_yoy_pct": 379.3,
+   "rev_qoq_pct": 30.8,
+   "rev_2y_multiple": 7.0,
+   "ttm_rev_usdm": 133188.0,
+   "ttm_yoy_pct": 256.3,
+   "gaap_gm_pct": 86.8,
+   "gaap_gm_yago_pct": 44.7,
+   "gaap_gm_2yago_pct": 35.3,
+   "gm_change_yoy_pp": 42.1,
+   "incremental_gm_yoy_pct": 97.9,
+   "net_income_usdm": 37701.0,
+   "layer": "memory (comparison: the other shortage)"
+  },
+  {
+   "symbol": "ALAB",
+   "fiscal_period": "FY2026 Q3",
+   "period_end": "2026-09-30",
+   "revenue_usdm": 584.9,
+   "revenue_yago_usdm": 230.6,
+   "rev_yoy_pct": 153.7,
+   "rev_qoq_pct": 49.1,
+   "rev_2y_multiple": 5.17,
+   "ttm_rev_usdm": 1556.2,
+   "ttm_yoy_pct": 115.2,
+   "gaap_gm_pct": 72.3,
+   "gaap_gm_yago_pct": 76.2,
+   "gaap_gm_2yago_pct": 77.7,
+   "gm_change_yoy_pp": -4.0,
+   "incremental_gm_yoy_pct": 69.7,
+   "net_income_usdm": 182.9,
+   "layer": "retimers / scale-up switching"
+  },
+  {
+   "symbol": "LITE",
+   "fiscal_period": "FY2027 Q1",
+   "period_end": "2026-09-26",
+   "revenue_usdm": 1262.6,
+   "revenue_yago_usdm": 533.8,
+   "rev_yoy_pct": 136.5,
+   "rev_qoq_pct": 25.5,
+   "rev_2y_multiple": 3.75,
+   "ttm_rev_usdm": 3742.8,
+   "ttm_yoy_pct": 103.2,
+   "gaap_gm_pct": 51.0,
+   "gaap_gm_yago_pct": 34.0,
+   "gaap_gm_2yago_pct": 23.1,
+   "gm_change_yoy_pp": 17.0,
+   "incremental_gm_yoy_pct": 63.5,
+   "net_income_usdm": 360.3,
+   "layer": "lasers / components (InP) + OCS"
+  },
+  {
+   "symbol": "AAOI",
+   "fiscal_period": "FY2026 Q3",
+   "period_end": "2026-09-30",
+   "revenue_usdm": 269.9,
+   "revenue_yago_usdm": 118.6,
+   "rev_yoy_pct": 127.5,
+   "rev_qoq_pct": 40.6,
+   "rev_2y_multiple": 4.14,
+   "ttm_rev_usdm": 747.2,
+   "ttm_yoy_pct": 77.2,
+   "gaap_gm_pct": 28.2,
+   "gaap_gm_yago_pct": 28.0,
+   "gaap_gm_2yago_pct": 24.4,
+   "gm_change_yoy_pp": 0.2,
+   "incremental_gm_yoy_pct": 28.4,
+   "net_income_usdm": 6.3,
+   "layer": "transceivers (lasers in-house)"
+  },
+  {
+   "symbol": "NVDA",
+   "fiscal_period": "FY2027 Q2",
+   "period_end": "2026-07-26",
+   "revenue_usdm": 96221.0,
+   "revenue_yago_usdm": 46743.0,
+   "rev_yoy_pct": 105.9,
+   "rev_qoq_pct": 17.9,
+   "rev_2y_multiple": 3.2,
+   "ttm_rev_usdm": 302969.0,
+   "ttm_yoy_pct": 83.4,
+   "gaap_gm_pct": 75.0,
+   "gaap_gm_yago_pct": 72.4,
+   "gaap_gm_2yago_pct": 75.1,
+   "gm_change_yoy_pp": 2.6,
+   "incremental_gm_yoy_pct": 77.4,
+   "net_income_usdm": 59688.0,
+   "layer": "GPU platform + NVLink / InfiniBand / Spectrum-X"
+  },
+  {
+   "symbol": "CRDO",
+   "fiscal_period": "FY2027 Q2",
+   "period_end": "2026-10-31",
+   "revenue_usdm": 540.2,
+   "revenue_yago_usdm": 268.0,
+   "rev_yoy_pct": 101.5,
+   "rev_qoq_pct": 12.8,
+   "rev_2y_multiple": 7.5,
+   "ttm_rev_usdm": 1863.2,
+   "ttm_yoy_pct": 134.0,
+   "gaap_gm_pct": 63.9,
+   "gaap_gm_yago_pct": 67.5,
+   "gaap_gm_2yago_pct": 63.2,
+   "gm_change_yoy_pp": -3.7,
+   "incremental_gm_yoy_pct": 60.2,
+   "net_income_usdm": 157.0,
+   "layer": "SerDes / DSP / AEC"
+  },
+  {
+   "symbol": "AVGO",
+   "fiscal_period": "FY2026 Q4",
+   "period_end": "2026-11-01",
+   "revenue_usdm": 35442.0,
+   "revenue_yago_usdm": 18015.0,
+   "rev_yoy_pct": 96.7,
+   "rev_qoq_pct": 19.8,
+   "rev_2y_multiple": 2.52,
+   "ttm_rev_usdm": 106531.0,
+   "ttm_yoy_pct": 66.7,
+   "gaap_gm_pct": 67.7,
+   "gaap_gm_yago_pct": 68.0,
+   "gaap_gm_2yago_pct": 64.1,
+   "gm_change_yoy_pp": -0.3,
+   "incremental_gm_yoy_pct": 67.3,
+   "net_income_usdm": 15719.0,
+   "layer": "switch silicon + custom XPU + lasers"
+  },
+  {
+   "symbol": "ANET",
+   "fiscal_period": "FY2026 Q3",
+   "period_end": "2026-09-30",
+   "revenue_usdm": 3657.6,
+   "revenue_yago_usdm": 2308.3,
+   "rev_yoy_pct": 58.5,
+   "rev_qoq_pct": 20.5,
+   "rev_2y_multiple": 2.02,
+   "ttm_rev_usdm": 11890.1,
+   "ttm_yoy_pct": 40.7,
+   "gaap_gm_pct": 63.6,
+   "gaap_gm_yago_pct": 64.6,
+   "gaap_gm_2yago_pct": 64.2,
+   "gm_change_yoy_pp": -1.0,
+   "incremental_gm_yoy_pct": 61.9,
+   "net_income_usdm": 1560.4,
+   "layer": "Ethernet switches"
+  },
+  {
+   "symbol": "MRVL",
+   "fiscal_period": "FY2027 Q3",
+   "period_end": "2026-10-31",
+   "revenue_usdm": 3155.2,
+   "revenue_yago_usdm": 2074.5,
+   "rev_yoy_pct": 52.1,
+   "rev_qoq_pct": 15.2,
+   "rev_2y_multiple": 2.08,
+   "ttm_rev_usdm": 10531.0,
+   "ttm_yoy_pct": 35.1,
+   "gaap_gm_pct": 52.8,
+   "gaap_gm_yago_pct": 51.6,
+   "gaap_gm_2yago_pct": 23.0,
+   "gm_change_yoy_pp": 1.3,
+   "incremental_gm_yoy_pct": 55.3,
+   "net_income_usdm": 693.1,
+   "layer": "DSP / custom silicon"
+  },
+  {
+   "symbol": "COHR",
+   "fiscal_period": "FY2027 Q1",
+   "period_end": "2026-09-30",
+   "revenue_usdm": 2370.3,
+   "revenue_yago_usdm": 1581.4,
+   "rev_yoy_pct": 49.9,
+   "rev_qoq_pct": 15.9,
+   "rev_2y_multiple": 1.76,
+   "ttm_rev_usdm": 7907.1,
+   "ttm_yoy_pct": 30.8,
+   "gaap_gm_pct": 39.1,
+   "gaap_gm_yago_pct": 36.6,
+   "gaap_gm_2yago_pct": 34.1,
+   "gm_change_yoy_pp": 2.5,
+   "incremental_gm_yoy_pct": 44.2,
+   "net_income_usdm": 384.7,
+   "layer": "lasers + transceivers (vertically integrated)"
+  },
+  {
+   "symbol": "KEYS",
+   "fiscal_period": "FY2026 Q4",
+   "period_end": "2026-10-31",
+   "revenue_usdm": 1994.0,
+   "revenue_yago_usdm": 1419.0,
+   "rev_yoy_pct": 40.5,
+   "rev_qoq_pct": 8.0,
+   "rev_2y_multiple": 1.55,
+   "ttm_rev_usdm": 7157.0,
+   "ttm_yoy_pct": 33.2,
+   "gaap_gm_pct": 66.2,
+   "gaap_gm_yago_pct": 61.2,
+   "gaap_gm_2yago_pct": 62.3,
+   "gm_change_yoy_pp": 5.0,
+   "incremental_gm_yoy_pct": 78.6,
+   "net_income_usdm": 486.0,
+   "layer": "test and measurement"
+  },
+  {
+   "symbol": "CIEN",
+   "fiscal_period": "FY2026 Q4",
+   "period_end": "2026-10-31",
+   "revenue_usdm": 1797.6,
+   "revenue_yago_usdm": 1352.0,
+   "rev_yoy_pct": 33.0,
+   "rev_qoq_pct": 7.6,
+   "rev_2y_multiple": 1.6,
+   "ttm_rev_usdm": 6466.5,
+   "ttm_yoy_pct": 35.6,
+   "gaap_gm_pct": 40.5,
+   "gaap_gm_yago_pct": 42.7,
+   "gaap_gm_2yago_pct": 40.9,
+   "gm_change_yoy_pp": -2.2,
+   "incremental_gm_yoy_pct": 33.7,
+   "net_income_usdm": 213.7,
+   "layer": "coherent DCI systems + modules"
+  },
+  {
+   "symbol": "CSCO",
+   "fiscal_period": "FY2027 Q1",
+   "period_end": "2026-10-24",
+   "revenue_usdm": 18517.0,
+   "revenue_yago_usdm": 14883.0,
+   "rev_yoy_pct": 24.4,
+   "rev_qoq_pct": 7.3,
+   "rev_2y_multiple": 1.34,
+   "ttm_rev_usdm": 66959.0,
+   "ttm_yoy_pct": 16.1,
+   "gaap_gm_pct": 63.7,
+   "gaap_gm_yago_pct": 65.5,
+   "gaap_gm_2yago_pct": 65.9,
+   "gm_change_yoy_pp": -1.8,
+   "incremental_gm_yoy_pct": 56.2,
+   "net_income_usdm": 4552.0,
+   "layer": "switches / routers / optics"
+  },
+  {
+   "symbol": "GLW",
+   "fiscal_period": "FY2026 Q3",
+   "period_end": "2026-09-30",
+   "revenue_usdm": 4855.0,
+   "revenue_yago_usdm": 4100.0,
+   "rev_yoy_pct": 18.4,
+   "rev_qoq_pct": 7.8,
+   "rev_2y_multiple": 1.43,
+   "ttm_rev_usdm": 17719.0,
+   "ttm_yoy_pct": 18.8,
+   "gaap_gm_pct": 37.3,
+   "gaap_gm_yago_pct": 37.1,
+   "gaap_gm_2yago_pct": 33.5,
+   "gm_change_yoy_pp": 0.2,
+   "incremental_gm_yoy_pct": 38.4,
+   "net_income_usdm": 680.0,
+   "layer": "fiber and cable"
+  }
+ ],
+ "derived_from_rh": {
+  "lite_gaap_gm_path": {
+   "value_pct": {
+    "FQ1 FY25": 23.1,
+    "FQ1 FY26": 34.0,
+    "FQ1 FY27": 51.0
+   },
+   "how": "gross_profit / revenue, Robinhood quarterly rows",
+   "sources": [
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "cien_fy26_revenue_usdm": {
+   "value": 6466.5,
+   "how": "sum of CIEN FY2026 Q1..Q4 revenue",
+   "sources": [
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "aaoi_9m_revenue_usdm": {
+   "value": 612.9,
+   "how": "sum of AAOI 2026 Q1..Q3 revenue",
+   "sources": [
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "mrvl_fy27_revenue_implied_usdm": {
+   "value": 12212.3,
+   "how": "MRVL FY2027 Q1..Q3 actual + Q4 guide midpoint",
+   "sources": [
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    },
+    {
+     "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+     "date": "2026-12-01"
+    }
+   ]
+  }
+ },
+ "sourced_ratios": {
+  "guidance_implied_growth": {
+   "value": [
+    {
+     "quarter": "LITE FQ2 FY27 (Dec-2026 qtr)",
+     "guide_mid_usdm": 1600.0,
+     "yago_usdm": 665.5,
+     "implied_yoy_pct": 140.4,
+     "implied_qoq_pct": 26.7,
+     "sources": [
+      {
+       "source": "https://investor.lumentum.com/financial-news-releases/news-details/2026/Lumentum-Announces-First-Quarter-of-Fiscal-Year-2027-Financial-Results/default.aspx",
+       "date": "2026-11-02"
+      },
+      {
+       "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+      }
+     ]
+    },
+    {
+     "quarter": "COHR FQ2 FY27 (Dec-2026 qtr)",
+     "guide_mid_usdm": 2650.0,
+     "yago_usdm": 1685.6,
+     "implied_yoy_pct": 57.2,
+     "implied_qoq_pct": 11.8,
+     "sources": [
+      {
+       "source": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results",
+       "date": "2026-11-04"
+      },
+      {
+       "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+      }
+     ]
+    },
+    {
+     "quarter": "AAOI Q4 2026",
+     "guide_mid_usdm": 402.5,
+     "yago_usdm": 134.3,
+     "implied_yoy_pct": 199.8,
+     "implied_qoq_pct": 49.1,
+     "sources": [
+      {
+       "source": "https://finviz.com/news/417752/applied-optoelectronics-reports-third-quarter-2026-results",
+       "date": "2026-11-05"
+      },
+      {
+       "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+      }
+     ]
+    },
+    {
+     "quarter": "CRDO FQ3 FY27 (Jan-2027 qtr)",
+     "guide_mid_usdm": 650.0,
+     "yago_usdm": 407.0,
+     "implied_yoy_pct": 59.7,
+     "implied_qoq_pct": 20.3,
+     "sources": [
+      {
+       "source": "https://finviz.com/news/428808/credo-technology-group-holding-ltd-reports-second-quarter-of-fiscal-year-2027-financial-results",
+       "date": "2026-12-01"
+      },
+      {
+       "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+      }
+     ]
+    },
+    {
+     "quarter": "ANET Q4 2026",
+     "guide_mid_usdm": 3950.0,
+     "yago_usdm": 2487.8,
+     "implied_yoy_pct": 58.8,
+     "implied_qoq_pct": 8.0,
+     "sources": [
+      {
+       "source": "https://www.tradingkey.com/news/transcripts/262270390-",
+       "date": "2026-11-03"
+      },
+      {
+       "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+      }
+     ]
+    },
+    {
+     "quarter": "CIEN FQ1 FY27 (Jan-2027 qtr)",
+     "guide_mid_usdm": 1850.0,
+     "yago_usdm": 1427.0,
+     "implied_yoy_pct": 29.6,
+     "implied_qoq_pct": 2.9,
+     "sources": [
+      {
+       "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+       "date": "2026-12-10"
+      },
+      {
+       "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+      }
+     ]
+    },
+    {
+     "quarter": "MRVL FQ4 FY27 (Jan-2027 qtr)",
+     "guide_mid_usdm": 3900.0,
+     "yago_usdm": 2218.7,
+     "implied_yoy_pct": 75.8,
+     "implied_qoq_pct": 23.6,
+     "sources": [
+      {
+       "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+       "date": "2026-12-01"
+      },
+      {
+       "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+      }
+     ]
+    },
+    {
+     "quarter": "AVGO FQ1 FY27 (Jan-2027 qtr)",
+     "guide_mid_usdm": 38700.0,
+     "yago_usdm": 19311.0,
+     "implied_yoy_pct": 100.4,
+     "implied_qoq_pct": 9.2,
+     "sources": [
+      {
+       "source": "https://www.sec.gov/Archives/edgar/data/0001730168/000173016826000089/avgo-11012026x8kxex99.htm",
+       "date": "2026-12-09"
+      },
+      {
+       "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+      }
+     ]
+    },
+    {
+     "quarter": "NVDA FQ4 FY27 (Jan-2027 qtr)",
+     "guide_mid_usdm": 130000.0,
+     "yago_usdm": 68127.0,
+     "implied_yoy_pct": 90.8,
+     "implied_qoq_pct": 12.3,
+     "sources": [
+      {
+       "source": "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027",
+       "date": "2026-11-17"
+      },
+      {
+       "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+      }
+     ]
+    },
+    {
+     "quarter": "FN FQ2 FY27 (Dec-2026 qtr)",
+     "guide_mid_usdm": 1625.0,
+     "yago_usdm": null,
+     "implied_yoy_pct": null,
+     "implied_qoq_pct": 10.2,
+     "sources": [
+      {
+       "source": "https://finviz.com/news/413587/fabrinet-announces-first-quarter-fiscal-year-2027-financial-results",
+       "date": "2026-11-02"
+      }
+     ]
+    },
+    {
+     "quarter": "CLS Q4 2026",
+     "guide_mid_usdm": 6425.0,
+     "yago_usdm": null,
+     "implied_yoy_pct": null,
+     "implied_qoq_pct": 10.2,
+     "sources": [
+      {
+       "source": "https://finviz.com/news/408117/celestica-announces-third-quarter-2026-financial-results-and-will-hold-2026-investor-and-analyst-day",
+       "date": "2026-10-26"
+      }
+     ]
+    },
+    {
+     "quarter": "APH Q4 2026",
+     "guide_mid_usdm": 10400.0,
+     "yago_usdm": null,
+     "implied_yoy_pct": null,
+     "implied_qoq_pct": 1.7,
+     "sources": [
+      {
+       "source": "https://quartr.com/events/amphenol-corporation-aph-q3-2026_3gbj4Pqv",
+       "date": "2026-10-28"
+      }
+     ]
+    }
+   ],
+   "unit": "",
+   "how": "guide midpoint / same quarter a year earlier - 1; guide midpoint / latest reported quarter - 1",
+   "sources": []
+  },
+  "cien_fy27_guided_growth_pct": {
+   "value": {
+    "mid": 33.0,
+    "low": 29.9,
+    "high": 36.1
+   },
+   "unit": "%",
+   "how": "FY27 guide ($8.6B +/- $0.2B) / FY26 revenue (sum of RH quarters) - 1",
+   "sources": [
+    {
+     "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+     "date": "2026-12-10"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "cien_backlog_cover": {
+   "value": {
+    "years_of_fy27_guide": 1.27,
+    "years_of_fy26_revenue": 1.69
+   },
+   "unit": "years",
+   "how": "backlog $10.9B / FY27 guide midpoint; / FY26 revenue",
+   "sources": [
+    {
+     "source": "https://www.sdxcentral.com/news/ai-demand-drives-ciena-revenue-growth-but-109b-backlog-sees-supply-chain-pressures-mount/",
+     "date": "2026-12-11 (secondary)"
+    },
+    {
+     "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+     "date": "2026-12-10"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "cien_optical_share_pct": {
+   "value": 72.2,
+   "unit": "%",
+   "how": "Optical Networking / total FQ4 FY26 revenue",
+   "sources": [
+    {
+     "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+     "date": "2026-12-10"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "cien_eo_consistency_check": {
+   "value": {
+    "usdm_implied_by_3.4pts": 61.1,
+    "gm_pts_implied_by_128m": 7.1
+   },
+   "unit": "",
+   "how": "the press release says ~3.4 pts; a secondary site says $128M; the two do not reconcile ($128M would be ~7.1 pts of Q4 revenue)",
+   "sources": [
+    {
+     "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+     "date": "2026-12-10"
+    },
+    {
+     "source": "https://stockanalysis.com/news/ciena-q4-fy2026-earnings-raises-outlook/",
+     "date": "2026-12-10/11 (secondary)"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "cien_fy26_growth_pct": {
+   "value": 35.6,
+   "unit": "%",
+   "how": "FY26 / FY25 revenue - 1 (RH quarters)",
+   "sources": [
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "anet_fy27_growth_pct": {
+   "value": 39.1,
+   "unit": "%",
+   "how": "FY27 ~$18.5B / FY26 ~$13.3B - 1",
+   "sources": [
+    {
+     "source": "https://siliconangle.com/2026/11/04/aristas-record-quarter-shows-the-network-has-become-central-to-ai/",
+     "date": "2026-11-04 (secondary)"
+    }
+   ]
+  },
+  "anet_ai_networking_multiple_2027": {
+   "value": 2.0,
+   "unit": "x",
+   "how": "AI networking 2027 ~$7B / 2026 ~$3.5B",
+   "sources": [
+    {
+     "source": "https://siliconangle.com/2026/11/04/aristas-record-quarter-shows-the-network-has-become-central-to-ai/",
+     "date": "2026-11-04 (secondary)"
+    }
+   ]
+  },
+  "anet_commitments_cover_quarters": {
+   "value": 3.12,
+   "unit": "quarters",
+   "how": "purchase commitments $11.4B / Q3 revenue",
+   "sources": [
+    {
+     "source": "https://www.tradingkey.com/news/transcripts/262270390-",
+     "date": "2026-11-03"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "anet_commitments_qoq_pct": {
+   "value": 17.5,
+   "unit": "%",
+   "how": "purchase commitments Q3 / Q2 - 1",
+   "sources": [
+    {
+     "source": "https://www.tradingkey.com/news/transcripts/262270390-",
+     "date": "2026-11-03"
+    }
+   ]
+  },
+  "anet_deferred_revenue_total_usdm": {
+   "value": 6839.5,
+   "unit": "USDm",
+   "how": "current + non-current deferred revenue",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/0001596532/000159653226000252/ex991q326-earningsrelease.htm",
+     "date": "2026-11-03"
+    }
+   ]
+  },
+  "anet_deferred_cover_quarters": {
+   "value": 1.87,
+   "unit": "quarters",
+   "how": "total deferred revenue / Q3 revenue",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/0001596532/000159653226000252/ex991q326-earningsrelease.htm",
+     "date": "2026-11-03"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "cls_2027_growth_pct": {
+   "value": 90.5,
+   "unit": "%",
+   "how": "2027 outlook $40.0B / 2026 $21.0B - 1",
+   "sources": [
+    {
+     "source": "https://finviz.com/news/408117/celestica-announces-third-quarter-2026-financial-results-and-will-hold-2026-investor-and-analyst-day",
+     "date": "2026-10-26"
+    }
+   ]
+  },
+  "cls_q3_growth_pct": {
+   "value": 82.8,
+   "unit": "%",
+   "how": "Q3 2026 / Q3 2025 - 1",
+   "sources": [
+    {
+     "source": "https://finviz.com/news/408117/celestica-announces-third-quarter-2026-financial-results-and-will-hold-2026-investor-and-analyst-day",
+     "date": "2026-10-26"
+    }
+   ]
+  },
+  "cls_networking_q3_growth_pct": {
+   "value": 68.0,
+   "unit": "%",
+   "how": "CCS Networking Q3 2026 / Q3 2025 - 1 (secondary)",
+   "sources": [
+    {
+     "source": "https://www.storagenewsletter.com/2026/10/28/celestica-fiscal-3q26-financial-results/",
+     "date": "2026-10-28 (secondary)"
+    }
+   ]
+  },
+  "fn_rev_growth_pct": {
+   "value": 50.8,
+   "unit": "%",
+   "how": "FQ1 FY27 / FQ1 FY26 - 1",
+   "sources": [
+    {
+     "source": "https://finviz.com/news/413587/fabrinet-announces-first-quarter-fiscal-year-2027-financial-results",
+     "date": "2026-11-02"
+    }
+   ]
+  },
+  "fn_dc_share_pct": {
+   "value": 52.7,
+   "unit": "%",
+   "how": "data-center revenue / total (secondary)",
+   "sources": [
+    {
+     "source": "https://zacks.com/stock/news/3021838/fabrinet-q1-earnings-call-highlights-capacity-expansion-and-ai-demand",
+     "date": "2026-11-03 (secondary)"
+    },
+    {
+     "source": "https://finviz.com/news/413587/fabrinet-announces-first-quarter-fiscal-year-2027-financial-results",
+     "date": "2026-11-02"
+    }
+   ]
+  },
+  "aph_book_to_bill": {
+   "value": 1.19,
+   "unit": "x",
+   "how": "orders / sales Q3 2026",
+   "sources": [
+    {
+     "source": "https://quartr.com/events/amphenol-corporation-aph-q3-2026_3gbj4Pqv",
+     "date": "2026-10-28"
+    }
+   ]
+  },
+  "lite_components_share_pct": {
+   "value": 59.7,
+   "unit": "%",
+   "how": "Components / total FQ1 FY27",
+   "sources": [
+    {
+     "source": "https://investor.lumentum.com/financial-news-releases/news-details/2026/Lumentum-Announces-First-Quarter-of-Fiscal-Year-2027-Financial-Results/default.aspx",
+     "date": "2026-11-02"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "cohr_dc_share_pct": {
+   "value": 82.3,
+   "unit": "%",
+   "how": "Datacenter & Communications / total FQ1 FY27",
+   "sources": [
+    {
+     "source": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results",
+     "date": "2026-11-04"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "cohr_capex_to_revenue_pct": {
+   "value": 32.7,
+   "unit": "%",
+   "how": "quarterly capex / revenue FQ1 FY27",
+   "sources": [
+    {
+     "source": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results",
+     "date": "2026-11-04"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "aaoi_dc_growth_pct": {
+   "value": 254.2,
+   "unit": "%",
+   "how": "datacenter Q3 2026 / Q3 2025 - 1",
+   "sources": [
+    {
+     "source": "https://finviz.com/news/417752/applied-optoelectronics-reports-third-quarter-2026-results",
+     "date": "2026-11-05"
+    }
+   ]
+  },
+  "aaoi_top3_pct": {
+   "value": 92.0,
+   "unit": "%",
+   "how": "41% + 28% + 23% (10-Q)",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+     "date": "2026-11-05"
+    }
+   ]
+  },
+  "aaoi_capex_to_revenue_9m": {
+   "value": 1.15,
+   "unit": "x",
+   "how": "9-month PP&E purchases / 9-month revenue",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+     "date": "2026-11-05"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "aaoi_receivables_cover_quarters": {
+   "value": 1.53,
+   "unit": "quarters",
+   "how": "accounts receivable / Q3 revenue",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+     "date": "2026-11-05"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "aaoi_receivable_one_customer_share_pct": {
+   "value": 56.7,
+   "unit": "%",
+   "how": "receivable from Digicomm International / total receivables (10-Q)",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+     "date": "2026-11-05"
+    }
+   ]
+  },
+  "mrvl_dc_share_pct": {
+   "value": 84.0,
+   "unit": "%",
+   "how": "data center / total FQ3 FY27",
+   "sources": [
+    {
+     "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+     "date": "2026-12-01"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "mrvl_fy28_floor_growth_pct": {
+   "value": 80.1,
+   "unit": "%",
+   "how": "FY28 '>$22B' / FY27 (Q1-Q3 actual + Q4 guide) - 1",
+   "sources": [
+    {
+     "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+     "date": "2026-12-01"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "mrvl_prepay_share_of_fy27_rev_pct": {
+   "value": 8.2,
+   "unit": "%",
+   "how": "~$1B capacity prepayments / implied FY27 revenue",
+   "sources": [
+    {
+     "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+     "date": "2026-12-01"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "avgo_ai_share_of_revenue_pct": {
+   "value": 62.9,
+   "unit": "%",
+   "how": "AI semis / total FQ4 FY26",
+   "sources": [
+    {
+     "source": "https://singjupost.com/broadcom-q4-2026-earnings-call-transcript/",
+     "date": "2026-12-09"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "avgo_ai_yago_implied_usdm": {
+   "value": 6464.0,
+   "unit": "USDm",
+   "how": "AI semis / (1 + 245%)",
+   "sources": [
+    {
+     "source": "https://singjupost.com/broadcom-q4-2026-earnings-call-transcript/",
+     "date": "2026-12-09"
+    }
+   ]
+  },
+  "avgo_fy27_ai_avg_q_rest_usdm": {
+   "value": 33000.0,
+   "unit": "USDm",
+   "how": "(FY27 AI $125B - Q1 AI guide $26B) / 3 = average AI revenue needed in Q2-Q4",
+   "sources": [
+    {
+     "source": "https://singjupost.com/broadcom-q4-2026-earnings-call-transcript/",
+     "date": "2026-12-09"
+    },
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/0001730168/000173016826000089/avgo-11012026x8kxex99.htm",
+     "date": "2026-12-09"
+    }
+   ]
+  },
+  "avgo_fy27_ai_vs_q4_runrate": {
+   "value": 1.4,
+   "unit": "x",
+   "how": "FY27 AI guide / (4 x FQ4 FY26 AI)",
+   "sources": [
+    {
+     "source": "https://singjupost.com/broadcom-q4-2026-earnings-call-transcript/",
+     "date": "2026-12-09"
+    }
+   ]
+  },
+  "nvda_networking_yoy_floor_pct": {
+   "value": 156.1,
+   "unit": "%",
+   "how": "'more than $21B' / $8.2B a year earlier - 1 (a floor)",
+   "sources": [
+    {
+     "source": "https://www.sdxcentral.com/news/colette-kress-keeps-nvidia-rolling-in-the-deep-networking-waters-without-jensen/",
+     "date": "2026-11-19 (secondary; Kress on the 2026-11-17 call)"
+    },
+    {
+     "source": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2026/default.aspx",
+     "date": "2025-11-19"
+    }
+   ]
+  },
+  "nvda_networking_share_of_dc_floor_pct": {
+   "value": 19.5,
+   "unit": "%",
+   "how": "networking floor / Data Center revenue",
+   "sources": [
+    {
+     "source": "https://www.sdxcentral.com/news/colette-kress-keeps-nvidia-rolling-in-the-deep-networking-waters-without-jensen/",
+     "date": "2026-11-19 (secondary; Kress on the 2026-11-17 call)"
+    },
+    {
+     "source": "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027",
+     "date": "2026-11-17"
+    }
+   ]
+  },
+  "nvda_commitments_qoq_pct": {
+   "value": 39.8,
+   "unit": "%",
+   "how": "purchase commitments $390B / $279B - 1",
+   "sources": [
+    {
+     "source": "https://www.itiger.com/news/1137495589",
+     "date": "2026-11-18 (secondary)"
+    }
+   ]
+  },
+  "nvda_commitments_cover_quarters": {
+   "value": 3.0,
+   "unit": "quarters",
+   "how": "purchase commitments / Q4 revenue guide",
+   "sources": [
+    {
+     "source": "https://www.itiger.com/news/1137495589",
+     "date": "2026-11-18 (secondary)"
+    },
+    {
+     "source": "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027",
+     "date": "2026-11-17"
+    }
+   ]
+  },
+  "glw_optical_share_pct": {
+   "value": 49.0,
+   "unit": "%",
+   "how": "Optical Communications / GAAP sales Q3 2026",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/0000024741/000002474126000273/glw-20261027xex99xq32026.htm",
+     "date": "2026-10-27"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "glw_optical_net_margin_pct": {
+   "value": 22.4,
+   "unit": "%",
+   "how": "segment net income / segment sales",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/0000024741/000002474126000273/glw-20261027xex99xq32026.htm",
+     "date": "2026-10-27"
+    }
+   ]
+  },
+  "crdo_inventory_cover_quarters": {
+   "value": {
+    "2026-10-31": 0.74,
+    "2026-05-02": 0.57
+   },
+   "unit": "quarters",
+   "how": "inventory / quarterly revenue at each date",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076748/crdo-20261031.htm",
+     "date": "2026-12-02"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "crdo_inventory_growth_pct": {
+   "value": 58.4,
+   "unit": "%",
+   "how": "inventory 2026-10-31 / 2026-05-02 - 1",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076748/crdo-20261031.htm",
+     "date": "2026-12-02"
+    }
+   ]
+  },
+  "crdo_revenue_growth_same_window_pct": {
+   "value": 23.6,
+   "unit": "%",
+   "how": "revenue FQ2 FY27 / FQ4 FY26 - 1 (same two-quarter window)",
+   "sources": [
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "aaoi_inventory_multiple_since_dec25": {
+   "value": 2.06,
+   "unit": "x",
+   "how": "inventory 2026-09-30 / inventory 2025-12-31",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+     "date": "2026-11-05"
+    }
+   ]
+  },
+  "lite_gaap_gm_change_pp": {
+   "value": {
+    "1y": 17.0,
+    "2y": 27.9
+   },
+   "unit": "pp",
+   "how": "GAAP gross margin FQ1 FY27 minus FQ1 FY26 and minus FQ1 FY25",
+   "sources": [
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "mrvl_q4_guide_low_usdm": {
+   "value": 3705.0,
+   "unit": "USDm",
+   "how": "$3.9B guide minus 5% (the low end of '+/- 5%')",
+   "sources": [
+    {
+     "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+     "date": "2026-12-01"
+    }
+   ]
+  },
+  "aaoi_inventory_cover_quarters": {
+   "value": {
+    "2026-09-30": 1.4,
+    "2025-12-31": 1.36
+   },
+   "unit": "quarters",
+   "how": "inventory / quarterly revenue at each date",
+   "sources": [
+    {
+     "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+     "date": "2026-11-05"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "inventory_cover_quarters_latest": {
+   "value": {
+    "MRVL": 0.52,
+    "ANET": 0.88,
+    "CLS": 0.77,
+    "Innolight": 0.86,
+    "Eoptolink": 1.59
+   },
+   "unit": "quarters",
+   "how": "inventory / latest quarterly revenue (same currency)",
+   "sources": [
+    {
+     "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+     "date": "2026-12-01"
+    },
+    {
+     "source": "https://www.tradingkey.com/news/transcripts/262270390-",
+     "date": "2026-11-03"
+    },
+    {
+     "source": "https://www.storagenewsletter.com/2026/10/28/celestica-fiscal-3q26-financial-results/",
+     "date": "2026-10-28 (secondary)"
+    },
+    {
+     "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+     "date": "2026-10-30 (secondary)"
+    },
+    {
+     "source": "Robinhood get_financials (quarterly, limit 9), pulled 2026-12-17 ~23:38 ET; saved as data/raw/thesis/t2_rh_financials_quarterly.csv"
+    }
+   ]
+  },
+  "inno_rev_yago_implied_rmbm": {
+   "value": 10216.0,
+   "unit": "RMBm",
+   "how": "Q3 revenue / (1 + 171.83%)",
+   "sources": [
+    {
+     "source": "https://wap.eastmoney.com/a/202610303915368433.html",
+     "date": "2026-10-30 (secondary)"
+    }
+   ]
+  },
+  "eopt_rev_prev_q_implied_rmbm": {
+   "value": 12572.0,
+   "unit": "RMBm",
+   "how": "Q3 revenue / (1 - 12.98%)",
+   "sources": [
+    {
+     "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+     "date": "2026-10-30 (secondary)"
+    }
+   ]
+  },
+  "cn_net_margin_pct": {
+   "value": {
+    "Innolight": 30.9,
+    "Eoptolink": 35.1,
+    "TFC": 45.7
+   },
+   "unit": "%",
+   "how": "net profit / revenue, Q3 2026",
+   "sources": [
+    {
+     "source": "https://wap.eastmoney.com/a/202610303915368433.html",
+     "date": "2026-10-30 (secondary)"
+    },
+    {
+     "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+     "date": "2026-10-30 (secondary)"
+    }
+   ]
+  },
+  "inno_to_eopt_revenue_ratio": {
+   "value": 2.54,
+   "unit": "x",
+   "how": "Q3 revenue ratio",
+   "sources": [
+    {
+     "source": "https://wap.eastmoney.com/a/202610303915368433.html",
+     "date": "2026-10-30 (secondary)"
+    },
+    {
+     "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+     "date": "2026-10-30 (secondary)"
+    }
+   ]
+  },
+  "fiber_shortfall_share_pct": {
+   "value": 31.2,
+   "unit": "%",
+   "how": "2026 shortfall / 2026 demand",
+   "sources": [
+    {
+     "source": "https://www.trendforce.com/presscenter/news/20261019-13275.html",
+     "date": "2026-10-19"
+    }
+   ]
+  },
+  "laser_capacity_2026_annualized_m": {
+   "value": 608.4,
+   "unit": "million lasers/yr",
+   "how": "50.7M/month x 12 (EML + CW-DFB)",
+   "sources": [
+    {
+     "source": "https://www.trendforce.com/presscenter/news/20260603-13077.html",
+     "date": "2026-06-03"
+    }
+   ]
+  },
+  "ai_xcvr_market_growth_2026_pct": {
+   "value": 57.6,
+   "unit": "%",
+   "how": "TrendForce $26B / $16.5B - 1",
+   "sources": [
+    {
+     "source": "https://www.trendforce.com/presscenter/news/20260420-13017.html",
+     "date": "2026-04-20"
+    }
+   ]
+  },
+  "lc_eth_xcvr_2027_vs_2025_multiple": {
+   "value": 3.87,
+   "unit": "x",
+   "how": "(1 + 120%) x (1 + 76%)",
+   "sources": [
+    {
+     "source": "https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+     "date": "2026-10-08"
+    }
+   ]
+  },
+  "sellside_16t_2027_vs_2026_multiple_max": {
+   "value": {
+    "GS": 7.1,
+    "MS": 7.9
+   },
+   "unit": "x",
+   "how": "2027 sell-side 1.6T units / 2026 '>10M' (an upper bound because the 2026 figure is a floor)",
+   "sources": [
+    {
+     "source": "https://eu.36kr.com/en/p/4001118301425796",
+     "date": "2026 (secondary; Morgan Stanley revision dated May 2026 in the article)"
+    },
+    {
+     "source": "https://cignal.ai/2026/06/datacom-optical-component-revenue-doubles-to-7-7-billion-in-1q26/",
+     "date": "2026-06-18"
+    }
+   ]
+  }
+ },
+ "illustrative": {
+  "laser_count_scenarios_2027_16T_only": {
+   "value": [
+    {
+     "forecast": "GS",
+     "units_m": 71.4,
+     "lasers_per_module_assumed": 2,
+     "lasers_needed_m": 142.8,
+     "share_of_2026_annualized_capacity_pct": 23.5
+    },
+    {
+     "forecast": "GS",
+     "units_m": 71.4,
+     "lasers_per_module_assumed": 4,
+     "lasers_needed_m": 285.6,
+     "share_of_2026_annualized_capacity_pct": 46.9
+    },
+    {
+     "forecast": "GS",
+     "units_m": 71.4,
+     "lasers_per_module_assumed": 8,
+     "lasers_needed_m": 571.2,
+     "share_of_2026_annualized_capacity_pct": 93.9
+    },
+    {
+     "forecast": "MS",
+     "units_m": 79.0,
+     "lasers_per_module_assumed": 2,
+     "lasers_needed_m": 158.0,
+     "share_of_2026_annualized_capacity_pct": 26.0
+    },
+    {
+     "forecast": "MS",
+     "units_m": 79.0,
+     "lasers_per_module_assumed": 4,
+     "lasers_needed_m": 316.0,
+     "share_of_2026_annualized_capacity_pct": 51.9
+    },
+    {
+     "forecast": "MS",
+     "units_m": 79.0,
+     "lasers_per_module_assumed": 8,
+     "lasers_needed_m": 632.0,
+     "share_of_2026_annualized_capacity_pct": 103.9
+    }
+   ],
+   "how": "units x assumed lasers per module, vs 2026 EML+CW capacity x 12; ignores 800G, CPO, telecom and 2027 capacity additions",
+   "sources": [
+    {
+     "source": "https://eu.36kr.com/en/p/4001118301425796",
+     "date": "2026 (secondary; Morgan Stanley revision dated May 2026 in the article)"
+    },
+    {
+     "source": "https://www.trendforce.com/presscenter/news/20260603-13077.html",
+     "date": "2026-06-03"
+    }
+   ],
+   "label": "ILLUSTRATIVE; lasers-per-module values are assumptions"
+  },
+  "letf_breakeven_grid": {
+   "value": [
+    {
+     "sigma_assumed": 0.3,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 13.5,
+     "excess_drift_for_kelly_L_pct": 18.0
+    },
+    {
+     "sigma_assumed": 0.3,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 14.5,
+     "excess_drift_for_kelly_L_pct": 18.0
+    },
+    {
+     "sigma_assumed": 0.3,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 18.0,
+     "excess_drift_for_kelly_L_pct": 27.0
+    },
+    {
+     "sigma_assumed": 0.3,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 18.5,
+     "excess_drift_for_kelly_L_pct": 27.0
+    },
+    {
+     "sigma_assumed": 0.4,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 24.0,
+     "excess_drift_for_kelly_L_pct": 32.0
+    },
+    {
+     "sigma_assumed": 0.4,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 25.0,
+     "excess_drift_for_kelly_L_pct": 32.0
+    },
+    {
+     "sigma_assumed": 0.4,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 32.0,
+     "excess_drift_for_kelly_L_pct": 48.0
+    },
+    {
+     "sigma_assumed": 0.4,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 32.5,
+     "excess_drift_for_kelly_L_pct": 48.0
+    },
+    {
+     "sigma_assumed": 0.5,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 37.5,
+     "excess_drift_for_kelly_L_pct": 50.0
+    },
+    {
+     "sigma_assumed": 0.5,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 38.5,
+     "excess_drift_for_kelly_L_pct": 50.0
+    },
+    {
+     "sigma_assumed": 0.5,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 50.0,
+     "excess_drift_for_kelly_L_pct": 75.0
+    },
+    {
+     "sigma_assumed": 0.5,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 50.5,
+     "excess_drift_for_kelly_L_pct": 75.0
+    },
+    {
+     "sigma_assumed": 0.6,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 54.0,
+     "excess_drift_for_kelly_L_pct": 72.0
+    },
+    {
+     "sigma_assumed": 0.6,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 55.0,
+     "excess_drift_for_kelly_L_pct": 72.0
+    },
+    {
+     "sigma_assumed": 0.6,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 72.0,
+     "excess_drift_for_kelly_L_pct": 108.0
+    },
+    {
+     "sigma_assumed": 0.6,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 72.5,
+     "excess_drift_for_kelly_L_pct": 108.0
+    },
+    {
+     "sigma_assumed": 0.7,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 73.5,
+     "excess_drift_for_kelly_L_pct": 98.0
+    },
+    {
+     "sigma_assumed": 0.7,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 74.5,
+     "excess_drift_for_kelly_L_pct": 98.0
+    },
+    {
+     "sigma_assumed": 0.7,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 98.0,
+     "excess_drift_for_kelly_L_pct": 147.0
+    },
+    {
+     "sigma_assumed": 0.7,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 98.5,
+     "excess_drift_for_kelly_L_pct": 147.0
+    },
+    {
+     "sigma_assumed": 0.8,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 96.0,
+     "excess_drift_for_kelly_L_pct": 128.0
+    },
+    {
+     "sigma_assumed": 0.8,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 97.0,
+     "excess_drift_for_kelly_L_pct": 128.0
+    },
+    {
+     "sigma_assumed": 0.8,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 128.0,
+     "excess_drift_for_kelly_L_pct": 192.0
+    },
+    {
+     "sigma_assumed": 0.8,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 128.5,
+     "excess_drift_for_kelly_L_pct": 192.0
+    },
+    {
+     "sigma_assumed": 0.9,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 121.5,
+     "excess_drift_for_kelly_L_pct": 162.0
+    },
+    {
+     "sigma_assumed": 0.9,
+     "L": 2,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 122.5,
+     "excess_drift_for_kelly_L_pct": 162.0
+    },
+    {
+     "sigma_assumed": 0.9,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.0,
+     "breakeven_excess_drift_vs_1x_pct": 162.0,
+     "excess_drift_for_kelly_L_pct": 243.0
+    },
+    {
+     "sigma_assumed": 0.9,
+     "L": 3,
+     "extra_expense_ratio_assumed": 0.01,
+     "breakeven_excess_drift_vs_1x_pct": 162.5,
+     "excess_drift_for_kelly_L_pct": 243.0
+    }
+   ],
+   "how": "pure formula from the shared context (g_L = r + L(mu-r) - L^2 sigma^2/2 - (L-1)s - ER); 'excess drift' means mu - r - s (arithmetic drift less T-bill less financing spread); sigma values are assumptions, not measured",
+   "sources": [],
+   "label": "ASSUMED PARAMETERS; no fund or rule return computed"
+  },
+  "letf_worked_example": {
+   "value": {
+    "sigma": 0.6,
+    "excess_drift": 0.3,
+    "kelly_L": 0.83,
+    "g2_minus_g1_pct_per_yr": -25.0
+   },
+   "how": "Kelly L* = ex / sigma^2; g_2 - g_1 = (ex - 1.5 sigma^2) - 1% extra ER",
+   "sources": [],
+   "label": "ASSUMED PARAMETERS"
+  }
+ },
+ "inputs": {
+  "lite_components": {
+   "value": 754.2,
+   "unit": "USDm",
+   "source": "https://investor.lumentum.com/financial-news-releases/news-details/2026/Lumentum-Announces-First-Quarter-of-Fiscal-Year-2027-Financial-Results/default.aspx",
+   "date": "2026-11-02"
+  },
+  "lite_systems": {
+   "value": 508.4,
+   "unit": "USDm",
+   "source": "https://investor.lumentum.com/financial-news-releases/news-details/2026/Lumentum-Announces-First-Quarter-of-Fiscal-Year-2027-Financial-Results/default.aspx",
+   "date": "2026-11-02"
+  },
+  "lite_q2fy27_guide_lo": {
+   "value": 1575.0,
+   "unit": "USDm",
+   "source": "https://investor.lumentum.com/financial-news-releases/news-details/2026/Lumentum-Announces-First-Quarter-of-Fiscal-Year-2027-Financial-Results/default.aspx",
+   "date": "2026-11-02"
+  },
+  "lite_q2fy27_guide_hi": {
+   "value": 1625.0,
+   "unit": "USDm",
+   "source": "https://investor.lumentum.com/financial-news-releases/news-details/2026/Lumentum-Announces-First-Quarter-of-Fiscal-Year-2027-Financial-Results/default.aspx",
+   "date": "2026-11-02"
+  },
+  "lite_nongaap_gm": {
+   "value": 53.2,
+   "unit": "%",
+   "source": "https://investor.lumentum.com/financial-news-releases/news-details/2026/Lumentum-Announces-First-Quarter-of-Fiscal-Year-2027-Financial-Results/default.aspx",
+   "date": "2026-11-02"
+  },
+  "cohr_dc_comms": {
+   "value": 1951.7,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results",
+   "date": "2026-11-04"
+  },
+  "cohr_dc_comms_yoy_pct": {
+   "value": 79.0,
+   "unit": "%",
+   "source": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results",
+   "date": "2026-11-04"
+  },
+  "cohr_q2fy27_guide_lo": {
+   "value": 2550.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results",
+   "date": "2026-11-04"
+  },
+  "cohr_q2fy27_guide_hi": {
+   "value": 2750.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results",
+   "date": "2026-11-04"
+  },
+  "cohr_nongaap_gm": {
+   "value": 40.6,
+   "unit": "%",
+   "source": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results",
+   "date": "2026-11-04"
+  },
+  "cohr_capex_q": {
+   "value": 775.5,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results",
+   "date": "2026-11-04"
+  },
+  "fn_rev": {
+   "value": 1474.5,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/413587/fabrinet-announces-first-quarter-fiscal-year-2027-financial-results",
+   "date": "2026-11-02"
+  },
+  "fn_rev_yago": {
+   "value": 978.1,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/413587/fabrinet-announces-first-quarter-fiscal-year-2027-financial-results",
+   "date": "2026-11-02"
+  },
+  "fn_nongaap_gm": {
+   "value": 12.1,
+   "unit": "%",
+   "source": "https://finviz.com/news/413587/fabrinet-announces-first-quarter-fiscal-year-2027-financial-results",
+   "date": "2026-11-02"
+  },
+  "fn_nongaap_gm_yago": {
+   "value": 12.3,
+   "unit": "%",
+   "source": "https://finviz.com/news/413587/fabrinet-announces-first-quarter-fiscal-year-2027-financial-results",
+   "date": "2026-11-02"
+  },
+  "fn_q2_guide_lo": {
+   "value": 1600.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/413587/fabrinet-announces-first-quarter-fiscal-year-2027-financial-results",
+   "date": "2026-11-02"
+  },
+  "fn_q2_guide_hi": {
+   "value": 1650.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/413587/fabrinet-announces-first-quarter-fiscal-year-2027-financial-results",
+   "date": "2026-11-02"
+  },
+  "fn_dc_rev": {
+   "value": 777.0,
+   "unit": "USDm",
+   "source": "https://zacks.com/stock/news/3021838/fabrinet-q1-earnings-call-highlights-capacity-expansion-and-ai-demand",
+   "date": "2026-11-03 (secondary)"
+  },
+  "fn_dc_yoy_pct": {
+   "value": 78.0,
+   "unit": "%",
+   "source": "https://zacks.com/stock/news/3021838/fabrinet-q1-earnings-call-highlights-capacity-expansion-and-ai-demand",
+   "date": "2026-11-03 (secondary)"
+  },
+  "aaoi_dc": {
+   "value": 155.609,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/417752/applied-optoelectronics-reports-third-quarter-2026-results",
+   "date": "2026-11-05"
+  },
+  "aaoi_dc_yago": {
+   "value": 43.935,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/417752/applied-optoelectronics-reports-third-quarter-2026-results",
+   "date": "2026-11-05"
+  },
+  "aaoi_q4_guide_lo": {
+   "value": 385.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/417752/applied-optoelectronics-reports-third-quarter-2026-results",
+   "date": "2026-11-05"
+  },
+  "aaoi_q4_guide_hi": {
+   "value": 420.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/417752/applied-optoelectronics-reports-third-quarter-2026-results",
+   "date": "2026-11-05"
+  },
+  "aaoi_nongaap_gm": {
+   "value": 28.7,
+   "unit": "%",
+   "source": "https://finviz.com/news/417752/applied-optoelectronics-reports-third-quarter-2026-results",
+   "date": "2026-11-05"
+  },
+  "aaoi_inventory": {
+   "value": 378.0,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+   "date": "2026-11-05"
+  },
+  "aaoi_inventory_dec25": {
+   "value": 183.1,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+   "date": "2026-11-05"
+  },
+  "aaoi_ar": {
+   "value": 413.8,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+   "date": "2026-11-05"
+  },
+  "aaoi_ar_one_customer": {
+   "value": 234.5,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+   "date": "2026-11-05"
+  },
+  "aaoi_ppe_9m": {
+   "value": 702.1,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+   "date": "2026-11-05"
+  },
+  "aaoi_top1_pct": {
+   "value": 41.0,
+   "unit": "%",
+   "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+   "date": "2026-11-05"
+  },
+  "aaoi_top2_pct": {
+   "value": 28.0,
+   "unit": "%",
+   "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+   "date": "2026-11-05"
+  },
+  "aaoi_top3_pct": {
+   "value": 23.0,
+   "unit": "%",
+   "source": "https://www.sec.gov/Archives/edgar/data/1158114/000143774926035282/aaoi20260930_10q.htm",
+   "date": "2026-11-05"
+  },
+  "cien_optical": {
+   "value": 1298.1,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "cien_backlog": {
+   "value": 10900.0,
+   "unit": "USDm",
+   "source": "https://www.sdxcentral.com/news/ai-demand-drives-ciena-revenue-growth-but-109b-backlog-sees-supply-chain-pressures-mount/",
+   "date": "2026-12-11 (secondary)"
+  },
+  "cien_fy27_guide_mid": {
+   "value": 8600.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "cien_fy27_guide_halfwidth": {
+   "value": 200.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "cien_q1fy27_guide_mid": {
+   "value": 1850.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "cien_top2_pct": {
+   "value": 42.0,
+   "unit": "%",
+   "source": "https://www.sdxcentral.com/news/ai-demand-drives-ciena-revenue-growth-but-109b-backlog-sees-supply-chain-pressures-mount/",
+   "date": "2026-12-11 (secondary)"
+  },
+  "cien_eo_charge": {
+   "value": 128.0,
+   "unit": "USDm",
+   "source": "https://stockanalysis.com/news/ciena-q4-fy2026-earnings-raises-outlook/",
+   "date": "2026-12-10/11 (secondary)"
+  },
+  "cien_eo_gm_pts": {
+   "value": 3.4,
+   "unit": "pp",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "cien_dso_days": {
+   "value": 73.0,
+   "unit": "days",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "cien_inventory_turns": {
+   "value": 4.4,
+   "unit": "x",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "cien_q1fy27_adj_gm_lo": {
+   "value": 44.0,
+   "unit": "%",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "cien_fy27_adj_gm_mid": {
+   "value": 46.0,
+   "unit": "%",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "cien_adj_gm": {
+   "value": 41.5,
+   "unit": "%",
+   "source": "https://finviz.com/news/432166/ciena-reports-fiscal-fourth-quarter-2026-and-year-end-financial-results",
+   "date": "2026-12-10"
+  },
+  "crdo_q3_guide_lo": {
+   "value": 645.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/428808/credo-technology-group-holding-ltd-reports-second-quarter-of-fiscal-year-2027-financial-results",
+   "date": "2026-12-01"
+  },
+  "crdo_q3_guide_hi": {
+   "value": 655.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/428808/credo-technology-group-holding-ltd-reports-second-quarter-of-fiscal-year-2027-financial-results",
+   "date": "2026-12-01"
+  },
+  "crdo_nongaap_gm": {
+   "value": 67.6,
+   "unit": "%",
+   "source": "https://finviz.com/news/428808/credo-technology-group-holding-ltd-reports-second-quarter-of-fiscal-year-2027-financial-results",
+   "date": "2026-12-01"
+  },
+  "crdo_custA_pct": {
+   "value": 51.0,
+   "unit": "%",
+   "source": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076748/crdo-20261031.htm",
+   "date": "2026-12-02"
+  },
+  "crdo_custA_pct_yago": {
+   "value": 16.0,
+   "unit": "%",
+   "source": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076748/crdo-20261031.htm",
+   "date": "2026-12-02"
+  },
+  "crdo_inventory": {
+   "value": 397.2,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076748/crdo-20261031.htm",
+   "date": "2026-12-02"
+  },
+  "crdo_inventory_may26": {
+   "value": 250.8,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076748/crdo-20261031.htm",
+   "date": "2026-12-02"
+  },
+  "crdo_purchase_commitments": {
+   "value": 332.5,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076748/crdo-20261031.htm",
+   "date": "2026-12-02"
+  },
+  "crdo_capacity_deposits": {
+   "value": 113.7,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076748/crdo-20261031.htm",
+   "date": "2026-12-02"
+  },
+  "mrvl_dc": {
+   "value": 2650.0,
+   "unit": "USDm",
+   "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+   "date": "2026-12-01"
+  },
+  "mrvl_dc_yoy_pct": {
+   "value": 75.0,
+   "unit": "%",
+   "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+   "date": "2026-12-01"
+  },
+  "mrvl_q4_guide_mid": {
+   "value": 3900.0,
+   "unit": "USDm",
+   "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+   "date": "2026-12-01"
+  },
+  "mrvl_fy28_rev_floor": {
+   "value": 22000.0,
+   "unit": "USDm",
+   "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+   "date": "2026-12-01"
+  },
+  "mrvl_inventory": {
+   "value": 1640.0,
+   "unit": "USDm",
+   "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+   "date": "2026-12-01"
+  },
+  "mrvl_prepay_fy27": {
+   "value": 1000.0,
+   "unit": "USDm",
+   "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+   "date": "2026-12-01"
+  },
+  "mrvl_nongaap_gm": {
+   "value": 58.4,
+   "unit": "%",
+   "source": "https://singjupost.com/marvell-technology-q3-fy2027-earnings-call-transcript/",
+   "date": "2026-12-01"
+  },
+  "avgo_semis": {
+   "value": 26500.0,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/0001730168/000173016826000089/avgo-11012026x8kxex99.htm",
+   "date": "2026-12-09"
+  },
+  "avgo_ai": {
+   "value": 22300.0,
+   "unit": "USDm",
+   "source": "https://singjupost.com/broadcom-q4-2026-earnings-call-transcript/",
+   "date": "2026-12-09"
+  },
+  "avgo_ai_yoy_pct": {
+   "value": 245.0,
+   "unit": "%",
+   "source": "https://singjupost.com/broadcom-q4-2026-earnings-call-transcript/",
+   "date": "2026-12-09"
+  },
+  "avgo_q1fy27_guide": {
+   "value": 38700.0,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/0001730168/000173016826000089/avgo-11012026x8kxex99.htm",
+   "date": "2026-12-09"
+  },
+  "avgo_q1fy27_ai_guide": {
+   "value": 26000.0,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/0001730168/000173016826000089/avgo-11012026x8kxex99.htm",
+   "date": "2026-12-09"
+  },
+  "avgo_fy27_ai_guide": {
+   "value": 125000.0,
+   "unit": "USDm",
+   "source": "https://singjupost.com/broadcom-q4-2026-earnings-call-transcript/",
+   "date": "2026-12-09"
+  },
+  "anet_q4_guide_lo": {
+   "value": 3900.0,
+   "unit": "USDm",
+   "source": "https://www.tradingkey.com/news/transcripts/262270390-",
+   "date": "2026-11-03"
+  },
+  "anet_q4_guide_hi": {
+   "value": 4000.0,
+   "unit": "USDm",
+   "source": "https://www.tradingkey.com/news/transcripts/262270390-",
+   "date": "2026-11-03"
+  },
+  "anet_fy26": {
+   "value": 13300.0,
+   "unit": "USDm",
+   "source": "https://siliconangle.com/2026/11/04/aristas-record-quarter-shows-the-network-has-become-central-to-ai/",
+   "date": "2026-11-04 (secondary)"
+  },
+  "anet_fy27": {
+   "value": 18500.0,
+   "unit": "USDm",
+   "source": "https://siliconangle.com/2026/11/04/aristas-record-quarter-shows-the-network-has-become-central-to-ai/",
+   "date": "2026-11-04 (secondary)"
+  },
+  "anet_ai_2026": {
+   "value": 3500.0,
+   "unit": "USDm",
+   "source": "https://siliconangle.com/2026/11/04/aristas-record-quarter-shows-the-network-has-become-central-to-ai/",
+   "date": "2026-11-04 (secondary)"
+  },
+  "anet_ai_2027": {
+   "value": 7000.0,
+   "unit": "USDm",
+   "source": "https://siliconangle.com/2026/11/04/aristas-record-quarter-shows-the-network-has-become-central-to-ai/",
+   "date": "2026-11-04 (secondary)"
+  },
+  "anet_purchase_commitments": {
+   "value": 11400.0,
+   "unit": "USDm",
+   "source": "https://www.tradingkey.com/news/transcripts/262270390-",
+   "date": "2026-11-03"
+  },
+  "anet_purchase_commitments_q2": {
+   "value": 9700.0,
+   "unit": "USDm",
+   "source": "https://www.tradingkey.com/news/transcripts/262270390-",
+   "date": "2026-11-03"
+  },
+  "anet_deferred_current": {
+   "value": 5102.2,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/0001596532/000159653226000252/ex991q326-earningsrelease.htm",
+   "date": "2026-11-03"
+  },
+  "anet_deferred_noncurrent": {
+   "value": 1737.3,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/0001596532/000159653226000252/ex991q326-earningsrelease.htm",
+   "date": "2026-11-03"
+  },
+  "anet_inventory": {
+   "value": 3210.0,
+   "unit": "USDm",
+   "source": "https://www.tradingkey.com/news/transcripts/262270390-",
+   "date": "2026-11-03"
+  },
+  "anet_nongaap_gm": {
+   "value": 64.0,
+   "unit": "%",
+   "source": "https://www.sec.gov/Archives/edgar/data/0001596532/000159653226000252/ex991q326-earningsrelease.htm",
+   "date": "2026-11-03"
+  },
+  "nvda_rev": {
+   "value": 115800.0,
+   "unit": "USDm",
+   "source": "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027",
+   "date": "2026-11-17"
+  },
+  "nvda_dc": {
+   "value": 107600.0,
+   "unit": "USDm",
+   "source": "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027",
+   "date": "2026-11-17"
+  },
+  "nvda_networking_floor": {
+   "value": 21000.0,
+   "unit": "USDm",
+   "source": "https://www.sdxcentral.com/news/colette-kress-keeps-nvidia-rolling-in-the-deep-networking-waters-without-jensen/",
+   "date": "2026-11-19 (secondary; Kress on the 2026-11-17 call)"
+  },
+  "nvda_networking_fy26q3": {
+   "value": 8200.0,
+   "unit": "USDm",
+   "source": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2026/default.aspx",
+   "date": "2025-11-19"
+  },
+  "nvda_q4_guide": {
+   "value": 130000.0,
+   "unit": "USDm",
+   "source": "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027",
+   "date": "2026-11-17"
+  },
+  "nvda_purchase_commitments": {
+   "value": 390000.0,
+   "unit": "USDm",
+   "source": "https://www.itiger.com/news/1137495589",
+   "date": "2026-11-18 (secondary)"
+  },
+  "nvda_purchase_commitments_prev": {
+   "value": 279000.0,
+   "unit": "USDm",
+   "source": "https://www.itiger.com/news/1137495589",
+   "date": "2026-11-18 (secondary)"
+  },
+  "nvda_nongaap_gm": {
+   "value": 74.9,
+   "unit": "%",
+   "source": "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027",
+   "date": "2026-11-17"
+  },
+  "cls_rev": {
+   "value": 5830.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/408117/celestica-announces-third-quarter-2026-financial-results-and-will-hold-2026-investor-and-analyst-day",
+   "date": "2026-10-26"
+  },
+  "cls_rev_yago": {
+   "value": 3190.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/408117/celestica-announces-third-quarter-2026-financial-results-and-will-hold-2026-investor-and-analyst-day",
+   "date": "2026-10-26"
+  },
+  "cls_q4_guide_lo": {
+   "value": 6275.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/408117/celestica-announces-third-quarter-2026-financial-results-and-will-hold-2026-investor-and-analyst-day",
+   "date": "2026-10-26"
+  },
+  "cls_q4_guide_hi": {
+   "value": 6575.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/408117/celestica-announces-third-quarter-2026-financial-results-and-will-hold-2026-investor-and-analyst-day",
+   "date": "2026-10-26"
+  },
+  "cls_2026": {
+   "value": 21000.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/408117/celestica-announces-third-quarter-2026-financial-results-and-will-hold-2026-investor-and-analyst-day",
+   "date": "2026-10-26"
+  },
+  "cls_2027": {
+   "value": 40000.0,
+   "unit": "USDm",
+   "source": "https://finviz.com/news/408117/celestica-announces-third-quarter-2026-financial-results-and-will-hold-2026-investor-and-analyst-day",
+   "date": "2026-10-26"
+  },
+  "cls_networking_q3": {
+   "value": 3260.0,
+   "unit": "USDm",
+   "source": "https://www.storagenewsletter.com/2026/10/28/celestica-fiscal-3q26-financial-results/",
+   "date": "2026-10-28 (secondary)"
+  },
+  "cls_networking_q3_yago": {
+   "value": 1940.0,
+   "unit": "USDm",
+   "source": "https://www.storagenewsletter.com/2026/10/28/celestica-fiscal-3q26-financial-results/",
+   "date": "2026-10-28 (secondary)"
+  },
+  "cls_inventory": {
+   "value": 4500.0,
+   "unit": "USDm",
+   "source": "https://www.storagenewsletter.com/2026/10/28/celestica-fiscal-3q26-financial-results/",
+   "date": "2026-10-28 (secondary)"
+  },
+  "glw_optical": {
+   "value": 2380.0,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/0000024741/000002474126000273/glw-20261027xex99xq32026.htm",
+   "date": "2026-10-27"
+  },
+  "glw_optical_yoy_pct": {
+   "value": 44.0,
+   "unit": "%",
+   "source": "https://www.sec.gov/Archives/edgar/data/0000024741/000002474126000273/glw-20261027xex99xq32026.htm",
+   "date": "2026-10-27"
+  },
+  "glw_optical_net_income": {
+   "value": 532.0,
+   "unit": "USDm",
+   "source": "https://www.sec.gov/Archives/edgar/data/0000024741/000002474126000273/glw-20261027xex99xq32026.htm",
+   "date": "2026-10-27"
+  },
+  "aph_rev": {
+   "value": 10229.7,
+   "unit": "USDm",
+   "source": "https://quartr.com/events/amphenol-corporation-aph-q3-2026_3gbj4Pqv",
+   "date": "2026-10-28"
+  },
+  "aph_orders": {
+   "value": 12170.0,
+   "unit": "USDm",
+   "source": "https://quartr.com/events/amphenol-corporation-aph-q3-2026_3gbj4Pqv",
+   "date": "2026-10-28"
+  },
+  "aph_q4_guide_lo": {
+   "value": 10300.0,
+   "unit": "USDm",
+   "source": "https://quartr.com/events/amphenol-corporation-aph-q3-2026_3gbj4Pqv",
+   "date": "2026-10-28"
+  },
+  "aph_q4_guide_hi": {
+   "value": 10500.0,
+   "unit": "USDm",
+   "source": "https://quartr.com/events/amphenol-corporation-aph-q3-2026_3gbj4Pqv",
+   "date": "2026-10-28"
+  },
+  "inno_rev": {
+   "value": 27769.0,
+   "unit": "RMBm",
+   "source": "https://wap.eastmoney.com/a/202610303915368433.html",
+   "date": "2026-10-30 (secondary)"
+  },
+  "inno_rev_yoy_pct": {
+   "value": 171.83,
+   "unit": "%",
+   "source": "https://wap.eastmoney.com/a/202610303915368433.html",
+   "date": "2026-10-30 (secondary)"
+  },
+  "inno_np": {
+   "value": 8587.0,
+   "unit": "RMBm",
+   "source": "https://wap.eastmoney.com/a/202610303915368433.html",
+   "date": "2026-10-30 (secondary)"
+  },
+  "inno_inventory": {
+   "value": 23900.0,
+   "unit": "RMBm",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "inno_gm": {
+   "value": 46.6,
+   "unit": "%",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "eopt_rev": {
+   "value": 10940.0,
+   "unit": "RMBm",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "eopt_rev_yoy_pct": {
+   "value": 80.3,
+   "unit": "%",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "eopt_rev_qoq_pct": {
+   "value": -12.98,
+   "unit": "%",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "eopt_np": {
+   "value": 3843.0,
+   "unit": "RMBm",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "eopt_inventory": {
+   "value": 17400.0,
+   "unit": "RMBm",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "eopt_gm": {
+   "value": 46.3,
+   "unit": "%",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "tfc_rev": {
+   "value": 1923.0,
+   "unit": "RMBm",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "tfc_rev_yoy_pct": {
+   "value": 31.5,
+   "unit": "%",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "tfc_np": {
+   "value": 879.0,
+   "unit": "RMBm",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "tfc_gm": {
+   "value": 65.0,
+   "unit": "%",
+   "source": "https://www.innovestx.co.th/cafeinvest/th/articles/innolight-eoptolink-suzhou-tfc-3q26-earnings-20261030",
+   "date": "2026-10-30 (secondary)"
+  },
+  "tf_laser_capacity_m_per_month": {
+   "value": 50.7,
+   "unit": "million lasers/month (EML + CW-DFB, 2026)",
+   "source": "https://www.trendforce.com/presscenter/news/20260603-13077.html",
+   "date": "2026-06-03"
+  },
+  "tf_fiber_shortfall": {
+   "value": 180.0,
+   "unit": "million fiber-km (2026)",
+   "source": "https://www.trendforce.com/presscenter/news/20261019-13275.html",
+   "date": "2026-10-19"
+  },
+  "tf_fiber_demand": {
+   "value": 577.0,
+   "unit": "million fiber-km (2026)",
+   "source": "https://www.trendforce.com/presscenter/news/20261019-13275.html",
+   "date": "2026-10-19"
+  },
+  "tf_ai_xcvr_2025": {
+   "value": 16.5,
+   "unit": "USD bn",
+   "source": "https://www.trendforce.com/presscenter/news/20260420-13017.html",
+   "date": "2026-04-20"
+  },
+  "tf_ai_xcvr_2026": {
+   "value": 26.0,
+   "unit": "USD bn",
+   "source": "https://www.trendforce.com/presscenter/news/20260420-13017.html",
+   "date": "2026-04-20"
+  },
+  "cignal_16t_2026_floor": {
+   "value": 10.0,
+   "unit": "million units (2026, 'more than')",
+   "source": "https://cignal.ai/2026/06/datacom-optical-component-revenue-doubles-to-7-7-billion-in-1q26/",
+   "date": "2026-06-18"
+  },
+  "lc_eth_growth_2026_pct": {
+   "value": 120.0,
+   "unit": "%",
+   "source": "https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+   "date": "2026-10-08"
+  },
+  "lc_eth_growth_2027_pct": {
+   "value": 76.0,
+   "unit": "%",
+   "source": "https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+   "date": "2026-10-08"
+  },
+  "gs_16t_2027": {
+   "value": 71.4,
+   "unit": "million units",
+   "source": "https://eu.36kr.com/en/p/4001118301425796",
+   "date": "2026 (secondary; Morgan Stanley revision dated May 2026 in the article)"
+  },
+  "ms_16t_2027": {
+   "value": 79.0,
+   "unit": "million units",
+   "source": "https://eu.36kr.com/en/p/4001118301425796",
+   "date": "2026 (secondary; Morgan Stanley revision dated May 2026 in the article)"
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "checks": [
+  {
+   "name": "s2_grid_best_vs_Lstar",
+   "pass": true,
+   "detail": "cells where 3x is best but L* < 1.5: 0"
+  },
+  {
+   "name": "s2_mc_vs_discrete",
+   "pass": true,
+   "detail": "max |z| MC vs exact discrete growth 2.09 (tol 4)"
+  },
+  {
+   "name": "s2_discrete_vs_continuous",
+   "pass": true,
+   "detail": "max |discrete - continuous| at sigma<=25%: 0.00055/yr (tol 0.002)"
+  },
+  {
+   "name": "s2_fund_mix_dominates",
+   "pass": true,
+   "detail": "best exposure through the cheapest fund mix >= every single fund at weight 1 in all 27 cells (min gain 0.00e+00; tol -1e-9)"
+  },
+  {
+   "name": "s2_fund_mix_mc",
+   "pass": true,
+   "detail": "exposure 2 at sigma 18.08%, premium 5%: daily-rebalanced 1x+3x mix vs formula z = -0.97 (tol 4); mix minus 2x fund (paired) 0.00405/yr vs cost gap 0.00405 (relative gap 0.000, tol 0.05); monthly-rebalanced mix minus 2x fund 0.00404 (SE 0.00003; tol > 3 SE)"
+  },
+  {
+   "name": "s2_tracking_slope",
+   "pass": true,
+   "detail": "every fund with R^2 > 0.95 has slope/L in [0.9, 1.1]"
+  }
+ ],
+ "cost_assumptions": {
+  "spread": 0.005,
+  "er_lev": 0.009,
+  "er_1x": 0.0009
+ },
+ "dev_tracking_median": {
+  "slope_over_L": 0.982891717714674,
+  "r2": 0.9919993541411962,
+  "rms_daily_err_tr": 0.002828454826950767,
+  "carry_vs_tr_bull": 0.0171114426364741,
+  "carry_vs_tr_bear": 0.02030862255262012,
+  "implied_spread_bull": 0.005036969604350092,
+  "implied_spread_bear": 0.005404311276310061
+ }
+}

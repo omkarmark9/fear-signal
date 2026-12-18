@@ -1,0 +1,236 @@
+{
+ "s1": {
+  "seconds": 24.7,
+  "quick": false,
+  "checks": [
+   {
+    "name": "s1_chop_loses_trend_beats",
+    "pass": true,
+    "detail": "3x on a flat chop -0.2446; 3x on +1%x10 beats 3x index by 0.0301"
+   },
+   {
+    "name": "s1_identity_orders",
+    "pass": true,
+    "detail": "sigma<=25%: max mean|err| order2 0.00190 (tol 0.004), order4 0.000020 (tol 0.0005); all cells order4 0.00288 (tol 0.01) and <= order2; min agreement of the beats-rule (order 3, sigma<=40%) 0.9982 (tol 0.99)"
+   },
+   {
+    "name": "s1_mean_drag",
+    "pass": true,
+    "detail": "max |mean(fund - L logS) - prediction| 0.0534 (tol 0.06; the prediction ignores higher-order terms that grow with sigma)"
+   },
+   {
+    "name": "s1_dev_rows_dev_only",
+    "pass": true,
+    "detail": "every DEV series ends on or before 2018-12-31"
+   }
+  ]
+ },
+ "s2": {
+  "seconds": 5.6,
+  "quick": false,
+  "checks": [
+   {
+    "name": "s2_grid_best_vs_Lstar",
+    "pass": true,
+    "detail": "cells where 3x is best but L* < 1.5: 0"
+   },
+   {
+    "name": "s2_mc_vs_discrete",
+    "pass": true,
+    "detail": "max |z| MC vs exact discrete growth 2.09 (tol 4)"
+   },
+   {
+    "name": "s2_discrete_vs_continuous",
+    "pass": true,
+    "detail": "max |discrete - continuous| at sigma<=25%: 0.00055/yr (tol 0.002)"
+   },
+   {
+    "name": "s2_fund_mix_dominates",
+    "pass": true,
+    "detail": "best exposure through the cheapest fund mix >= every single fund at weight 1 in all 27 cells (min gain 0.00e+00; tol -1e-9)"
+   },
+   {
+    "name": "s2_fund_mix_mc",
+    "pass": true,
+    "detail": "exposure 2 at sigma 18.08%, premium 5%: daily-rebalanced 1x+3x mix vs formula z = -0.97 (tol 4); mix minus 2x fund (paired) 0.00405/yr vs cost gap 0.00405 (relative gap 0.000, tol 0.05); monthly-rebalanced mix minus 2x fund 0.00404 (SE 0.00003; tol > 3 SE)"
+   },
+   {
+    "name": "s2_tracking_slope",
+    "pass": true,
+    "detail": "every fund with R^2 > 0.95 has slope/L in [0.9, 1.1]"
+   }
+  ]
+ },
+ "s3": {
+  "seconds": 10.4,
+  "quick": false,
+  "checks": [
+   {
+    "name": "s3_basket_identity",
+    "pass": true,
+    "detail": "max |basket of L-funds - L-fund of basket| per day 5.55e-17 (tol 1e-12)"
+   },
+   {
+    "name": "s3_daily_basket_formula",
+    "pass": true,
+    "detail": "daily-rebalanced basket MC vs formula z = -0.67 (tol 4; discretization bias included)"
+   },
+   {
+    "name": "s3_daily_basket_gain_is_L2_gamma",
+    "pass": true,
+    "detail": "daily basket minus the weighted single funds (paired) 0.0808/yr vs L^2 gamma* 0.0804/yr: z = 11.16, relative gap 0.0047 (tol |z| < 4 or relative gap < 0.02; the paired SE is tiny and the continuous-time formula omits the higher-order daily terms)"
+   },
+   {
+    "name": "s3_frac_kelly_formula",
+    "pass": true,
+    "detail": "max |z| of E[g] MC vs formula 3.02 (tol 4)"
+   },
+   {
+    "name": "s3_drawdown_first_passage",
+    "pass": true,
+    "detail": "max |z| daily MC vs BGK-shifted first passage (f <= 1.5) 1.37 (tol 4)"
+   },
+   {
+    "name": "s3_growth_vs_fraction",
+    "pass": true,
+    "detail": "max |z| growth MC vs exact 1.67; growth at f = 2.5: -0.0700/yr (< 0)"
+   },
+   {
+    "name": "s3_staging_threshold",
+    "pass": true,
+    "detail": "ramp and immediate MC vs exact max |z| 2.07 (tol 4); ramp minus immediate has the sign of e - 1.5 p/sigma^2 (threshold 2.29) at every e, exact and MC (paired z -30.1, -6.8, +16.6; tol |z| > 3)"
+   }
+  ]
+ },
+ "s4": {
+  "seconds": 62.6,
+  "quick": false,
+  "checks": [
+   {
+    "name": "s4_wald_identity",
+    "pass": true,
+    "detail": "max |z| of E[D] = 0 over 18 rule x L cells: 1.46 (tol 4)"
+   },
+   {
+    "name": "s4_iid_tp_equals_time_matched",
+    "pass": true,
+    "detail": "GBM and Merton (iid increments): max |z| of rule - time-matched 1.87 (tol 4: Wald)"
+   },
+   {
+    "name": "s4_tp_sign_by_model",
+    "pass": true,
+    "detail": "take-profit minus time-matched > 0 in 1.00 of reversal cells, < 0 in 1.00 of momentum cells (tol 0.75 each)"
+   },
+   {
+    "name": "s4_tp_map_mc",
+    "pass": true,
+    "detail": "index move at a 3x +10% hit vs mapping with realized variance: mean |err| 0.00013 (tol 0.002); with sigma^2 tau 0.0013"
+   },
+   {
+    "name": "s4_barrier_bgk",
+    "pass": true,
+    "detail": "daily MC vs BGK-shifted closed form: max |z| 3.29, max |diff| 0.0080; vs unshifted max |diff| 0.0486"
+   },
+   {
+    "name": "s4_ou_cycle_identity",
+    "pass": true,
+    "detail": "Bertram cycle time = passage a->m + passage -m->-a (OU symmetry; tol 1e-6 relative)"
+   },
+   {
+    "name": "s4_ou_formulas",
+    "pass": true,
+    "detail": "OU cycle time, exit odds and exit time: max |z| 1.44 (tol 4.0), max relative error 0.0076"
+   }
+  ]
+ },
+ "s5": {
+  "seconds": 104.2,
+  "quick": false,
+  "checks": [
+   {
+    "name": "s5_gbm_no_timing_value",
+    "pass": true,
+    "detail": "GBM: max |z| of rule - time-matched control 2.78 (tol 4; any non-anticipating rule earns time-in-market x the fund's growth)"
+   },
+   {
+    "name": "s5_regime_oracle_positive",
+    "pass": true,
+    "detail": "regime model: knowing the state beats the time-matched control at every L"
+   },
+   {
+    "name": "s5_state_breakeven_identity",
+    "pass": true,
+    "detail": "g_L at the state break-even premium equals cash to 2.9e-16 (tol 1e-12); switching gains >= 0 in every partition (state-wise optimum dominates any fixed L)"
+   }
+  ]
+ },
+ "s6": {
+  "seconds": 0.4,
+  "quick": false,
+  "checks": [
+   {
+    "name": "s6_ar1_formula",
+    "pass": true,
+    "detail": "max |z| conditional k-day sum MC vs formula 2.95 (tol 4)"
+   }
+  ]
+ },
+ "s7": {
+  "seconds": 1.9,
+  "quick": false,
+  "checks": [
+   {
+    "name": "s7_flow_formula_exact",
+    "pass": true,
+    "detail": "L(L-1) R A equals the exposure gap L NAV_1 - L A (1 + R) to 1e-9 of assets"
+   }
+  ]
+ },
+ "s8": {
+  "seconds": 44.6,
+  "quick": false,
+  "checks": [
+   {
+    "name": "s8_expected_max_sr",
+    "pass": true,
+    "detail": "max relative error of the E[max SR] approximation 0.019 (tol 0.05)"
+   },
+   {
+    "name": "s8_lo_and_nw",
+    "pass": true,
+    "detail": "Lo SE ratio MC/formula - 1 = 0.003 (tol 0.08); Newey-West(10) SE / true SD under AR(1) phi 0.3 = 0.946 (tol 0.85-1.10); the iid SE would be 0.720 of the truth"
+   },
+   {
+    "name": "s8_pbo",
+    "pass": true,
+    "detail": "PBO on pure noise (mean of 10) 0.420 (tol 0.3-0.7); with one trial carrying a daily Sharpe of 0.4: 0.000 (tol < 0.1)"
+   },
+   {
+    "name": "s8_spa_size",
+    "pass": true,
+    "detail": "plain SPA_c rejection rate at nominal 10% under a null of 10 iid zero-mean rules (n 500, block 5, B 500): 0.128 over 400 reps (tol 0.10 +- 0.065); White RC 0.128; calibrated SPA_c (B = R = 99) 0.000 over 100 reps"
+   },
+   {
+    "name": "s8_power_formula",
+    "pass": true,
+    "detail": "simulated power at the formula's N: SR 0.2: 0.801, SR 0.3: 0.809 (tol 0.75-0.85)"
+   },
+   {
+    "name": "s8_rule_power_mc",
+    "pass": true,
+    "detail": "VIX 3 / 2 / 1 by tercile vs fixed 2 (S&P 500 DEV states): excess MC +0.0280 (SE 0.0013) vs formula +0.0266, TE MC 0.1574 vs 0.1574; trend 2 above / 1 below vs fixed 2 (S&P 500 DEV states): excess MC +0.0192 (SE 0.0011) vs formula +0.0191, TE MC 0.1394 vs 0.1395 (tol: 4 SE + 0.003; TE within 2%)"
+   }
+  ]
+ },
+ "s9": {
+  "seconds": 0.1,
+  "quick": false,
+  "checks": [
+   {
+    "name": "s9_vix_sources_agree",
+    "pass": true,
+    "detail": "median |FRED VIXCLS - Yahoo ^VIX| 0.0000"
+   }
+  ]
+ }
+}

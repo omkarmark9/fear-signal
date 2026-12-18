@@ -1,0 +1,9 @@
+{
+ "checks": [
+  {
+   "name": "s6_ar1_formula",
+   "pass": true,
+   "detail": "max |z| conditional k-day sum MC vs formula 2.95 (tol 4)"
+  }
+ ]
+}

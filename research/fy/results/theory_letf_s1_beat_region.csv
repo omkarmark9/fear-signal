@@ -1,0 +1,13 @@
+L,index_return_X,T_years,rv_star,vol_star_annual,beats_at_vol_0.10,beats_at_vol_0.15,beats_at_vol_0.20,beats_at_vol_0.30,beats_at_vol_0.45,beats_at_vol_0.60
+2,-0.3,1,0.202940844,0.4504895604,True,True,True,True,True,False
+2,-0.1,1,0.01242252,0.1114563592,True,False,False,False,False,False
+2,0,1,0,0,False,False,False,False,False,False
+2,0.1,1,0.008298802815,0.09109776515,False,False,False,False,False,False
+2,0.3,1,0.05472489969,0.2339335369,True,True,True,False,False,False
+2,1,1,0.2876820725,0.5363600213,True,True,True,True,True,False
+3,-0.3,1,0.4108534204,0.6409784867,True,True,True,True,True,True
+3,-0.1,1,0.01353113232,0.1163233954,True,False,False,False,False,False
+3,0,1,0,0,False,False,False,False,False,False
+3,0.1,1,0.007855424982,0.08863083539,False,False,False,False,False,False
+3,0.3,1,0.04841296908,0.2200294732,True,True,True,False,False,False
+3,1,1,0.2310490602,0.4806756289,True,True,True,True,True,False

@@ -1,0 +1,16 @@
+effect,unit,annual_effect,n_for_t2,t_DEV,t_HOLDOUT,t_DEV+HOLDOUT,per_episode_sharpe,t_DEV after the paper's sample (2006-2018),t_DEV (1986-2018),t_HOLDOUT (2019-01..2026-11),"t_DEV after the paper's sample (2012-2018, 56 meetings)",t_HOLDOUT (about 63 meetings),n_episodes,min_detectable_per_episode_sharpe
+"volatility scaling, US equities (Harvey et al. 2018)",years,0.016128,39.12926633,1.836691064,0.8986543664,2.044752732,,,,,,,,
+"200-day rule on a 2x fund, TE 22%, assumed excess 3%",years,0.03,215.1111111,0.7833494518,0.3832764361,0.8720878339,,,,,,,,
+"200-day rule on a 2x fund, TE 22%, assumed excess 5%",years,0.05,77.44,1.30558242,0.6387940601,1.453479723,,,,,,,,
+"200-day rule on a 2x fund, TE 22%, assumed excess 7%",years,0.07,39.51020408,1.827815388,0.8943116842,2.034871612,,,,,,,,
+"turn of the month at 1x, full size",monthly episodes,0.072,57.6519224,,,,0.2634044447,3.28992046,5.241682267,2.567348952,,,,
+"turn of the month at 1x, 42% of size",monthly episodes,0.03024,326.8249569,,,,0.1106298668,1.381766593,2.201506552,1.07828656,,,,
+"pre-FOMC drift at 1x, as published (1994-2011)",meetings,0.0392,24.62296091,,,,0.4030508653,,,,3.016156495,3.199117066,,
+"pre-FOMC drift at 1x, close-to-close as published (1994-2011)",meetings,0.0264,45.35147392,,,,0.2969848481,,,,2.222431101,2.357244154,,
+"month-end rebalancing pressure at 1x, full size (half of month-ends assumed to qualify)",qualifying month-ends,0.0102,179.5388587,,,,0.1492625187,,2.10030981,1.028720917,,,,
+"month-end rebalancing pressure at 1x, 42% of size (half of month-ends assumed to qualify)",qualifying month-ends,0.004284,1017.793983,,,,0.06269025784,,0.88213012,0.4320627851,,,,
+episodic rule: S&P 500 down 3% or more (DEV),episodes,,,,,,,,,,,,37,0.3287979746
+episodic rule: VIX above 30 (DEV),episodes,,,,,,,,,,,,24,0.4082482905
+episodic rule: VIX up 30% in a day (DEV),episodes,,,,,,,,,,,,25,0.4
+episodic rule: S&P 500 down 5% or more (DEV),episodes,,,,,,,,,,,,9,0.6666666667
+episodic rule: minimum episode count [LEARNED],episodes,,,,,,,,,,,,12,0.5773502692

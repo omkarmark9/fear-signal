@@ -1,0 +1,46 @@
+block,event,date,value,note,holdout_informed
+turn_2000,new orders (3m avg) growth peak (2nd derivative turns),1997-09-01,0.5260325575137899,YoY growth of the 3-month average,False
+turn_2000,new orders (3m avg) level peak,2000-08-01,11383.333333333334,$M per month,False
+turn_2000,new orders (monthly) level peak,2000-06-01,13984.0,$M,False
+turn_2000,new orders (3m avg) trough after peak,2002-10-01,-0.689692532942899,change from the level peak,False
+turn_2000,shipments (3m avg) level peak,2001-01-01,10100.333333333334,$M per month,False
+turn_2000,shipments (3m avg) trough after peak,2003-05-01,-0.5580343883040164,change from the level peak,False
+turn_2000,book-to-bill (3m) first below 1.00,2001-01-01,0.9654466849278902,,False
+turn_2000,book-to-bill (3m) low,2002-11-01,0.7457059069962296,,False
+turn_2000,inventories level peak,2001-02-01,17336.0,$M,False
+turn_2000,inventory/shipments peak,2002-10-01,2.501021102791014,months of shipments,False
+turn_2000,inventory/shipments 1997-1999 mean,,1.540504662970554,,False
+turn_2000,unfilled orders level peak,2000-11-01,49169.0,$M,False
+turn_2000,"industrial production, comm equipment: peak",2001-01-01,37.9005,,False
+turn_2000,"industrial production, comm equipment: trough after peak",2002-10-01,-0.40719779422435054,change from peak,False
+stock_peak_vs_orders,^IXIC price peak,2000-03-10,-4.731006160164271,months after the orders level peak (negative = before); +30.3 months vs the orders growth peak,False
+stock_peak_vs_orders,^NDX price peak,2000-03-27,-4.172484599589322,months after the orders level peak (negative = before); +30.8 months vs the orders growth peak,False
+stock_peak_vs_orders,^SOX price peak,2000-03-10,-4.731006160164271,months after the orders level peak (negative = before); +30.3 months vs the orders growth peak,False
+stock_peak_vs_orders,CSCO price peak,2000-03-27,-4.172484599589322,months after the orders level peak (negative = before); +30.8 months vs the orders growth peak,False
+stock_peak_vs_orders,VIAV price peak,2000-03-06,-4.862422997946612,months after the orders level peak (negative = before); +30.1 months vs the orders growth peak,False
+stock_peak_vs_orders,CIEN price peak,2000-10-20,2.628336755646817,months after the orders level peak (negative = before); +37.6 months vs the orders growth peak,False
+stock_peak_vs_orders,GLW price peak,2000-09-01,1.0184804928131417,months after the orders level peak (negative = before); +36.0 months vs the orders growth peak,False
+stock_peak_vs_orders,NOK price peak,2000-06-19,-1.4127310061601643,months after the orders level peak (negative = before); +33.6 months vs the orders growth peak,False
+stock_peak_vs_orders,ERIC price peak,2000-03-03,-4.960985626283367,months after the orders level peak (negative = before); +30.0 months vs the orders growth peak,False
+current,"book-to-bill (3m), nondefense comm equipment",2026-10-01,1.0484486358073575,12 months earlier 0.9864,False
+current,new orders YoY (3m avg),2026-10-01,0.338972143054151,12 months earlier 0.0893,False
+current,shipments YoY (3m avg),2026-10-01,0.2597261267797224,12 months earlier 0.0945,False
+current,inventory/shipments (months),2026-10-01,1.322015570934256,12 months earlier 1.6141,False
+current,inventories YoY,2026-10-01,0.03364896854920518,12 months earlier -0.0148,False
+current,unfilled orders YoY,2026-10-01,0.09731659564666595,12 months earlier -0.0132,False
+current,computers+electronics new orders YoY (3m),2026-10-01,0.1652131601601976,12 months earlier 0.0402,False
+current,computers+electronics book-to-bill (3m),2026-10-01,0.8972676440635627,12 months earlier 0.8436,False
+current,computers+electronics book-to-bill (3m): 1992-2018 mean (level reference),,0.834359430410136,"min 0.767, max 0.910; the level sits below 1.00 in normal times, so only changes against its own history are read",False
+fed_path,2000_cycle: fed funds monthly-average low before the high,1999-01-31,0.0463258064516129,"FRED DFF, % -> decimal",False
+fed_path,2000_cycle: fed funds monthly-average high,2000-07-31,0.06544516129032259,rise +1.91 percentage points from the low,False
+fed_path,2000_cycle: monthly average in December 2001,2001-12-31,0.01817741935483871,after the 2001 cuts,False
+fed_path,now: fed funds monthly-average low since 2025-01,2026-06-30,0.03625333333333333,2025-01 average 4.33%,False
+fed_path,now: latest daily effective fed funds,2026-12-16,0.0414,+0.51 percentage points vs the low monthly average,False
+fed_path,now: step change in the daily effective fed funds rate,2025-09-18,0.0408,-0.25 percentage points vs the prior day,False
+fed_path,now: step change in the daily effective fed funds rate,2025-10-30,0.0387,-0.25 percentage points vs the prior day,False
+fed_path,now: step change in the daily effective fed funds rate,2025-12-11,0.0364,-0.25 percentage points vs the prior day,False
+fed_path,now: step change in the daily effective fed funds rate,2026-09-17,0.0388,+0.25 percentage points vs the prior day,False
+fed_path,now: step change in the daily effective fed funds rate,2026-12-10,0.0414,+0.25 percentage points vs the prior day,False
+fed_path,2000_cycle: fed funds monthly average in the month of the ^IXIC peak,2000-03-31,0.058535483870967735,Nasdaq Composite peaked 2000-03-10,False
+current,industrial production comm equipment YoY,2026-11-01,0.14533057840010377,,False
+current,industrial production semis YoY,2026-11-01,0.1367456927799433,,False
