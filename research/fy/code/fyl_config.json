@@ -1,0 +1,404 @@
+{
+ "spec": "letf-live-1.0",
+ "o1": {"confirmed": true, "date": "2026-12-18", "by": "orchestrator", "ref": "LIVE_LETF.md 21 A1",
+        "note": "live scoring may resolve logged live rows into exit categories kept only in the closed store under data/raw (never committed), read only by the proper-score code; committed outputs carry proper scores per complete run and the counts the looks need (11.5)"},
+ "runner_version": "fyl-1.0",
+ "note": "Part B (the runner) of research/fy/docs/LIVE_LETF.md. Research only: no run places, changes, reviews or cancels an order. Times are America/New_York; pm times are offsets in minutes from livecal.close_utc(T).",
+ "times": {
+  "tz": "America/New_York",
+  "am": {
+   "start": "07:31",
+   "land": "08:15",
+   "no_start_after": "08:20",
+   "no_new_phase_after": "08:25",
+   "nothing_written_after": "09:25",
+   "degrade_n10k_after": "08:13",
+   "degrade_partial_after": "08:20"
+  },
+  "pm_offsets_min": {
+   "start": -67,
+   "land": -45,
+   "decision": -35,
+   "no_start_after": -25,
+   "nothing_written_at": -10,
+   "degrade_n10k_after": -47,
+   "degrade_partial_after": -40
+  },
+  "weekly": {
+   "start": "12:41",
+   "weekday": 5
+  },
+  "watchdog": {
+   "at": "15:12"
+  },
+  "cron": {
+   "am": "31 7 * * 1-5",
+   "pm": "53 14 * * 1-5",
+   "pm_half_day_time": "11:53",
+   "weekly": "41 12 * * 6",
+   "watchdog": "12 15 * * 1-5"
+  },
+  "lease_minutes": 40,
+  "record_am_sealed_by": "09:25"
+ },
+ "yahoo": {
+  "no_go_et": [
+   [
+    "06:00",
+    "07:20"
+   ],
+   [
+    "16:40",
+    "17:50"
+   ]
+  ],
+  "batches": [
+   40,
+   8,
+   1
+  ],
+  "pause_s": 4,
+  "budget_s": 300,
+  "timeout_s": 30,
+  "overlap_sessions": 10,
+  "close_rel_tol": 1e-06,
+  "factor_rel_tol": 0.0001,
+  "returns_tol": 0.0002,
+  "inception_tol_days": 7,
+  "rf_stale_sessions": 5,
+  "market_symbols": [
+   "^VIX",
+   "^VIX3M",
+   "^VXN",
+   "^IRX"
+  ]
+ },
+ "caps": {
+  "u_hist": 1260,
+  "f_state": 63,
+  "rates": 10,
+  "vix": 60,
+  "rh_hist": 100,
+  "universe": 63
+ },
+ "rh": {
+  "server_prefix": "mcp__Robinhood__",
+  "allowlist": [
+   "get_equity_historicals",
+   "get_index_historicals",
+   "get_earnings_calendar",
+   "get_equity_quotes",
+   "get_index_quotes",
+   "get_equity_fundamentals",
+   "get_indexes"
+  ],
+  "params": {
+   "get_equity_historicals": {
+    "symbols": "list, at most 75 with interval",
+    "start_time": "YYYY-MM-DD (required)",
+    "end_time": "YYYY-MM-DD",
+    "interval": "day",
+    "bounds": "regular",
+    "adjustment_type": "all (needs interval day or longer)"
+   },
+   "get_index_historicals": {
+    "instrument_ids": "list, at most 10 (required)",
+    "start_time": "YYYY-MM-DD (required)",
+    "interval": "day (required)",
+    "end_time": "YYYY-MM-DD"
+   },
+   "get_earnings_calendar": {
+    "symbols": "list",
+    "start_date": "YYYY-MM-DD",
+    "days": "non-zero integer"
+   },
+   "get_equity_quotes": {
+    "symbols": "list (required); above 20 the close blocks are omitted (closes_error)"
+   },
+   "get_index_quotes": {
+    "instrument_ids": "list, or symbols, not both"
+   },
+   "get_equity_fundamentals": {
+    "symbols": "list, at most 100 (required)"
+   },
+   "get_indexes": {
+    "symbols": "comma-separated string"
+   }
+  },
+  "params_confirmed_utc": "2026-12-18T09:04:00Z",
+  "batch": {
+   "historicals": 75,
+   "quotes": 75,
+   "quotes_fallback": 20,
+   "fundamentals": 100
+  },
+  "quote_batch_confirmed": "75 symbols accepted on 2026-12-18 09:04 UTC (73 results, 2 not_found, closes_error)",
+  "index_ids": {
+   "VIX": "3b912aa2-88f9-4682-8ae3-e39520bdf4db",
+   "SPX": "432fbbb8-b82c-454a-852d-eb85382c7066",
+   "NDX": "50c298f7-27a8-44a1-b049-ec153cf2892f"
+  },
+  "hist_sessions_min": 25,
+  "hist_sessions_max": 100,
+  "index_hist_days": 100,
+  "earnings_offsets_days": [
+   0,
+   31,
+   62
+  ],
+  "earnings_days": 31,
+  "earnings_stale_sessions": 3,
+  "quote_fresh_minutes": 5,
+  "mid_spread_max": 0.02,
+  "split_ratio_band": [
+   0.8,
+   1.25
+  ],
+  "close_revised_tol": 0.0005,
+  "saved_file_patterns": [
+   "Output has been saved to (\\S+?\\.txt)",
+   "Full output saved to: (\\S+?\\.txt)"
+  ],
+  "saved_file_folder": "tool-results",
+  "price_basis": {
+   "note": "LIVE_LETF.md 21 A1 (P8): the am fetches day bars on both bases, 'all' (H calls, additive distributions) and 'split' (S calls, raw split-adjusted prices); D_k is the step of split - all at ex-date k",
+   "split_adjustment": "split",
+   "dist_tol": 0.0001,
+   "yahoo_dist_rel_tol": 0.01
+  }
+ },
+ "merge": {
+  "ret_tol": 0.0002,
+  "agree_share": 0.9,
+  "agree_last": 3,
+  "identity_tol": 0.25,
+  "halted_sessions": 3,
+  "min_sessions": 60,
+  "short_history": 500
+ },
+ "universe": {
+  "groups": {
+   "a_broad": "broad",
+   "a_broad_other": "broad",
+   "b_sector": "sector",
+   "c_single": "single"
+  },
+  "cross_asset": [
+   "d_gold",
+   "d_treasury"
+  ],
+  "leverages": [
+   -3,
+   -2,
+   2,
+   3
+  ],
+  "min_sessions": 60,
+  "adv_sessions": 60,
+  "adv_share": 0.01,
+  "aum_share": 0.005,
+  "capacity_min": 35000,
+  "near_floor": 50000,
+  "price_min": 3.0,
+  "low_price": 5.0,
+  "aum_stale_sessions": 10,
+  "proxy_map": {
+   "SPX": "SPY",
+   "NDX": "QQQ",
+   "DJI": "DIA",
+   "RUT": "IWM",
+   "SPXHB": "SPHB",
+   "SOX": "SOXX",
+   "DJSEMI": "SOXX",
+   "TECH": "XLK",
+   "FANG": "FNGS",
+   "ENERGY": "XLE",
+   "FIN": "XLF",
+   "HEALTH": "XLV",
+   "REIT": "IYR",
+   "UTIL": "XLU",
+   "XBI": "XBI",
+   "HOME": "ITB",
+   "REGBANK": "KRE",
+   "AERO": "ITA",
+   "OGEP": "XOP",
+   "GDM": "GDX",
+   "GDXJ": "GDXJ"
+  },
+  "idx_semis": [
+   "SOX",
+   "DJSEMI",
+   "SMH"
+  ],
+  "idx_ai_heavy": [
+   "NDX",
+   "FANG",
+   "TECH",
+   "NDXMEGA",
+   "MAG7",
+   "COMM",
+   "INTERNET",
+   "CLOUD",
+   "ROBO"
+  ],
+  "netoptics_segment": "networking_optics",
+  "netoptics_legs": [
+   "networking_switch",
+   "networking_silicon",
+   "optics",
+   "optics_coherent_dci",
+   "fiber_connectivity"
+  ],
+  "etn_issuer": "MicroSectors (BMO)",
+  "reasons": [
+   "closed",
+   "closing",
+   "cross_asset_v1",
+   "no_model",
+   "no_proxy_bars",
+   "unseasoned",
+   "capacity",
+   "price",
+   "halted"
+  ]
+ },
+ "run": {
+  "n_paths": 20000,
+  "n_degrade": 10000,
+  "workers": 4,
+  "seal_floor": 0.8,
+  "max_log_rows": 2000,
+  "grid_max_bytes": 400000,
+  "degrade_probe_share": 0.1,
+  "headline": "tp20_s15_h30",
+  "cost_side_bps": 10.0,
+  "cost_source": "table",
+  "min_free_gb": 5,
+  "rule_status_v1": "no tested rule yet",
+  "universe_old_days": 6
+ },
+ "vix": {
+  "calm_below": 14.79,
+  "volatile_above": 20.74,
+  "ratio": 1.25,
+  "base": 50,
+  "gap": 5
+ },
+ "score": {
+  "scorer_version": "fy-score-1.0",
+  "merge_window": 30,
+  "looks": [
+   12,
+   18,
+   24,
+   36,
+   48
+  ],
+  "c": 2.5,
+  "harm": -2.5,
+  "void_after_sessions": 5,
+  "first_live_session": "2026-11-30"
+ },
+ "hygiene": {
+  "dev_end": "2018-12-31",
+  "ho_end": "2026-11-27",
+  "check_window_signature": "(end, *, purpose: 'str' = '', start=None, finalists_path: 'str | None' = None, log_path: 'str | None' = None, live_forward: 'bool' = False) -> 'dict'",
+  "forbidden_fragments": [
+   "pnl",
+   "cagr",
+   "sharpe",
+   "hit_rate",
+   "win",
+   "equity",
+   "cum_ret",
+   "perf",
+   "realized"
+  ]
+ },
+ "paths": {
+  "raw": "data/raw/letf",
+  "live": "data/raw/letf/live",
+  "outputs": "outputs/fy",
+  "dryrun": "outputs/fy_dryrun",
+  "rehearsal": "outputs/fy_rehearsal",
+  "results": "research/fy/results",
+  "universe_csv": "research/fy/results/letf_universe.csv",
+  "costs_csv": "research/fy/results/letf_costs.csv",
+  "members_csv": "research/fy/results/thesis_flows_members.csv",
+  "state_log": "research/fy/results/live_state_reads.jsonl",
+  "resolution_log": "research/fy/results/live_resolution_reads.jsonl",
+  "finalists": "research/fy/results/FINALISTS.json",
+  "params_json": "research/fy/results/fy_forecast_params_v1.json",
+  "params_npz": "research/fy/results/fy_forecast_pools_v1.npz",
+  "params_sha": "research/fy/results/fy_forecast_params_v1.sha256"
+ },
+ "transcript": {
+  "projects_dir": ".claude/projects",
+  "env": "FYL_TRANSCRIPT",
+  "note": "without --transcript: FYL_TRANSCRIPT, else the newest *.jsonl directly in ~/.claude/projects/<the repository path, every character other than a letter, digit or '-' as '-'>; finish reads every *.jsonl of that folder and of its subagents folders modified since the run's plan; the pick names the folder and the run's own top-level thread (fyl_rh.run_threads: a non-allowlisted Robinhood tool there stops finish), so pass --transcript when the folder holds more than one session; no session identifier is stored in this file"
+ },
+ "git": {
+  "remote": "origin",
+  "branches": [
+   "main",
+   "claude/fear-index-ai-stocks-ist8aa"
+  ],
+  "commit_allowlist": [
+   "outputs/fy/",
+   "research/fy/results/live_state_reads.jsonl",
+   "research/fy/results/live_resolution_reads.jsonl"
+  ],
+  "never": [
+   "data/raw",
+   "research/live",
+   "config",
+   "src/fearsignal"
+  ],
+  "commit_retries": 6,
+  "commit_wait_s": 10,
+  "push_waits_s": [
+   15,
+   30,
+   60,
+   120
+  ],
+  "attribution": [
+   "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+  ],
+  "attribution_env": "FYL_ATTRIBUTION",
+  "attribution_note": "commit messages end with the running session's attribution lines: FYL_ATTRIBUTION (lines separated by newlines or ' | ') replaces the default; no session identifier is stored in this file"
+ },
+ "message": {
+  "max_lines": 8,
+  "line5_max_chars": 200,
+  "closer": "Forecasts only. No rule has passed a test; nothing here says buy, sell or how much.",
+  "banned": [
+   "buy",
+   "sell",
+   "short",
+   "add",
+   "trim",
+   "should",
+   "recommend",
+   "consider",
+   "opportunity",
+   "attractive",
+   "cheap",
+   "signal",
+   "size",
+   "kelly",
+   "allocate",
+   "option",
+   "options",
+   "account",
+   "balance",
+   "profit",
+   "pnl",
+   "return on",
+   "sharpe",
+   "win rate",
+   "hit rate",
+   "edge"
+  ]
+ }
+}

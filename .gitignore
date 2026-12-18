@@ -21,3 +21,8 @@ outputs/trading/long/CW/**/.tmp-*
 # edge build: cached fits
 research/edge/results/*.pkl
 research/edge/results/discarded_unread/
+
+# fy leveraged-fund runs: dry-runs and rehearsals are never committed; a killed write can leave a temporary in outputs/fy
+outputs/fy_dryrun/
+outputs/fy_rehearsal/
+outputs/fy/**/.tmp-*

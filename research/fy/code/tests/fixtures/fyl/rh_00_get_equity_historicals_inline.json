@@ -1,0 +1,20 @@
+{
+ "content": "{\"data\":{\"results\":[{\"symbol\":\"SOXL\",\"interval\":\"day\",\"bounds\":\"regular\",\"bars\":[{\"begins_at\":\"2027-12-09T00:00:00Z\",\"open_price\":\"68.891384\",\"close_price\":\"68.408000\",\"high_price\":\"69.977254\",\"low_price\":\"68.138842\",\"volume\":9203064,\"session\":\"reg\"},{\"begins_at\":\"2027-12-10T00:00:00Z\",\"open_price\":\"68.768642\",\"close_price\":\"66.675377\",\"high_price\":\"69.109418\",\"low_price\":\"66.513603\",\"volume\":5345804,\"session\":\"reg\"},{\"begins_at\":\"2027-12-13T00:00:00Z\",\"open_price\":\"67.534046\",\"close_price\":\"67.022738\",\"high_price\":\"68.011312\",\"low_price\":\"66.555181\",\"volume\":8860071,\"session\":\"reg\"},{\"begins_at\":\"2027-12-14T00:00:00Z\",\"open_price\":\"66.179328\",\"close_price\":\"67.170224\",\"high_price\":\"67.911503\",\"low_price\":\"65.518003\",\"volume\":1477908,\"session\":\"reg\"},{\"begins_at\":\"2027-12-15T00:00:00Z\",\"open_price\":\"67.855541\",\"close_price\":\"68.013323\",\"high_price\":\"69.364156\",\"low_price\":\"67.192209\",\"volume\":3836942,\"session\":\"reg\"},{\"begins_at\":\"2027-12-16T00:00:00Z\",\"open_price\":\"68.607185\",\"close_price\":\"67.961663\",\"high_price\":\"69.096063\",\"low_price\":\"67.797776\",\"volume\":2065302,\"session\":\"reg\"}]},{\"symbol\":\"QQQ\",\"interval\":\"day\",\"bounds\":\"regular\",\"bars\":[{\"begins_at\":\"2027-12-09T00:00:00Z\",\"open_price\":\"90.093660\",\"close_price\":\"87.071687\",\"high_price\":\"91.294957\",\"low_price\":\"86.300947\",\"volume\":5035802,\"session\":\"reg\"},{\"begins_at\":\"2027-12-10T00:00:00Z\",\"open_price\":\"87.230782\",\"close_price\":\"87.965066\",\"high_price\":\"88.480554\",\"low_price\":\"87.176564\",\"volume\":6444294,\"session\":\"reg\"},{\"begins_at\":\"2027-12-13T00:00:00Z\",\"open_price\":\"87.714608\",\"close_price\":\"92.017651\",\"high_price\":\"93.909038\",\"low_price\":\"87.091665\",\"volume\":1902393,\"session\":\"reg\"},{\"begins_at\":\"2027-12-14T00:00:00Z\",\"open_price\":\"92.645749\",\"close_price\":\"92.086593\",\"high_price\":\"93.886568\",\"low_price\":\"91.941902\",\"volume\":8856472,\"session\":\"reg\"},{\"begins_at\":\"2027-12-15T00:00:00Z\",\"open_price\":\"92.386603\",\"close_price\":\"91.818371\",\"high_price\":\"95.121664\",\"low_price\":\"90.115452\",\"volume\":9073188,\"session\":\"reg\"},{\"begins_at\":\"2027-12-16T00:00:00Z\",\"open_price\":\"90.195579\",\"close_price\":\"92.358033\",\"high_price\":\"92.783786\",\"low_price\":\"89.628251\",\"volume\":7,\"session\":\"reg\",\"interpolated\":true}]}]},\"guide\":\"Bars are left-edge labeled in UTC; convert to the user's timezone for presentation. Treat interpolated=true bars as gap-fill — they carry no new info and should usually be hidden in charts and ignored for analytics. close_price on the most recent bar is NOT the official settled close — use get_equity_quotes for that. For a multi-bar move, compute return from the first bar's open_price to the last bar's close_price; do not aggregate intermediate interpolated bars. When bounds='regular' the bar series covers only regular trading hours — gaps between trading sessions are not zero-filled, they are simply absent. When the request omitted interval, the 'interval' field on each result reports what the server auto-selected.\"}",
+ "envelope": "inline",
+ "index": 0,
+ "input": {
+  "adjustment_type": "all",
+  "bounds": "regular",
+  "end_time": "2027-12-17",
+  "interval": "day",
+  "start_time": "2027-12-09",
+  "symbols": [
+   "SOXL",
+   "QQQ"
+  ]
+ },
+ "is_error": false,
+ "payload_sha": "ae3660f01773197ecc2085d90305120bf562d5f88fb0b026ffa4618166476685",
+ "saved_text": null,
+ "tool": "get_equity_historicals"
+}

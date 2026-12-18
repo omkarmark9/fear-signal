@@ -1,0 +1,13 @@
+{
+ "content": "Quotes for RUT aren't available through the MCP. You can find RUT quotes in the Robinhood app.",
+ "envelope": "error",
+ "index": 8,
+ "input": {
+  "symbols": [
+   "RUT"
+  ]
+ },
+ "is_error": true,
+ "saved_text": null,
+ "tool": "get_index_quotes"
+}

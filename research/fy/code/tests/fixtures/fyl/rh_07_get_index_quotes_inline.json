@@ -1,0 +1,16 @@
+{
+ "content": "{\"data\":{\"quotes\":[{\"instrument_id\":\"3b912aa2-88f9-4682-8ae3-e39520bdf4db\",\"symbol\":\"VIX\",\"value\":\"24.31\",\"state\":\"\",\"venue_timestamp\":\"2027-12-17T04:04:46.3988-05:00\",\"updated_at\":\"2027-12-17T04:04:46.0432819-05:00\"},{\"instrument_id\":\"432fbbb8-b82c-454a-852d-eb85382c7066\",\"symbol\":\"SPX\",\"value\":\"10.0\",\"state\":\"\",\"venue_timestamp\":\"2027-12-16T16:20:00.98989-05:00\",\"updated_at\":\"2027-12-17T04:04:34.1357059-05:00\"},{\"instrument_id\":\"50c298f7-27a8-44a1-b049-ec153cf2892f\",\"symbol\":\"NDX\",\"value\":\"27.6203\",\"state\":\"\",\"venue_timestamp\":\"2027-12-16T17:15:59-05:00\",\"updated_at\":\"2027-12-17T04:03:53.1575993-05:00\"}]},\"guide\":\"Match quotes[] entries to requested instrument_ids by instrument_id, or to requested symbols by symbol. value is the current index level as a decimal string; quote precision is preserved. Surface symbol and value first; only mention state when it is non-empty and not 'active'. venue_timestamp reflects when the exchange published the level; updated_at reflects when marketdata last refreshed the record. Requested ids under restricted have no value available — relay their message to the user verbatim; do not retry or estimate a value.\"}",
+ "envelope": "inline",
+ "index": 7,
+ "input": {
+  "symbols": [
+   "VIX",
+   "SPX",
+   "NDX"
+  ]
+ },
+ "is_error": false,
+ "payload_sha": "1d0679e6b6f0afdae92e2090c041acbfb519787011715264e41777f5683d26ff",
+ "saved_text": null,
+ "tool": "get_index_quotes"
+}

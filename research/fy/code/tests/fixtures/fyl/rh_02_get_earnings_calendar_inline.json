@@ -1,0 +1,22 @@
+{
+ "content": "{\"data\":{\"results\":[]},\"guide\":\"Each entry is one company's report event within the window, sorted ascending by report date. The window spans days from start_date (positive = forward, negative = look-back). Distinguish \\\"upcoming\\\" from \\\"already reported\\\" by eps.actual: null means not yet reported. When report.verified is false, present the date as tentative rather than confirmed. When next_start_date is present, results cover only the first 31 days of the request, so do not present them as the whole window. To get the rest, call again with start_date set to next_start_date and end_date set to the last day of the original window. Do not send days on that call. For a look-back days window, set end_date to the original start_date. An empty results array means no reports fall in the window (with filter=high_market_cap, no high-market-cap names do) — not an error. This tool does NOT return an \\\"expected move\\\" — pair with options data for implied-volatility-based moves.\"}",
+ "envelope": "inline",
+ "index": 2,
+ "input": {
+  "days": 31,
+  "start_date": "2027-12-17",
+  "symbols": [
+   "NVDA",
+   "MU",
+   "AVGO",
+   "MRVL",
+   "ORCL",
+   "COHR",
+   "AMD"
+  ]
+ },
+ "is_error": false,
+ "payload_sha": "ad777b6c4d74b95e89ae1452575cdb4b8ffd3f91da0c4a0a82964b37b568fbf5",
+ "saved_text": null,
+ "tool": "get_earnings_calendar"
+}

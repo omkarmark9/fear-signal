@@ -1,0 +1,12 @@
+{
+ "content": "{\"data\":{\"indexes\":[{\"id\":\"3b912aa2-88f9-4682-8ae3-e39520bdf4db\",\"symbol\":\"VIX\",\"name\":\"Cboe Volatility Index\",\"description\":\"The Cboe Volatility Index (VIX) tracks the 30-day implied volatility of the S&P 500 based on SPX options. A higher VIX usually indicates an increased uncertainty or fear in the market.\",\"state\":\"active\"},{\"id\":\"432fbbb8-b82c-454a-852d-eb85382c7066\",\"symbol\":\"SPX\",\"name\":\"S&P 500 Index\",\"description\":\"The S&P 500 Index (SPX) tracks 500 of the biggest companies in the US stock market. It’s often used to gauge the overall health of the stock market.\",\"state\":\"active\"},{\"id\":\"50c298f7-27a8-44a1-b049-ec153cf2892f\",\"symbol\":\"NDX\",\"name\":\"Nasdaq-100 Index\",\"description\":\"The Nasdaq-100 Index (NDX) tracks 100 of the biggest non-financial companies listed on the NASDAQ stock exchange. It’s more focused on leading tech and consumer companies, than the S&P 500.\",\"state\":\"active\"}],\"restricted\":[{\"instrument_id\":\"30245bf8-c3a3-454e-9e1f-1abde83da1f9\",\"symbol\":\"RUT\",\"message\":\"Quotes for RUT aren't available through the MCP. You can find RUT quotes in the Robinhood app.\"}]},\"guide\":\"Each indexes[] entry identifies one index by id and symbol and carries no value — for the current level, pass id to get_index_quotes. Entries under restricted have no values available through this channel — relay their message to the user verbatim; do not retry or estimate a value.\"}",
+ "envelope": "inline",
+ "index": 10,
+ "input": {
+  "symbols": "VIX,SPX,NDX,RUT"
+ },
+ "is_error": false,
+ "payload_sha": "99f150f69e3ebc7d7478a8b0c8e95ad7c8ec9831908bd680f991704e962451ff",
+ "saved_text": null,
+ "tool": "get_indexes"
+}

@@ -1,0 +1,26 @@
+{
+ "derived": [
+  "rh_12_get_equity_historicals_persisted.json",
+  "rh_13_get_equity_fundamentals_persisted.json"
+ ],
+ "derived_note": "persisted-output envelope around fixtures 1 and 9 (derive_persisted; no source read)",
+ "files": [
+  "rh_00_get_equity_historicals_inline.json",
+  "rh_01_get_equity_historicals_saved.json",
+  "rh_02_get_earnings_calendar_inline.json",
+  "rh_03_get_earnings_calendar_inline.json",
+  "rh_04_get_earnings_calendar_inline.json",
+  "rh_05_get_equity_quotes_inline.json",
+  "rh_06_get_equity_quotes_inline.json",
+  "rh_07_get_index_quotes_inline.json",
+  "rh_08_get_index_quotes_error.json",
+  "rh_09_get_equity_fundamentals_inline.json",
+  "rh_10_get_indexes_inline.json",
+  "rh_11_get_index_historicals_inline.json"
+ ],
+ "made_by": "research/fy/code/tests/make_fyl_fixtures.py",
+ "note": "real result shapes of seven read-only Robinhood tools with synthetic values; no account data",
+ "seed": 0,
+ "shift_days": 364,
+ "source_stamp": "20261218T0904Z"
+}

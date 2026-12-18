@@ -1,0 +1,16 @@
+{
+ "content": "{\"data\":{\"results\":[{\"symbol\":\"SOXL\",\"quote\":{\"symbol\":\"SOXL\",\"last_trade_price\":\"23.492369\",\"venue_last_trade_time\":\"2027-12-16T20:59:59.9500431Z\",\"last_non_reg_trade_price\":\"60.908839\",\"venue_last_non_reg_trade_time\":\"2027-12-17T09:04:42.8041582Z\",\"adjusted_previous_close\":\"13.346041\",\"previous_close\":\"60.055024\",\"previous_close_date\":\"2027-12-16\",\"bid_price\":\"17.196495\",\"venue_bid_time\":\"2027-12-17T09:04:42.3508931Z\",\"ask_price\":\"84.250947\",\"venue_ask_time\":\"2027-12-17T09:04:42.3482726Z\",\"has_traded\":true,\"state\":\"active\"},\"close\":{\"symbol\":\"SOXL\",\"date\":\"2027-12-16\",\"price\":\"66.4\",\"interpolated\":false,\"source\":\"sip-list-exchange-close\"}},{\"symbol\":\"QQQ\",\"quote\":{\"symbol\":\"QQQ\",\"last_trade_price\":\"82.074138\",\"venue_last_trade_time\":\"2027-12-16T20:59:59.4333189Z\",\"last_non_reg_trade_price\":\"38.486584\",\"venue_last_non_reg_trade_time\":\"2027-12-17T09:04:17.5017195Z\",\"adjusted_previous_close\":\"92.396365\",\"previous_close\":\"9.017369\",\"previous_close_date\":\"2027-12-16\",\"bid_price\":\"87.530630\",\"venue_bid_time\":\"2027-12-17T09:04:43.2978603Z\",\"ask_price\":\"89.518909\",\"venue_ask_time\":\"2027-12-17T09:04:43.1908908Z\",\"has_traded\":true,\"state\":\"active\"},\"close\":{\"symbol\":\"QQQ\",\"date\":\"2027-12-16\",\"price\":\"89.57\",\"interpolated\":false,\"source\":\"sip-list-exchange-close\"}},{\"symbol\":\"NVDA\",\"quote\":{\"symbol\":\"NVDA\",\"last_trade_price\":\"89.065594\",\"venue_last_trade_time\":\"2027-12-16T20:59:59.9385797Z\",\"last_non_reg_trade_price\":\"62.150002\",\"venue_last_non_reg_trade_time\":\"2027-12-17T09:04:43.8626217Z\",\"adjusted_previous_close\":\"76.096790\",\"previous_close\":\"30.217424\",\"previous_close_date\":\"2027-12-16\",\"bid_price\":\"17.736904\",\"venue_bid_time\":\"2027-12-17T09:04:42.8740355Z\",\"ask_price\":\"33.601772\",\"venue_ask_time\":\"2027-12-17T09:04:42.4650240Z\",\"has_traded\":true,\"state\":\"active\"},\"close\":{\"symbol\":\"NVDA\",\"date\":\"2027-12-16\",\"price\":\"64.29\",\"interpolated\":false,\"source\":\"sip-list-exchange-close\"}}]},\"guide\":\"Each entry in results pairs the live quote with the official prior-session close for the same symbol. Current price: pick whichever of quote.last_trade_price / quote.last_non_reg_trade_price has the more recent timestamp, then verify that timestamp is recent before calling it \\\"current\\\" — otherwise phrase as \\\"as of <time>\\\". Daily change uses quote.adjusted_previous_close. \\\"Yesterday's close\\\" uses results[].close.price (official settled close); when a result is missing close — either closes_error is set tool-wide, or this symbol had no close in an otherwise-successful batch — fall back to quote.previous_close and tell the user the official close lookup is unavailable. Drop bid/ask when zero. Surface has_traded=false or any non-'active' state before quoting a price.\"}",
+ "envelope": "inline",
+ "index": 5,
+ "input": {
+  "symbols": [
+   "SOXL",
+   "QQQ",
+   "NVDA"
+  ]
+ },
+ "is_error": false,
+ "payload_sha": "2f6871c06c0f04c83ec11a55b3e7515f2d1b682a79bb3330be3795e59f8bcb0a",
+ "saved_text": null,
+ "tool": "get_equity_quotes"
+}
