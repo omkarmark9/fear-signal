@@ -2702,6 +2702,16 @@ def load_vix(start=None, end=None, live_forward: bool = False) -> pd.DataFrame:
     return v
 
 
+def load_underlying(key: str, start=None, end=None, basis: str = "tr", live_forward: bool = False) -> pd.DataFrame:
+    """Guarded daily underlying series (LIVE_LETF 6.11; added by the fy forecast model, part A): underlying_frame
+    (date, r_u, xo, xh, xl, src) sliced to [start, end], then the window check on the last date returned (or on the
+    requested end when nothing is returned). No other change to the data set's conventions."""
+    fr, _info = underlying_frame(key, basis=basis)
+    fr = _slice(fr.sort_values("date"), start, end)
+    _guard_frame(fr, start, end, f"letf_data.load_underlying({key})", live_forward)
+    return fr
+
+
 def universe(asof=None, current: bool = False) -> pd.DataFrame:
     """The fund universe as known at `asof` (default DEV_END): funds with an inception (or, failing that, a first
     Yahoo date) on or before asof; closure dates after asof blanked (status 'trading'); closed funds whose inception
