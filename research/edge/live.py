@@ -319,8 +319,19 @@ def robinhood_snapshots() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+NASDAQ_FALLBACK_MADE_DAYS = 7    # Amendment A12: a cached scan made on a NY date from today - 7 days through today
+NASDAQ_FALLBACK_FROM_DAYS = 10   # ... whose window starts on a date from this window's start - 10 days through it
+
+
 def nasdaq_calendar(names: list, t0: pd.Timestamp) -> tuple[pd.DataFrame, str]:
-    """Nasdaq's public calendar from 25 days before the origin to 120 days after; one scan per NY day."""
+    """Nasdaq's public calendar from 25 days before the origin to 120 days after; one scan per NY day.
+
+    Amendment A12: if the scan fails after its retries (livedata.nasdaq_day raises RuntimeError), the newest readable,
+    non-empty cached scan made on a New York date from today - NASDAQ_FALLBACK_MADE_DAYS days through today, whose
+    window starts on a date from this window's start - NASDAQ_FALLBACK_FROM_DAYS days through this window's start, is
+    used instead (nasdaq_fallback); its file name is returned with the prefix "fallback:", which lands in the live
+    manifest (earnings.nasdaq_file), the events manifest (inputs.calendar.nasdaq_file) and the snapshot's completion
+    record (plan.calendar.nasdaq_file). With no such scan the failure is raised as before."""
     d = RAW / "earnings_next"
     d.mkdir(parents=True, exist_ok=True)
     today = ny_now().normalize()
@@ -330,9 +341,48 @@ def nasdaq_calendar(names: list, t0: pd.Timestamp) -> tuple[pd.DataFrame, str]:
         if ts.normalize() == today:
             return pd.read_csv(fn, parse_dates=["report_date"]), fn.name
     start = t0 - pd.Timedelta(days=25)
-    df = livedata.scan_earnings(names, start, days=145, spacing=0.35)
+    try:
+        df = livedata.scan_earnings(names, start, days=145, spacing=0.35)
+    except RuntimeError as ex:
+        fb = nasdaq_fallback(d, start, today)
+        if fb is None:
+            raise
+        df, fn = fb
+        print(f"[A12] Nasdaq calendar scan failed ({ex}); using the cached scan {fn.name}", file=sys.stderr)
+        return df, f"fallback:{fn.name}"
     fn = livedata.save_earnings_snapshot(df, start)
     return df, fn.name
+
+
+def nasdaq_fallback(d: Path, start: pd.Timestamp, today: pd.Timestamp):
+    """A12: (rows, path) of the newest readable, non-empty cached Nasdaq scan made on a NY date from
+    today - NASDAQ_FALLBACK_MADE_DAYS days through today whose window starts on a date from
+    start - NASDAQ_FALLBACK_FROM_DAYS days through start, with its rows before start dropped; None if there is none.
+    Such a scan misses report dates scheduled, moved or cancelled after it was made (a moved or cancelled date stays
+    in), and at most the last NASDAQ_FALLBACK_FROM_DAYS days of the 145-day window (about 120 days ahead)."""
+    lo_made = today - pd.Timedelta(days=NASDAQ_FALLBACK_MADE_DAYS)
+    lo_from = start - pd.Timedelta(days=NASDAQ_FALLBACK_FROM_DAYS)
+    cands = []
+    for fn in d.glob("nasdaq_*_from*.csv"):
+        parts = fn.stem.split("_")
+        if len(parts) != 3 or not parts[2].startswith("from"):
+            continue
+        try:
+            made = pd.Timestamp(parts[1], tz="UTC").tz_convert(NY).tz_localize(None)
+            frm = pd.Timestamp(parts[2][4:])
+        except (ValueError, TypeError):
+            continue
+        if lo_made <= made.normalize() <= today and lo_from <= frm <= start:
+            cands.append((made, fn))
+    for made, fn in sorted(cands, key=lambda c: c[0], reverse=True):
+        try:
+            df = pd.read_csv(fn, parse_dates=["report_date"])
+        except Exception:                       # unreadable or empty file: try the next newest
+            continue
+        if df.empty or "report_date" not in df or not pd.api.types.is_datetime64_any_dtype(df["report_date"]):
+            continue
+        return df[df["report_date"] >= start].reset_index(drop=True), fn
+    return None
 
 
 def calendar_live(names: list, t0: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame, dict]:

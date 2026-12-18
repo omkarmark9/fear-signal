@@ -1222,3 +1222,32 @@ the selloff_state flag) still reads the previous pm run's 14:53 row as that orig
   missing from both Cboe and FRED would leave that origin's runs out of the read rather than hold it; (2) the
   summary.json fallback covers an unreadable state file, not a deleted one: earlystop_state.json is never deleted,
   only restored from git.
+
+**A12 (2026-12-17 ~21:20 ET, i.e. 2026-12-18 ~02:20 UTC; operational, written after Nasdaq's public earnings
+calendar stopped answering this machine: the 2026-12-17 3:15pm run lost its exits, drop list and events, and that
+evening's close snapshot failed on it. Nothing in it depends on any forecast or outcome).** Nasdaq calendar fallback.
+- When the scan of Nasdaq's calendar fails after its retries (`livedata.nasdaq_day` raises), `live.nasdaq_calendar`
+  uses instead the newest readable, non-empty cached scan (`data/raw/edge/earnings_next/nasdaq_<made>_from<start>.csv`)
+  made on a New York date from today minus 7 days through today, whose window starts on a date from this run's window
+  start (origin minus 25 days) minus 10 days through that start; its rows before this run's start are dropped. With
+  no such scan the failure is raised as before (`live.nasdaq_fallback`; constants `NASDAQ_FALLBACK_MADE_DAYS` = 7,
+  `NASDAQ_FALLBACK_FROM_DAYS` = 10). The limits are wide enough that a Friday or holiday outage does not break the
+  next Monday's runs (a 3-day limit would have).
+- The file used is recorded with the prefix `fallback:` in the live manifest (`earnings.nasdaq_file`), the events
+  manifest (`inputs.calendar.nasdaq_file`) and the snapshot's completion record (`plan.calendar.nasdaq_file`), and a
+  line starting `[A12]` goes to the part's log. It is not (yet) a code in `<run>.run.json`'s warnings; the run
+  messages say when it was used.
+- What a fallback scan can miss or get wrong: report dates Nasdaq scheduled, moved or cancelled after the scan was
+  made (a moved or cancelled date stays in), and at most the last 10 days of the 145-day window (about 120 days
+  ahead). The next report is still the earliest date from Robinhood's latest saved window and Nasdaq
+  (`live.calendar_live`, unchanged); a stale Nasdaq date that disagrees with Robinhood is flagged `date_conflict` as
+  before.
+- Tests: `python -m research.edge.tests_a12_nasdaq_fallback` (7 tests: the newest qualifying scan is used and rows
+  before the window are dropped; the next morning, the Monday after a Friday outage and the Monday after Christmas
+  still qualify; the exact limits on the made date and window start; an empty newest scan is skipped; no scan
+  raises; a working scan and a same-day scan with the right tag are unchanged). `tests_snapshot` stubs the calendar,
+  so it shows only that A12 does not interfere.
+- First use: the 2026-12-17 close snapshot (rerun 21:17-21:29 ET, 136/136 names, SPY ok) used
+  `nasdaq_20261217T115315Z_from20261121.csv`. An independent review (no blockers) found the first version's 3-day
+  limits would fail the Monday after a Friday outage and after holidays, that an empty cached file would stop the
+  search, and wording errors; all were fixed above before this amendment was committed.
