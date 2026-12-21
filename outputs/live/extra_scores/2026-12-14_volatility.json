@@ -1,0 +1,25 @@
+{
+ "target_session": "2026-12-14",
+ "outcome": "volatility",
+ "source": "robinhood",
+ "target_bars": {
+  "bars": "robinhood",
+  "robinhood_final_through": "2026-12-18"
+ },
+ "scored_at_utc": "2026-12-21T11:17:03Z",
+ "realized_annualized": 0.575539723410629,
+ "point": 0.44552895640981127,
+ "range_80": [
+  0.3080183535857108,
+  0.7989898381933845
+ ],
+ "inside_80": true,
+ "log_realized_over_point": 0.2560460075997567,
+ "window": [
+  "2026-12-14",
+  "2026-12-15",
+  "2026-12-16",
+  "2026-12-17",
+  "2026-12-18"
+ ]
+}
