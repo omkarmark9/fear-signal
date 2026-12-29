@@ -1,0 +1,25 @@
+rows 63030 days 475 base rate 3.88%
+ranges vs model 1 + report flag                      gain 0.00374 t  3.43 | 2025 0.00340 2026 0.00411 | 95% range 0.00166..0.00657 | without best 10 days 0.00158 | days better 63%
+  same, features one session older (no look-ahead)   gain 0.00181 t  2.40 | 2025 0.00240 2026 0.00115 | 95% range 0.00061..0.00307 | without best 10 days 0.00036 | days better 58%
+  same, features 63 sessions old                     gain -0.00176 t -2.42 | 2025 -0.00322 2026 -0.00015 | 95% range -0.00338..-0.00060 | without best 10 days -0.00208 | days better 48%
+  placebo: ranges shuffled within each name          gain -0.00035 t -1.03 | 2025 -0.00048 2026 -0.00022 | 95% range -0.00093..0.00021 | without best 10 days -0.00094 | days better 51%
+"yesterday was a report session" flag alone          gain -0.00036 t -1.34 | 2025 -0.00067 2026 -0.00002 | 95% range -0.00102..0.00005 | without best 10 days -0.00049 | days better 53%
+ranges on top of that flag                           gain 0.00450 t  3.17 | 2025 0.00441 2026 0.00458 | 95% range 0.00190..0.00814 | without best 10 days 0.00172 | days better 64%
+2025 better than a constant guess, Brier | log loss: model 1 as is 2.3% | 6.0%; + report flag 5.7% | 10.9%; + ranges 6.3% | 12.9%; + ranges + yesterday flag 6.4% | 13.1%
+2026 better than a constant guess, Brier | log loss: model 1 as is 0.7% | 2.3%; + report flag 2.8% | 6.3%; + ranges 3.6% | 8.9%; + ranges + yesterday flag 3.8% | 9.1%
+both better than a constant guess, Brier | log loss: model 1 as is 1.6% | 4.3%; + report flag 4.4% | 8.8%; + ranges 5.1% | 11.0%; + ranges + yesterday flag 5.2% | 11.3%
+2025 top-5 list: share that had a sharp drop: model 1 6.2%, + report flag 16.1%, + ranges 17.1% | report days excluded: model 1 6.1%, + ranges 7.9%
+2026 top-5 list: share that had a sharp drop: model 1 7.6%, + report flag 14.5%, + ranges 14.5% | report days excluded: model 1 7.2%, + ranges 7.8%
+day after a report-day sharp drop                  n   328  model 1  11.2%  with report flag   9.7%  with ranges  13.6%  happened   4.0%
+day after a non-report jump of 3+ usual moves      n   870  model 1   3.7%  with report flag   3.8%  with ranges   5.9%  happened  15.3%
+widest-range tenth (5-day range vs usual move)     n  6303  model 1   5.6%  with report flag   5.3%  with ranges   7.0%  happened   9.5%
+narrowest-range tenth                              n  6303  model 1   1.7%  with report flag   1.7%  with ranges   1.2%  happened   0.8%
+ten best target days for the ranges:
+tgt   25-04-10 26-06-05 26-02-04 25-12-12 25-03-10 26-05-12 25-04-03 25-04-04 25-04-08 25-11-04
+gain       0.4    0.113    0.108    0.086    0.074    0.063    0.055     0.05    0.049    0.047
+drops     86.0   57.000   45.000   30.000   59.000   13.000   95.000   110.00   19.000   26.000
+names    129.0  134.000  134.000  134.000  129.000  134.000  129.000   129.00  129.000  134.000
+after non-report jumps: 870 cases on 238 days; biggest day 2025-04-10: 110 cases, 84 hits; without it 6.4% of 760; average of daily rates 7.7%
+ranges gain without April 2025: 0.00284 (t 4.30); share of days better 64%
+days with 20+ sharp drops: 29 days | odds given: model 1 + flag 4.6%, + ranges 4.8% | happened 32.0%
+all other days: 446 days | odds given: model 1 + flag 3.3%, + ranges 3.3% | happened 2.1%

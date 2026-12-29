@@ -1,6 +1,7 @@
 """Corrected results. Every LightGBM number is the average of 5 seeds x 10 orders for tied names.
 score_fix.py <out dir> <yahoo.pkl> <fix.pkl> <qlib us dir> <corrected data dir>"""
 import sys, os, pickle, warnings; warnings.filterwarnings('ignore'); import numpy as np, pandas as pd; from concurrent.futures import ProcessPoolExecutor; sys.path.insert(0, sys.argv[0].rsplit('/', 1)[0]); from sim2 import *
+JUMPS = (('ETN', '2019-08-15', .0096), ('LYB', '2019-01-14', -.0034), ('HWM', '2020-04-01', -.0704))    # false one-day moves in Qlib's US prices, and the true ones
 TS = pd.Timestamp; LAG = {'l1': 5, 'l20': 20}; NAME = {('lgb', 'l1'): 'LightGBM, 1-day', ('lgb', 'l20'): 'LightGBM, 20-day', ('linear', 'l1'): 'Linear, 1-day', ('linear', 'l20'): 'Linear, 20-day'}
 def closes(root, names=None):
     cal = pd.to_datetime(open(root + '/calendars/day.txt').read().split()); C = {}
@@ -21,7 +22,7 @@ def taxed(x, rate, end):                                  # short-term rate ever
     return v ** (252 / len(x)) - 1
 if __name__ == '__main__':
     o, yp, fp, us, new = sys.argv[1:6]; Y = pickle.load(open(yp, 'rb')); Y.update(pickle.load(open(fp, 'rb'))); used = {w: {x for k in ('l1', 'l20') for x in pickle.load(open(f'{o}/n{w}_{k}.pkl', 'rb'))['pred'].index.get_level_values(1).unique()} for w in ('17', '21')}; C17, cal17 = closes(us, used['17'])
-    for t, d, true in (('ETN', '2019-08-15', .0096), ('LYB', '2019-01-14', -.0034)):   # two false jumps in Qlib's US prices
+    for t, d, true in JUMPS:
         c = C17[t]; i = c.index.get_loc(TS(d)); jump = c.iloc[i] / c.iloc[i - 1]; c.iloc[:i] *= jump / (1 + true); print(f'repaired {t} {d}: {jump-1:+.1%} becomes {c.iloc[i]/c.iloc[i-1]-1:+.1%}')
     C21, cal21 = closes(new, used['21']); R17, R21 = rets(pd.DataFrame(C17), cal17), rets(pd.DataFrame(C21), cal21); I = pd.DataFrame({k: Y[k]['Adj Close'].pct_change() for k in ('SPY', 'QQQ')}); vix = Y['^VIX']['Close']; R17, R21 = R17.loc['2016-12-01':], R21.loc['2020-12-01':]; B = {}; ic = {}; jobs = []; key = []; L_ = {}; pots = {}
     for w, R in (('17', R17), ('21', R21)):
@@ -30,7 +31,7 @@ if __name__ == '__main__':
             for col in [c for c in D.columns if c != 'y']:
                 P = D[col].unstack().sort_index(); assert list(P.columns) == list(lab.columns)
                 if w == '17':
-                    for t, d in (('ETN', '2019-08-15'), ('LYB', '2019-01-14')): i = P.index.searchsorted(TS(d)); P.iloc[i:i + 60, P.columns.get_loc(t)] = np.nan
+                    for t, d, _ in JUMPS: i = P.index.searchsorted(TS(d)); P.iloc[i:i + 60, P.columns.get_loc(t)] = np.nan
                 a, b = P.rank(axis=1), lab.reindex_like(P).where(P.notna()).rank(axis=1); a = a.where(b.notna()); a = a.sub(a.mean(axis=1), axis=0); b = b.sub(b.mean(axis=1), axis=0); ic[w, kind, col] = ((a * b).sum(axis=1) / np.sqrt((a ** 2).sum(axis=1) * (b ** 2).sum(axis=1))).replace([np.inf, -np.inf], np.nan).dropna()
                 for s in range(1 if col == 'linear' else 10): Rk = R[P.columns] if Rk is None else Rk; jobs.append((kind, P, Rk, s, 50, 5, 0.)); key.append((w, kind, col, s))
             L_[w, kind] = equal(P, R); pots[w, kind] = batches(P.notna().astype(float).where(P.notna()), R[P.columns], None, 20, .0002); print(f'   {P.notna().sum(axis=1).mean():.0f} names a day, {P.index[0].date()} to {P.index[-1].date()}')
@@ -59,11 +60,11 @@ if __name__ == '__main__':
             one = [pd.concat([B[w, kind, f'lgb{s}', j].gross - B[w, kind, f'lgb{s}', j].traded * .0002 - L_[w, kind] for w in ('17', '21')]).dropna() for s in range(5) for j in range(10)]; t1 = [nw(x, L) for x in one]; a1 = [ann(x) for x in one]
             print(f"  luck: by seed {', '.join(f'{ann(v):+.1%}' for v in sd.values())}; single runs from {min(a1):+.1%} to {max(a1):+.1%}, t from {min(t1):.2f} to {max(t1):.2f}, middle {np.median(t1):.2f}")
     rsp = Y['RSP']['Adj Close'].pct_change(); print('\n### How much our list itself is flattered: the list against the equal-weight S&P 500 fund (RSP)', {w: f((L_[w, 'l1'] - rsp.reindex(L_[w, 'l1'].index)).dropna(), 5) for w in ('17', '21')})
-    print('\n### Luck of picking the best of the four (blocks of 40 days, 4,000 redraws, every true edge set to zero)'); rng = np.random.default_rng(0)
+    print('\n### Luck of picking the best of the four (blocks of 40 days that wrap around, 4,000 redraws, every true edge set to zero, same t for both)'); rng = np.random.default_rng(0)
     for ref in ('list', 'SPY', 'QQQ'):
-        M = pd.concat([net[n].net - net[n][ref] for n in net], axis=1).dropna(); M.columns = list(net); lags = [5, 20, 5, 20]; t0 = [nw(M[c], l) for c, l in zip(M, lags)]; U = (M - M.mean()).values; n = len(U); nb = n // 40 + 1; best = []
-        for _ in range(4000): i = (rng.integers(0, n - 40, nb)[:, None] + np.arange(40)).ravel()[:n]; V = U[i]; se = [np.sqrt(np.mean(np.add.reduceat(V[:, j], np.arange(0, n, 40)) ** 2) / 40 * 1.) for j in range(4)]; best.append(max(V[:, j].mean() / se[j] * np.sqrt(n) for j in range(4)))
-        se0 = [np.sqrt(np.mean(np.add.reduceat(U[:, j], np.arange(0, n, 40)) ** 2) / 40) for j in range(4)]; tb = [M.iloc[:, j].mean() / se0[j] * np.sqrt(n) for j in range(4)]; k = int(np.argmax(tb)); print(f'against {ref}: best is {M.columns[k]}, t {t0[k]:.2f}; luck alone gives a best of four this good {np.mean(np.array(best) >= tb[k]):.0%} of the time')
+        M = pd.concat([net[n].net - net[n][ref] for n in net], axis=1).dropna(); M.columns = list(net); lags = [5, 20, 5, 20]; t0 = [nw(M[c], l) for c, l in zip(M, lags)]; U = (M - M.mean()).values; n = len(U); best = []
+        for _ in range(4000): i = ((rng.integers(0, n, n // 40 + 1)[:, None] + np.arange(40)).ravel()[:n]) % n; best.append(max(nw(U[i, j], l) for j, l in enumerate(lags)))
+        k = int(np.argmax(t0)); print(f'against {ref}: best is {M.columns[k]}, t {t0[k]:.2f}; luck alone gives a best of four this good {np.mean(np.array(best) >= t0[k]):.1%} of the time')
     print('\n### Growth and risk, before tax and with 24% tax on every year\'s trading gains against 15% once at the end for a fund that is simply held')
     for w, a, b in (('2017 to Oct 2020', '2017', '2020'), ('2021 to Nov 2026', '2021', '2026')):
         for n in net: x = net[n].loc[a:b]; print(f'{w} {n:17s} {risk(x.net)}; after tax {taxed(x.net, .24, False):.1%}')

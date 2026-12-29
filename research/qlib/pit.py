@@ -12,11 +12,14 @@ def final(t, end):
         end = q.b.iloc[0]
     return t
 have = {x.upper() for x in os.listdir(us + '/features')}; f = lambda t: next((x for x in (t, t.replace('.', '-'), t.replace('.', ''), t.replace('.', '_')) if x in have), None); rows, cov = [], {y: [0, 0] for y in range(2008, 2021)}
+SWAP = pd.Timestamp('2020-03-03')                                                   # Ingersoll-Rand became Trane (TT) and Gardner Denver took the ticker IR
 for r in D.itertuples():
     k = f(final(r.ticker, r.b)); b = min(r.b - pd.Timedelta(days=1), END)
     for y in cov:
         d = pd.Timestamp(f'{y}-06-30')
         if r.a <= d <= b: cov[y][0] += 1; cov[y][1] += k is not None
+    if r.ticker == 'TT' and r.a < SWAP: continue                                    # the old Trane (bought in 2008) has no prices of its own
+    if r.ticker == 'IR' and r.a < SWAP: rows.append(('TT', max(r.a, pd.Timestamp('2006-01-03')), min(b, SWAP - pd.Timedelta(days=1)))); r = r._replace(a=SWAP); k = k if b >= SWAP else None
     if k: rows.append((k, max(r.a, pd.Timestamp('2006-01-03')), b))
 open(out, 'w').write(''.join(f'{k}\t{a:%Y-%m-%d}\t{b:%Y-%m-%d}\n' for k, a, b in rows)); print('members / with a price file', {y: f'{a}/{b}' for y, (a, b) in cov.items()})
 Q = pd.read_csv(us + '/instruments/sp500.txt', sep='\t', header=None, names=['s', 'a', 'b'], parse_dates=['a', 'b'], keep_default_na=False); P = pd.DataFrame(rows, columns=['s', 'a', 'b'])

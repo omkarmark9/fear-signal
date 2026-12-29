@@ -55,3 +55,20 @@ reruns everything once. The bar does not move.
 - Same comparisons (equal-weight list first, then SPY and QQQ) and costs (2 bp a side; 5 and 10 bp shown). Same bar: works = t of 3 or more
   against the list and positive in both windows; lead = t of 2 or more in both windows.
 - T4: model 1 is refitted on earlier years only, so neither side has seen the test year. docs/FEEDS.md gets the same repair.
+
+---
+# Second correction, written 2026-12-29 05:45 ET, before the rerun
+
+A second set of three checkers rebuilt the results table and agreed with it, but found four errors. Only these change. No setting, bar or
+comparison moves.
+
+- 2017-20 list: until 2020-03-03 the ticker IR in Qlib's prices is Gardner Denver, which was not a member. The member, Ingersoll-Rand, has
+  its prices under TT. The list now uses TT for those years. The 2017-20 models are refitted and rescored.
+- 2017-20 prices: a third false jump is repaired. HWM on 2020-04-01 becomes -7.0% instead of -17.8% (13.20 plus a quarter of the 6.92 spun
+  off, against 16.06), and its scores are blank for the next 60 sessions, as for ETN and LYB.
+- Luck of picking the best of four: blocks now wrap around the end of the data, and the real and redrawn results use the same t.
+- docs/FEEDS.md: the off-exchange direction row starts in 2025 like every other row.
+
+Two statements in the round above were wrong. It was saved at 04:57 ET, not 05:05. MeadWestvaco has no prices in either source, so it
+stays out. Ingersoll-Rand before March 2020 is also missing from the 2021-26 set. Both gaps touch training years only, and that set is
+not refitted.

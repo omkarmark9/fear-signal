@@ -1,0 +1,14 @@
+63,031 stock-days, 3.88% were sharp drops
+model 1                    log-loss gain over a constant guess 2025 10.9%, 2026 6.3% | Brier gain 5.7%, 2.8% | top-five list hit rate 16.1%, 14.5%
+model 1 + ranges           log-loss gain over a constant guess 2025 12.9%, 2026 8.9% | Brier gain 6.3%, 3.6% | top-five list hit rate 17.1%, 14.5%
+model 1 + Qlib             log-loss gain over a constant guess 2025 11.7%, 2026 5.9% | Brier gain 6.1%, 2.4% | top-five list hit rate 15.7%, 13.4%
+model 1 + ranges + Qlib    log-loss gain over a constant guess 2025 13.1%, 2026 8.6% | Brier gain 6.5%, 3.5% | top-five list hit rate 17.2%, 14.4%
+Qlib alone                 log-loss gain over a constant guess 2025 5.5%, 2026 0.2% | Brier gain 2.1%, -0.3% | top-five list hit rate 5.5%, 3.7%
+Qlib + report dates        log-loss gain over a constant guess 2025 8.9%, 2026 3.9% | Brier gain 5.3%, 1.9% | top-five list hit rate 14.4%, 11.0%
+model 1 without report dates log-loss gain over a constant guess 2025 6.1%, 2026 2.3% | Brier gain 2.3%, 0.7% | top-five list hit rate 6.2%, 7.6%
+model 1 + ranges against model 1: t 3.44 (2025 1.88, 2026 4.04)
+model 1 + Qlib against model 1: t 0.60 (2025 1.24, 2026 -1.04)
+model 1 + ranges + Qlib against model 1 + ranges: t 0.36 (2025 1.17, 2026 -0.90)
+model 1 without report dates against Qlib alone: t 1.43 (2025 0.46, 2026 2.19)
+model 1 against Qlib + report dates: t 2.18 (2025 1.19, 2026 2.66)
+on the 29 days with 20+ sharp drops: dropped 32%; odds given: {'model 1': '4.6%', 'model 1 + ranges': '4.8%', 'model 1 + Qlib': '4.9%', 'model 1 + ranges + Qlib': '4.9%', 'Qlib alone': '4.5%', 'Qlib + report dates': '4.4%', 'model 1 without report dates': '4.4%'}

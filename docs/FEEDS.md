@@ -1,12 +1,13 @@
 # Do the connector feeds improve model 1?
 
-Run on 2026-12-29. **Short answer: a little, for risk odds only.** The daily open and high help slightly, and four
-other feeds don't. Nothing here says which way a stock will go.
+Run on 2026-12-29. **Short answer: a little, for risk odds only.** The daily open and high help slightly. Volume, the
+off-exchange short share and the VIX don't. Nothing here says which way a stock will go.
 
 - The plan was written before any result: `research/feeds/PLAN.md` (sha256 `f811c7e305251e0f...`).
 - Scores cover 2025-01 to 2026-11-23. Each year was scored with models fitted only on earlier years, model 1 included.
 - **Corrected later the same day.** The first version used model 1's published odds, whose settings had been fitted on data
-  that includes 2025 and 2026. Model 1 is now refitted before each test year. Every pass and fail stayed the same.
+  that includes 2025 and 2026. Model 1 is now refitted before each test year. The off-exchange direction row had also
+  started in July 2023 and now starts in 2025. Every pass and fail stayed the same.
 - Bar to pass: t of 3 or more over both years, and the same sign in each year.
 - This is a backtest. Nothing is live, and no frozen or locked file was changed.
 
@@ -18,7 +19,8 @@ other feeds don't. Nothing here says which way a stock will go.
 
 ## Results
 
-"Better than a guess" is the log-loss improvement over always quoting the average rate.
+"Better than a guess" is the improvement over always quoting the average: log loss for sharp drops, and a volatility error
+score (QLIKE) for 5-day swings.
 
 | Unused field | Target | t | 2025 | 2026 | Better than a guess: now, then | Result |
 |---|---|---|---|---|---|---|
@@ -30,7 +32,7 @@ other feeds don't. Nothing here says which way a stock will go.
 | Volume | 5-day swing | 2.74 | + | + | 39.3%, 40.4% | just short |
 | Off-exchange short share | sharp drop next day | -1.27 | + | - | 8.8%, 8.7% | fails |
 | Off-exchange short share | 5-day swing | -1.76 | - | - | 39.3%, 39.3% | fails |
-| Off-exchange short share | direction, next 5 sessions | 0.39 | - | + | top minus bottom fifth +0.05% | fails |
+| Off-exchange short share | direction, next 5 sessions | 0.10 | - | + | top minus bottom fifth +0.02% | fails |
 | VIX and VIX/VIX3M | sharp drop next day | -0.79 | + | - | 8.8%, 8.1% | fails |
 | VIX and VIX/VIX3M | 5-day swing | -1.61 | - | - | 39.3%, 37.8% | fails |
 

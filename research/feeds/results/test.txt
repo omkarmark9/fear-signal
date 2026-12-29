@@ -1,0 +1,21 @@
+test                                                 t    gain25    gain26    t25    t26 skill now skill new  verdict
+T1 opening price -> drop (g<3)                    3.58   0.03852   0.02598   2.34   4.54    6.034%   26.427%  PASS
+T1 opening price -> 2+ further after the open     1.10   0.00498  -0.00221   2.25  -1.42    4.965%    5.511%  -
+T2 daily ranges -> drop                           3.43   0.00351   0.00401   1.88   4.04    8.793%   11.049%  PASS
+T2 daily ranges -> 5-day swing                    2.83   0.04059   0.01891   2.14   2.89   39.340%   43.034%  -
+C2 control: closes only -> drop                   1.76   0.00138   0.00120   1.07   2.00    8.793%    9.568%  -
+C2 control: closes only -> 5-day swing            2.34   0.02022   0.01043   1.71   2.50   39.340%   41.237%  -
+T3 volume -> drop                                 0.11  -0.00026   0.00041  -0.29   0.84    8.793%    8.832%  -
+T3 volume -> 5-day swing                          2.74   0.01194   0.00433   2.39   1.80   39.340%   40.353%  -
+T4 off-exchange share -> drop                    -1.27   0.00002  -0.00035   0.14  -2.13    8.793%    8.698%  -
+T4 off-exchange share -> 5-day swing             -1.76  -0.00077  -0.00021  -1.46  -1.56   39.340%   39.278%  -
+T5 VIX -> drop                                   -0.79   0.00056  -0.00312   0.29  -1.38    8.793%    8.053%  -
+T5 VIX -> 5-day swing                            -1.61  -0.01692  -0.00853  -1.30  -1.00   39.340%   37.759%  -
+T2 over C2 -> 5-day swing                         3.02   0.01953   0.00794   2.40   2.65   41.237%   42.947%  PASS
+T4 DIRECTION top-bottom fifth, next 5 sessions: +0.02% t 0.10 | 2025 -0.16% (t -0.7) 2026 +0.23% (t 0.6)
+
+Top-5 list hit rate, names not already down 3 at the open: now 9.4%, with opening price 19.1%, base rate 3.4%
+Top-5 list, falls 2+ more usual moves after the open:      now 18.5%, with opening price 20.7%, base rate 7.8%
+typical miss of the 5-day swing, T2 daily ranges -> 5-day swing             now 36.9%, new 35.5%
+typical miss of the 5-day swing, C2 control: closes only -> 5-day swing     now 36.9%, new 36.0%
+typical miss of the 5-day swing, T5 VIX -> 5-day swing                      now 36.9%, new 36.7%

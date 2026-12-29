@@ -66,7 +66,7 @@ for k, v in res.items():
     ok = v['t'] >= 3 and v['g25'] > 0 and v['g26'] > 0
     print(f"{k:47s} {v['t']:6.2f} {v['g25']:9.5f} {v['g26']:9.5f} {v['t25']:6.2f} {v['t26']:6.2f} {v['skill_base']:9.3%} {v['skill_new']:9.3%}  {'PASS' if ok else '-'}")
 # direction of T4
-ret = (C.shift(-5) / O.shift(-1) - 1).where(inq); rk = z5.where(ret.notna()).rank(axis=1, pct=True); ls = (ret.where(rk > .8).mean(axis=1) - ret.where(rk <= .2).mean(axis=1)).dropna(); ls = ls[ls.index >= '2023-07-07']; yy = ls.index.year
+ret = (C.shift(-5) / O.shift(-1) - 1).where(inq); rk = z5.where(ret.notna()).rank(axis=1, pct=True); ls = (ret.where(rk > .8).mean(axis=1) - ret.where(rk <= .2).mean(axis=1)).dropna(); ls = ls[ls.index >= '2025-01-01']; yy = ls.index.year
 print('T4 DIRECTION top-bottom fifth, next 5 sessions: %+.2f%% t %.2f | ' % (100 * ls.mean(), nw(ls, 10)) + ' '.join('%d %+.2f%% (t %.1f)' % (y, 100 * ls[yy == y].mean(), nw(ls[yy == y], 10)) for y in sorted(set(yy))))
 A = keep['T1 opening price -> drop (g<3)']; F = keep['T1 opening price -> 2+ further after the open']
 print('\nTop-5 list hit rate, names not already down 3 at the open: now %.1f%%, with opening price %.1f%%, base rate %.1f%%' % (100 * top5(A, 'pb'), 100 * top5(A, 'pc'), 100 * A.y.mean()))
