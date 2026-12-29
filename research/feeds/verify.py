@@ -1,6 +1,7 @@
 """Second implementation, from raw files, long format, different optimiser. Shares no code or arrays with test.py/prep.py."""
 import sys, numpy as np, pandas as pd, warnings; from scipy.optimize import minimize; warnings.filterwarnings('ignore')
 D = sys.argv[1]; m = pd.read_csv('outputs/v3/stock_fear_v3_insample.csv.gz', parse_dates=['date'])[['date', 'ticker', 'x', 'q_next']]
+for Y, V_ in pd.read_pickle(f'{D}/q_refit.pkl').items(): m = m.merge(V_[0].rename_axis(index='date', columns='ticker').stack().rename(f'q{Y}').reset_index(), on=['date', 'ticker'], how='left')   # model 1 fitted before year Y
 p = pd.read_parquet(f'{D}/ohlcv.parquet').sort_values(['ticker', 'date']); k = p.adj_close / p.close
 for c in ('open', 'high', 'low'): p[c[0]] = p[c] * k
 p['c'] = p.adj_close; G = p.groupby('ticker'); p['pc'] = G.c.shift(1)
@@ -14,7 +15,7 @@ G = p.groupby('ticker'); p['d'] = np.log(p.pc / p.l).clip(lower=0) / p.um
 for a, b in (('d', 'd1'), ('rep', 'rep1'), ('date', 'tgt')): p[b] = G[a].shift(-1)
 for w in (1, 5, 21):
     p[f'lag{w}'] = G[f'v{w}'].shift(1); p[f'old{w}'] = G[f'v{w}'].shift(63)
-A = m.merge(p, on=['ticker', 'date']).dropna(subset=['q_next', 'd1', 'v1', 'v5', 'v21']); A = A[A.tgt <= '2026-11-23']; A['y'] = (A.d1 >= 3) * 1.0; A['lq'] = np.log(A.q_next / (1 - A.q_next)); A['yr'] = A.tgt.dt.year
+A = m.merge(p, on=['ticker', 'date']).dropna(subset=['q_next', 'd1', 'v1', 'v5', 'v21']); A = A[A.tgt <= '2026-11-23']; A['y'] = (A.d1 >= 3) * 1.0; A['yr'] = A.tgt.dt.year
 rng = np.random.default_rng(1)
 def fit(X, y):
     X = np.c_[np.ones(len(X)), X]; mu, sd = X[:, 1:].mean(0), X[:, 1:].std(0) + 1e-12; Zs = np.c_[X[:, 0], (X[:, 1:] - mu) / sd]
@@ -22,12 +23,12 @@ def fit(X, y):
     return lambda Q: np.clip(1 / (1 + np.exp(-np.c_[np.ones(len(Q)), (Q - mu) / sd] @ t)), 1e-6, 1 - 1e-6)
 def wf(cols, B=None):
     B = A if B is None else B; o = pd.Series(np.nan, index=B.index)
-    for Y in (2025, 2026): tr, te = B[(B.yr < Y)].dropna(subset=cols), B[B.yr == Y].dropna(subset=cols); o[te.index] = fit(tr[cols].to_numpy(float), tr.y.to_numpy())(te[cols].to_numpy(float))
+    for Y in (2025, 2026): B = B.assign(lq=np.log(B[f'q{Y}'] / (1 - B[f'q{Y}']))); tr, te = B[(B.yr < Y)].dropna(subset=cols), B[B.yr == Y].dropna(subset=cols); o[te.index] = fit(tr[cols].to_numpy(float), tr.y.to_numpy())(te[cols].to_numpy(float))
     return o
 ll = lambda p_, y: -(y * np.log(p_) + (1 - y) * np.log(1 - p_)); V = ['v1', 'v5', 'v21']
 A['p0'] = np.nan
 for Y in (2025, 2026): A.loc[A.yr == Y, 'p0'] = A.y[A.yr < Y].mean()
-A['raw'] = A.q_next; A['b'] = wf(['lq', 'rep1']); A['n'] = wf(['lq', 'rep1'] + V); A['prep'] = wf(['lq', 'rep1', 'rep']); A['nprep'] = wf(['lq', 'rep1', 'rep'] + V); A['lag'] = wf(['lq', 'rep1', 'lag1', 'lag5', 'lag21']); A['old'] = wf(['lq', 'rep1', 'old1', 'old5', 'old21'])
+A['raw'] = np.where(A.yr >= 2026, A.q2026, A.q2025); A['b'] = wf(['lq', 'rep1']); A['n'] = wf(['lq', 'rep1'] + V); A['prep'] = wf(['lq', 'rep1', 'rep']); A['nprep'] = wf(['lq', 'rep1', 'rep'] + V); A['lag'] = wf(['lq', 'rep1', 'lag1', 'lag5', 'lag21']); A['old'] = wf(['lq', 'rep1', 'old1', 'old5', 'old21'])
 A[['s1', 's5', 's21']] = A.groupby('ticker')[V].transform(lambda s: s.sample(frac=1, random_state=3).values); A['shuf'] = wf(['lq', 'rep1', 's1', 's5', 's21'])
 T = A[A.yr >= 2025].copy()
 def nwt(x, L=5): x = np.asarray(x); u = x - x.mean(); n = len(x); return x.mean() / np.sqrt((u @ u + 2 * sum((1 - j / (L + 1)) * (u[j:] @ u[:-j]) for j in range(1, L + 1))) / n / n)

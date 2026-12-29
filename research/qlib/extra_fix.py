@@ -1,0 +1,10 @@
+"""Small extras for the write-up, from the saved books. extra_fix.py <out dir>"""
+import sys, pickle, warnings; warnings.filterwarnings('ignore'); import numpy as np, pandas as pd; sys.path.insert(0, sys.argv[0].rsplit('/', 1)[0]); from sim2 import nw; from score_fix import taxed, growth, NAME, LAG
+o = sys.argv[1]; Z = pickle.load(open(f'{o}/fix_books.pkl', 'rb')); B, L, I = Z['B'], Z['L'], Z['I']; info = {(w, k): pickle.load(open(f'{o}/n{w}_{k}.pkl', 'rb'))['info'] for w in ('17', '21') for k in ('l1', 'l20')}
+for k in ('l1', 'l20'): v = [x for w in ('17', '21') for _, _, b in info[w, k] for x in b.values()]; print(k, 'fits', len(v), 'worse than a constant guess on the stopping years', sum(g < 0 for _, g in v), '| trees', min(n for n, _ in v), 'to', max(n for n, _ in v), '| best gain %.2f%%' % (max(g for _, g in v) / 100))
+print("share of the money traded a day", {NAME[m, k]: f"{np.mean([B[q].traded.iloc[1:].mean() for q in B if q[1] == k and q[2].startswith(m)]):.1%}" for m, k in NAME})
+for (m, k), nm in NAME.items():
+    p = {w: pd.concat([B[q].gross - B[q].traded * .0002 for q in B if q[0] == w and q[1] == k and q[2].startswith(m)], axis=1).mean(axis=1) for w in ('17', '21')}; n = {w: len(x) for w, x in p.items()}; out = {}
+    for ref in ('SPY', 'QQQ'):
+        for rate in (0, .24, .35): d = {w: (taxed(x, rate, False) if rate else growth(x)) - (taxed(I[ref].reindex(x.index), 0, True) if rate else growth(I[ref].reindex(x.index))) for w, x in p.items()}; out[ref, rate] = 1e4 * sum(d[w] * n[w] for w in d) / sum(n.values())
+    a = pd.concat(p.values()); e = a - pd.concat([L[w, k] for w in p]).reindex(a.index); s = (a - I.SPY.reindex(a.index)).dropna(); se = 252 * s.mean() / nw(s, LAG[k]); print(f'{nm}: dollars a year on $10,000 against each fund, before tax / 24% / 35%:', {r: [round(out[r, t]) for t in (0, .24, .35)] for r in ('SPY', 'QQQ')}, f'| lead over SPY that the data allow: {252*s.mean()-1.96*se:+.1%} to {252*s.mean()+1.96*se:+.1%}', f'| share of the lead over the list from 2020 and 2025: {e[e.index.year.isin([2020, 2025])].sum() / e.sum():.0%}')

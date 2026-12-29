@@ -1,5 +1,6 @@
 import sys, pickle, numpy as np, pandas as pd, warnings; warnings.filterwarnings('ignore')
 D = sys.argv[1]; Z = pickle.load(open(f'{D}/prep.pkl', 'rb')); idx, tick, sig, r, q, d, g, R, C, O, V = (Z[k] for k in ('idx', 'tick', 'sig', 'r', 'q', 'd', 'g', 'R', 'C', 'O', 'V'))
+past = pickle.load(open(f'{D}/q_refit.pkl', 'rb'))   # model 1's odds and 5-day swing with its settings fitted before each test year (refit.py)
 S2 = sig ** 2; lg = lambda p: np.log(p / (1 - p)); T, N = sig.shape; day = np.repeat(np.arange(T), N); nm = np.tile(np.arange(N), T)
 wide = lambda s: pd.DataFrame(np.repeat(np.asarray(s, float)[:, None], N, 1), index=idx, columns=tick)
 def nw(x, L):
@@ -23,13 +24,11 @@ def qlike_fit(X, y):
 yr = idx.year.to_numpy()
 def run(kind, y, base, extra, tgt_last, mask, L, cand_one=None):
     """tgt_last: index of the last session the target touches, per row's day. Returns daily gains and predictions."""
-    M = [np.asarray(a, float).ravel() for a in base]; E = [np.asarray(a, float).ravel() for a in extra]; Y = np.asarray(y, float).ravel()
-    ok = np.isfinite(Y) & np.asarray(mask).ravel()
-    for a in M + E: ok &= np.isfinite(a)
-    last = tgt_last[day]; ok &= last < T; ly = np.where(last < T, yr[np.minimum(last, T - 1)], 0); fy = np.where(day + 1 < T, yr[np.minimum(day + 1, T - 1)], 0)
-    one = np.ones(ok.sum()); XB = np.column_stack([one] + [a[ok] for a in M]); XC = np.column_stack([XB] + [a[ok] for a in E]); Yo = Y[ok]; dd = day[ok]; ly, fy = ly[ok], fy[ok]; out = []
+    out = []; last = tgt_last[day]; ly_ = np.where(last < T, yr[np.minimum(last, T - 1)], 0); fy_ = np.where(day + 1 < T, yr[np.minimum(day + 1, T - 1)], 0)
     for Yt in (2025, 2026):
-        tr, te = ly < Yt, (fy == Yt)
+        M, E = ([np.asarray(a[Yt] if isinstance(a, dict) else a, float).ravel() for a in g_] for g_ in (base, extra)); Y = np.asarray(y, float).ravel(); ok = np.isfinite(Y) & np.asarray(mask).ravel() & (last < T)
+        for a in M + E: ok &= np.isfinite(a)
+        one = np.ones(ok.sum()); XB = np.column_stack([one] + [a[ok] for a in M]); XC = np.column_stack([XB] + [a[ok] for a in E]); Yo = Y[ok]; dd = day[ok]; ly, fy = ly_[ok], fy_[ok]; tr, te = ly < Yt, (fy == Yt)
         if kind == 'logit':
             pb, pc = (np.clip(1 / (1 + np.exp(-(X[te] @ logit_fit(X[tr], Yo[tr])))), 1e-6, 1 - 1e-6) for X in (XB, XC)); y1 = Yo[te]; p0 = Yo[tr].mean()
             ls = lambda p: -(y1 * np.log(p) + (1 - y1) * np.log(1 - p)); o = dict(b=ls(pb), c=ls(pc), k=ls(np.full(len(y1), p0)), pb=pb, pc=pc)
@@ -43,8 +42,8 @@ def top5(A, col, w=5):
     X = A.sort_values(['day', col], ascending=[True, False]).groupby('day').head(w); return X.y.mean()
 nx = lambda a: a.shift(-1)
 t1, t5 = np.arange(T) + 1, np.arange(T) + 5
-Rn = nx(R.astype(float)); lq = lg(q); drop = (nx(d) >= 3).astype(float).where(nx(d).notna()); gn = nx(g); med = wide(gn.median(axis=1)); far = (nx(Z['further']) >= 2).astype(float).where(nx(Z['further']).notna())
-R5 = sum(R.astype(float).shift(-k).fillna(0) for k in range(1, 6)).clip(upper=1); rv5 = sum((r ** 2).shift(-k) for k in range(1, 6)); rv5 = rv5.where(rv5 > 0); lF = np.log((Z['kap5'] * Z['st5']) ** 2)
+Rn = nx(R.astype(float)); lq = {Y: lg(past[Y][0]) for Y in past}; drop = (nx(d) >= 3).astype(float).where(nx(d).notna()); gn = nx(g); med = wide(gn.median(axis=1)); far = (nx(Z['further']) >= 2).astype(float).where(nx(Z['further']).notna())
+R5 = sum(R.astype(float).shift(-k).fillna(0) for k in range(1, 6)).clip(upper=1); rv5 = sum((r ** 2).shift(-k) for k in range(1, 6)); rv5 = rv5.where(rv5 > 0); lF = {Y: np.log((Z['kap5'] * past[Y][1]) ** 2) for Y in past}
 start = pd.DataFrame(np.repeat((idx >= '2023-07-07')[:, None], N, 1), index=idx, columns=tick); inq = q.notna() & start
 def wins(a, s2): return [np.log(a.rolling(w, min_periods=max(1, int(.8 * w))).mean() + .01 * s2) - np.log(s2) for w in (1, 5, 21)]
 s1 = nx(sig) ** 2; s1 = s1.where(s1.notna(), S2)
