@@ -4,8 +4,8 @@ Run on 2026-12-29. **Short answer: no, not enough to use.** Its stock rankings d
 sharp-drop odds add nothing reliable to model 1. Its simplest model did best, but it still misses the bar set in advance.
 
 - The plan was written before any US result: `research/qlib/PLAN.md`. Its first part has sha256 `fbcab7f666b3261d...`.
-- Two rounds of three independent checkers then found mistakes. Each fix was written into the plan before its rerun. The
-  numbers below are the corrected ones, and the full output is in `research/qlib/results/`.
+- Independent checkers then found mistakes, in two rounds. Each data fix was written into the plan before its rerun. The
+  numbers below are the corrected ones, and the main output is in `research/qlib/results/`.
 - Published settings, nothing tuned. No price data after 2026-11-27 in any test.
 - This is a backtest. Nothing is live, and no frozen or locked file was changed.
 
@@ -13,10 +13,11 @@ sharp-drop odds add nothing reliable to model 1. Its simplest model did best, bu
 
 - **A free research toolkit** (MIT license): 158 price and volume measures, models that score every stock each day, a
   rule that holds the 50 best and swaps 5 a day, and a backtester.
-- **It ranks stocks against each other and is always invested.** It never says "don't buy".
+- **It ranks stocks against each other, and its standard setup is always invested.** It never says "don't buy".
 - **It has no resting sell order, stop or time limit.** It cannot test "buy, then sell at +x%" without new code. This
-  repo's own engine already can (`research/fy/code/letf_engine.py`), and none of 23 sell rules tried here on 2x
-  single-stock funds beat two simple controls (`research/levered/docs/REPORT.md`, 5.5).
+  repo's own engine already can (`research/fy/code/letf_engine.py`). Here, 8 sell rules were tried on stocks, their 2x
+  funds and simulated 2x funds, and 0 of the 23 tests beat both simple controls (`research/levered/docs/REPORT.md`, 5.1
+  and 5.5).
 - **All its example settings are for Chinese stocks.** The setup here reproduces its published China result: a daily score
   (IC, the correlation between forecasts and results) of 0.046 against 0.045 published.
 
@@ -48,7 +49,8 @@ a lead. **No version meets either.**
 - **The Linear model was not in the first plan.** A checker added it after seeing it do well, so its numbers carry some
   hindsight.
 - **Luck:** if none of the four had any edge, the best of them would still look this good 1% of the time against the list,
-  16% against SPY and 73% against QQQ. The 1% ignores the hindsight above and about 1,000 earlier trials in this project.
+  about 14% against SPY and 72% against QQQ. The 1% ignores the hindsight above and about 1,000 earlier trials in this
+  project.
 - **Noise:** LightGBM rows average 5 random seeds and 10 orders for tied names. Single runs ranged from +0.4% to +5.4%
   (1 day) and +2.4% to +4.4% (20 days) against the list. Replacing one wrong company in the 2017-20 list moved the 1-day
   result for those years by a full point a year. Small numerical choices move the Linear lead for 2021-26 between +6.1%
@@ -72,13 +74,14 @@ twentieth to a fifth of the strength seen in China. Fitted to sharp drops instea
 steps.
 
 **Our 134 AI names cannot test this.** The list was drawn up in 2026, so it already holds the winners. The versions beat it
-by +7% to +18% a year from 2023, but so does almost any rule that picks jumpy names from it.
+by about +8% to +18% a year from 2023, but so does almost any rule that picks jumpy names from it.
 
 ## Qlib's inputs on 2x single-stock funds
 
-An earlier study here gave the same 158 inputs to a similar model that chose between an AI stock, its 2x fund and cash
-(`research/levered/docs/REPORT.md`, section 4, M01). It ended 24% a year behind holding the stock (t -1.40, 131 names,
-March 2024 to June 2025). That is a short test, so it is a warning and not proof.
+An earlier study here gave the same 158 inputs, plus 6 market ones, to a similar model that mixed a stock, its 2x fund and
+cash (`research/levered/docs/REPORT.md`, section 4, M01). It lost 5.6% a year while the stocks gained 20.4% (t -1.40,
+March 2024 to June 2025). All 131 names have a 2x fund, and about half are on our AI list. That short test
+is a warning, not proof.
 
 ## Sharp-drop odds for our 134 names
 
@@ -142,7 +145,8 @@ earlier years only.
 ## Limits
 
 - **Small edges would be missed.** For the Linear model, the data fit anything from 1.8% a year behind SPY to 9.0% ahead.
-- **Not tested here:** Qlib's 360-input set, its neural nets, intraday data and smaller companies.
+- **Not tested here:** Qlib's 360-input set, its neural nets, intraday data and smaller companies. November and December 2020
+  fall between the two windows.
 - **Some members have no prices,** mostly companies that were bought or failed: 40 of 505 in mid-2021, 6 of 503 in
   mid-2026. The list beat the equal-weight S&P 500 fund (RSP) by 0.7% to 0.8% a year, so every lead over SPY and QQQ may be
   flattered by about that much.

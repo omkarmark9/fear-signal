@@ -58,10 +58,10 @@ both              list +3.4% (t +1.94) | SPY +1.5% (t +0.56) | QQQ -3.2% (t -0.7
 
 ### How much our list itself is flattered: the list against the equal-weight S&P 500 fund (RSP) {'17': '+0.7% (t +0.69)', '21': '+0.8% (t +2.25)'}
 
-### Luck of picking the best of the four (blocks of 40 days that wrap around, 4,000 redraws, every true edge set to zero, same t for both)
+### Luck of picking the best of the four (blocks of 40 days that wrap around, 40,000 redraws, every true edge set to zero, same t for both)
 against list: best is Linear, 1-day, t 2.36; luck alone gives a best of four this good 0.9% of the time
-against SPY: best is Linear, 1-day, t 1.28; luck alone gives a best of four this good 15.8% of the time
-against QQQ: best is Linear, 1-day, t -0.26; luck alone gives a best of four this good 72.5% of the time
+against SPY: best is Linear, 1-day, t 1.28; luck alone gives a best of four this good 14.2% of the time
+against QQQ: best is Linear, 1-day, t -0.26; luck alone gives a best of four this good 71.7% of the time
 
 ### Growth and risk, before tax and with 24% tax on every year's trading gains against 15% once at the end for a fund that is simply held
 2017 to Oct 2020 LightGBM, 1-day   grew 12.2% a year, deepest fall -43%, one month in 20 worse than -8.5%; after tax 9.3%

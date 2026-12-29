@@ -60,10 +60,10 @@ if __name__ == '__main__':
             one = [pd.concat([B[w, kind, f'lgb{s}', j].gross - B[w, kind, f'lgb{s}', j].traded * .0002 - L_[w, kind] for w in ('17', '21')]).dropna() for s in range(5) for j in range(10)]; t1 = [nw(x, L) for x in one]; a1 = [ann(x) for x in one]
             print(f"  luck: by seed {', '.join(f'{ann(v):+.1%}' for v in sd.values())}; single runs from {min(a1):+.1%} to {max(a1):+.1%}, t from {min(t1):.2f} to {max(t1):.2f}, middle {np.median(t1):.2f}")
     rsp = Y['RSP']['Adj Close'].pct_change(); print('\n### How much our list itself is flattered: the list against the equal-weight S&P 500 fund (RSP)', {w: f((L_[w, 'l1'] - rsp.reindex(L_[w, 'l1'].index)).dropna(), 5) for w in ('17', '21')})
-    print('\n### Luck of picking the best of the four (blocks of 40 days that wrap around, 4,000 redraws, every true edge set to zero, same t for both)'); rng = np.random.default_rng(0)
+    print('\n### Luck of picking the best of the four (blocks of 40 days that wrap around, 40,000 redraws, every true edge set to zero, same t for both)'); rng = np.random.default_rng(0)
     for ref in ('list', 'SPY', 'QQQ'):
         M = pd.concat([net[n].net - net[n][ref] for n in net], axis=1).dropna(); M.columns = list(net); lags = [5, 20, 5, 20]; t0 = [nw(M[c], l) for c, l in zip(M, lags)]; U = (M - M.mean()).values; n = len(U); best = []
-        for _ in range(4000): i = ((rng.integers(0, n, n // 40 + 1)[:, None] + np.arange(40)).ravel()[:n]) % n; best.append(max(nw(U[i, j], l) for j, l in enumerate(lags)))
+        for _ in range(40000): i = ((rng.integers(0, n, n // 40 + 1)[:, None] + np.arange(40)).ravel()[:n]) % n; best.append(max(nw(U[i, j], l) for j, l in enumerate(lags)))
         k = int(np.argmax(t0)); print(f'against {ref}: best is {M.columns[k]}, t {t0[k]:.2f}; luck alone gives a best of four this good {np.mean(np.array(best) >= t0[k]):.1%} of the time')
     print('\n### Growth and risk, before tax and with 24% tax on every year\'s trading gains against 15% once at the end for a fund that is simply held')
     for w, a, b in (('2017 to Oct 2020', '2017', '2020'), ('2021 to Nov 2026', '2021', '2026')):
